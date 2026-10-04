@@ -56,6 +56,13 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('upgrade_ultron_windows.py --auto', text)
         self.assertNotIn('--full-tests', text)
 
+    def test_get_latest_auto_runs_safe_commander_recovery(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        self.assertIn('requeue_latest_commander_safe_failures.py', text)
+        self.assertIn('ULTRON_REQUEUE_ROOT', text)
+        self.assertIn('$RecoveryExit -eq 5', text)
+        self.assertIn('[6.5/7] Running safe Commander recovery', text)
+
 
 if __name__ == '__main__':
     unittest.main()
