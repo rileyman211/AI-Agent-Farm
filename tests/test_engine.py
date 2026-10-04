@@ -396,6 +396,87 @@ class EngineTests(unittest.TestCase):
         self.assertIsNone(self.memory.normalize_candidate({'text': 'API key: sk-THISSHOULDNEVERPERSIST123456', 'confidence': 0.99}))
         self.assertIsNone(self.memory.normalize_candidate({'text': 'too short', 'confidence': 0.99}))
 
+    def test_ollama_research_source_is_host_tool_backed_only_when_url_was_observed(self):
+        mission = self.engine.create_mission(
+            'ollama evidence',
+            'Test host-observed web evidence.',
+            'core_handoff',
+            'manual',
+        )
+        observed = 'https://example.com/observed'
+        unobserved = 'https://example.com/unobserved'
+        payload = {
+            'research_sources': [
+                {
+                    'url': observed,
+                    'title': 'Observed',
+                    'claim': 'Observed source claim.',
+                    'evidence': 'Observed evidence.',
+                    'tool': 'web.fetch',
+                },
+                {
+                    'url': unobserved,
+                    'title': 'Unobserved',
+                    'claim': 'Unobserved source claim.',
+                    'evidence': 'Unobserved evidence.',
+                    'tool': 'web.fetch',
+                },
+            ]
+        }
+        step_rec = {
+            'provider': 'ollama',
+            'provider_events': [],
+            'host_tool_results': [
+                {
+                    'tool': 'web.fetch',
+                    'ok': True,
+                    'url': observed,
+                    'content': 'Observed evidence.',
+                }
+            ],
+            'provider_metadata': {'model': 'qwen3:1.7b'},
+        }
+        ledger = self.evidence.capture_research(mission, payload, step_rec)
+        web = {x['url']: x for x in ledger['sources'] if x.get('type') == 'web_research'}
+        self.assertEqual(web[observed]['verification'], 'ultron_host_web_tool_backed_attestation')
+        self.assertEqual(web[observed]['host_web_tools'], ['web.fetch'])
+        self.assertEqual(web[unobserved]['verification'], 'agent_attestation_only')
+        self.assertEqual(web[unobserved]['host_web_tools'], [])
+
+    def test_ollama_search_result_url_can_be_bound_to_host_search_receipt(self):
+        mission = self.engine.create_mission(
+            'ollama search evidence',
+            'Test host search evidence.',
+            'core_handoff',
+            'manual',
+        )
+        url = 'https://example.com/search-result'
+        payload = {
+            'research_sources': [{
+                'url': url,
+                'title': 'Search result',
+                'claim': 'Search-backed source.',
+                'evidence': 'Found by bounded host search.',
+                'tool': 'web.search',
+            }]
+        }
+        step_rec = {
+            'provider': 'ollama',
+            'provider_events': [],
+            'host_tool_results': [{
+                'tool': 'web.search',
+                'ok': True,
+                'query': 'example query',
+                'results': [{'title': 'Search result', 'url': url}],
+            }],
+            'provider_metadata': {'model': 'qwen3:1.7b'},
+        }
+        ledger = self.evidence.capture_research(mission, payload, step_rec)
+        web = [x for x in ledger['sources'] if x.get('type') == 'web_research']
+        self.assertEqual(len(web), 1)
+        self.assertEqual(web[0]['verification'], 'ultron_host_web_tool_backed_attestation')
+        self.assertEqual(web[0]['host_web_tools'], ['web.search'])
+
     def test_oracle_research_sources_create_host_owned_tool_backed_evidence(self):
         engine = WorkflowEngine(
             self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
