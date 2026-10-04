@@ -998,3 +998,100 @@ class WorkflowEngine:
             + provider_note
             + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
             + "\n\nHOST EVIDENCE LEDGER (current mission):\n" + evidence_text
+            + "\n\nCOMMANDER APPROVAL STATE (host-controlled):\n" + approval_text
+            + "\n\nPHYSICAL WORKSPACE SNAPSHOT:\n" + workspace_snapshot
+            + "\n\nUPSTREAM RECORD:\n" + ('\n\n'.join(upstream) if upstream else '(none)')
+            + "\n\nThe ULTRON host, not you, performs workspace writes after validating your JSON action envelope. Do not claim a file was written unless you request it in writes."
+        )
+
+    @staticmethod
+    def _json_from_text(text: str) -> Dict[str, Any]:
+        candidate = text.strip()
+        if '```' in candidate:
+            candidate = candidate.replace('```json', '').replace('```', '').strip()
+        start = candidate.find('{')
+        end = candidate.rfind('}')
+        if start >= 0 and end > start:
+            candidate = candidate[start:end + 1]
+        payload = json.loads(candidate)
+        if not isinstance(payload, dict):
+            raise ValueError('agent output must be a JSON object')
+        return payload
+
+    def _parse_agent_payload(self, text: str, agent_id: str) -> Dict[str, Any]:
+        try:
+            payload = self._json_from_text(text)
+        except Exception as exc:
+            raise RuntimeError(f'{agent_id} returned invalid action JSON: {exc}') from exc
+        if agent_id != 'watchdog':
+            payload.setdefault('summary', '')
+            payload.setdefault('writes', [])
+        return payload
+
+    @staticmethod
+    def _parse_qa_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+        decision = str(payload.get('decision', 'REVISE')).upper()
+        if decision not in {'PASS', 'REVISE'}:
+            decision = 'REVISE'
+        reasons = payload.get('reasons', [])
+        if not isinstance(reasons, list):
+            reasons = [str(reasons)]
+        return {
+            'decision': decision,
+            'reasons': [str(x) for x in reasons][:8],
+            'instructions': str(payload.get('instructions', ''))[:1200],
+            'inspected_paths': [str(x) for x in (payload.get('inspected_paths', []) or [])][:20],
+        }
+
+    def _complete_locked(self, mission: Dict[str, Any]):
+        approval = mission.get('approval') or {}
+        if approval.get('status') != 'APPROVED':
+            raise RuntimeError('cannot complete mission without fresh Commander approval')
+        fresh = self._approval_snapshot(mission)
+        if not self._approval_snapshot_equal(approval.get('snapshot'), fresh):
+            approval['status'] = 'STALE'
+            mission['approval'] = approval
+            mission['status'] = 'AWAITING_APPROVAL'
+            self.store.state['metrics']['approval_stale'] += 1
+            raise RuntimeError('approved output snapshot changed before final shipping')
+        mission['workspace_files'] = self.workspace.list_files(mission['id'], include_preview=False)
+        filename = self.artifacts.ship(mission)
+        mission['outbox_file'] = filename
+        committed = self.memory.commit_candidates(mission['id'], mission.get('memory_candidates', []))
+        mission['memories_committed'] = committed
+        self.store.state['metrics']['memories_committed'] += len(committed)
+        mission['status'] = 'COMPLETE'
+        mission['next_stage_id'] = None
+        mission['completed_at'] = utcnow()
+        self.store.state['metrics']['completed'] += 1
+        self.power.expire_mission(mission['id'])
+
+    def _cancel_locked(self, mission: Dict[str, Any]):
+        mission['status'] = 'CANCELLED'
+        mission['completed_at'] = utcnow()
+        mission['active_agent'] = None
+        mission['step_in_progress'] = False
+        self.store.state['metrics']['cancelled'] += 1
+        self.power.expire_mission(mission['id'])
+        self.store.save()
+        self.store.event('CONTROL', 'mission cancelled', mission['id'])
+
+    def _fail(self, mission_id: str, exc: Exception):
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if mission and mission.get('status') not in {'FAILED', 'CANCELLED', 'COMPLETE'}:
+                mission['status'] = 'FAILED'
+                mission['error'] = str(exc)
+                mission['completed_at'] = utcnow()
+                mission['active_agent'] = None
+                mission['step_in_progress'] = False
+                self.store.state['metrics']['failed'] += 1
+                if 'token limit exceeded' in str(exc).lower() or 'token budget exceeded' in str(exc).lower():
+                    self.store.state['metrics']['budget_failures'] += 1
+                self.power.expire_mission(mission_id)
+                self.artifacts.write_manifest(mission)
+            for agent in self.store.state.get('agents', []):
+                if agent.get('mission_id') == mission_id:
+                    agent.update(status='ERROR', mission_id=None, step=None, provider_run_id=None)
+            self.store.save()
+        self.store.event('ERROR', f'mission failed: {exc}', mission_id)
