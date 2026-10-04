@@ -1,0 +1,153 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine.packs import WorkflowPackRegistry
+from engine.queueing import AutomationQueue
+from engine.revenue import PriceMarketingRevenueOS
+from engine.scouting import ProspectFinderPolicy
+from engine.state import StateStore
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def state0():
+    return {'version':'test','missions':[],'events':[],'agents':[],'runtime':{},'metrics':{},'event_seq':0}
+
+
+class FakeEngine:
+    def __init__(self, store): self.store=store; self.n=0
+    def create_mission(self, title, brief, workflow_id='core_handoff', run_mode='auto', inputs=None, trigger=None, token_budget=None, stage_token_limit=None, delivery_recipe_id=None, workflow_pack=None, queue_job_id=None):
+        self.n += 1
+        m={'id':f'm{self.n}','title':title,'brief':brief,'workflow_id':workflow_id,'run_mode':run_mode,'status':'RUNNING','trigger':trigger or {},'workflow_pack':workflow_pack or {},'queue_job_id':queue_job_id,'error':None}
+        with self.store.lock: self.store.state['missions'].insert(0,m); self.store.save()
+        return m
+    def cancel(self, mission_id): return None
+
+
+class ScoutPolicyTests(unittest.TestCase):
+    def setUp(self): self.policy=ProspectFinderPolicy(ROOT/'config'/'prospect_finder.json')
+
+    def candidate(self, **over):
+        c={
+            'business_name':'Example Local Deli','location':'123 Central Ave, St. Petersburg, FL','category':'deli','status':'active',
+            'chain_or_franchise':False,'polished_full_package':False,'established_enough_to_pay':True,
+            'website':'dated official website','google_profile':{'rating':4.6,'review_count':82},
+            'verified_strengths':['Strong local reputation'],'verified_marketing_gaps':['No clear catering inquiry path'],
+            'why_price_marketing_fits':'Good business with a conversion gap','best_first_project':'Office catering landing page',
+            'spec_asset':'Office lunch / group-order flyer','pitch_angle':'Lead with office catering',
+            'component_scores':{'website_conversion':2,'branding_visual':0,'google_local_discovery':1,'reviews_reputation_visibility':1,'photography_media':0,'direct_revenue_opportunity':2},
+            'sources':[{'url':'https://example.com','claim':'official site'}],
+            'second_pass':{'final_verdict':'keep','checks':['searched for hidden ordering']},
+            'contact_information':{'phone':'727-555-0000','website':'https://example.com'},
+            'route_group':'Central St. Pete'
+        }
+        c.update(over); return c
+
+    def test_score_is_bounded_and_unknown_does_not_count(self):
+        c=self.candidate(component_scores={'website_conversion':99,'branding_visual':'unknown','google_local_discovery':9,'reviews_reputation_visibility':5,'photography_media':5,'direct_revenue_opportunity':9})
+        n=self.policy.normalize_candidate(c)
+        self.assertEqual(n['marketing_need_score'],8.0)
+        self.assertEqual(n['component_scores']['branding_visual'],0)
+        self.assertLessEqual(n['marketing_need_score'],10)
+
+    def test_strong_lead_requires_second_pass(self):
+        c=self.candidate(second_pass={})
+        n=self.policy.normalize_candidate(c)
+        self.assertEqual(n['classification'],'Possibility')
+        self.assertTrue(any('second research pass' in x for x in n['host_notes']))
+
+    def test_chain_and_polished_false_positive_are_skips(self):
+        self.assertEqual(self.policy.normalize_candidate(self.candidate(chain_or_franchise=True))['classification'],'Skip')
+        self.assertEqual(self.policy.normalize_candidate(self.candidate(polished_full_package=True))['classification'],'Skip')
+
+    def test_shortlist_reclassifies_agent_bucket(self):
+        bad=self.candidate(business_name='Polished Place',polished_full_package=True)
+        good=self.candidate(business_name='Good Gap')
+        out=self.policy.validate_shortlist({'strong_leads':[bad,good],'possibilities':[],'skips':[],'route_groups':[]})
+        self.assertEqual([x['business_name'] for x in out['strong_leads']],['Good Gap'])
+        self.assertEqual([x['business_name'] for x in out['skips']],['Polished Place'])
+
+
+class ScoutRevenueImportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.base=Path(self.tmp.name)
+        self.store=StateStore(self.base/'data'/'state.json', state0)
+        self.packs=WorkflowPackRegistry(ROOT/'config'/'workflow_packs.json')
+        self.queue=AutomationQueue(self.base/'data'/'automation.sqlite3', self.packs, FakeEngine(self.store), self.store, tick_seconds=.05)
+        self.rev=PriceMarketingRevenueOS(self.base/'data'/'price_marketing.sqlite3',ROOT/'config'/'price_marketing.json',self.queue,self.store,
+                                         scout_config_path=ROOT/'config'/'prospect_finder.json',runs_dir=self.base/'runs',live_research=True)
+        self.policy=self.rev.scout_policy
+    def tearDown(self): self.queue.stop(); self.tmp.cleanup()
+
+    def fixture_candidate(self, name='Fixture Auto Shop', score=7):
+        return {
+            'business_name':name,'location':'500 34th St N, St. Petersburg, FL','city':'St. Petersburg, FL','category':'independent auto repair','status':'active',
+            'chain_or_franchise':False,'polished_full_package':False,'established_enough_to_pay':True,'major_sellable_gap':True,
+            'website':'weak official website','google_profile':{'rating':4.5,'review_count':80},
+            'verified_strengths':['Established operation','Good service reputation'],'verified_marketing_gaps':['Phone-only appointments','No after-hours lead capture'],
+            'why_price_marketing_fits':'Strong service business with a clear lead-capture gap','best_first_project':'Appointment + diagnostic intake landing page',
+            'spec_asset':'Appointment / diagnostic intake advertisement','pitch_angle':'Lead with after-hours lead capture',
+            'component_scores':{'website_conversion':2,'branding_visual':1,'google_local_discovery':1,'reviews_reputation_visibility':1,'photography_media':0,'direct_revenue_opportunity':2},
+            'sources':[{'url':'https://example.com/official','claim':'official website'},{'url':'https://maps.example/test','claim':'Google profile'}],
+            'second_pass':{'final_verdict':'keep','search_for_other_official_website':'none found','check_hidden_ordering_booking':'none found'},
+            'contact_information':{'phone':'727-555-0101','website':'https://example.com/official'},'route_group':'Central St. Pete'
+        }
+
+    def test_import_can_auto_prepare_top_strong_lead(self):
+        mid='scout-auto'; out=self.base/'runs'/mid/'workspace'/'output'; out.mkdir(parents=True)
+        high=self.fixture_candidate('High Need Auto Shop'); high['component_scores']['branding_visual']=2
+        low=self.fixture_candidate('Lower Need Auto Shop'); low['component_scores']={'website_conversion':2,'branding_visual':0,'google_local_discovery':1,'reviews_reputation_visibility':0,'photography_media':0,'direct_revenue_opportunity':2}
+        (out/'prospect_shortlist.json').write_text(json.dumps({'strong_leads':[low,high],'possibilities':[],'skips':[],'route_groups':[]}))
+        with self.rev._connect() as con:
+            con.execute("INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at) VALUES('sauto','jauto','St. Petersburg, FL',10,1,'WAITING_HUMAN','x','x')")
+        r=self.rev.import_scout_mission({'id':'sauto','auto_prepare_count':1},mid)
+        self.assertEqual(len(r['prepared_job_ids']),1)
+        prospects={p['business_name']:p for p in self.rev.list()}
+        self.assertIsNotNone(prospects['High Need Auto Shop']['automation_job_id'])
+        self.assertIsNone(prospects['Lower Need Auto Shop']['automation_job_id'])
+
+    def test_live_scout_enqueues_correct_pack(self):
+        row=self.rev.start_scout('Pinellas Park, FL',12,'auto repair',0)
+        job=self.queue.get_job(row['job_id'])
+        self.assertEqual(job['pack_id'],'price_marketing_scout')
+        params=json.loads(job['params_json'])
+        self.assertEqual(params['area'],'Pinellas Park, FL')
+        self.assertEqual(params['quantity'],'12')
+
+    def test_scheduled_scout_uses_skip_if_open(self):
+        sched=self.rev.schedule_scout('St. Petersburg, FL',15,'restaurants',3,interval_hours=24,max_runs=10)
+        self.assertEqual(sched['pack_id'],'price_marketing_scout')
+        self.assertEqual(sched['overlap_policy'],'SKIP_IF_OPEN')
+        self.assertEqual(sched['interval_minutes'],1440)
+        self.assertEqual(sched['max_runs'],10)
+
+    def test_non_live_mode_refuses_fake_scout(self):
+        rev=PriceMarketingRevenueOS(self.base/'data'/'other.sqlite3',ROOT/'config'/'price_marketing.json',self.queue,self.store,
+                                    scout_config_path=ROOT/'config'/'prospect_finder.json',runs_dir=self.base/'runs',live_research=False)
+        with self.assertRaisesRegex(Exception,'requires StarNet'):
+            rev.start_scout('St. Petersburg, FL',5,'restaurants',0)
+
+    def test_import_verified_shortlist_and_merge_duplicate(self):
+        mid='scout-m1'; out=self.base/'runs'/mid/'workspace'/'output'; out.mkdir(parents=True)
+        cand=self.fixture_candidate()
+        (out/'prospect_shortlist.json').write_text(json.dumps({'strong_leads':[cand],'possibilities':[],'skips':[],'route_groups':[{'name':'Central St. Pete'}]}))
+        scout={'id':'s1','auto_prepare_count':0}
+        with self.rev._connect() as con:
+            con.execute("INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at) VALUES('s1','j1','St. Petersburg, FL',10,0,'WAITING_HUMAN','x','x')")
+        r=self.rev.import_scout_mission(scout,mid)
+        self.assertEqual(r['counts']['strong_leads'],1)
+        prospects=self.rev.list(); self.assertEqual(len(prospects),1)
+        p=prospects[0]
+        self.assertEqual(p['lead_classification'],'Strong Lead')
+        self.assertEqual(p['marketing_need_score'],7)
+        self.assertEqual(p['first_project'],'Appointment + diagnostic intake landing page')
+        # Same evidence imports into the same CRM prospect, not a duplicate.
+        with self.rev._connect() as con:
+            con.execute("UPDATE scout_runs SET imported_at=NULL,state='WAITING_HUMAN' WHERE id='s1'")
+        self.rev.import_scout_mission(scout,mid)
+        self.assertEqual(len(self.rev.list()),1)
+
+
+if __name__=='__main__': unittest.main()

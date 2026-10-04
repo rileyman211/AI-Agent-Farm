@@ -1,0 +1,343 @@
+import base64
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from engine.artifacts import ArtifactStore
+from engine.permissions import CapabilityRegistry, CapabilityError
+from engine.providers import BaseProvider, ProviderResult, SimulationProvider
+from engine.runner import WorkflowEngine
+from engine.state import StateStore, utcnow
+from engine.workspace import WorkspaceManager, WorkspaceError
+from engine.workflows import WorkflowRegistry
+from engine.memory import MemoryStore
+from engine.evidence import EvidenceLedger
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class HighTokenProvider(BaseProvider):
+    name = 'high-token'
+    model = 'TEST'
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        payload = {'summary': 'would have written', 'writes': [{'path': 'intelligence/should_not_exist.md', 'content': 'blocked by budget'}]}
+        return ProviderResult(text=json.dumps(payload), input_tokens=60, output_tokens=60, metadata={'provider': self.name, 'model': self.model})
+
+
+class FalsePassProvider(SimulationProvider):
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        context = context or {}
+        if context.get('agent') == 'WATCHDOG':
+            payload = {
+                'decision': 'PASS', 'reasons': ['looks fine'], 'instructions': 'ship it',
+                'inspected_paths': [],
+                'writes': [{'path': 'qa/latest_report.md', 'content': '# bad reviewer\nPASS without naming output'}],
+            }
+            return ProviderResult(text=json.dumps(payload), metadata={'provider': self.name, 'model': self.model})
+        return super().generate(prompt, context=context)
+
+
+class ResearchProvider(SimulationProvider):
+    name = 'starnet'
+    model = 'FAKE-STARNET'
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        context = context or {}
+        if context.get('agent') == 'ORACLE':
+            sink = context.get('event_sink')
+            if callable(sink):
+                sink({'event': 'run.started', 'run_id': 'research-run'})
+                sink({'event': 'tool.started', 'run_id': 'research-run', 'tool': 'web_search', 'call_id': 'w1'})
+                sink({'event': 'tool.completed', 'run_id': 'research-run', 'tool': 'web_search', 'call_id': 'w1', 'error': False})
+                sink({'event': 'run.completed', 'run_id': 'research-run'})
+            payload = {
+                'summary': 'Researched one public source.',
+                'writes': [{'path': 'intelligence/research.md', 'content': '# Research\nSource-backed fact captured.'}],
+                'research_sources': [{
+                    'url': 'https://example.com/research', 'title': 'Example Research',
+                    'claim': 'Example source supports the test claim.', 'evidence': 'A short source-backed excerpt.', 'tool': 'web_search',
+                }],
+                'memory_candidates': [{'kind': 'research-pattern', 'text': 'Prefer source-backed current research over unsupported assumptions.', 'tags': ['research'], 'confidence': 0.9}],
+            }
+            return ProviderResult(text=json.dumps(payload), input_tokens=10, output_tokens=10, metadata={'provider': self.name, 'model': self.model, 'run_id': 'research-run'})
+        return super().generate(prompt, context=context)
+
+
+def default_state():
+    return {
+        'version': '0.8', 'booted_at': utcnow(), 'event_seq': 0,
+        'missions': [], 'events': [], 'agents': [], 'runtime': {},
+        'metrics': {
+            'runs': 0, 'completed': 0, 'failed': 0, 'cancelled': 0, 'revisions': 0,
+            'spend': 0.0, 'input_tokens': 0, 'output_tokens': 0, 'tool_writes': 0, 'triggered': 0,
+        },
+    }
+
+
+class EngineTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.store = StateStore(base / 'data' / 'state.json', default_state)
+        self.permissions = CapabilityRegistry(ROOT / 'config' / 'agents.json')
+        self.workflows = WorkflowRegistry(ROOT / 'config' / 'workflows')
+        self.artifacts = ArtifactStore(base / 'runs', base / 'outbox')
+        self.workspace = WorkspaceManager(base / 'runs', self.permissions)
+        self.memory = MemoryStore(base / 'data' / 'memory.sqlite3')
+        self.evidence = EvidenceLedger(self.workspace)
+        self.engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts,
+            self.workspace, SimulationProvider(), 'simulation', memory=self.memory, evidence=self.evidence
+        )
+        self.base = base
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def wait_status(self, mission_id, statuses, timeout=20):
+        statuses = set(statuses if isinstance(statuses, (list, tuple, set)) else [statuses])
+        end = time.time() + timeout
+        while time.time() < end:
+            mission = next(m for m in self.store.state['missions'] if m['id'] == mission_id)
+            if mission['status'] in statuses:
+                return mission
+            time.sleep(0.05)
+        self.fail(f'mission did not reach one of {sorted(statuses)}')
+
+    def wait_terminal(self, mission_id, timeout=20):
+        return self.wait_status(mission_id, {'COMPLETE', 'FAILED', 'CANCELLED'}, timeout=timeout)
+
+    def run_manual_to_approval(self, mission_id, max_steps=12):
+        for _ in range(max_steps):
+            mission = next(m for m in self.store.state['missions'] if m['id'] == mission_id)
+            if mission['status'] == 'AWAITING_APPROVAL':
+                return mission
+            result = self.engine.step(mission_id)
+            if result.get('error'):
+                self.fail(result['error'])
+        self.fail('manual mission did not reach AWAITING_APPROVAL')
+
+    def test_workspace_pipeline_requires_human_approval_then_shipping_and_bundle(self):
+        mission = self.engine.create_mission(
+            'workspace loop test', 'Use the local source and prove physical-file QA.', 'core_handoff', 'auto',
+            inputs=[{'name': 'source.txt', 'content': 'LOCAL SOURCE: alpha', 'encoding': 'utf-8'}],
+        )
+        mission = self.wait_status(mission['id'], 'AWAITING_APPROVAL')
+        self.assertEqual(mission['revision_count'], 1)
+        self.assertEqual(len([s for s in mission['steps'] if s['agent_id'] == 'forge']), 2)
+        self.assertEqual(len([s for s in mission['steps'] if s['agent_id'] == 'watchdog']), 2)
+        self.assertIsNone(mission['outbox_file'])
+        self.assertEqual(self.memory.stats()['total'], 0, 'provisional memories must not commit before approval+shipping')
+
+        approved = self.engine.approve(mission['id'], note='Commander reviewed the verified output.')
+        self.assertEqual(approved['approval']['status'], 'APPROVED')
+        mission = self.wait_terminal(mission['id'])
+        self.assertEqual(mission['status'], 'COMPLETE')
+        self.assertEqual(mission['steps'][-1]['agent_id'], 'shipper')
+        self.assertGreater(len(mission['memories_committed']), 0)
+        self.assertGreater(self.memory.stats()['total'], 0)
+
+        workspace = self.base / 'runs' / mission['id'] / 'workspace'
+        self.assertTrue((workspace / 'input' / 'source.txt').exists())
+        self.assertTrue((workspace / 'intelligence' / 'intake.md').exists())
+        self.assertTrue((workspace / 'plans' / 'production_plan.md').exists())
+        self.assertIn('PROVENANCE:', (workspace / 'output' / 'deliverable.md').read_text())
+        self.assertTrue((workspace / 'qa' / 'latest_report.md').exists())
+        self.assertTrue((workspace / 'shipping' / 'delivery_notes.md').exists())
+        self.assertTrue((workspace / 'meta' / 'approval_receipt.json').exists())
+
+        zip_path = self.base / 'outbox' / mission['outbox_file']
+        self.assertTrue(zip_path.exists())
+        self.assertEqual(zip_path.suffix, '.zip')
+        manifest = json.loads((self.base / 'runs' / mission['id'] / 'manifest.json').read_text())
+        self.assertEqual(manifest['approval']['status'], 'APPROVED')
+
+    def test_manual_step_mode_stops_between_stages_with_real_workspace(self):
+        mission = self.engine.create_mission('manual', 'Step this line.', 'core_handoff', 'manual')
+        self.assertEqual(mission['status'], 'PAUSED')
+        result = self.engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(len(mission['steps']), 1)
+        self.assertEqual(mission['next_stage_id'], 'route')
+        self.assertEqual(mission['status'], 'PAUSED')
+        self.assertTrue((self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'intake.md').exists())
+
+    def test_agent_write_scope_and_shipping_publish_scope_are_enforced(self):
+        mission = self.engine.create_mission('scope', 'test', 'core_handoff', 'manual')
+        with self.assertRaises(WorkspaceError):
+            self.workspace.write_text(mission['id'], 'oracle', 'output/forbidden.md', 'no')
+        with self.assertRaises(WorkspaceError):
+            self.workspace.write_text(mission['id'], 'shipper', 'output/forbidden.md', 'no')
+        with self.assertRaises(WorkspaceError):
+            self.workspace.write_text(mission['id'], 'forge', '../escape.txt', 'no')
+        with self.assertRaises(CapabilityError):
+            self.permissions.require('shipper', 'publish')
+
+    def test_docx_input_is_semantically_extracted_before_oracle(self):
+        from docx import Document
+        src = self.base / 'sample.docx'
+        doc = Document()
+        doc.add_heading('Client Brief', level=1)
+        doc.add_paragraph('The launch target is forty qualified local leads.')
+        doc.add_table(rows=2, cols=2)
+        doc.tables[0].cell(0, 0).text = 'Metric'; doc.tables[0].cell(0, 1).text = 'Target'
+        doc.tables[0].cell(1, 0).text = 'Leads'; doc.tables[0].cell(1, 1).text = '40'
+        doc.save(src)
+        payload = base64.b64encode(src.read_bytes()).decode('ascii')
+        mission = self.engine.create_mission(
+            'docx ingest', 'Extract the attached brief.', 'core_handoff', 'manual',
+            inputs=[{'name': 'brief.docx', 'content': payload, 'encoding': 'base64'}],
+        )
+        rec = mission['ingestion'][0]
+        self.assertEqual(rec['kind'], 'docx_text')
+        text = (self.base / 'runs' / mission['id'] / 'workspace' / rec['sidecar_path']).read_text(encoding='utf-8')
+        self.assertIn('forty qualified local leads', text)
+        self.assertIn('Metric | Target', text)
+        self.assertGreater(self.store.state['metrics']['extracted_chars'], 50)
+
+    def test_xlsx_input_is_sheet_aware(self):
+        from openpyxl import Workbook
+        src = self.base / 'data.xlsx'
+        wb = Workbook(); ws = wb.active; ws.title = 'Prospects'
+        ws.append(['Business', 'Reviews']); ws.append(['Example Cafe', 83]); wb.save(src)
+        payload = base64.b64encode(src.read_bytes()).decode('ascii')
+        mission = self.engine.create_mission(
+            'xlsx ingest', 'Read prospect data.', 'core_handoff', 'manual',
+            inputs=[{'name': 'prospects.xlsx', 'content': payload, 'encoding': 'base64'}],
+        )
+        rec = mission['ingestion'][0]
+        self.assertEqual(rec['kind'], 'xlsx_text')
+        text = (self.base / 'runs' / mission['id'] / 'workspace' / rec['sidecar_path']).read_text(encoding='utf-8')
+        self.assertIn('## Sheet: Prospects', text)
+        self.assertIn('Example Cafe\t83', text)
+
+    def test_verified_bundle_contains_host_lineage_approval_shipping_and_integrity_manifest(self):
+        mission = self.engine.create_mission(
+            'lineage bundle', 'Verify host-owned chain of custody.', 'core_handoff', 'auto',
+            inputs=[{'name': 'evidence.txt', 'content': 'immutable evidence', 'encoding': 'utf-8'}],
+        )
+        mission = self.wait_status(mission['id'], 'AWAITING_APPROVAL')
+        self.engine.approve(mission['id'])
+        mission = self.wait_terminal(mission['id'])
+        self.assertEqual(mission['host_quality']['decision'], 'PASS')
+        workspace = self.base / 'runs' / mission['id'] / 'workspace'
+        for rel in ('meta/evidence_baseline.json', 'meta/evidence_ledger.json', 'meta/lineage.json', 'meta/quality_report.json', 'meta/approval_receipt.json'):
+            self.assertTrue((workspace / rel).exists(), rel)
+        import zipfile
+        with zipfile.ZipFile(self.base / 'outbox' / mission['outbox_file']) as zf:
+            names = set(zf.namelist())
+            for rel in ('meta/lineage.json', 'meta/quality_report.json', 'meta/approval_receipt.json', 'shipping/delivery_notes.md', 'integrity_manifest.json'):
+                self.assertIn(rel, names)
+            integrity = json.loads(zf.read('integrity_manifest.json'))
+            self.assertTrue(any(x['path'] == 'output/deliverable.md' for x in integrity['files']))
+
+    def test_host_quality_gate_downgrades_false_watchdog_pass(self):
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            FalsePassProvider(), 'simulation', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('false pass', 'Do not trust reviewer alone.', 'core_handoff', 'manual')
+        engine.step(mission['id']); engine.step(mission['id']); engine.step(mission['id'])
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        qa = mission['steps'][-1]['qa']
+        self.assertEqual(qa['semantic_decision'], 'PASS')
+        self.assertEqual(qa['decision'], 'REVISE')
+        self.assertIn('watchdog_output_coverage', qa['host_gate']['hard_failures'])
+        self.assertGreaterEqual(self.store.state['metrics']['quality_downgrades'], 1)
+
+    def test_stage_token_limit_stops_before_agent_writes_are_applied(self):
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            HighTokenProvider(), 'high-token', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('budget guard', 'Do not overspend.', 'core_handoff', 'manual', stage_token_limit=100, token_budget=1000)
+        result = engine.step(mission['id'])
+        self.assertTrue(result['terminal'])
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(mission['status'], 'FAILED')
+        self.assertIn('stage token limit exceeded', mission['error'])
+        self.assertFalse((self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'should_not_exist.md').exists())
+        self.assertEqual(self.store.state['metrics']['budget_failures'], 1)
+
+    def test_restart_recovery_pauses_uncertain_inflight_stage_without_replay(self):
+        mission = self.engine.create_mission('recover', 'Crash-safe mission.', 'core_handoff', 'manual')
+        with self.store.lock:
+            mission['status'] = 'RUNNING'; mission['run_mode'] = 'auto'; mission['step_in_progress'] = True; mission['active_agent'] = 'oracle'
+            mission['steps'].append({
+                'stage_id': 'recon', 'agent_id': 'oracle', 'agent': 'ORACLE', 'label': 'RECON / INTAKE',
+                'attempt': 1, 'revision': 0, 'status': 'RUNNING', 'started_at': utcnow(), 'completed_at': None,
+                'output': '', 'raw_output': '', 'artifact': None, 'tool_actions': [],
+            })
+            self.store.save()
+        WorkflowEngine(self.store, self.workflows, self.permissions, self.artifacts, self.workspace, SimulationProvider(), 'simulation', memory=self.memory, evidence=self.evidence)
+        recovered = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(recovered['status'], 'PAUSED')
+        self.assertEqual(recovered['run_mode'], 'manual')
+        self.assertTrue(recovered['recovery_required'])
+        self.assertEqual(recovered['steps'][-1]['status'], 'INTERRUPTED')
+
+    def test_commander_rejection_returns_candidate_to_forge_without_shipping(self):
+        mission = self.engine.create_mission('human reject', 'Need human signoff.', 'core_handoff', 'manual')
+        mission = self.run_manual_to_approval(mission['id'])
+        self.engine.reject_approval(mission['id'], note='Change the headline before delivery.')
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(mission['status'], 'PAUSED')
+        self.assertEqual(mission['next_stage_id'], 'build')
+        self.assertEqual(mission['human_revision_count'], 1)
+        self.assertIn('COMMANDER REVISION', mission['qa_feedback'])
+        self.assertIsNone(mission['outbox_file'])
+
+    def test_approved_snapshot_drift_blocks_shipping_and_requires_reapproval(self):
+        mission = self.engine.create_mission('stale approval', 'Detect post-approval edits.', 'core_handoff', 'manual')
+        mission = self.run_manual_to_approval(mission['id'])
+        self.engine.approve(mission['id'], note='Approved this exact output.')
+        output = self.base / 'runs' / mission['id'] / 'workspace' / 'output' / 'deliverable.md'
+        output.write_text(output.read_text() + '\nUNAPPROVED EDIT\n', encoding='utf-8')
+        result = self.engine.step(mission['id'])
+        self.assertTrue(result.get('awaiting_approval'))
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(mission['status'], 'AWAITING_APPROVAL')
+        self.assertEqual(mission['approval']['status'], 'STALE')
+        self.assertFalse(any(s['agent_id'] == 'shipper' for s in mission['steps']))
+        self.assertIsNone(mission['outbox_file'])
+
+    def test_memory_is_committed_only_after_approved_shipping_and_retrievable(self):
+        mission = self.engine.create_mission('memory mission', 'Preserve good evidence and QA habits.', 'core_handoff', 'auto')
+        mission = self.wait_status(mission['id'], 'AWAITING_APPROVAL')
+        self.assertGreater(len(mission['memory_candidates']), 0)
+        self.assertEqual(self.memory.stats()['total'], 0)
+        self.engine.approve(mission['id'])
+        mission = self.wait_terminal(mission['id'])
+        self.assertGreater(self.memory.stats()['total'], 0)
+        rows = self.memory.query('oracle', 'evidence local source files', limit=5)
+        self.assertTrue(any('primary evidence' in r['text'] for r in rows))
+
+    def test_memory_secret_candidates_are_rejected(self):
+        self.assertIsNone(self.memory.normalize_candidate({'text': 'API key: sk-THISSHOULDNEVERPERSIST123456', 'confidence': 0.99}))
+        self.assertIsNone(self.memory.normalize_candidate({'text': 'too short', 'confidence': 0.99}))
+
+    def test_oracle_research_sources_create_host_owned_tool_backed_evidence(self):
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            ResearchProvider(), 'starnet', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('research', 'Find one public source.', 'core_handoff', 'manual')
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        web = [x for x in mission['evidence_ledger']['sources'] if x.get('type') == 'web_research']
+        self.assertEqual(len(web), 1)
+        self.assertEqual(web[0]['verification'], 'starnet_web_tool_backed_attestation')
+        ledger = self.base / 'runs' / mission['id'] / 'workspace' / 'meta' / 'evidence_ledger.json'
+        self.assertTrue(ledger.exists())
+        self.assertGreaterEqual(self.store.state['metrics']['tool_backed_sources'], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
