@@ -157,6 +157,51 @@ class LatestCommanderRecoveryTests(unittest.TestCase):
         self.assertIn('ULTRON_REQUEUE_ROOT', text)
         self.assertNotIn('--root "%~dp0"', text)
 
+    def test_active_cash_service_qa_limits_are_safe_to_requeue_before_approval(self):
+        for pack_id in ('active_cash_white_label', 'active_cash_microservice'):
+            with self.subTest(pack_id=pack_id), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                data = root / 'data'
+                data.mkdir(parents=True)
+                (data / 'commander_batch.json').write_text(
+                    json.dumps({'runs': [{'jobs': [{'job_id': 'job'}]}]}), encoding='utf-8'
+                )
+                (data / 'state.json').write_text(json.dumps({
+                    'missions': [{
+                        'id': 'm',
+                        'status': 'FAILED',
+                        'error': 'QA revision limit exceeded',
+                        'steps': [{'agent_id': 'watchdog', 'status': 'COMPLETE'}],
+                        'approval': {'status': 'NOT_REQUESTED'},
+                        'external_action_approval': {'status': 'NOT_REQUESTED'},
+                        'external_action_plan': None,
+                        'external_action_receipts': [],
+                    }]
+                }), encoding='utf-8')
+
+                con = sqlite3.connect(data / 'automation.sqlite3')
+                con.execute(
+                    '''CREATE TABLE jobs(
+                        id TEXT PRIMARY KEY, pack_id TEXT, state TEXT, mission_id TEXT,
+                        retry_count INTEGER, finished_at TEXT, started_at TEXT,
+                        error TEXT, updated_at TEXT
+                    )'''
+                )
+                con.execute(
+                    "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)",
+                    ('job', pack_id, 'FAILED', 'm', 1, 'x', 'x', 'QA revision limit exceeded', 'x'),
+                )
+                con.commit()
+                con.close()
+
+                cp = subprocess.run(
+                    [sys.executable, str(HELPER), '--root', str(root)],
+                    text=True, capture_output=True, check=False,
+                )
+                self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+                self.assertIn('SAFE_JOBS_REQUEUED=1', cp.stdout)
+
+
 
 if __name__ == '__main__':
     unittest.main()
