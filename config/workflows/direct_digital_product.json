@@ -1,0 +1,38 @@
+{
+  "id": "direct_digital_product",
+  "name": "Direct Digital Product Production",
+  "description": "Direct-sale digital product production for owned channels or approved payment links; Etsy and marketplace publishing are not part of this workflow.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "DEMAND / REQUIREMENTS INTAKE"
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "PRODUCT / DIRECT-SALE ROUTE"
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "PRODUCT / LISTING PACKAGE",
+      "instructions": "Create the mission's required readable output documents under output/. Do not collapse a multi-file digital-product mission into output/deliverable.md. After FORGE text writes, the ULTRON host deterministically renders/copies the required SVG/PDF/PNG assets and rebuilds BUYER_DOWNLOAD.zip from the exact workspace files. Do not claim host-generated binaries exist before they appear in the physical workspace. Do not create Etsy or marketplace listings."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QUALITY / DIRECT-SALE QA",
+      "on_revise": "build",
+      "on_pass": "approval",
+      "instructions": "Semantically inspect and name output/product_brief.md, output/listing_draft.md, output/buyer_instructions.md, output/license.md, and output/editability_check.md. Confirm the physical workspace shows the expected SVG/PDF/PNG/ZIP files, but do not pretend to visually inspect binary bytes. The host deterministic quality gate parses SVG, opens/renders PDFs, verifies the PNG, validates ZIP structure, and checks archive/source byte identity. Reject any claim that Etsy, a marketplace, publication, sales, or payment occurred without verified evidence."
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED DIRECT-SALE PACKAGE"
+    }
+  ],
+  "require_approval": true
+}
