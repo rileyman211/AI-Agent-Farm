@@ -135,9 +135,9 @@ class CommanderBatchRouter:
                     'query': 'TONIGHT CASH SPRINT: current public buyer requests, freelance/job posts, agency overflow/capacity requests, creator/consultant help requests, and small-business requests from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that have a public professional application/contact path and request a fast-turn digital deliverable ULTRON can complete tonight: lead research/qualification, presentation or document cleanup, landing-page/copy work, website/marketing audit, simple promotional graphics, sales collateral, structured research, content/copy, or similar knowledge work. Rank for fastest credible path to a paid engagement, not long hiring cycles.',
                     'buyer_types': 'buyers with an explicit current need and a public professional application/contact path; small agencies, consultants, creators, online businesses, small-business owners, and current job/freelance posters',
                     'quantity': '8',
-                    'auto_prepare_count': '4',
+                    'auto_prepare_count': '8',
                 },
-                'reason': 'TONIGHT CASH SPRINT: find buyers already asking for work and prepare the strongest fast-turn responses first.',
+                'reason': 'TONIGHT CASH SPRINT: find buyers already asking for work and prepare every verified fast-turn opportunity in the batch for human-approved response.',
             })
             jobs.append({
                 'pack_id': 'money_opportunity_scout',
