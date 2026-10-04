@@ -1,7 +1,7 @@
 {
   "id": "active_cash_service",
   "name": "Active Cash Service Sprint",
-  "description": "Research, scope, proof-sample and fulfillment-ready package for fast-turn online service sales; no autonomous outreach or charging.",
+  "description": "Research -> research QA -> scope -> scope QA -> proof/sales package -> output QA for fast-turn online service sales; no autonomous outreach or charging.",
   "require_approval": true,
   "max_revisions": 2,
   "stages": [
@@ -9,25 +9,41 @@
       "id": "research",
       "agent_id": "oracle",
       "label": "BUYER + NEED RESEARCH",
-      "instructions": "Read the mission brief and supplied evidence. Create intelligence/buyer_research.md with source-backed facts, buyer need, urgency signals, contact channel, and explicit UNKNOWN items. Public research is read-only. Do not scrape private data, bypass platform rules, invent owners, fabricate demand, or claim a buyer wants the service without evidence."
+      "instructions": "Read the mission brief and supplied evidence. Create intelligence/buyer_research.md with source-backed facts, buyer need, urgency signals, public professional contact/application channel, and explicit UNKNOWN items. Public research is read-only. Do not scrape private data, bypass platform rules, invent owners, fabricate demand, or claim a buyer wants the service without evidence."
+    },
+    {
+      "id": "research_qa",
+      "agent_id": "watchdog",
+      "label": "BUYER RESEARCH QA",
+      "instructions": "Inspect intelligence/buyer_research.md only for source/fact integrity. PASS only if asserted buyer/need/urgency/contact facts are source-backed or explicitly UNKNOWN, and no private data/platform bypass is present. REVISE if unsupported facts must be corrected. Write qa/active_cash_research_report.md and name intelligence/buyer_research.md in inspected_paths.",
+      "on_revise": "research",
+      "on_pass": "strategy"
     },
     {
       "id": "strategy",
       "agent_id": "vector",
       "label": "FAST-CASH OFFER DESIGN",
-      "instructions": "Create plans/offer.md. Define one fixed-scope deliverable, clear completion standard, realistic turnaround, price/range from the host brief, required buyer inputs, exclusions, and a low-friction next step. Prefer work that can be fulfilled locally by ULTRON. Never guarantee revenue, approval, sales, or next-day withdrawal."
+      "instructions": "Read the verified buyer research. Create plans/offer.md. Define one fixed-scope deliverable, completion standard, realistic turnaround, price/range from the host brief, required buyer inputs, exclusions, and a low-friction next step. Prefer work ULTRON can fulfill locally. Never guarantee revenue, approval, sales, replies, or next-day withdrawal."
+    },
+    {
+      "id": "scope_qa",
+      "agent_id": "watchdog",
+      "label": "OFFER SCOPE QA",
+      "instructions": "Inspect intelligence/buyer_research.md and plans/offer.md. PASS only when the offer is narrow, fulfillable, priced only from supplied/verified context, and does not promise unsupported outcomes. REVISE unclear scope, impossible turnaround, invented price facts, or claims beyond the research. Write qa/active_cash_scope_report.md and name both files in inspected_paths.",
+      "on_revise": "strategy",
+      "on_pass": "production"
     },
     {
       "id": "production",
       "agent_id": "forge",
       "label": "PROOF SAMPLE + SALES DRAFT",
-      "instructions": "Create output/proof_sample.md, output/outreach_draft.md, output/fulfillment_checklist.md, and output/delivery_manifest.md. Every file needs PROVENANCE:. The proof sample must be useful but must not misrepresent completed client work. Outreach is a DRAFT only; do not send. Payment links, invoices and account actions remain external/operator-owned."
+      "instructions": "Create exactly output/proof_sample.md, output/outreach_draft.md, output/fulfillment_checklist.md, and output/delivery_manifest.md. Every file must contain a PROVENANCE: line. Use only verified/UNKNOWN-safe facts from intelligence/buyer_research.md and plans/offer.md. The proof sample must be useful but must not misrepresent completed client work. Outreach is a DRAFT only; do not send. Payment links, invoices, applications, job acceptance and account actions remain external/operator-owned."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
-      "label": "CASH-SPRINT QA",
-      "instructions": "Inspect research, scope, proof sample, outreach draft, checklist and manifest. REVISE for unsupported buyer facts, exaggerated claims, unclear scope, unfulfillable turnaround, fake testimonials/results, missing provenance, or any wording implying outreach/payment already happened. Write qa/active_cash_report.md naming each inspected file.",
+      "label": "CASH-SPRINT OUTPUT QA",
+      "instructions": "Inspect plans/offer.md plus all four exact output files. REVISE only artifact-level defects FORGE can actually fix: exaggerated/unsupported wording in outputs, mismatch to approved scope, fake testimonials/results, missing PROVENANCE, missing required file, unclear draft labeling, or wording implying outreach/payment/application already happened. Do not use this stage to request edits to intelligence/buyer_research.md or plans/offer.md; those have already passed their own QA gates. Write qa/active_cash_report.md naming plans/offer.md and all four output files.",
       "on_revise": "production",
       "on_pass": "approval"
     },
