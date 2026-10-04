@@ -6,6 +6,11 @@ Last reset: 2026-10-04
 
 ## DO NEXT — operator actions that unlock the most value
 
+- [ ] **Pull the new Passive Income Commander stack with `ULTRON_GET_LATEST_WINDOWS.bat`.**
+  - This installs the passive-income-first routing plus the three dashboard prompt presets: **Passive Income Commander**, **Digital Product Factory**, and **Traffic + Affiliate Flywheel**.
+  - After ULTRON restarts, leave MODE on **LIVE MONEY** and start with **PASSIVE INCOME COMMANDER**.
+  - Expected routing: Money Opportunity Scout → Digital Product Pilot → Content/Affiliate Pilot; current-buyer scouting is demoted to demand validation and should not hijack the passive-income run.
+
 - [ ] **Run `ULTRON_GET_LATEST_WINDOWS.bat` once more to pull the repaired Active Cash workflows.**
   - The updater now runs safe Commander recovery automatically after validation and before restart.
   - Do **not** run the separate requeue BAT afterward unless a future diagnostic explicitly asks for it.
