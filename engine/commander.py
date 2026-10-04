@@ -94,8 +94,26 @@ class CommanderBatchRouter:
             })
         return rows
 
+    @staticmethod
+    def _explicit_lane_exclusions(prompt: str) -> Dict[str, bool]:
+        p = str(prompt or '').lower()
+        price_phrases = (
+            'excluding price marketing', 'exclude price marketing', 'non-price-marketing',
+            'non price marketing', 'do not prioritize price marketing', 'do not use price marketing',
+            'skip price marketing', 'price marketing off',
+        )
+        etsy_phrases = (
+            'excluding etsy', 'exclude etsy', 'non-etsy', 'non etsy',
+            'do not use etsy', 'skip etsy', 'etsy off',
+        )
+        return {
+            'price_marketing': any(x in p for x in price_phrases),
+            'etsy': any(x in p for x in etsy_phrases),
+        }
+
     def _simulation_plan(self, prompt: str, mode: str = 'build_only') -> Dict[str, Any]:
         p = prompt.lower()
+        exclusions = self._explicit_lane_exclusions(prompt)
         jobs = []
         if mode == 'live_money':
             jobs.append({
@@ -114,13 +132,13 @@ class CommanderBatchRouter:
                 'priority': 72,
                 'params': {
                     'goal': 'Generate at least $30 as quickly as practical without spending upfront, prioritizing current buyer demand over speculative channels',
-                    'assets': 'Live Stripe checkout offers, ULTRON fast-turn production capability, existing direct digital product, Price Marketing assets, Wix site, and public buyer-intent research',
+                    'assets': 'Live Stripe checkout offers, ULTRON fast-turn production capability, direct digital-product capability, Wix sites/blogs, affiliate/referral research capability, and public buyer-intent research',
                     'budget': '$0 upfront preferred; do not spend without Commander approval',
                     'horizon': 'Now through the next 24 hours',
                 },
                 'reason': 'Find supplemental current-demand cash paths without distracting from the buyer-intent scout.',
             })
-        if any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
+        if not exclusions['price_marketing'] and any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
             jobs.append({
                 'pack_id': 'price_marketing_scout',
                 'priority': 90,
@@ -147,23 +165,23 @@ class CommanderBatchRouter:
         if any(k in p for k in ('content', 'affiliate', 'blog', 'post')):
             jobs.append({
                 'pack_id': 'content_affiliate_pilot',
-                'priority': 70,
+                'priority': 78,
                 'params': {
-                    'topic': 'How local restaurants can make direct ordering easier for customers',
-                    'audience': 'Local restaurant and service-business owners',
-                    'content_id': 'PM-C-BATCH',
-                    'cta_url': 'https://rileyfinnprice.wixsite.com/price-marketing',
-                    'evidence': 'No approved affiliate accounts supplied. Do not use affiliate links. Use official/current sources where live research is available.',
+                    'topic': 'Practical AI workflows, digital tools, and online income systems people can use immediately',
+                    'audience': 'People and small businesses looking for practical digital tools, automation, and useful online workflows',
+                    'content_id': 'NONPRICE-CONTENT-BATCH',
+                    'cta_url': '',
+                    'evidence': 'Use only verified non-Price-Marketing owned channels and approved affiliate/referral programs. If no destination or affiliate approval is verified, prepare publish-ready drafts and mark the exact HUMAN ACTION REQUIRED rather than inventing access.',
                 },
-                'reason': 'Create a source-backed content package without publishing.',
+                'reason': 'Create a source-backed non-Price-Marketing content/affiliate package without inventing publication or account readiness.',
             })
-        if any(k in p for k in ('product', 'digital', 'etsy', 'template', 'inventory')):
+        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')):
             jobs.append({
                 'pack_id': 'digital_product_pilot',
                 'priority': 65,
                 'params': {
-                    'product_name': 'Restaurant Direct-Order & Catering Marketing Kit',
-                    'research_notes': 'Build a buyer-ready restaurant/catering template pack focused on direct ordering, office lunch, catering, QR/CTA promotion and social media. Treat demand as unvalidated unless supported by current research. Do not publish to any marketplace.',
+                    'product_name': 'Practical AI Workflow Toolkit',
+                    'research_notes': 'Build a buyer-ready non-Etsy digital product for direct sale through owned channels or approved payment links. Focus on practical AI workflows, templates, checklists, prompts, or automation guides with a clear buyer outcome. Treat demand as unvalidated unless supported by current research. Do not publish to Etsy or any marketplace without explicit authorization.',
                 },
                 'reason': 'Build reusable digital-product inventory locally.',
             })
@@ -191,6 +209,22 @@ class CommanderBatchRouter:
             raise CommanderBatchError('commander mode must be build_only or live_money')
 
         catalog = self._safe_catalog(mode)
+        exclusions = self._explicit_lane_exclusions(prompt)
+        if exclusions['price_marketing']:
+            catalog = [
+                x for x in catalog
+                if not (
+                    str(x.get('id') or '').startswith('price_')
+                    or str(x.get('id') or '').startswith('pm_')
+                    or 'price marketing' in str(x.get('label') or '').lower()
+                )
+            ]
+        if exclusions['etsy']:
+            catalog = [
+                x for x in catalog
+                if 'etsy' not in str(x.get('id') or '').lower()
+                and 'etsy' not in str(x.get('label') or '').lower()
+            ]
         if not catalog:
             raise CommanderBatchError('no safe build packs are enabled')
 
@@ -210,6 +244,7 @@ class CommanderBatchRouter:
                     'Use only pack IDs from catalog.',
                     'Maximum 8 jobs.',
                     'Prefer fewer high-value jobs over redundant work.',
+                    'Honor explicit operator exclusions. Mentioning an excluded lane does not activate it. If Price Marketing is excluded, schedule no Price Marketing acquisition or service packs. If Etsy is excluded, schedule no Etsy-labeled workflow or marketplace action.',
                     'In LIVE MONEY mode, prefer explicit current buyer/job/outsourcing requests and fast-turn fixed-scope work over generic cold prospects or speculative traffic plays.',
                     'Prefer sources posted or updated within 72 hours; normally reject buyer-intent evidence older than 14 days unless it is explicitly still open/current. Never invent source freshness.',
                     'Marketplace/job-board listings are application paths, not permission to bypass the platform or move a buyer off-platform.',
