@@ -1,0 +1,40 @@
+{
+  "id": "active_cash_fulfillment",
+  "name": "Paid Active Cash Fulfillment",
+  "description": "Execute one paid, agreed-scope non-Price knowledge-work deliverable after verified payment; delivery still stops at human approval.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "scope_lock",
+      "agent_id": "oracle",
+      "label": "PAID SCOPE LOCK",
+      "instructions": "Read the host brief. Create intelligence/scope_lock.md containing only the agreed buyer, paid scope, payment-reference context, supplied source context, explicit required outputs, exclusions, and UNKNOWN items. Do not expand scope, invent buyer instructions, or infer payment beyond the host-provided verified-payment statement."
+    },
+    {
+      "id": "plan",
+      "agent_id": "vector",
+      "label": "FULFILLMENT PLAN",
+      "instructions": "Create plans/fulfillment_plan.md. Break the agreed paid scope into concrete completion steps, quality checks, required buyer inputs, and delivery criteria. Stay inside the purchased scope and do not promise external outcomes."
+    },
+    {
+      "id": "production",
+      "agent_id": "forge",
+      "label": "PAID DELIVERABLE PRODUCTION",
+      "instructions": "Complete the paid knowledge-work scope. Create output/client_deliverable.md, output/delivery_note.md, and output/delivery_manifest.md, plus any additional text/HTML/CSV artifacts explicitly required by the paid scope and supported by the workspace. Every physical output needs PROVENANCE:. Do not claim external publication, acceptance, business results, or delivery to the buyer."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "PAID FULFILLMENT QA",
+      "instructions": "Inspect the scope lock, fulfillment plan, every physical deliverable, delivery note and manifest. REVISE for scope drift, unsupported claims, missing requested content, factual gaps, broken files, missing provenance, or wording that implies buyer delivery/acceptance already occurred. Write qa/paid_fulfillment_report.md naming every inspected file.",
+      "on_revise": "production",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED PAID FULFILLMENT PACKAGE"
+    }
+  ]
+}

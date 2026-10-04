@@ -1,0 +1,46 @@
+{
+  "id": "active_cash_buyer_scout",
+  "name": "Active Cash Autonomous Buyer Scout",
+  "description": "Fresh public-web buyer discovery -> evidence qualification -> adversarial verification -> ranked shortlist -> host import into Active Cash.",
+  "max_revisions": 2,
+  "require_approval": true,
+  "stages": [
+    {
+      "id": "discover",
+      "agent_id": "oracle",
+      "label": "BUYER SCOUT / LIVE PUBLIC DISCOVERY",
+      "instructions": "Use live public research tools. Follow config/buyer_scout.json. Search for agencies, freelancers, consultants, creators, and online businesses with a SPECIFIC visible near-term need ULTRON can fulfill as white-label fulfillment or a fast-turn AI-assisted knowledge-work microservice. Valid need evidence can include a public request for help, backlog/capacity signal, service gap, launch/deadline, hiring/contract request, or other source-backed need. Research only public professional information. Write intelligence/buyer_discovery.json as valid JSON with candidates[]; every material claim must include source URLs. Do not infer demand merely because a company exists. Do not collect private/sensitive personal data or bypass platform rules."
+    },
+    {
+      "id": "qualify",
+      "agent_id": "vector",
+      "label": "BUYER SCOUT / 10-POINT CASH FIT",
+      "instructions": "Read intelligence/buyer_discovery.json. Score each candidate exactly: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Unknown contributes 0, never a penalty. Match only white_label_fulfillment or ai_microservice. Define one narrow deliverable, realistic price/range, expected value, public contact channel/reference, evidence-backed need statement, risks, and preliminary Qualified / Watchlist / Skip. Write plans/buyer_qualification.json as valid JSON. Never invent budgets, urgency, identities, or permission to contact."
+    },
+    {
+      "id": "verify",
+      "agent_id": "oracle",
+      "label": "BUYER SCOUT / FALSE-POSITIVE PASS",
+      "instructions": "For every preliminary Qualified candidate, actively try to disprove the opportunity using fresh public sources. Check whether the need is already filled/expired, the buyer is inactive, the contact path is not public/allowed, the work requires capabilities ULTRON cannot deliver, the target is actually a Price Marketing prospect, or the offer is based on speculation. Write intelligence/buyer_verification.json with one record per preliminary Qualified candidate, sources, checks attempted, findings, confidence, final_verdict, and any downgrade reason."
+    },
+    {
+      "id": "shortlist",
+      "agent_id": "forge",
+      "label": "BUYER SCOUT / ACTIVE CASH HANDOFF",
+      "instructions": "Compile output/buyer_shortlist.json using only researched evidence. Exact top-level structure: qualified[], watchlist[], skips[]. Each candidate must include buyer_name, buyer_type, offer_id, public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, component_scores, cash_fit_score, expected_value, price_range, proposed_deliverable, why_now, risks[], verification{}, and classification. Strongest actionable buyers first. Do not add filler to hit quantity. Do not write or send outreach in this scout."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "BUYER SCOUT / EVIDENCE + CONTACT QA",
+      "instructions": "Inspect intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. REVISE if any Qualified candidate lacks public source URLs, specific need evidence, public professional contact path, allowed non-Price offer match, realistic fulfillable deliverable, exact 10-point arithmetic, or documented adversarial verification. Reject private/sensitive contact data, speculative need, expired opportunities, platform-rule bypassing, fabricated budgets/urgency, or Price Marketing acquisition. Write qa/buyer_scout_report.md and explicitly name all four inspected files.",
+      "on_revise": "verify",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "COMMANDER-APPROVED BUYER SCOUT / LOCAL PACKAGE"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+*.pdf -diff
+*.png -diff
+*.jpg -diff
+*.jpeg -diff
+*.zip -diff
+*.bundle -diff
+*.woff -diff
+*.woff2 -diff

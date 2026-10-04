@@ -1,0 +1,36 @@
+{
+  "id": "autonomous_output",
+  "name": "Autonomous Output Terminal",
+  "description": "Asset-pack production line matching the Reel's autonomous output module, with artifact-only shipping and independent host verification.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "INPUT / OPPORTUNITY SCAN"
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "ASSET / PRODUCTION ROUTE"
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "ASSET FORGE / PACKAGE BUILD"
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QUALITY / SHIPPING QA",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE"
+    }
+  ],
+  "require_approval": true
+}

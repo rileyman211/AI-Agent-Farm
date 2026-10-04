@@ -1,0 +1,40 @@
+{
+  "id": "active_cash_service",
+  "name": "Active Cash Service Sprint",
+  "description": "Research, scope, proof-sample and fulfillment-ready package for fast-turn online service sales; no autonomous outreach or charging.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "BUYER + NEED RESEARCH",
+      "instructions": "Read the mission brief and supplied evidence. Create intelligence/buyer_research.md with source-backed facts, buyer need, urgency signals, contact channel, and explicit UNKNOWN items. Public research is read-only. Do not scrape private data, bypass platform rules, invent owners, fabricate demand, or claim a buyer wants the service without evidence."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "FAST-CASH OFFER DESIGN",
+      "instructions": "Create plans/offer.md. Define one fixed-scope deliverable, clear completion standard, realistic turnaround, price/range from the host brief, required buyer inputs, exclusions, and a low-friction next step. Prefer work that can be fulfilled locally by ULTRON. Never guarantee revenue, approval, sales, or next-day withdrawal."
+    },
+    {
+      "id": "production",
+      "agent_id": "forge",
+      "label": "PROOF SAMPLE + SALES DRAFT",
+      "instructions": "Create output/proof_sample.md, output/outreach_draft.md, output/fulfillment_checklist.md, and output/delivery_manifest.md. Every file needs PROVENANCE:. The proof sample must be useful but must not misrepresent completed client work. Outreach is a DRAFT only; do not send. Payment links, invoices and account actions remain external/operator-owned."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "CASH-SPRINT QA",
+      "instructions": "Inspect research, scope, proof sample, outreach draft, checklist and manifest. REVISE for unsupported buyer facts, exaggerated claims, unclear scope, unfulfillable turnaround, fake testimonials/results, missing provenance, or any wording implying outreach/payment already happened. Write qa/active_cash_report.md naming each inspected file.",
+      "on_revise": "production",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED LOCAL CASH-SPRINT PACKAGE"
+    }
+  ]
+}

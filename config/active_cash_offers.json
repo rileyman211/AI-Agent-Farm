@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "policy": "Non-Price-Marketing active cash is the default monetization priority. Price Marketing acquisition remains available as an optional fallback lane.",
+  "offers": [
+    {
+      "id": "white_label_fulfillment",
+      "label": "White-label AI fulfillment",
+      "enabled": true,
+      "cash_priority": 100,
+      "speed_score": 30,
+      "typical_price": "$75-$500",
+      "workflow_pack_id": "active_cash_white_label",
+      "cold_start_action": "Run the Autonomous Buyer Scout for agencies/freelancers with visible workload or outsourcing needs; import only evidence-verified buyers, then prepare a local proof package for human approval."
+    },
+    {
+      "id": "ai_microservice",
+      "label": "Fast-turn AI microservice",
+      "enabled": true,
+      "cash_priority": 92,
+      "speed_score": 32,
+      "typical_price": "$50-$300",
+      "workflow_pack_id": "active_cash_microservice",
+      "cold_start_action": "Run the Autonomous Buyer Scout for buyers with a specific public fast-turn deliverable need; import verified matches and prepare one fixed-scope proof package for human approval."
+    },
+    {
+      "id": "existing_client_upsell",
+      "label": "Existing-client fulfillment / upsell",
+      "enabled": true,
+      "cash_priority": 88,
+      "speed_score": 35,
+      "typical_price": "$75-$500+",
+      "workflow_pack_id": "active_cash_microservice",
+      "cold_start_action": "Review existing non-cold relationships for a concrete add-on deliverable that can be completed quickly; do not invent demand or authorization."
+    },
+    {
+      "id": "direct_digital_product",
+      "label": "Direct digital-product sale",
+      "enabled": true,
+      "cash_priority": 66,
+      "speed_score": 18,
+      "typical_price": "$15-$99",
+      "workflow_pack_id": "digital_product_pilot",
+      "cold_start_action": "Prepare a buyer-ready digital product and listing package, then use only approved marketplace/direct-sale channels."
+    },
+    {
+      "id": "content_affiliate",
+      "label": "Content / affiliate compounding lane",
+      "enabled": true,
+      "cash_priority": 42,
+      "speed_score": 5,
+      "typical_price": "variable",
+      "workflow_pack_id": "content_affiliate_pilot",
+      "cold_start_action": "Produce evidence-backed content around a validated audience problem and approved offer; optimize for tracked clicks/inquiries rather than immediate payout."
+    },
+    {
+      "id": "price_marketing_acquisition",
+      "label": "Price Marketing acquisition (fallback)",
+      "enabled": true,
+      "cash_priority": 5,
+      "speed_score": 10,
+      "typical_price": "$199-$2800",
+      "workflow_pack_id": "price_client_acquisition",
+      "price_marketing_acquisition": true,
+      "cold_start_action": "Use only when higher-priority non-Price cash lanes are exhausted or deliberately selected by the operator."
+    }
+  ]
+}

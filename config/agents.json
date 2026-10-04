@@ -1,0 +1,49 @@
+{
+  "agents": [
+    {
+      "id": "oracle",
+      "name": "ORACLE",
+      "role": "Reconnaissance / intelligence",
+      "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "propose_memory", "research_evidence"],
+      "read_paths": ["input", "intelligence"],
+      "write_paths": ["intelligence"],
+      "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation"]
+    },
+    {
+      "id": "vector",
+      "name": "VECTOR",
+      "role": "Strategy / routing",
+      "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "propose_memory"],
+      "read_paths": ["input", "intelligence", "plans"],
+      "write_paths": ["plans"],
+      "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation"]
+    },
+    {
+      "id": "forge",
+      "name": "FORGE",
+      "role": "Production / build",
+      "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "propose_memory"],
+      "read_paths": ["input", "intelligence", "plans", "output", "qa"],
+      "write_paths": ["output"],
+      "deny": ["write_outbox", "publish", "shell", "external_mutation"]
+    },
+    {
+      "id": "watchdog",
+      "name": "WATCHDOG",
+      "role": "QA / verification",
+      "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "qa_decision", "inspect_workspace", "propose_memory"],
+      "read_paths": ["input", "intelligence", "plans", "output", "qa"],
+      "write_paths": ["qa"],
+      "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation"]
+    },
+    {
+      "id": "shipper",
+      "name": "SHIPPING",
+      "role": "Approved delivery / packaging",
+      "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "ship_approved_artifact", "propose_memory"],
+      "read_paths": ["input", "intelligence", "plans", "output", "qa", "shipping"],
+      "write_paths": ["shipping"],
+      "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation", "network"]
+    }
+  ]
+}

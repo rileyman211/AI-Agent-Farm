@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "automation_handoff",
+      "label": "Automation Handoff",
+      "description": "Send an approved mission payload to the fixed automation webhook configured by the Commander.",
+      "enabled": false,
+      "connector_id": "automation_webhook",
+      "action_kind": "webhook.post",
+      "risk": "external_write",
+      "fields": {
+        "instruction": {"type": "string", "required": true, "max_length": 4000},
+        "tags": {"type": "string_list", "required": false, "max_items": 8, "item_max_length": 80}
+      },
+      "fixed": {"payload": {"source": "ultron-v0.17-action-recipe"}}
+    },
+    {
+      "id": "github_issue_delivery",
+      "label": "GitHub Issue Delivery",
+      "description": "Create one issue in the connector's fixed allowlisted repository.",
+      "enabled": false,
+      "connector_id": "github_issues",
+      "action_kind": "github.issue.create",
+      "risk": "external_write",
+      "fields": {
+        "title": {"type": "string", "required": true, "max_length": 200},
+        "body": {"type": "string", "required": true, "max_length": 30000}
+      },
+      "fixed": {"title_prefix": "[ULTRON] "}
+    },
+    {
+      "id": "github_issue_comment",
+      "label": "GitHub Issue Comment",
+      "description": "Add a comment to an issue in the connector's fixed allowlisted repository.",
+      "enabled": false,
+      "connector_id": "github_issues",
+      "action_kind": "github.issue.comment",
+      "risk": "external_write",
+      "fields": {
+        "issue_number": {"type": "integer", "required": true, "min": 1, "max": 999999999},
+        "body": {"type": "string", "required": true, "max_length": 30000}
+      }
+    },
+    {
+      "id": "approved_email_delivery",
+      "label": "Approved Email Delivery",
+      "description": "Send one email through the configured SMTP account to a Commander-defined recipient alias.",
+      "enabled": false,
+      "connector_id": "outbound_email",
+      "action_kind": "email.send",
+      "risk": "external_message",
+      "fields": {
+        "recipient_alias": {"type": "string", "required": true, "max_length": 80},
+        "subject": {"type": "string", "required": true, "max_length": 240},
+        "body": {"type": "string", "required": true, "max_length": 40000},
+        "attachment_paths": {"type": "string_list", "required": false, "max_items": 5, "item_max_length": 300}
+      }
+    }
+  ]
+}
