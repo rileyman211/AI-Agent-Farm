@@ -1,0 +1,39 @@
+{
+  "version": "2026-10-04",
+  "shop": {
+    "status": "EXTERNAL_ONBOARDING_REQUIRED",
+    "preferred_name": "PriceMarketingCo",
+    "alternate_names": ["LocalGrowthTemplates", "SmallBizGrowthKits", "PriceMarketingStudio"],
+    "currency": "USD",
+    "market": "US",
+    "product_type": "digital_downloads",
+    "policy_notes": [
+      "Use original seller-designed files only.",
+      "Disclose AI assistance in listing descriptions when applicable.",
+      "Do not claim Canva compatibility unless a real Canva-edit workflow is tested.",
+      "Do not mark a listing live, sold, or profitable without external Etsy evidence."
+    ]
+  },
+  "fee_model_us": {
+    "listing_fee_usd": 0.20,
+    "transaction_fee_rate": 0.065,
+    "payment_processing_rate": 0.03,
+    "payment_processing_fixed_usd": 0.25,
+    "offsite_ads_rate_if_attributed_and_applicable": 0.15,
+    "note": "Base net estimates exclude taxes, refunds, ad spend, currency conversion, and setup fee."
+  },
+  "launch_priority": [
+    {"sku":"PM-ETSY-001","name":"Restaurant Direct-Order QR Marketing Kit","title":"Restaurant Direct-Order QR Marketing Kit, Editable SVG Templates","status":"PREPARED_EXISTING_ASSET","target_price_usd":7.95,"estimated_base_net_usd":6.74,"demand_signal":"Restaurant social-media template market shows 2,000+ items and established listings with 1,000+ reviews.","differentiation":"Direct-order and QR conversion focus instead of generic social posts."},
+    {"sku":"PM-ETSY-002","name":"Corporate Lunch & Catering Marketing Kit","title":"Corporate Lunch Catering Marketing Kit, 5 Editable SVG Templates","status":"PREPARED_EXISTING_ASSET","target_price_usd":14.95,"estimated_base_net_usd":13.08,"demand_signal":"Restaurant template listings show sustained buyer activity.","differentiation":"Menu, flyer, order sign, square post, and story in one coordinated kit."},
+    {"sku":"PM-ETSY-003","name":"Restaurant Social Media Starter Kit","title":"Restaurant Social Media Starter Kit, Editable Food Business Templates","status":"PREPARED_EXISTING_ASSET","target_price_usd":17.95,"estimated_base_net_usd":15.79,"demand_signal":"Restaurant social template market contains 2,000+ items; visible competitors include roughly 1,000-review listings around $8-$17.","differentiation":"Ordering, specials, catering, and repeat-visit marketing."},
+    {"sku":"PM-ETSY-004","name":"Contractor Social Media Marketing Kit","title":"Contractor Social Media Kit, Construction Marketing Templates","status":"PRODUCTION_QUEUE","target_price_usd":12.95,"estimated_base_net_usd":11.27,"demand_signal":"Contractor template results show established products with roughly 1,100-3,600 reviews.","differentiation":"Estimates, before/after, services, reviews, financing, and seasonal jobs."},
+    {"sku":"PM-ETSY-005","name":"Realtor Listing Marketing Kit","title":"Realtor Listing Social Media Kit, Open House Marketing Templates","status":"PRODUCTION_QUEUE","target_price_usd":19.95,"estimated_base_net_usd":17.60,"demand_signal":"Realtor results show 5,000+ items and several established listings with thousands of reviews at roughly $15-$30+.","differentiation":"Just Listed, Open House, Under Contract, Sold, market update, and testimonial content."},
+    {"sku":"PM-ETSY-006","name":"Salon Booking & Policy Social Kit","title":"Salon Social Media Kit, Booking and Policy Templates","status":"PRODUCTION_QUEUE","target_price_usd":12.95,"estimated_base_net_usd":11.27,"demand_signal":"Salon results show 5,000+ items with top visible listings carrying thousands of reviews.","differentiation":"Booking availability, deposits, cancellations, aftercare, transformations, and service menus."},
+    {"sku":"PM-ETSY-007","name":"Med Spa Social Media Kit","title":"Med Spa Social Media Kit, Aesthetic Clinic Marketing Templates","status":"PRODUCTION_QUEUE","target_price_usd":17.95,"estimated_base_net_usd":15.79,"demand_signal":"Current small-business template results show a med-spa kit around $18 with about 1,000 reviews.","differentiation":"Educational and promotional layouts with no invented medical results or guarantees."},
+    {"sku":"PM-ETSY-008","name":"Wedding Planner Spreadsheet","title":"Wedding Planner Spreadsheet, Budget Guest List and Timeline","status":"RESEARCH_BACKLOG","target_price_usd":11.95,"estimated_base_net_usd":10.36,"demand_signal":"A current Etsy bestseller wedding planner spreadsheet is listed near $12.","differentiation":"Build only after spreadsheet-specific QA."}
+  ],
+  "deprioritized": [
+    {"idea":"Generic 2026/2027 planner mega bundles","reason":"Strong demand but severe commoditization and low pricing."},
+    {"idea":"PLR/MRR mega bundles","reason":"Race-to-bottom pricing, licensing/policy risk, and weak brand fit."}
+  ]
+}
