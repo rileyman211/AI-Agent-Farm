@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sqlite3
 from datetime import datetime, timezone
@@ -68,10 +69,14 @@ def mission_safe(mission):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--root', default='.')
+    ap.add_argument('--root', default=None)
     args = ap.parse_args()
 
-    root = Path(args.root).resolve()
+    raw_root = args.root or os.environ.get('ULTRON_REQUEUE_ROOT') or '.'
+    raw_root = str(raw_root).replace('\r', '').replace('\n', '').strip().strip('"').strip()
+    if not raw_root:
+        raise SystemExit('BLOCKED empty ULTRON requeue root')
+    root = Path(raw_root).resolve()
     data = root / 'data'
     batch_path = data / 'commander_batch.json'
     db_path = data / 'automation.sqlite3'

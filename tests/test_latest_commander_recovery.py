@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -128,6 +129,33 @@ class LatestCommanderRecoveryTests(unittest.TestCase):
             row = con.execute("SELECT state,mission_id,retry_count FROM jobs WHERE id='money-job'").fetchone()
             con.close()
             self.assertEqual(row, ('QUEUED', None, 0))
+
+    def test_helper_accepts_root_from_environment_without_quote_corruption(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / 'data'
+            data.mkdir(parents=True)
+            (data / 'commander_batch.json').write_text(json.dumps({'runs': []}), encoding='utf-8')
+            (data / 'state.json').write_text(json.dumps({'missions': []}), encoding='utf-8')
+            con = sqlite3.connect(data / 'automation.sqlite3'); con.close()
+
+            env = dict(os.environ)
+            env['ULTRON_REQUEUE_ROOT'] = str(root)
+            cp = subprocess.run(
+                [sys.executable, str(HELPER)],
+                text=True, capture_output=True, check=False, env=env,
+            )
+            self.assertNotIn('missing required file', cp.stdout + cp.stderr)
+            self.assertIn('contains no runs', cp.stdout + cp.stderr)
+
+    def test_windows_requeue_launcher_prefers_stateful_known_install_and_env_handoff(self):
+        text = (ROOT / 'ULTRON_REQUEUE_LATEST_SAFE_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
+        self.assertIn(r'data\commander_batch.json', text)
+        self.assertIn(r'data\automation.sqlite3', text)
+        self.assertIn(r'data\state.json', text)
+        self.assertIn('ULTRON_REQUEUE_ROOT', text)
+        self.assertNotIn('--root "%~dp0"', text)
 
 
 if __name__ == '__main__':
