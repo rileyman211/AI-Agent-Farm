@@ -184,6 +184,16 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('active_cash_buyer_scout',ids)
         self.assertIn('content_affiliate_pilot',ids)
 
+    def test_live_money_prioritizes_fresh_buyer_intent(self):
+        router=self.make()
+        plan=router.plan('Make money now with current buyers.', mode='live_money')
+        self.assertEqual(plan['jobs'][0]['pack_id'], 'active_cash_buyer_scout')
+        self.assertEqual(plan['jobs'][0]['priority'], 100)
+        query=plan['jobs'][0]['params']['query'].lower()
+        self.assertIn('72 hours', query)
+        self.assertIn('14 days', query)
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '3')
+
     def test_commander_clamps_oversized_scout_jobs_to_reliable_batch(self):
         td=tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)

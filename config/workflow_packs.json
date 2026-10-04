@@ -4,7 +4,7 @@
     {
       "id": "money_opportunity_scout",
       "label": "Live Money Opportunity Scout",
-      "description": "Research zero/low-upfront monetization paths that can plausibly produce revenue quickly: direct digital sales, course/referral/affiliate programs, freelance/white-label demand, and free storefronts. No signups or spending.",
+      "description": "Research zero/low-upfront monetization paths with CURRENT buyer demand first: freelance/job requests, agency overflow, fast-turn microservices, direct digital sales, then slower referral/affiliate paths. No signups or spending.",
       "enabled": true,
       "workflow_id": "core_handoff",
       "run_mode": "auto",
@@ -12,7 +12,7 @@
       "token_budget": 90000,
       "stage_token_limit": 28000,
       "title_template": "Live Money Scout — {goal}",
-      "brief_template": "LIVE MONEY OPPORTUNITY SCOUT\nGOAL: {goal}\nAVAILABLE ASSETS / CONTEXT: {assets}\nBUDGET CONSTRAINT: {budget}\nTIME HORIZON: {horizon}\n\nUse fresh public research when live tools are available. Find legitimate paths that can be started with zero or minimal upfront cost and plausibly produce revenue in the requested horizon. Prioritize direct digital/course sales, free storefronts/payment links, referral/affiliate programs with clear terms, freelance/white-label buyer demand, and other lawful online services. Explicitly separate: (1) can start tonight, (2) requires account approval, (3) requires identity/payment setup, (4) costs money. Do not claim guaranteed profit, instant payout, approval, signup, publication, or sales. Do not create accounts or spend money. Produce output/opportunity_rankings.md with source URLs, checked dates, setup friction, expected time-to-first-dollar reasoning, commission/fee facts where verified, and an exact next-action queue. Produce output/tonight_plan.md with only actions that can be executed without inventing credentials or approvals. Stop for Commander review.",
+      "brief_template": "LIVE MONEY OPPORTUNITY SCOUT\nGOAL: {goal}\nAVAILABLE ASSETS / CONTEXT: {assets}\nBUDGET CONSTRAINT: {budget}\nTIME HORIZON: {horizon}\n\nUse fresh public research when live tools are available. Rank legitimate zero/minimal-upfront paths by realistic time to first collected dollar. PRIORITY ORDER: (1) current public buyer/job/outsourcing demand that matches a fast-turn deliverable, (2) existing warm demand or direct digital sales with a clear fit, (3) other direct service channels, (4) referral/affiliate/content paths. Explicitly separate what can start now from what requires account approval, identity/payment setup, marketplace signup, or spending. Do not claim guaranteed profit, instant payout, approval, signup, publication, or sales. Do not create accounts or spend money. Produce output/opportunity_rankings.md with source URLs, checked dates, freshness/open-status, setup friction, expected time-to-first-dollar reasoning, verified fee/commission facts, and an exact next-action queue. Produce output/tonight_plan.md with only actions that can be executed without inventing credentials or approvals. Stop for Commander review.",
       "parameters": [
         {
           "name": "goal",
@@ -460,8 +460,8 @@
     },
     {
       "id": "active_cash_buyer_scout",
-      "label": "Active Cash — Autonomous Buyer Scout",
-      "description": "Live public-web buyer discovery for non-Price white-label/microservice opportunities; imports verified buyers into Active Cash and may auto-prepare local sales packages.",
+      "label": "Active Cash — Current Buyer Scout",
+      "description": "Live public-web discovery for current non-Price freelance/job/overflow/microservice demand; imports only evidence-verified buyers and may auto-prepare local sales packages.",
       "enabled": true,
       "workflow_id": "active_cash_buyer_scout",
       "run_mode": "auto",
@@ -469,27 +469,27 @@
       "token_budget": 150000,
       "stage_token_limit": 42000,
       "title_template": "Active Cash Buyer Scout — {query}",
-      "brief_template": "NON-PRICE-MARKETING BUYER SCOUT.\nSEARCH MISSION: {query}\nBUYER TYPES: {buyer_types}\nREQUESTED QUANTITY: up to {quantity}\nAUTO-PREPARE TOP VERIFIED BUYERS: {auto_prepare_count}\n\nUse fresh public web research. A target qualifies only when there is a specific source-backed need, a public professional contact path, a non-Price offer ULTRON can fulfill, and an adversarial verification pass. Quality beats quantity. No outreach, invoicing, charging, account creation, job acceptance, or platform bypassing.",
+      "brief_template": "NON-PRICE-MARKETING CURRENT-BUYER SCOUT.\nSEARCH MISSION: {query}\nBUYER TYPES: {buyer_types}\nREQUESTED QUANTITY: up to {quantity}\nAUTO-PREPARE TOP VERIFIED BUYERS: {auto_prepare_count}\n\nUse fresh public web research. Prioritize explicit active buyer intent: current job posts, public requests for help, agency overflow/capacity signals, creator/consultant requests, launches/deadlines, and other clearly open contract work. Prefer the last 72 hours; normally reject items older than 14 days unless explicitly still open. A target qualifies only when there is a specific source-backed need, a public professional application/contact path, an allowed non-Price offer ULTRON can fulfill quickly, and an adversarial verification pass. Respect marketplace rules and keep platform applications on-platform. Quality beats quantity. No outreach, invoicing, charging, account creation, job acceptance, or platform bypassing.",
       "parameters": [
         {
           "name": "query",
           "label": "Search mission",
           "required": true,
-          "default": "agencies and online businesses with visible outsourced knowledge-work needs",
+          "default": "public job posts, help-wanted requests, agency overflow requests, creator/consultant requests, and small-business posts published or updated recently (prefer the last 72 hours; normally reject items older than 14 days unless they are still explicitly open) that ask for a fast-turn deliverable ULTRON can fulfill: website/Google/CTA audits, promotional graphics, sales collateral, lead research or qualification, copy/content, document or presentation cleanup, landing-page copy/specs, or similar digital knowledge work",
           "max_length": 1200
         },
         {
           "name": "buyer_types",
           "label": "Buyer types",
           "required": false,
-          "default": "small agencies, freelancers, consultants, creators, online businesses",
+          "default": "job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners",
           "max_length": 800
         },
         {
           "name": "quantity",
           "label": "Max buyers",
           "required": true,
-          "default": "20",
+          "default": "12",
           "max_length": 3
         },
         {

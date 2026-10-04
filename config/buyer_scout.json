@@ -1,9 +1,9 @@
 {
-  "version": 2,
-  "policy": "Public-web, non-Price-Marketing buyer discovery for fast-turn knowledge-work offers. Evidence beats volume; no autonomous outreach.",
-  "default_query": "small businesses, agencies, freelancers, creators, consultants, and online businesses with a visible near-term need for a quick marketing audit, promotional graphics, sales collateral, direct-order marketing, research, copy, content, document cleanup, or other fast-turn work",
-  "default_buyer_types": "local small businesses, small agencies, freelancers, consultants, creators, online businesses",
-  "default_quantity": 20,
+  "version": 3,
+  "policy": "Public-web, non-Price-Marketing buyer-intent discovery for immediate/near-term cash. Active demand beats cold prospecting; no autonomous outreach.",
+  "default_query": "public job posts, help-wanted requests, agency overflow requests, creator/consultant requests, and small-business posts published or updated recently (prefer the last 72 hours; normally reject items older than 14 days unless they are still explicitly open) that ask for a fast-turn deliverable ULTRON can fulfill: website/Google/CTA audits, promotional graphics, sales collateral, lead research or qualification, copy/content, document or presentation cleanup, landing-page copy/specs, or similar digital knowledge work",
+  "default_buyer_types": "job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners",
+  "default_quantity": 12,
   "max_quantity": 50,
   "allowed_offer_ids": [
     "white_label_fulfillment",
@@ -22,10 +22,15 @@
   },
   "rules": [
     "A buyer need must be evidenced by a public source; generic assumptions do not count.",
-    "Use only public professional contact paths. Never collect private/sensitive personal data.",
-    "Respect platform terms; a public job/listing may be evidence, not permission to bypass its platform.",
-    "No Price Marketing acquisition targets in this scout.",
+    "Prefer explicit active buyer intent: current job posts, public requests for help, agency overflow/capacity requests, launch/deadline requests, or clearly open contract work.",
+    "Prefer evidence published or updated within the last 72 hours. Normally reject evidence older than 14 days unless the source explicitly shows the request is still open/current.",
+    "Record the public posted/updated date when the source exposes one; never invent freshness.",
+    "Use only public professional contact or application paths. Never collect private/sensitive personal data.",
+    "Respect platform terms. A marketplace/job-board listing is an application path, not permission to bypass the platform or move the buyer off-platform.",
+    "Score ability-to-pay from explicit budget/rate evidence or supportable buyer context; never fabricate budgets.",
     "A preliminary qualified lead must receive an adversarial verification pass before host import.",
-    "No draft, quote, invoice, or verbal interest is revenue."
+    "Favor fixed-scope work ULTRON can fulfill in hours, not speculative long sales cycles.",
+    "No Price Marketing acquisition targets in this scout unless the operator explicitly switches lanes.",
+    "No draft, proposal, quote, invoice, checkout link, verbal interest, or local queue state is revenue."
   ]
 }

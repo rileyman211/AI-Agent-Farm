@@ -99,15 +99,26 @@ class CommanderBatchRouter:
         jobs = []
         if mode == 'live_money':
             jobs.append({
-                'pack_id': 'money_opportunity_scout',
+                'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
                 'params': {
-                    'goal': 'Generate at least $30 as quickly as practical without spending upfront',
-                    'assets': 'Price Marketing website/services, Wix blog, digital product and course ideas, ULTRON production/content capability, existing prospecting assets',
-                    'budget': '$0 upfront preferred; do not spend without Commander approval',
-                    'horizon': 'Tonight through the next 24 hours',
+                    'query': 'current public job posts, freelance requests, agency overflow/capacity requests, creator/consultant help requests, and small-business posts from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that request a fast-turn deliverable ULTRON can fulfill: marketing/website audit, promo graphic, sales collateral, lead research or qualification, copy/content, document or presentation cleanup, landing-page copy/spec, or similar digital knowledge work',
+                    'buyer_types': 'job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners',
+                    'quantity': '8',
+                    'auto_prepare_count': '3',
                 },
-                'reason': 'Find current zero/low-upfront monetization paths and rank them by realistic time to first dollar.',
+                'reason': 'Prioritize source-backed buyers who are already asking for work and prepare the top current opportunities for human-approved response.',
+            })
+            jobs.append({
+                'pack_id': 'money_opportunity_scout',
+                'priority': 72,
+                'params': {
+                    'goal': 'Generate at least $30 as quickly as practical without spending upfront, prioritizing current buyer demand over speculative channels',
+                    'assets': 'Live Stripe checkout offers, ULTRON fast-turn production capability, existing direct digital product, Price Marketing assets, Wix site, and public buyer-intent research',
+                    'budget': '$0 upfront preferred; do not spend without Commander approval',
+                    'horizon': 'Now through the next 24 hours',
+                },
+                'reason': 'Find supplemental current-demand cash paths without distracting from the buyer-intent scout.',
             })
         if any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
             jobs.append({
@@ -121,17 +132,17 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Prepare verified local prospects and sales packs.',
             })
-        if any(k in p for k in ('cash', 'buyer', 'client', 'money', 'income', 'agency', 'freelancer')):
+        if any(k in p for k in ('cash', 'buyer', 'client', 'money', 'income', 'agency', 'freelancer')) and not any(j.get('pack_id') == 'active_cash_buyer_scout' for j in jobs):
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
-                'priority': 85,
+                'priority': 95,
                 'params': {
-                    'query': 'small agencies, freelancers, creators, consultants and online businesses with a visible near-term need for outsourced research, copy, content, sales collateral, presentation cleanup, document cleanup, or other fast-turn knowledge work',
-                    'buyer_types': 'small agencies, freelancers, consultants, creators, online businesses',
+                    'query': 'current public job posts, freelance requests, agency overflow/capacity requests, creator/consultant help requests, and small-business posts from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that request a fast-turn digital deliverable ULTRON can fulfill',
+                    'buyer_types': 'job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners',
                     'quantity': '8',
-                    'auto_prepare_count': '2',
+                    'auto_prepare_count': '3',
                 },
-                'reason': 'Find evidence-backed buyers and prepare local proof packages.',
+                'reason': 'Find source-backed current buyers and prepare local proof packages.',
             })
         if any(k in p for k in ('content', 'affiliate', 'blog', 'post')):
             jobs.append({
@@ -193,12 +204,15 @@ class CommanderBatchRouter:
         else:
             request = {
                 'role': 'ULTRON Commander batch planner',
-                'objective': ('Find and execute the highest-value monetization groundwork available now, while respecting external approval/account gates.' if mode == 'live_money' else 'Convert one operator request into a small set of safe local build jobs.'),
+                'objective': ('Prioritize current source-backed buyer intent for fast-turn cash work, then execute the highest-value monetization groundwork available now while respecting external approval/account gates.' if mode == 'live_money' else 'Convert one operator request into a small set of safe local build jobs.'),
                 'hard_rules': [
                     'Return one JSON object only.',
                     'Use only pack IDs from catalog.',
                     'Maximum 8 jobs.',
                     'Prefer fewer high-value jobs over redundant work.',
+                    'In LIVE MONEY mode, prefer explicit current buyer/job/outsourcing requests and fast-turn fixed-scope work over generic cold prospects or speculative traffic plays.',
+                    'Prefer sources posted or updated within 72 hours; normally reject buyer-intent evidence older than 14 days unless it is explicitly still open/current. Never invent source freshness.',
+                    'Marketplace/job-board listings are application paths, not permission to bypass the platform or move a buyer off-platform.',
                     ('LIVE MONEY mode may prepare work intended for publishing/outreach and may choose packs that lead to later external-action gates, but it must never invent connector readiness, approvals, payments, accounts, or sales.' if mode == 'live_money' else 'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.'),
                     'Never spend money, create accounts, accept terms, or bypass identity/payment verification on the operator\'s behalf.',
                     'Any actual external write must remain behind the existing artifact approval and external-action approval gates and a configured connector.',

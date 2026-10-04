@@ -1,39 +1,39 @@
 {
   "id": "active_cash_buyer_scout",
-  "name": "Active Cash Autonomous Buyer Scout",
-  "description": "Fresh public-web buyer discovery -> evidence qualification -> adversarial verification -> ranked shortlist -> host import into Active Cash.",
+  "name": "Active Cash Current-Buyer Scout",
+  "description": "Fresh public buyer-intent discovery -> evidence/freshness qualification -> adversarial verification -> ranked shortlist -> host import into Active Cash.",
   "max_revisions": 2,
   "require_approval": true,
   "stages": [
     {
       "id": "discover",
       "agent_id": "oracle",
-      "label": "BUYER SCOUT / LIVE PUBLIC DISCOVERY",
-      "instructions": "Use live public research tools. Follow config/buyer_scout.json. Search for agencies, freelancers, consultants, creators, and online businesses with a SPECIFIC visible near-term need ULTRON can fulfill as white-label fulfillment or a fast-turn AI-assisted knowledge-work microservice. Valid need evidence can include a public request for help, backlog/capacity signal, service gap, launch/deadline, hiring/contract request, or other source-backed need. Research only public professional information. Write intelligence/buyer_discovery.json as valid JSON with candidates[]; every material claim must include source URLs. Do not infer demand merely because a company exists. Do not collect private/sensitive personal data or bypass platform rules."
+      "label": "BUYER SCOUT / CURRENT DEMAND DISCOVERY",
+      "instructions": "Use live public research tools and follow config/buyer_scout.json. Hunt CURRENT buyer intent, not generic businesses: public freelance/job posts, agency overflow requests, creator/consultant help requests, launch/deadline requests, and small-business posts asking for a specific fast-turn digital deliverable ULTRON can actually fulfill. Prefer posts from the last 72 hours; normally reject items older than 14 days unless the source explicitly shows they are still open. Record the visible posted/updated date when available and keep UNKNOWN when unavailable. Valid need evidence must be source-backed. Research only public professional information. Write intelligence/buyer_discovery.json as valid JSON with candidates[]; every material claim must include source URLs. Do not infer demand merely because a company exists. Do not collect private/sensitive personal data, bypass platform rules, or treat a public marketplace listing as permission to contact off-platform."
     },
     {
       "id": "qualify",
       "agent_id": "vector",
-      "label": "BUYER SCOUT / 10-POINT CASH FIT",
-      "instructions": "Read intelligence/buyer_discovery.json. Score each candidate exactly: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Unknown contributes 0, never a penalty. Match only white_label_fulfillment or ai_microservice. Define one narrow deliverable, realistic price/range, expected value, public contact channel/reference, evidence-backed need statement, risks, and preliminary Qualified / Watchlist / Skip. Write plans/buyer_qualification.json as valid JSON. Never invent budgets, urgency, identities, or permission to contact."
+      "label": "BUYER SCOUT / CASH-NOW FIT",
+      "instructions": "Read intelligence/buyer_discovery.json. Score each candidate exactly: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Unknown contributes 0, never a penalty. Match only allowed non-Price offers from config/buyer_scout.json. Prefer fixed-scope work that can be completed in hours or by the next day. For each candidate record intent_type, source_posted_or_updated_at when visible, freshness_reasoning, platform_or_contact_path, one narrow deliverable, realistic price/range, expected value, public application/contact reference, evidence-backed need statement, risks, and preliminary Qualified / Watchlist / Skip. Never invent budgets, urgency, identities, freshness, or permission to contact."
     },
     {
       "id": "verify",
       "agent_id": "oracle",
-      "label": "BUYER SCOUT / FALSE-POSITIVE PASS",
-      "instructions": "For every preliminary Qualified candidate, actively try to disprove the opportunity using fresh public sources. Check whether the need is already filled/expired, the buyer is inactive, the contact path is not public/allowed, the work requires capabilities ULTRON cannot deliver, the target is actually a Price Marketing prospect, or the offer is based on speculation. Write intelligence/buyer_verification.json with one record per preliminary Qualified candidate, sources, checks attempted, findings, confidence, final_verdict, and any downgrade reason."
+      "label": "BUYER SCOUT / CURRENT-OPEN VERIFICATION",
+      "instructions": "For every preliminary Qualified candidate, actively try to disprove the opportunity using fresh public sources. Check whether the request is already filled, closed, expired, stale, duplicated, inactive, incompatible with platform rules, missing a public allowed application/contact path, requires capabilities ULTRON cannot deliver, is actually a Price Marketing prospect, or rests on speculation. Re-check the original source for open/current status when possible. Write intelligence/buyer_verification.json with one record per preliminary Qualified candidate, sources, checks attempted, freshness/open-status findings, platform constraints, confidence, final_verdict, and any downgrade reason."
     },
     {
       "id": "shortlist",
       "agent_id": "forge",
-      "label": "BUYER SCOUT / ACTIVE CASH HANDOFF",
-      "instructions": "Compile output/buyer_shortlist.json using only researched evidence. Exact top-level structure: qualified[], watchlist[], skips[]. Each candidate must include buyer_name, buyer_type, offer_id, public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, component_scores, cash_fit_score, expected_value, price_range, proposed_deliverable, why_now, risks[], verification{}, and classification. Strongest actionable buyers first. Do not add filler to hit quantity. Do not write or send outreach in this scout."
+      "label": "BUYER SCOUT / CASH-NOW HANDOFF",
+      "instructions": "Compile output/buyer_shortlist.json using only researched evidence. Exact top-level structure: qualified[], watchlist[], skips[]. Each candidate must include buyer_name, buyer_type, offer_id, public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, component_scores, cash_fit_score, expected_value, price_range, proposed_deliverable, why_now, risks[], verification{}, and classification. Also include intent_type, source_posted_or_updated_at and freshness_reasoning when known. Rank strongest CURRENT actionable buyers first, then expected time-to-cash and fulfillment simplicity. Do not add filler to hit quantity. Do not write or send outreach in this scout."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
-      "label": "BUYER SCOUT / EVIDENCE + CONTACT QA",
-      "instructions": "Inspect intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. REVISE if any Qualified candidate lacks public source URLs, specific need evidence, public professional contact path, allowed non-Price offer match, realistic fulfillable deliverable, exact 10-point arithmetic, or documented adversarial verification. Reject private/sensitive contact data, speculative need, expired opportunities, platform-rule bypassing, fabricated budgets/urgency, or Price Marketing acquisition. Write qa/buyer_scout_report.md and explicitly name all four inspected files.",
+      "label": "BUYER SCOUT / INTENT + FRESHNESS QA",
+      "instructions": "Inspect intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. REVISE if any Qualified candidate lacks public source URLs, specific active need evidence, a public professional application/contact path, allowed non-Price offer match, realistic fulfillable deliverable, exact 10-point arithmetic, documented adversarial verification, or honest freshness/open-status handling. Reject private/sensitive contact data, speculative need, stale/expired opportunities, platform-rule bypassing, fabricated budgets/urgency/freshness, or Price Marketing acquisition. Write qa/buyer_scout_report.md and explicitly name all four inspected files.",
       "on_revise": "verify",
       "on_pass": "approval"
     },
