@@ -85,6 +85,8 @@ def default_state():
 
 
 provider = build_provider(MODE)
+LOCAL_WEB_RESEARCH = str(os.environ.get('ULTRON_LOCAL_WEB_RESEARCH', '')).strip().lower() in {'1','true','yes','on'}
+LIVE_RESEARCH = (provider.name == 'starnet') or (provider.name == 'ollama' and LOCAL_WEB_RESEARCH)
 store = StateStore(DATA / 'state.json', default_state)
 permissions = CapabilityRegistry(CONFIG / 'agents.json')
 workflows = WorkflowRegistry(CONFIG / 'workflows')
@@ -109,7 +111,7 @@ client_projects = ClientProjects(automation, fulfillment, store, workspace)
 client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery')
 automation.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
-revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=(provider.name == 'starnet'))
+revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)
 launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store)
 conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', revenue, automation, store, ROOT)
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
