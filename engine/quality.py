@@ -230,6 +230,78 @@ class QualityGate:
                 'core passive-income outputs are substantive' if not substantive else '; '.join(substantive),
             )
 
+            binary_required = [
+                'output/product_1.pdf', 'output/product_1_quick_start.pdf',
+                'output/product_2.pdf', 'output/product_2_quick_start.pdf',
+                'output/lead_magnet.pdf',
+                'output/PRODUCT_1_DOWNLOAD.zip', 'output/PRODUCT_2_DOWNLOAD.zip',
+                'output/LEAD_MAGNET_DOWNLOAD.zip', 'output/PASSIVE_SELLER_LAUNCH.zip',
+            ]
+            binary_missing = [rel for rel in binary_required if rel not in by_path]
+            self._check(
+                checks, 'passive_income_factory_customer_packages', not binary_missing,
+                'customer and seller packages exist' if not binary_missing else
+                'missing rendered/package file(s): ' + ', '.join(binary_missing),
+            )
+            pdf_errors = []
+            try:
+                import fitz as _fitz
+                root = self.workspace.root(mission_id)
+                for rel in binary_required[:5]:
+                    p = root / rel
+                    if not p.is_file():
+                        continue
+                    with _fitz.open(p) as doc:
+                        if len(doc) < 1:
+                            pdf_errors.append(f'{rel} has no pages')
+                        else:
+                            pix = doc[0].get_pixmap(matrix=_fitz.Matrix(0.3, 0.3))
+                            if pix.width <= 0 or pix.height <= 0:
+                                pdf_errors.append(f'{rel} did not render')
+            except Exception as exc:
+                pdf_errors.append(str(exc))
+            self._check(
+                checks, 'passive_income_factory_pdf_render', not pdf_errors,
+                'all customer PDFs open and render' if not pdf_errors else '; '.join(pdf_errors),
+            )
+            zip_errors = []
+            try:
+                import zipfile as _zipfile
+                root = self.workspace.root(mission_id)
+                expected = {
+                    'output/PRODUCT_1_DOWNLOAD.zip': {'product_1.pdf', 'quick_start.pdf'},
+                    'output/PRODUCT_2_DOWNLOAD.zip': {'product_2.pdf', 'quick_start.pdf'},
+                    'output/LEAD_MAGNET_DOWNLOAD.zip': {'lead_magnet.pdf'},
+                    'output/PASSIVE_SELLER_LAUNCH.zip': {
+                        'downloads/PRODUCT_1_DOWNLOAD.zip',
+                        'downloads/PRODUCT_2_DOWNLOAD.zip',
+                        'downloads/LEAD_MAGNET_DOWNLOAD.zip',
+                        'seller/product_1_sales_page.md',
+                        'seller/product_2_sales_page.md',
+                        'seller/storefront_bundle.md',
+                        'seller/content_cluster.md',
+                        'seller/fulfillment_plan.md',
+                        'seller/passive_catalog_strategy.md',
+                    },
+                }
+                for rel, names in expected.items():
+                    p = root / rel
+                    if not p.is_file():
+                        continue
+                    with _zipfile.ZipFile(p) as zf:
+                        actual = set(zf.namelist())
+                        if actual != names:
+                            zip_errors.append(f'{rel} members mismatch: {sorted(actual ^ names)}')
+                        corrupt = zf.testzip()
+                        if corrupt:
+                            zip_errors.append(f'{rel} CRC failure: {corrupt}')
+            except Exception as exc:
+                zip_errors.append(str(exc))
+            self._check(
+                checks, 'passive_income_factory_zip_structure', not zip_errors,
+                'customer/seller ZIP structures verified' if not zip_errors else '; '.join(zip_errors),
+            )
+
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'digital_product_pilot':
             from .digital_product import validate, DESIGNS
             required = [f'output/{n}{ext}' for n in DESIGNS for ext in ('.svg', '.pdf')]
