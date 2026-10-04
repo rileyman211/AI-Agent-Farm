@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -58,6 +59,7 @@ class AutomationQueue:
         self.store = store
         self.max_concurrency = max(1, min(8, int(max_concurrency or 1)))
         self.tick_seconds = max(0.2, float(tick_seconds))
+        self.transient_retries = max(0, min(3, int(os.environ.get('ULTRON_TRANSIENT_JOB_RETRIES', '1') or 1)))
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
@@ -79,7 +81,8 @@ class AutomationQueue:
               id TEXT PRIMARY KEY, pack_id TEXT NOT NULL, params_json TEXT NOT NULL, inputs_json TEXT NOT NULL,
               priority INTEGER NOT NULL DEFAULT 50, state TEXT NOT NULL, created_at TEXT NOT NULL,
               updated_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, mission_id TEXT,
-              error TEXT, schedule_id TEXT, scheduled_for TEXT, idempotency_key TEXT UNIQUE, compiled_json TEXT
+              error TEXT, schedule_id TEXT, scheduled_for TEXT, idempotency_key TEXT UNIQUE, compiled_json TEXT,
+              retry_count INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS jobs_state_priority ON jobs(state, priority DESC, created_at ASC);
             CREATE TABLE IF NOT EXISTS schedules (
@@ -92,6 +95,82 @@ class AutomationQueue:
               id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, schedule_id TEXT, job_id TEXT, message TEXT NOT NULL
             );
             ''')
+            columns = {str(row['name']) for row in con.execute('PRAGMA table_info(jobs)').fetchall()}
+            if 'retry_count' not in columns:
+                con.execute('ALTER TABLE jobs ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0')
+
+    @staticmethod
+    def _retryable_transient_error(error: str | None) -> bool:
+        msg = str(error or '').lower()
+        if not msg:
+            return False
+        hard_blocks = (
+            'cancelled', 'canceled', 'unauthorized', 'http 401', 'http 403',
+            'token budget', 'token limit', 'approval', 'payment', 'payout',
+            'external action', 'action_review', 'policy', 'permission',
+        )
+        if any(x in msg for x in hard_blocks):
+            return False
+        transient = (
+            'invalid action json',
+            'starnet run ended interrupted',
+            'starnet async run completed without output',
+            'ollama response was empty',
+            'starnet unavailable at',
+            'ollama unavailable at',
+            'connection reset',
+            'connection refused',
+            'timed out',
+        )
+        return any(x in msg for x in transient)
+
+    @staticmethod
+    def _mission_safe_for_transient_retry(mission: Dict[str, Any] | None) -> bool:
+        if not mission:
+            return False
+        if mission.get('cancel_requested'):
+            return False
+        if mission.get('external_action_plan') or mission.get('external_action_receipts'):
+            return False
+        steps = mission.get('steps') or []
+        # Do not automatically replay a SHIPPING-stage failure. By this point artifacts may
+        # already have been packaged and an operator should review rather than risk ambiguity.
+        if steps and str(steps[-1].get('agent_id') or '').lower() == 'shipper':
+            return False
+        return True
+
+    def _queue_transient_retry(self, con, row, mission, *, startup=False) -> bool:
+        retries = int(row['retry_count'] or 0) if 'retry_count' in row.keys() else 0
+        error = str((mission or {}).get('error') or row['error'] or '')
+        if self.transient_retries <= 0 or retries >= self.transient_retries:
+            return False
+        if not self._retryable_transient_error(error) or not self._mission_safe_for_transient_retry(mission):
+            return False
+        next_retry = retries + 1
+        con.execute(
+            """UPDATE jobs
+               SET state='QUEUED', mission_id=NULL, retry_count=?, finished_at=NULL,
+                   error=?, updated_at=?
+               WHERE id=?""",
+            (
+                next_retry,
+                f'Transient retry {next_retry}/{self.transient_retries} queued after: {error}'[:2000],
+                utcnow(),
+                row['id'],
+            ),
+        )
+        with self.store.lock:
+            metrics = self.store.state.setdefault('metrics', {})
+            metrics['automation_transient_retries'] = int(metrics.get('automation_transient_retries', 0)) + 1
+            self.store.save()
+        self.store.event(
+            'AUTOMATION_RECOVERY',
+            f"{'startup ' if startup else ''}transient retry {next_retry}/{self.transient_retries} queued for {row['pack_id']}",
+            job_id=row['id'],
+            prior_mission_id=(mission or {}).get('id'),
+            error=error[:800],
+        )
+        return True
 
     def _recover(self):
         # STARTING without a mission means the host died before mission creation: safe to requeue.
@@ -100,6 +179,15 @@ class AutomationQueue:
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED') AND mission_id IS NOT NULL").fetchall()
             for row in rows:
                 self._reconcile_row(con, row)
+            # Repair a bounded number of already-failed transient jobs from the previous
+            # runtime version. This specifically lets an upgraded ULTRON recover red Commander
+            # cards caused by malformed local-model JSON/interrupted StarNet runs.
+            failed = con.execute(
+                "SELECT * FROM jobs WHERE state='FAILED' ORDER BY updated_at DESC LIMIT 12"
+            ).fetchall()
+            for row in failed:
+                mission = self._mission(row['mission_id'])
+                self._queue_transient_retry(con, row, mission, startup=True)
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -287,7 +375,7 @@ class AutomationQueue:
                 workflow_pack=pack_meta, queue_job_id=job['id'],
             )
             with self._connect() as con:
-                con.execute("UPDATE jobs SET state='RUNNING', mission_id=?, updated_at=? WHERE id=?", (mission['id'], utcnow(), job['id']))
+                con.execute("UPDATE jobs SET state='RUNNING', mission_id=?, error=NULL, finished_at=NULL, updated_at=? WHERE id=?", (mission['id'], utcnow(), job['id']))
             with self.store.lock:
                 metrics = self.store.state.setdefault('metrics', {})
                 metrics['automation_jobs_started'] = int(metrics.get('automation_jobs_started', 0)) + 1
@@ -317,6 +405,8 @@ class AutomationQueue:
         elif ms == 'COMPLETE':
             state, finished = 'COMPLETE', utcnow()
         elif ms == 'FAILED':
+            if self._queue_transient_retry(con, row, mission):
+                return
             state, finished = 'FAILED', utcnow()
         elif ms == 'CANCELLED':
             state, finished = 'CANCELLED', utcnow()
@@ -366,4 +456,4 @@ class AutomationQueue:
             events = [dict(r) for r in con.execute('SELECT * FROM scheduler_events ORDER BY id DESC LIMIT ?', (int(event_limit),)).fetchall()]
         counts = {}
         for j in jobs: counts[j['state']] = counts.get(j['state'], 0) + 1
-        return {'jobs': jobs, 'schedules': schedules, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'active': bool(self.thread and self.thread.is_alive())}
+        return {'jobs': jobs, 'schedules': schedules, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive())}
