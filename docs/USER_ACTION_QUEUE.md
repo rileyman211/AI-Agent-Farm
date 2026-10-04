@@ -22,12 +22,12 @@ Last reset: 2026-10-04
   - Recommended opening bid: $25/hour.
   - User-only step: sign in, verify the live posting, answer any screening questions truthfully, and approve/submit.
 
-## WHEN ULTRON FINDS A REAL OPPORTUNITY
+- [ ] **Review and submit the prepared $250 ForgeForm B2B Prospect Researcher proposal if the listing is still open.**
+  - Prepared pack: `active_cash/proposals/forgeform_b2b_prospect_researcher.md`.
+  - Ranked #1 on `active_cash/CURRENT_TARGETS.md` because it is fixed-scope and requires no outreach.
+  - User-only step: sign in to Upwork, verify the live listing, review any Connects cost/screening questions, and approve/submit.
 
-- [ ] **Upwork: submit the prepared $250 B2B Prospect Researcher proposal if the listing is still open.**
-  - Prepared pack: `active_cash/proposals/forgeform_b2b_prospect_researcher.md`
-  - User-only portion: sign in to Upwork, review any live screening questions/Connects cost, and approve/submit through Upwork.
-  - Do not move the buyer off-platform unless Upwork rules and the buyer explicitly allow it.
+## WHEN ULTRON FINDS A REAL OPPORTUNITY
 
 - [ ] **Approve or reject the specific proposal/application/outreach action.**
   - ULTRON should prepare the buyer research, proof sample, scope, price, and draft first.
