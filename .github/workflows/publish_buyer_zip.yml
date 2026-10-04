@@ -1,0 +1,34 @@
+name: Publish buyer ZIP
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Build buyer ZIP
+        run: python digital_product_launch/build_buyer_download.py
+      - name: Validate buyer ZIP
+        run: python digital_product_launch/validate_upload.py digital_product_launch/BUYER_DOWNLOAD.zip
+      - name: Commit buyer ZIP
+        run: |
+          git config user.name "ULTRON Farm"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f digital_product_launch/BUYER_DOWNLOAD.zip
+          if git diff --cached --quiet; then
+            echo "Buyer ZIP unchanged."
+          else
+            git commit -m "publish validated buyer download zip"
+            git push origin HEAD:main
+          fi
