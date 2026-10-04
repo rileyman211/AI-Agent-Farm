@@ -1,7 +1,19 @@
 {
-  "version": 1,
+  "version": 2,
   "policy": "Non-Price-Marketing active cash is the default monetization priority. Price Marketing acquisition remains available as an optional fallback lane.",
   "offers": [
+    {
+      "id": "quick_marketing_audit",
+      "label": "Quick Marketing Audit",
+      "enabled": true,
+      "cash_priority": 115,
+      "speed_score": 42,
+      "typical_price": "$35",
+      "workflow_pack_id": "active_cash_microservice",
+      "checkout_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+      "checkout_provider": "stripe_live",
+      "cold_start_action": "Offer a concise website/Google/CTA audit with three priority fixes and digital delivery within 24 hours after required business details are confirmed."
+    },
     {
       "id": "same_day_promo_pack",
       "label": "Same-Day Promo Pack",
@@ -10,7 +22,9 @@
       "speed_score": 40,
       "typical_price": "$49",
       "workflow_pack_id": "active_cash_microservice",
-      "cold_start_action": "Prioritize warm local-business prospects or existing contacts. Offer one flyer, one square social post, one verified QR/CTA graphic, and one revision with same-day fulfillment after required details are confirmed."
+      "cold_start_action": "Prioritize warm local-business prospects or existing contacts. Offer one flyer, one square social post, one verified QR/CTA graphic, and one revision with same-day fulfillment after required details are confirmed.",
+      "checkout_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+      "checkout_provider": "stripe_live"
     },
     {
       "id": "white_label_fulfillment",
@@ -50,7 +64,11 @@
       "speed_score": 18,
       "typical_price": "$15-$99",
       "workflow_pack_id": "digital_product_pilot",
-      "cold_start_action": "Prepare a buyer-ready digital product and listing package, then use only approved marketplace/direct-sale channels."
+      "cold_start_action": "Prepare a buyer-ready digital product and listing package, then use only approved marketplace/direct-sale channels.",
+      "checkout_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
+      "checkout_provider": "stripe_live",
+      "canonical_product": "Restaurant Direct-Order Marketing Kit",
+      "canonical_price_usd": 19
     },
     {
       "id": "content_affiliate",
