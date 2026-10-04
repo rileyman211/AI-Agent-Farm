@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from engine.commander import CommanderBatchRouter, CommanderBatchError
@@ -107,6 +108,14 @@ class FakeProvider:
     name='simulation'
 
 
+class ExplodingProvider:
+    name='starnet'
+
+    def generate(self, *args, **kwargs):
+        raise AssertionError('deterministic Commander mode must not call the provider')
+
+
+
 class FakeStore:
     def __init__(self):
         self.events=[]
@@ -149,6 +158,18 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('money_opportunity_scout',ids)
         self.assertIn('active_cash_buyer_scout',ids)
         self.assertIn('content_affiliate_pilot',ids)
+
+    def test_local_deterministic_mode_skips_starnet_planner_call(self):
+        td=tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        router=CommanderBatchRouter(
+            Path(td.name)/'commander.json', FakePacks(), FakeAutomation(), ExplodingProvider(), FakeStore()
+        )
+        with patch.dict('os.environ', {'ULTRON_COMMANDER_DETERMINISTIC':'1'}, clear=False):
+            plan=router.plan('Find cash buyers and Price Marketing prospects tonight.', mode='live_money')
+        ids={x['pack_id'] for x in plan['jobs']}
+        self.assertIn('money_opportunity_scout', ids)
+        self.assertIn('active_cash_buyer_scout', ids)
 
     def test_short_prompt_is_rejected(self):
         router=self.make()
