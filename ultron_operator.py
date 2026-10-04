@@ -16,7 +16,8 @@ DATA = ROOT / 'data'
 BACKUPS = ROOT / 'backups'
 EVIDENCE_ROOT = DATA / 'external_evidence'
 EVIDENCE_DB = DATA / 'external_evidence.sqlite3'
-FARM_DB = DATA / 'farm_control.sqlite3'
+def _farm_db():
+    return Path(DATA) / 'farm_control.sqlite3'
 
 CHECKPOINTS = {
     'etsy_seller_ready': ('ETSY SELLER READY', 'Etsy seller signup/identity/billing/2FA is complete.'),
@@ -332,14 +333,14 @@ def evidence_add(key, source, note=''):
 
 
 def _farm_row(key):
-    rows = _rows(FARM_DB, 'SELECT * FROM farm_checkpoints WHERE key=?', (key,))
+    rows = _rows(_farm_db(), 'SELECT * FROM farm_checkpoints WHERE key=?', (key,))
     return rows[0] if rows else None
 
 
 def _farm_audit(key, action, data):
-    if not Path(FARM_DB).is_file():
+    if not Path(_farm_db()).is_file():
         return
-    c = sqlite3.connect(FARM_DB)
+    c = sqlite3.connect(_farm_db())
     try:
         cols = _table_columns(c, 'farm_checkpoint_audit')
         if {'key', 'action', 'data', 'created_at'} <= cols:
@@ -376,7 +377,7 @@ def evidence_attest(key, evidence_id, confirm):
     if checked['checkpoint_key'] != key:
         raise ValueError('Evidence belongs to a different checkpoint')
     evidence = _vault().mark_attested(evidence_id)
-    c = sqlite3.connect(FARM_DB)
+    c = sqlite3.connect(_farm_db())
     try:
         cols = _table_columns(c, 'farm_checkpoints')
         sets = ['verified=1']
@@ -402,8 +403,8 @@ def evidence_revoke(key, evidence_id, confirm, reason=''):
     if checked['checkpoint_key'] != key:
         raise ValueError('Evidence belongs to a different checkpoint')
     evidence = _vault().revoke_attestation(evidence_id, reason)
-    if Path(FARM_DB).is_file():
-        c = sqlite3.connect(FARM_DB)
+    if Path(_farm_db()).is_file():
+        c = sqlite3.connect(_farm_db())
         try:
             cols = _table_columns(c, 'farm_checkpoints')
             if 'verified' in cols:
