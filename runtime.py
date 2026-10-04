@@ -112,7 +112,7 @@ client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery
 automation.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)
-launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store)
+launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store, host_tools=host_tools)
 conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', revenue, automation, store, ROOT)
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
 content_pilot = ContentPilot(DATA / 'content_pilot.sqlite3', automation, ROOT / 'content_pilot' / 'topic_queue.csv', ROOT / 'content_pilot' / 'first_batch')
