@@ -1,0 +1,145 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine.commander import CommanderBatchRouter, CommanderBatchError
+
+
+class FakePacks:
+    def __init__(self):
+        self.rows = [
+            {
+                'id': 'price_marketing_scout', 'label': 'PM Scout', 'enabled': True,
+                'workflow_id': 'price_marketing_scout', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'area','required':True,'default':'Pinellas County, FL'},
+                    {'name':'quantity','required':True,'default':'20'},
+                    {'name':'categories','required':False,'default':'restaurants'},
+                    {'name':'auto_prepare_count','required':True,'default':'5'},
+                ],
+            },
+            {
+                'id': 'active_cash_buyer_scout', 'label': 'Buyer Scout', 'enabled': True,
+                'workflow_id': 'active_cash_buyer_scout', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'query','required':True,'default':'buyers'},
+                    {'name':'buyer_types','required':False,'default':'small businesses'},
+                    {'name':'quantity','required':True,'default':'20'},
+                    {'name':'auto_prepare_count','required':True,'default':'3'},
+                ],
+            },
+            {
+                'id': 'content_affiliate_pilot', 'label': 'Content', 'enabled': True,
+                'workflow_id': 'content_affiliate_pilot', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'topic','required':True,'default':'topic'},
+                    {'name':'audience','required':False,'default':'owners'},
+                    {'name':'content_id','required':True,'default':'C1'},
+                    {'name':'cta_url','required':False,'default':'https://example.test'},
+                    {'name':'evidence','required':False,'default':'none'},
+                ],
+            },
+            {
+                'id': 'digital_product_pilot', 'label': 'Product', 'enabled': True,
+                'workflow_id': 'etsy_production', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'product_name','required':False,'default':'Product'},
+                    {'name':'research_notes','required':True,'default':'research'},
+                ],
+            },
+            {
+                'id': 'verified_production', 'label': 'Verified', 'enabled': True,
+                'workflow_id': 'core_handoff', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'subject','required':True,'default':'subject'},
+                    {'name':'instructions','required':True,'default':'instructions'},
+                ],
+            },
+            {
+                'id': 'automation_handoff_pack', 'label': 'External', 'enabled': True,
+                'workflow_id': 'core_handoff', 'delivery_recipe_id': 'automation_handoff',
+                'parameters': [],
+            },
+        ]
+
+    def list(self):
+        return [dict(x) for x in self.rows]
+
+    def compile(self, pack_id, params):
+        pack = next(x for x in self.rows if x['id'] == pack_id)
+        declared = {x['name']: x for x in pack['parameters']}
+        unknown = set(params) - set(declared)
+        if unknown:
+            raise ValueError('unknown params')
+        normalized = {}
+        for name, spec in declared.items():
+            value = params.get(name, spec.get('default',''))
+            if spec.get('required') and not str(value).strip():
+                raise ValueError('required')
+            normalized[name] = str(value)
+        return {'pack_label':pack['label'],'params':normalized,'title':pack['label']}
+
+
+class FakeAutomation:
+    def __init__(self):
+        self.jobs=[]
+
+    def enqueue(self, pack_id, params, inputs, priority=50):
+        row={'id':f'job-{len(self.jobs)+1}','pack_id':pack_id,'state':'QUEUED','mission_id':None,'error':None}
+        self.jobs.append(row)
+        return row
+
+    def snapshot(self, **kwargs):
+        return {'jobs':list(self.jobs),'events':[],'counts':{'QUEUED':len(self.jobs)}}
+
+
+class FakeProvider:
+    name='simulation'
+
+
+class FakeStore:
+    def __init__(self):
+        self.events=[]
+
+    def event(self, kind, message, **kwargs):
+        self.events.append((kind,message))
+
+
+class CommanderBatchTests(unittest.TestCase):
+    def make(self):
+        td=tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        return CommanderBatchRouter(Path(td.name)/'commander.json',FakePacks(),FakeAutomation(),FakeProvider(),FakeStore())
+
+    def test_one_prompt_fans_out_multiple_safe_pools(self):
+        router=self.make()
+        plan=router.plan('Work overnight on cash buyers, Price Marketing prospects, content affiliate groundwork, and a digital product.')
+        ids={x['pack_id'] for x in plan['jobs']}
+        self.assertIn('price_marketing_scout',ids)
+        self.assertIn('active_cash_buyer_scout',ids)
+        self.assertIn('content_affiliate_pilot',ids)
+        self.assertIn('digital_product_pilot',ids)
+        self.assertNotIn('automation_handoff_pack',ids)
+        self.assertEqual(plan['mode'],'build_only')
+
+    def test_run_queues_all_planned_jobs_and_persists_status(self):
+        router=self.make()
+        out=router.run('Prepare cash buyers and content tonight.')
+        self.assertTrue(out['ok'])
+        self.assertGreaterEqual(len(out['jobs']),2)
+        snap=router.snapshot()
+        self.assertEqual(len(snap['runs']),1)
+        self.assertTrue(all(x['state']=='QUEUED' for x in snap['runs'][0]['jobs']))
+
+    def test_short_prompt_is_rejected(self):
+        router=self.make()
+        with self.assertRaises(CommanderBatchError):
+            router.plan('x')
+
+    def test_external_recipe_pack_is_never_exposed(self):
+        router=self.make()
+        self.assertNotIn('automation_handoff_pack',router.snapshot()['safe_packs'])
+
+
+if __name__ == '__main__':
+    unittest.main()
