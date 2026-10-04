@@ -426,6 +426,8 @@ class EngineTests(unittest.TestCase):
         self.assertIn('same primary audience', by_id['production']['instructions'])
 
     def test_passive_income_factory_host_gate_requires_full_catalog(self):
+        from engine.passive_income_builder import build_passive_income_workspace
+
         mission = self.engine.create_mission(
             'passive factory', 'Build two products for one audience.',
             'passive_income_factory', 'manual',
@@ -438,14 +440,27 @@ class EngineTests(unittest.TestCase):
             'output/fulfillment_plan.md', 'output/storefront_bundle.md',
         ]
         for i, rel in enumerate(required):
-            body = 'PROVENANCE: test\n' + (('A' if i == 0 else 'B') * (1700 if rel in {'output/product_1.md','output/product_2.md','output/content_cluster.md'} else 1100))
+            if rel in {'output/product_1.md','output/product_2.md','output/content_cluster.md'}:
+                size = 1800
+            else:
+                size = 1200
+            body = 'PROVENANCE: test\n# ' + rel + '\n' + (('A' if i == 0 else chr(66 + (i % 20))) * size)
             self.workspace.write_text(mission['id'], 'forge', rel, body)
+        self.workspace.write_text(
+            mission['id'], 'vector', 'plans/passive_catalog_strategy.md',
+            'Primary audience: solo consultants\nProduct 1 and Product 2 solve adjacent problems.'
+        )
+        build_passive_income_workspace(self.workspace.root(mission['id']), mission)
+
         report = self.engine.quality.evaluate(mission, {
             'decision':'PASS','reasons':[],'instructions':'','inspected_paths':required,
         })
         self.assertEqual(report['decision'], 'PASS')
         self.assertNotIn('passive_income_factory_required_outputs', report['hard_failures'])
         self.assertNotIn('passive_income_factory_distinct_products', report['hard_failures'])
+        self.assertNotIn('passive_income_factory_customer_packages', report['hard_failures'])
+        self.assertNotIn('passive_income_factory_zip_structure', report['hard_failures'])
+
 
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
