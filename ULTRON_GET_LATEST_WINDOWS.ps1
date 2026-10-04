@@ -33,12 +33,12 @@ function Resolve-SafeInstallRoot {
     param([string]$RequestedRoot)
 
     $candidates = New-Object System.Collections.Generic.List[string]
-    # Prefer known stateful Documents\Ultron installs over the folder a copied
-    # launcher happens to live in. This prevents _update_backups from becoming active.
-    $candidates.Add('F:\Documents\Ultron\Ultron v v0.4\src')
-    $candidates.Add('F:\Documents\Ultron\ULTRON_CURRENT\src')
+    # Honor the root resolved by the launcher first, then prefer the canonical
+    # ULTRON_CURRENT stateful install. Legacy v0.4 is fallback-only.
     if (-not [string]::IsNullOrWhiteSpace($env:ULTRON_INSTALL_ROOT)) { $candidates.Add($env:ULTRON_INSTALL_ROOT) }
     if (-not [string]::IsNullOrWhiteSpace($RequestedRoot)) { $candidates.Add($RequestedRoot) }
+    $candidates.Add('F:\Documents\Ultron\ULTRON_CURRENT\src')
+    $candidates.Add('F:\Documents\Ultron\Ultron v v0.4\src')
     if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
         $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\ULTRON_CURRENT\src'))
         $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\Ultron v v0.4\src'))
