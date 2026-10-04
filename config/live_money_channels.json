@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at_utc": "2026-10-04T05:58:23.687Z",
+  "updated_at_utc": "2026-10-04T06:28:51.312Z",
   "canonical_payment_provider": "stripe_live",
   "stripe": {
     "ready": true,
@@ -17,7 +17,12 @@
         "payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
         "payment_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
         "fulfillment": "Website/Google/CTA review plus 3 priority fixes; digital delivery within 24 hours after required business details are confirmed.",
-        "priority": 100
+        "priority": 100,
+        "intake": {
+          "business_name_required": true,
+          "website_or_google_profile_required": true,
+          "focus_optional": true
+        }
       },
       {
         "id": "same_day_promo_pack_49",
@@ -28,7 +33,12 @@
         "payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0",
         "payment_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
         "fulfillment": "One flyer, one square social post, one verified QR/CTA graphic, and one revision.",
-        "priority": 95
+        "priority": 95,
+        "intake": {
+          "business_name_required": true,
+          "website_or_business_page_required": true,
+          "promotion_goal_required": true
+        }
       },
       {
         "id": "restaurant_direct_order_kit_19",
@@ -39,7 +49,10 @@
         "payment_link_id": "plink_1UMiQiIVP6IwaaNgb3QVE3fm",
         "payment_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
         "fulfillment": "Digital restaurant marketing kit focused on direct ordering and QR/CTA promotion.",
-        "priority": 80
+        "priority": 80,
+        "auto_delivery": true,
+        "delivery_redirect": "https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/digital_product_launch/BUYER_DOWNLOAD.zip",
+        "wix_store_product_url": "https://rileyfinnprice.wixsite.com/price-marketing/product-page/restaurant-direct-order-marketing-kit"
       }
     ]
   },
@@ -47,5 +60,20 @@
     "ready": true,
     "note": "Previously created active Wix payment links remain available as a fallback checkout route."
   },
-  "truth_boundary": "A live payment link is a checkout path, not revenue. Count revenue only after Stripe reports an actual successful live payment. Available balance and bank payout/arrival are separate states."
+  "truth_boundary": "A live payment link is a checkout path, not revenue. Count revenue only after Stripe reports an actual successful live payment. Available balance and bank payout/arrival are separate states.",
+  "digital_product_fulfillment": {
+    "status": "READY",
+    "product_name": "Restaurant Direct-Order Marketing Kit",
+    "price_usd": 19,
+    "stripe_payment_link_id": "plink_1UMiQiIVP6IwaaNgb3QVE3fm",
+    "stripe_payment_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
+    "after_payment_delivery": "Stripe redirects successful buyers to the validated GitHub buyer ZIP.",
+    "buyer_zip_repo_path": "digital_product_launch/BUYER_DOWNLOAD.zip",
+    "buyer_zip_size_bytes": 12211,
+    "wix_store_product_id": "9a44c656-17c9-4d70-b1aa-f3aa28f8fb5d",
+    "wix_store_product_url": "https://rileyfinnprice.wixsite.com/price-marketing/product-page/restaurant-direct-order-marketing-kit",
+    "wix_media_file_id": "df2f28_082c6a9d60b94511953a8a703a6af2eb.zip",
+    "wix_media_private": true,
+    "notes": "Wix product carries the secure archive. Stripe remains the live payment rail on the Free Wix plan."
+  }
 }
