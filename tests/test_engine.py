@@ -58,6 +58,44 @@ class MalformedThenRepairProvider(BaseProvider):
         )
 
 
+class DoubleMalformedThenCompactRepairProvider(BaseProvider):
+    name = 'double-repair-test'
+    model = 'TEST'
+
+    def __init__(self):
+        self.calls = 0
+        self.prompts = []
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        self.calls += 1
+        self.prompts.append(prompt)
+        if self.calls == 1:
+            return ProviderResult(
+                text='{"summary":"first truncated","writes":[{"path":"intelligence/repaired_twice.md","content":"unfinished',
+                input_tokens=10, output_tokens=10,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        if 'STRUCTURED OUTPUT REPAIR REQUIRED' not in prompt:
+            raise AssertionError('repair calls must use compact structured repair')
+        if 'PHYSICAL WORKSPACE SNAPSHOT:' in prompt or 'MISSION TITLE:' in prompt:
+            raise AssertionError('compact JSON repair must not resend the full mission prompt')
+        if self.calls == 2:
+            return ProviderResult(
+                text='{"summary":"second repair also truncated","writes":[{"path":"intelligence/repaired_twice.md","content":"still unfinished',
+                input_tokens=8, output_tokens=8,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        payload = {
+            'summary': 'second bounded repair recovered safely',
+            'writes': [{'path': 'intelligence/repaired_twice.md', 'content': 'recovered on compact repair two'}],
+        }
+        return ProviderResult(
+            text=json.dumps(payload),
+            input_tokens=8, output_tokens=8,
+            metadata={'provider': self.name, 'model': self.model},
+        )
+
+
 class MisroutedThenScopeRepairProvider(BaseProvider):
     name = 'scope-repair-test'
     model = 'TEST'
@@ -339,6 +377,26 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.store.state['metrics']['structured_json_repairs'], 1)
         repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired.md'
         self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered safely')
+
+    def test_second_compact_json_repair_recovers_repeated_truncation(self):
+        provider = DoubleMalformedThenCompactRepairProvider()
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            provider, 'double-repair-test', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('repair json twice', 'Return a small valid intake packet.', 'core_handoff', 'manual')
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(current['next_stage_id'], 'route')
+        self.assertEqual(provider.calls, 3)
+        meta = current['steps'][-1]['provider_metadata']
+        self.assertTrue(meta['json_repair_retry'])
+        self.assertTrue(meta['json_repair_compact'])
+        self.assertEqual(meta['json_repair_attempts'], 2)
+        self.assertEqual(self.store.state['metrics']['structured_json_repairs'], 2)
+        repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired_twice.md'
+        self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered on compact repair two')
 
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
