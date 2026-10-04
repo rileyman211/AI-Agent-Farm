@@ -28,6 +28,7 @@ SAFE_MARKERS = (
     'connection reset',
     'connection refused',
     'timed out',
+    'live scout oracle did not produce any successful host-observed web research evidence',
 )
 
 
