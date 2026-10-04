@@ -118,6 +118,8 @@ class AutomationQueue:
             'ollama response was empty',
             'starnet unavailable at',
             'ollama unavailable at',
+            'may not write workspace path',
+            'out-of-scope workspace path',
             'connection reset',
             'connection refused',
             'timed out',
