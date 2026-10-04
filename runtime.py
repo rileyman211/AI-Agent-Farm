@@ -176,6 +176,14 @@ if MODE == 'simulation':
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Frontend code changes (including the Commander startup prompt) must be
+        # visible immediately after an ULTRON update/restart, not served from a
+        # stale browser cache. API responses set their own cache policy.
+        if not urlparse(self.path).path.startswith('/api/'):
+            self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         print('[ULTRON]', fmt % args)
 
