@@ -184,6 +184,19 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('active_cash_buyer_scout',ids)
         self.assertIn('content_affiliate_pilot',ids)
 
+    def test_tonight_cash_urgency_overrides_passive_income_flywheel(self):
+        router=self.make()
+        plan=router.plan(
+            'Make money tonight. Also keep building passive income systems, but tonight cash comes first. Excluding Price Marketing and Etsy.',
+            mode='live_money',
+        )
+        ids=[x['pack_id'] for x in plan['jobs']]
+        self.assertEqual(ids, ['active_cash_buyer_scout', 'money_opportunity_scout'])
+        self.assertEqual(plan['jobs'][0]['priority'], 100)
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '4')
+        self.assertIn('TONIGHT CASH SPRINT', plan['jobs'][0]['params']['query'])
+        self.assertEqual(plan['jobs'][1]['params']['horizon'], 'Tonight first; next 24 hours second')
+
     def test_passive_income_prompt_prioritizes_reusable_product_flywheel(self):
         router=self.make()
         plan=router.plan(
