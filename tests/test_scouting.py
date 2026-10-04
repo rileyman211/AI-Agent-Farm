@@ -126,7 +126,7 @@ class ScoutRevenueImportTests(unittest.TestCase):
     def test_non_live_mode_refuses_fake_scout(self):
         rev=PriceMarketingRevenueOS(self.base/'data'/'other.sqlite3',ROOT/'config'/'price_marketing.json',self.queue,self.store,
                                     scout_config_path=ROOT/'config'/'prospect_finder.json',runs_dir=self.base/'runs',live_research=False)
-        with self.assertRaisesRegex(Exception,'requires StarNet'):
+        with self.assertRaisesRegex(Exception,'evidence-capable live research path'):
             rev.start_scout('St. Petersburg, FL',5,'restaurants',0)
 
     def test_import_verified_shortlist_and_merge_duplicate(self):
