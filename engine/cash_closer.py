@@ -130,6 +130,60 @@ class CashCloserDesk:
             except Exception:
                 pass
 
+        # Warm launch preparation jobs are local-only, idempotent startup work.
+        # They bypass Buyer Scout but should enter the same human review gate after QA.
+        for job in jobs.values():
+            idem = _text(job.get('idempotency_key'), 240)
+            if not idem.startswith('warm-launch:'):
+                continue
+            try:
+                opp_id = int(idem.split(':', 1)[1])
+            except Exception:
+                continue
+            if str(job.get('state') or '') not in {'WAITING_HUMAN', 'COMPLETE'}:
+                continue
+            mission_id = _text(job.get('mission_id'), 120)
+            if not mission_id:
+                continue
+            draft = self.runs_dir / mission_id / 'workspace' / 'output' / 'outreach_draft.md'
+            qa = self.runs_dir / mission_id / 'workspace' / 'qa' / 'active_cash_report.md'
+            if not draft.is_file() or not qa.is_file():
+                continue
+            try:
+                opp = self.active_cash.get(opp_id)
+            except Exception:
+                continue
+            raw = draft.read_text(encoding='utf-8', errors='replace')
+            if not raw.strip() or len(raw) > 200000:
+                continue
+            subject, body = self._parse_draft(raw, opp.get('name') or 'your team')
+            sha = hashlib.sha256(raw.encode('utf-8')).hexdigest()
+            now = utcnow()
+            with self.lock, closing(self.db()) as c, c:
+                old = c.execute('SELECT * FROM cash_closer_cases WHERE opportunity_id=?', (opp_id,)).fetchone()
+                if not old:
+                    cur = c.execute(
+                        '''INSERT INTO cash_closer_cases(opportunity_id,buyer_fingerprint,source_job_id,source_mission_id,draft_sha256,subject,body,status,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,'READY_FOR_REVIEW',?,?)''',
+                        (opp_id, idem, str(job.get('id') or ''), mission_id, sha, subject, body, now, now),
+                    )
+                    self._event(c, int(cur.lastrowid), 'DRAFT_READY', 'Warm-launch QA-complete local outreach draft discovered; no external send occurred.')
+                elif old['status'] == 'READY_FOR_REVIEW' and old['draft_sha256'] != sha:
+                    c.execute(
+                        'UPDATE cash_closer_cases SET draft_sha256=?,subject=?,body=?,source_job_id=?,source_mission_id=?,updated_at=? WHERE id=?',
+                        (sha, subject, body, str(job.get('id') or ''), mission_id, now, old['id']),
+                    )
+                    self._event(c, int(old['id']), 'DRAFT_REFRESHED', 'Warm-launch local draft changed before external send; review again.')
+            try:
+                if opp.get('status') == 'PREPARING_LOCAL':
+                    self.active_cash.update_status({
+                        'id': opp_id,
+                        'status': 'DRAFT_READY',
+                        'note': 'QA-complete warm-launch outreach draft is ready for human review. No message has been sent.',
+                    })
+            except Exception:
+                pass
+
     def report_sent(self, data: Dict[str, Any]):
         if data.get('confirm') != 'RECORD EXTERNAL SEND':
             raise CashCloserError('send recording requires confirm="RECORD EXTERNAL SEND"')
