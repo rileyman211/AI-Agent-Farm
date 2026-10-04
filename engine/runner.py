@@ -689,6 +689,10 @@ class WorkflowEngine:
             step_rec['power_grant_id'] = active_power.get('id')
             result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id)
             step_rec['host_tool_results'] = host_tool_results
+            result, payload, scope_repairs = self._repair_role_scoped_writes(
+                prompt, provider_context, mission, stage, agent_id, result, payload
+            )
+            step_rec['role_scope_write_repair_attempts'] = scope_repairs
 
             stage_tokens = int(result.input_tokens or 0) + int(result.output_tokens or 0)
             with self.store.lock:
@@ -1043,6 +1047,79 @@ class WorkflowEngine:
             },
         )
         return combined, final_payload, all_results
+
+    def _invalid_write_paths(self, agent_id: str, writes) -> list[str]:
+        if not isinstance(writes, list):
+            return ['<writes must be an array>']
+        bad = []
+        for item in writes[:12]:
+            if not isinstance(item, dict):
+                continue
+            rel = str(item.get('path') or '').strip().replace('\\', '/')
+            if rel and not self.permissions.path_allowed(agent_id, rel, mode='write'):
+                bad.append(rel)
+        return bad
+
+    def _repair_role_scoped_writes(
+        self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
+        stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+    ):
+        """One bounded correction pass for a model that chose another role's workspace path.
+
+        The host never rewrites or relocates the model's files itself. That would blur the
+        capability boundary. Instead, the model gets one explicit correction request and the
+        corrected envelope is validated again before any workspace mutation occurs.
+        """
+        bad = self._invalid_write_paths(agent_id, payload.get('writes', []))
+        if not bad:
+            return result, payload, 0
+        allowed = list(self.permissions.agent(agent_id).get('write_paths') or [])
+        correction = (
+            prompt
+            + "\n\nROLE-SCOPE WRITE REPAIR REQUIRED. The host rejected your previous action envelope BEFORE any file was written."
+            + "\nINVALID WRITE PATHS: " + json.dumps(bad)
+            + "\nALLOWED WRITE PREFIXES FOR THIS AGENT: " + json.dumps(allowed)
+            + "\nCURRENT STAGE INSTRUCTIONS: " + str(stage.get('instructions') or '')
+            + "\nPREVIOUS ACTION JSON: " + str(result.text)
+            + "\nReturn exactly one corrected JSON object now. Preserve the same evidence-backed work and research_sources, "
+              "but make every writes[].path comply with this agent's allowed prefixes and the current stage. "
+              "Do not request host_actions or external actions during this repair. No markdown or prose outside JSON."
+        )
+        repaired = self.provider.generate(correction, context=provider_context)
+        repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
+        if repaired_payload.get('host_actions'):
+            raise RuntimeError(f'{agent_id} role-scope repair attempted new host actions')
+        if repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
+            raise RuntimeError(f'{agent_id} role-scope repair attempted external actions')
+        bad_after = self._invalid_write_paths(agent_id, repaired_payload.get('writes', []))
+        if bad_after:
+            raise RuntimeError(
+                f"{agent_id} returned out-of-scope workspace path(s) after one repair attempt: "
+                + ', '.join(bad_after[:8])
+            )
+        # If the correction accidentally omitted already-grounded research attestations, retain
+        # the prior envelope's claims; EvidenceLedger still independently binds them to host receipts.
+        if not repaired_payload.get('research_sources') and payload.get('research_sources'):
+            repaired_payload['research_sources'] = payload.get('research_sources')
+        combined = ProviderResult(
+            text=repaired.text,
+            input_tokens=int(result.input_tokens or 0) + int(repaired.input_tokens or 0),
+            output_tokens=int(result.output_tokens or 0) + int(repaired.output_tokens or 0),
+            metadata={
+                **dict(result.metadata or {}),
+                **dict(repaired.metadata or {}),
+                'role_scope_write_repair_attempts': 1,
+                'role_scope_rejected_paths': bad[:8],
+            },
+        )
+        self.store.event(
+            'SCOPE_REPAIR',
+            f'{agent_id} corrected {len(bad)} out-of-scope write path(s) before workspace mutation',
+            mission.get('id'),
+            stage_id=stage.get('id'),
+            rejected_paths=bad[:8],
+        )
+        return combined, repaired_payload, 1
 
     def _execute_writes(self, mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, writes) -> list:
         actions = []
