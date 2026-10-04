@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at_utc": "2026-10-04T06:28:51.312Z",
+  "updated_at_utc": "2026-10-04T06:38:56.691Z",
   "canonical_payment_provider": "stripe_live",
   "stripe": {
     "ready": true,
@@ -51,8 +51,8 @@
         "fulfillment": "Digital restaurant marketing kit focused on direct ordering and QR/CTA promotion.",
         "priority": 80,
         "auto_delivery": true,
-        "delivery_redirect": "https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/digital_product_launch/BUYER_DOWNLOAD.zip",
-        "wix_store_product_url": "https://rileyfinnprice.wixsite.com/price-marketing/product-page/restaurant-direct-order-marketing-kit"
+        "wix_store_product_url": "https://rileyfinnprice.wixsite.com/price-marketing/product-page/restaurant-direct-order-marketing-kit",
+        "delivery_security": "private signed Wix Media download URL"
       }
     ]
   },
@@ -60,20 +60,21 @@
     "ready": true,
     "note": "Previously created active Wix payment links remain available as a fallback checkout route."
   },
-  "truth_boundary": "A live payment link is a checkout path, not revenue. Count revenue only after Stripe reports an actual successful live payment. Available balance and bank payout/arrival are separate states.",
+  "truth_boundary": "Live checkout links do not prove a sale, available balance, payout, or bank arrival. The paid $19 download is delivered through a private signed Wix Media URL rather than a public repository path.",
   "digital_product_fulfillment": {
     "status": "READY",
     "product_name": "Restaurant Direct-Order Marketing Kit",
     "price_usd": 19,
     "stripe_payment_link_id": "plink_1UMiQiIVP6IwaaNgb3QVE3fm",
     "stripe_payment_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
-    "after_payment_delivery": "Stripe redirects successful buyers to the validated GitHub buyer ZIP.",
-    "buyer_zip_repo_path": "digital_product_launch/BUYER_DOWNLOAD.zip",
+    "after_payment_delivery": "Stripe redirects successful buyers to a private, signed Wix Media download URL.",
     "buyer_zip_size_bytes": 12211,
     "wix_store_product_id": "9a44c656-17c9-4d70-b1aa-f3aa28f8fb5d",
     "wix_store_product_url": "https://rileyfinnprice.wixsite.com/price-marketing/product-page/restaurant-direct-order-marketing-kit",
     "wix_media_file_id": "df2f28_082c6a9d60b94511953a8a703a6af2eb.zip",
     "wix_media_private": true,
-    "notes": "Wix product carries the secure archive. Stripe remains the live payment rail on the Free Wix plan."
+    "notes": "Wix product carries the secure archive. Stripe remains the live payment rail on the Free Wix plan.",
+    "private_delivery": true,
+    "delivery_url_expires_after": "1 year; refresh before 2027-10-04"
   }
 }
