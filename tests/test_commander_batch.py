@@ -9,6 +9,16 @@ class FakePacks:
     def __init__(self):
         self.rows = [
             {
+                'id': 'money_opportunity_scout', 'label': 'Money Scout', 'enabled': True,
+                'workflow_id': 'core_handoff', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'goal','required':True,'default':'Make $30'},
+                    {'name':'assets','required':False,'default':'assets'},
+                    {'name':'budget','required':False,'default':'$0'},
+                    {'name':'horizon','required':False,'default':'24 hours'},
+                ],
+            },
+            {
                 'id': 'price_marketing_scout', 'label': 'PM Scout', 'enabled': True,
                 'workflow_id': 'price_marketing_scout', 'delivery_recipe_id': None,
                 'parameters': [
@@ -131,10 +141,24 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertEqual(len(snap['runs']),1)
         self.assertTrue(all(x['state']=='QUEUED' for x in snap['runs'][0]['jobs']))
 
+    def test_live_money_mode_adds_money_scout(self):
+        router=self.make()
+        plan=router.plan('Find ways to make at least $30 tonight with affiliates, direct sales and buyer work.', mode='live_money')
+        ids=[x['pack_id'] for x in plan['jobs']]
+        self.assertEqual(plan['mode'],'live_money')
+        self.assertIn('money_opportunity_scout',ids)
+        self.assertIn('active_cash_buyer_scout',ids)
+        self.assertIn('content_affiliate_pilot',ids)
+
     def test_short_prompt_is_rejected(self):
         router=self.make()
         with self.assertRaises(CommanderBatchError):
             router.plan('x')
+
+    def test_invalid_mode_is_rejected(self):
+        router=self.make()
+        with self.assertRaises(CommanderBatchError):
+            router.plan('Do useful work', mode='anything_goes')
 
     def test_external_recipe_pack_is_never_exposed(self):
         router=self.make()
