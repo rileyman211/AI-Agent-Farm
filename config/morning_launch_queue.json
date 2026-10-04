@@ -10,7 +10,10 @@
       "expected_value": 49,
       "source_url": "https://restaurantguru.com/Super-Buffet-StPete-Saint-Petersburg-Florida",
       "contact_reference": "Mondrey40@gmail.com",
-      "note": "Warm follow-up. Prior in-person contact occurred. Lead with the $49 Same-Day Promo Pack and use the existing live Stripe checkout only after the buyer chooses to proceed. Do not claim interest, agreement, or payment that has not been observed."
+      "note": "Warm follow-up email was actually sent from Gmail. Do not prepare or send a duplicate outreach message. Wait for reply; if no reply after the normal follow-up window, prepare a follow-up for review.",
+      "observed_send_reference": "gmail:1a105badb2a17f50",
+      "observed_send_thread": "1a1058fe92ae95cc",
+      "observed_send_at_utc": "2026-10-04T07:05:56.400Z"
     },
     {
       "name": "Slizzy McGee's",
