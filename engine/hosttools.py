@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import hashlib
+import html
+import ipaddress
 import os
 import re
 import shlex
+import socket
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, Iterable
+from urllib.parse import parse_qs, quote_plus, unquote, urlparse
+from urllib.request import Request, urlopen
 
 from .power import PowerBroker, PowerError
 from .state import utcnow
@@ -22,6 +28,68 @@ EXTERNAL_COMMAND_RE = re.compile(
 SECRET_PATH_RE = re.compile(r'(?i)(?:^|[\\/])(?:\.ssh|\.aws|\.azure|\.gnupg|\.git|credentials?)(?:[\\/]|$)|(?:^|[\\/])\.env(?:\.|$)')
 CATASTROPHIC_RE = re.compile(r'(?i)(?:\brm\s+-rf\s+[/~]|\bdel\s+/[fsq].*[a-z]:\\|\bformat\s+[a-z]:|\bdiskpart\b|\bmkfs\b|\bshutdown\b|\breboot\b)')
 
+class _TextExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.links = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        tag = str(tag).lower()
+        if tag in {'script', 'style', 'noscript', 'svg'}:
+            self._skip += 1
+        if tag == 'a' and not self._skip:
+            href = dict(attrs).get('href')
+            if href:
+                self.links.append(str(href))
+
+    def handle_endtag(self, tag):
+        if str(tag).lower() in {'script', 'style', 'noscript', 'svg'} and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if not self._skip:
+            text = ' '.join(str(data).split())
+            if text:
+                self.parts.append(text)
+
+
+def _public_http_url(raw: str) -> str:
+    raw = str(raw or '').strip()
+    parsed = urlparse(raw)
+    if parsed.scheme not in {'http', 'https'} or not parsed.hostname:
+        raise HostToolError('web tool requires an http/https public URL')
+    host = parsed.hostname.strip().lower()
+    if host in {'localhost'} or host.endswith('.local'):
+        raise HostToolError('private/local hosts are blocked')
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == 'https' else 80), type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise HostToolError(f'web host could not be resolved: {exc}') from exc
+    for info in infos:
+        addr = info[4][0]
+        try:
+            ip = ipaddress.ip_address(addr.split('%', 1)[0])
+        except ValueError:
+            continue
+        if not ip.is_global:
+            raise HostToolError('private, loopback, link-local, multicast, and reserved addresses are blocked')
+    return raw
+
+
+def _clean_ddg_url(raw: str) -> str:
+    raw = html.unescape(str(raw or ''))
+    if raw.startswith('//'):
+        raw = 'https:' + raw
+    parsed = urlparse(raw)
+    if parsed.netloc.endswith('duckduckgo.com') and parsed.path.startswith('/l/'):
+        target = (parse_qs(parsed.query).get('uddg') or [''])[0]
+        if target:
+            return unquote(target)
+    return raw
+
+
 
 class HostToolBroker:
     """Executes model-requested host tools only after a host-owned power decision.
@@ -36,7 +104,10 @@ class HostToolBroker:
         self.power = power
         self.max_read = 20000
         self.max_output = 20000
+        self.max_web_bytes = max(50_000, min(int(os.environ.get('ULTRON_WEB_MAX_BYTES', '750000') or 750000), 2_000_000))
         self.timeout = max(3, min(int(os.environ.get('ULTRON_HOST_TOOL_TIMEOUT', '20') or 20), 120))
+        self.web_timeout = max(3, min(int(os.environ.get('ULTRON_WEB_TIMEOUT', '12') or 12), 30))
+        self.web_enabled = str(os.environ.get('ULTRON_LOCAL_WEB_RESEARCH', '')).strip().lower() in {'1','true','yes','on'}
 
     def _workspace_root(self, mission_id: str) -> Path:
         return (self.runs_root / mission_id / 'workspace').resolve()
@@ -77,6 +148,63 @@ class HostToolBroker:
         tier = grant.get('tier', 'NORMAL')
         tool = str(action.get('tool') or '').strip().lower()
         base = {'ts': utcnow(), 'agent_id': agent_id, 'mission_id': mission_id, 'tier': tier, 'tool': tool, 'grant_id': grant.get('id')}
+
+        # Public read-only research is a separate hard-bounded capability. It is allowed at
+        # NORMAL power only when the operator explicitly launched local web research mode.
+        if tool in {'web.search', 'web.fetch'}:
+            if not self.web_enabled:
+                raise HostToolError('local public-web research is disabled')
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-LocalResearch/0.50; +http://127.0.0.1)',
+                'Accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.2',
+            }
+            if tool == 'web.search':
+                query = str(action.get('query') or '').strip()[:500]
+                if not query:
+                    raise HostToolError('web.search requires query')
+                limit = max(1, min(int(action.get('limit') or 8), 12))
+                url = 'https://html.duckduckgo.com/html/?q=' + quote_plus(query)
+                req = Request(url, method='GET', headers=headers)
+                with urlopen(req, timeout=self.web_timeout) as resp:
+                    data = resp.read(self.max_web_bytes + 1)
+                if len(data) > self.max_web_bytes:
+                    data = data[:self.max_web_bytes]
+                text = data.decode('utf-8', 'replace')
+                rows = []
+                for m in re.finditer(r'<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', text, re.I | re.S):
+                    href = _clean_ddg_url(m.group(1))
+                    title = re.sub(r'<[^>]+>', ' ', m.group(2))
+                    title = html.unescape(' '.join(title.split()))[:300]
+                    try:
+                        href = _public_http_url(href)
+                    except Exception:
+                        continue
+                    if not any(x.get('url') == href for x in rows):
+                        rows.append({'title': title, 'url': href})
+                    if len(rows) >= limit:
+                        break
+                return {**base, 'ok': True, 'query': query, 'results': rows, 'source': 'duckduckgo-html'}
+
+            url = _public_http_url(action.get('url'))
+            req = Request(url, method='GET', headers=headers)
+            with urlopen(req, timeout=self.web_timeout) as resp:
+                final_url = _public_http_url(resp.geturl())
+                ctype = str(resp.headers.get('Content-Type') or '').lower()
+                data = resp.read(self.max_web_bytes + 1)
+            truncated = len(data) > self.max_web_bytes
+            data = data[:self.max_web_bytes]
+            if not any(x in ctype for x in ('text/', 'html', 'json', 'xml')) and ctype:
+                raise HostToolError(f'web.fetch refuses non-text content type: {ctype[:120]}')
+            raw = data.decode('utf-8', 'replace')
+            if 'html' in ctype or '<html' in raw[:1000].lower():
+                parser = _TextExtractor()
+                parser.feed(raw)
+                text = '\n'.join(parser.parts)
+            else:
+                text = raw
+            text = text[:self.max_read]
+            return {**base, 'ok': True, 'url': final_url, 'content_type': ctype, 'content': text, 'truncated': truncated, 'sha256': hashlib.sha256(data).hexdigest()}
+
         if tier == 'NORMAL':
             raise HostToolError(f'{agent_id} has NORMAL power; host tool {tool!r} denied')
 
