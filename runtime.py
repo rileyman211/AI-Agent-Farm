@@ -719,7 +719,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/commander/run':
             try:
-                return self.json_response(commander.run(str(data.get('prompt') or '')), 201)
+                return self.json_response(commander.run(str(data.get('prompt') or ''), mode=str(data.get('mode') or 'build_only')), 201)
             except CommanderBatchError as exc:
                 return self.json_response({'error': str(exc)}, 400)
             except Exception as exc:
@@ -727,7 +727,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/commander/plan':
             try:
-                return self.json_response(commander.plan(str(data.get('prompt') or ''), mode='build_only'))
+                return self.json_response(commander.plan(str(data.get('prompt') or ''), mode=str(data.get('mode') or 'build_only')))
             except CommanderBatchError as exc:
                 return self.json_response({'error': str(exc)}, 400)
             except Exception as exc:
