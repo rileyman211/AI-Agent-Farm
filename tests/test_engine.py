@@ -150,6 +150,25 @@ class EngineTests(unittest.TestCase):
                 self.fail(result['error'])
         self.fail('manual mission did not reach AWAITING_APPROVAL')
 
+    def test_live_scout_capability_accepts_starnet_or_web_enabled_ollama_only(self):
+        class Provider:
+            model = 'TEST'
+            def __init__(self, name):
+                self.name = name
+
+        self.engine.provider = Provider('simulation')
+        self.engine.host_tools.web_enabled = False
+        self.assertFalse(self.engine._live_research_capable())
+
+        self.engine.provider = Provider('ollama')
+        self.assertFalse(self.engine._live_research_capable())
+        self.engine.host_tools.web_enabled = True
+        self.assertTrue(self.engine._live_research_capable())
+
+        self.engine.provider = Provider('starnet')
+        self.engine.host_tools.web_enabled = False
+        self.assertTrue(self.engine._live_research_capable())
+
     def test_embedded_complete_json_object_is_parsed_without_semantic_rewrite(self):
         payload = WorkflowEngine._json_from_text(
             'preface that should be ignored\n```json\n{"summary":"ok","writes":[]}\n```\ntrailing note'
