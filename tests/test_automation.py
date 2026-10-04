@@ -167,6 +167,27 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(len([x for x in q2.snapshot()['jobs'] if x['id']==j['id']]),1)
         q2.stop()
 
+    def test_failure_diagnostics_classify_common_worker_errors(self):
+        self.assertEqual(self.q._failure_kind('oracle returned invalid action JSON: Unterminated string'), 'JSON_OUTPUT')
+        self.assertEqual(self.q._failure_kind('StarNet run ended interrupted: reset'), 'PROVIDER_INTERRUPTED')
+        self.assertEqual(self.q._failure_kind('Ollama unavailable at http://127.0.0.1'), 'PROVIDER_CONNECTIVITY')
+        self.assertEqual(self.q._failure_kind('live scout ORACLE did not produce host web evidence'), 'WEB_RESEARCH')
+        self.assertEqual(self.q._failure_kind('HTTP 401 unauthorized'), 'AUTH')
+        self.assertEqual(self.q._failure_kind('mission token budget exceeded'), 'BUDGET')
+        self.assertEqual(self.q._failure_kind('payment status uncertain'), 'EXTERNAL_GATE')
+
+    def test_job_snapshot_exposes_retry_recovery_state(self):
+        j=self.q.enqueue('verified_production', {'subject':'Diagnostics','instructions':'Expose recovery state.'})
+        with self.q._connect() as con:
+            con.execute(
+                "UPDATE jobs SET state='QUEUED',retry_count=1,error=? WHERE id=?",
+                ('Transient retry 1/1 queued after: invalid action JSON',j['id']),
+            )
+        row=self.q.get_job(j['id'])
+        self.assertEqual(row['retry_count'],1)
+        self.assertEqual(row['failure_kind'],'JSON_OUTPUT')
+        self.assertEqual(row['recovery_state'],'RETRY_QUEUED')
+
     def test_terminal_mission_reconciles_job(self):
         j=self.q.enqueue('verified_production', {'subject':'Terminal','instructions':'Finish.'})
         self.q.tick(); job=self.q.get_job(j['id']); m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
