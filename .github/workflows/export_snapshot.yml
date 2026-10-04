@@ -13,9 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Package repository snapshot
         run: |
-          tar --exclude=.git -czf ULTRON_REPO_SNAPSHOT.tar.gz .
+          tar --exclude=.git -czf /tmp/ULTRON_REPO_SNAPSHOT.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
           name: ULTRON_REPO_SNAPSHOT
-          path: ULTRON_REPO_SNAPSHOT.tar.gz
+          path: /tmp/ULTRON_REPO_SNAPSHOT.tar.gz
           if-no-files-found: error
