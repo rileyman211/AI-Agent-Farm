@@ -270,7 +270,7 @@ class BuyerScoutOS:
 
     def start(self, query: str = '', buyer_types: str = '', quantity: int = 20, auto_prepare_count: int = 3, *, priority: int = 98):
         if not self.live_research:
-            raise BuyerScoutError('live buyer scouting requires StarNet/live research mode; simulation must not manufacture buyers')
+            raise BuyerScoutError('live buyer scouting requires an evidence-capable live research path; simulation/non-web modes must not manufacture buyers')
         query = _text(query, 1200) or _text(self.policy.config.get('default_query'), 1200)
         buyer_types = _text(buyer_types, 800) or _text(self.policy.config.get('default_buyer_types'), 800)
         quantity = max(1, min(self.policy.max_quantity, int(quantity or self.policy.config.get('default_quantity', 20))))
@@ -281,7 +281,7 @@ class BuyerScoutOS:
 
     def schedule(self, query: str = '', buyer_types: str = '', quantity: int = 20, auto_prepare_count: int = 3, *, interval_hours: int = 6, max_runs: int | None = None):
         if not self.live_research:
-            raise BuyerScoutError('live buyer scouting requires StarNet/live research mode; simulation must not manufacture buyers')
+            raise BuyerScoutError('live buyer scouting requires an evidence-capable live research path; simulation/non-web modes must not manufacture buyers')
         query = _text(query, 1200) or _text(self.policy.config.get('default_query'), 1200)
         buyer_types = _text(buyer_types, 800) or _text(self.policy.config.get('default_buyer_types'), 800)
         quantity = max(1, min(self.policy.max_quantity, int(quantity or self.policy.config.get('default_quantity', 20))))
