@@ -168,6 +168,7 @@ class AutomationTests(unittest.TestCase):
         q2.stop()
 
     def test_failure_diagnostics_classify_common_worker_errors(self):
+        self.assertTrue(self.q._retryable_transient_error("oracle may not write workspace path 'output/buyer_shortlist.json'"))
         self.assertEqual(self.q._failure_kind('oracle returned invalid action JSON: Unterminated string'), 'JSON_OUTPUT')
         self.assertEqual(self.q._failure_kind('StarNet run ended interrupted: reset'), 'PROVIDER_INTERRUPTED')
         self.assertEqual(self.q._failure_kind('Ollama unavailable at http://127.0.0.1'), 'PROVIDER_CONNECTIVITY')
