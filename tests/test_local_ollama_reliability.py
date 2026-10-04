@@ -1,10 +1,13 @@
 import json
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from engine.providers import OllamaProvider
 from engine.hosttools import _public_http_url, HostToolError
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class _Resp:
@@ -27,14 +30,29 @@ class LocalOllamaReliabilityTests(unittest.TestCase):
         def fake_urlopen(req, timeout=0):
             seen['body'] = json.loads(req.data.decode('utf-8'))
             return _Resp({'response':'{"summary":"ok","writes":[]}', 'prompt_eval_count':3, 'eval_count':4})
-        with patch.dict(os.environ, {'OLLAMA_MODEL':'qwen3:1.7b','OLLAMA_TEMPERATURE':'0.1','OLLAMA_NUM_CTX':'8192'}, clear=False), \
+        with patch.dict(os.environ, {'OLLAMA_MODEL':'qwen3:1.7b','OLLAMA_TEMPERATURE':'0.1','OLLAMA_NUM_CTX':'8192','OLLAMA_NUM_PREDICT':'4096'}, clear=False), \
              patch('engine.providers.urlopen', fake_urlopen):
             p = OllamaProvider()
             out = p.generate('return json')
         self.assertEqual(seen['body']['model'], 'qwen3:1.7b')
         self.assertEqual(seen['body']['format'], 'json')
         self.assertFalse(seen['body']['stream'])
+        self.assertEqual(seen['body']['options']['num_predict'], 4096)
         self.assertEqual(out.text, '{"summary":"ok","writes":[]}')
+
+    def test_runtime_exposes_bounded_ollama_research_to_both_scout_control_planes(self):
+        runtime = (ROOT / 'runtime.py').read_text(encoding='utf-8')
+        self.assertIn("LIVE_RESEARCH = (provider.name == 'starnet') or (provider.name == 'ollama' and LOCAL_WEB_RESEARCH)", runtime)
+        self.assertIn("PriceMarketingRevenueOS", runtime)
+        self.assertIn("live_research=LIVE_RESEARCH", runtime)
+        self.assertIn(
+            "BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=LIVE_RESEARCH)",
+            runtime,
+        )
+        self.assertNotIn(
+            "BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=(provider.name == 'starnet'))",
+            runtime,
+        )
 
     def test_public_web_guard_rejects_localhost(self):
         with self.assertRaises(HostToolError):
