@@ -1,0 +1,51 @@
+# ULTRON User Action Queue
+
+Purpose: keep genuine operator-only blockers in one place while ULTRON/ChatGPT continues all work that does not require Riley.
+
+Last reset: 2026-10-04
+
+## DO NEXT — operator actions that unlock the most value
+
+- [ ] **Sync the newest GitHub build to the Windows ULTRON install.**
+  - Canonical runtime: **ULTRON v0.50**
+  - Required Windows installer hotfix: **v0.50.1** `ultron_replica_v0501_windows_hotfix.zip`
+  - Real install path: `F:\Documents\Ultron\Ultron v v0.4\src`
+  - Never select anything under `$RECYCLE.BIN`.
+
+- [ ] **Launch ULTRON and run Commander in LIVE MONEY mode with the Active Cash NOW prompt.**
+  - Prompt is saved at `docs/ACTIVE_CASH_NOW_PROMPT.md`.
+  - Goal: current buyer intent first, not Etsy-first inventory building.
+
+## WHEN ULTRON FINDS A REAL OPPORTUNITY
+
+- [ ] **Approve or reject the specific proposal/application/outreach action.**
+  - ULTRON should prepare the buyer research, proof sample, scope, price, and draft first.
+  - For marketplace/job-board opportunities, apply through the platform unless its rules allow another route.
+  - Do not treat a prepared draft as sent.
+
+- [ ] **Complete any platform signup/login/identity step only when required for a specific high-fit opportunity.**
+  - Examples may include a freelance marketplace account, job application account, 2FA, identity checks, or profile completion.
+  - Do not create accounts preemptively unless a real opportunity justifies the friction.
+
+- [ ] **Approve a Stripe checkout link only for an appropriate direct sale.**
+  - Existing direct offers include the $35 Quick Marketing Audit and $49 Same-Day Promo Pack.
+  - Checkout-link availability is not a sale.
+
+## AFTER A VERIFIED PAYMENT
+
+- [ ] **Confirm any buyer inputs that ULTRON cannot infer** (business name, URLs, promotion details, source files, or exact agreed scope).
+- [ ] **Approve final external delivery after ULTRON finishes and QA checks the paid deliverable.**
+
+## SECONDARY / NOT URGENT
+
+- [ ] Etsy seller onboarding/identity/bank/billing setup — intentionally deprioritized while Active Cash is the focus.
+- [ ] Content/affiliate account approvals or publication destinations — only when a prepared campaign has a concrete channel and monetization path.
+- [ ] Additional marketplace accounts — only when current buyer research shows enough qualified opportunities to justify setup.
+
+## RULES FOR MAINTAINING THIS QUEUE
+
+1. Only add tasks that genuinely require the operator: credentials, identity verification, legal/tax choices, 2FA, account authorization, spending approval, external send/publish approval, job acceptance, buyer-supplied facts, or final delivery approval.
+2. Do **not** add coding, research, drafting, QA, file generation, testing, GitHub work, or other tasks ULTRON/ChatGPT can perform.
+3. Remove or mark tasks complete as soon as evidence confirms completion.
+4. Keep the top section short and ordered by revenue-unlocking value.
+5. Never mark payment, settlement, payout, bank arrival, publication, outreach, delivery, or acceptance complete from model text alone.
