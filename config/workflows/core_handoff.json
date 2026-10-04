@@ -1,0 +1,36 @@
+{
+  "id": "core_handoff",
+  "name": "Core Handoff Line",
+  "description": "Recon -> strategy -> production -> QA, with QA rejection looping back to production.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "RECON / INTAKE"
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "SYNTHESIS / ROUTING"
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "PRODUCTION / BUILD"
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QA / VERIFICATION",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE"
+    }
+  ],
+  "require_approval": true
+}

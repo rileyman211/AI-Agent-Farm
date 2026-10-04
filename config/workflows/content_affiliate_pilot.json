@@ -1,0 +1,40 @@
+{
+  "id": "content_affiliate_pilot",
+  "name": "Price Marketing Content + Affiliate Pilot",
+  "description": "Evidence-led guide and social drafts; reviewed local packaging.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "TOPIC + OFFER RESEARCH",
+      "instructions": "Create intelligence/content_sources.md. Inspect supplied inputs first. Record source URL, access date, supported claim, and UNKNOWN items. Use live read-only research if available. Verify prices and affiliate terms from official sources. Without current evidence, mark the claim UNKNOWN. Do not invent testing experience, statistics, results or account approvals."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "CONTENT STRATEGY",
+      "instructions": "Create plans/content_brief.md. Define one audience problem, search intent, original practical example, guide structure, two social angles and exactly one primary CTA. Affiliate links are allowed only when supplied registry records account_status APPROVED, terms evidence and destination. Otherwise use the supplied Price Marketing audit URL. Demand is unvalidated until actual audience evidence is provided."
+    },
+    {
+      "id": "drafts",
+      "agent_id": "forge",
+      "label": "GUIDE + TWO SOCIAL DRAFTS",
+      "instructions": "Create output/guide.md, output/social_post_1.md, output/social_post_2.md, output/tracking_plan.md and output/publishing_checklist.md. Each requires a PROVENANCE: line. Use source-backed claims; distinguish illustrative examples. Never imply firsthand testing without evidence. For affiliate endorsements include a clear nearby statement that Price Marketing may earn a commission. Include content ID and UTM plan, but never fabricate an affiliate URL or alter vendor-required link parameters. Checklist must enumerate unresolved claims, rights, links, offer approval and disclosure review. Do not publish or send."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "CONTENT QUALITY REVIEW",
+      "instructions": "Inspect all five required output files and research/brief. REVISE for missing outputs/provenance, unsupported claims, fabricated results or firsthand experience, unapproved affiliate URLs, missing disclosures or multiple competing primary CTAs. Write qa/content_report.md naming each inspected output. Check originality and useful practical detail. Unknown prices and terms must remain unknown.",
+      "on_revise": "drafts",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED LOCAL CONTENT PACKAGE"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "competitor_lab",
+  "name": "Competitor Replication Lab",
+  "description": "Structural analysis workflow. External target fetching remains disabled until a tool connector is granted.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "TARGET / STRUCTURE INTAKE"
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "PATTERN / DIFFERENTIATION ROUTE"
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "ORIGINAL BUILD BRIEF"
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "SOURCE / ORIGINALITY QA",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE"
+    }
+  ],
+  "require_approval": true
+}

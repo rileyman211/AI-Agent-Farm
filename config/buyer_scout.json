@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "policy": "Public-web, non-Price-Marketing buyer discovery for fast-turn knowledge-work offers. Evidence beats volume; no autonomous outreach.",
+  "default_query": "agencies, freelancers, creators, consultants, and small online businesses with a visible near-term need for outsourced research, copy, content, sales collateral, document cleanup, or other fast-turn knowledge work",
+  "default_buyer_types": "small agencies, freelancers, consultants, creators, online businesses",
+  "default_quantity": 20,
+  "max_quantity": 50,
+  "allowed_offer_ids": ["white_label_fulfillment", "ai_microservice"],
+  "scoring": {
+    "need_evidence": 3,
+    "ability_to_pay": 2,
+    "public_contact_path": 2,
+    "offer_fit": 2,
+    "near_term_signal": 1,
+    "qualified_min": 7,
+    "watchlist_min": 5
+  },
+  "rules": [
+    "A buyer need must be evidenced by a public source; generic assumptions do not count.",
+    "Use only public professional contact paths. Never collect private/sensitive personal data.",
+    "Respect platform terms; a public job/listing may be evidence, not permission to bypass its platform.",
+    "No Price Marketing acquisition targets in this scout.",
+    "A preliminary qualified lead must receive an adversarial verification pass before host import.",
+    "No draft, quote, invoice, or verbal interest is revenue."
+  ]
+}

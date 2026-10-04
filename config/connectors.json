@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "connectors": [
+    {
+      "id": "automation_webhook",
+      "kind": "webhook",
+      "enabled": false,
+      "url": "https://example.invalid/ultron-hook",
+      "auth_env": "ULTRON_AUTOMATION_WEBHOOK_TOKEN",
+      "notes": "Set enabled=true and replace URL with one fixed HTTPS endpoint. The agent cannot change this destination."
+    },
+    {
+      "id": "github_issues",
+      "kind": "github_issue",
+      "enabled": false,
+      "repository": "OWNER/REPOSITORY",
+      "token_env": "ULTRON_GITHUB_TOKEN",
+      "api_base": "https://api.github.com",
+      "notes": "Set one allowlisted repository and provide a fine-grained token through the environment."
+    },
+    {
+      "id": "outbound_email",
+      "kind": "smtp_email",
+      "enabled": false,
+      "host": "smtp.example.invalid",
+      "port": 587,
+      "security": "starttls",
+      "from_address": "sender@example.invalid",
+      "username_env": "ULTRON_SMTP_USERNAME",
+      "password_env": "ULTRON_SMTP_PASSWORD",
+      "recipient_aliases": {
+        "example_client": "client@example.invalid"
+      },
+      "notes": "Replace with one SMTP account and explicit recipient aliases. SHIPPING may name aliases only, never arbitrary email addresses."
+    }
+  ]
+}
