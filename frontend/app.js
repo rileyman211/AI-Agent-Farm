@@ -127,45 +127,79 @@ function commanderView(){
   const jobRows=latestJobs.length?latestJobs.map(j=>`<div class="runCard"><div class="runCardTop"><strong>${esc(j.pack_label||j.pack_id)}</strong><span class="${['FAILED','CANCELLED'].includes(j.state)?'warn':'ok'}">${esc(j.state||'QUEUED')}</span></div><p>${esc(j.title||j.pack_id)} // PRIORITY ${Number(j.priority||0)}${Number(j.retry_count||0)>0?` // RECOVERY RETRY ${Number(j.retry_count)}/${retryLimit||1}`:''}${j.failure_kind?` // ${esc(j.failure_kind)}`:''}${j.recovery_state?` // ${esc(j.recovery_state)}`:''}</p><small>${esc(j.reason||'')}${j.mission_id?` // MISSION ${esc(shortId(j.mission_id))}`:''}${j.error?` // ${esc(j.error)}`:''}</small></div>`).join(''):'<p class="code">NO COMMANDER BATCH YET</p>';
   const history=runs.slice(1,8).map(r=>`<div class="fileRow"><div><strong>${esc((r.mode||'build_only').toUpperCase())} // ${esc(r.summary||'Commander batch')}</strong><small>${esc((r.prompt||'').slice(0,220))}</small></div><small>${esc(r.created_at||'')}</small></div>`).join('')||'<p class="code">NO PRIOR BATCHES</p>';
   const latestMode=String(latest?.mode||'build_only').toUpperCase().replace('_',' ');
-  return hero('COMMANDER PROMPT','one instruction → AI routes money/build pools → durable queue → consolidated status')+metrics()+`<div class="notice success">ONE-PROMPT ORCHESTRATOR // PROVIDER: ${esc((commanderData.provider||'unknown').toUpperCase())}<br><span class="tiny">BUILD ONLY keeps everything local. LIVE MONEY actively hunts monetization and can prepare external publication/outreach, but actual external writes still require a configured connector and the existing approval gates. It never spends money, creates accounts, or self-approves.</span></div><div class="consoleGrid"><div class="terminal"><h3>ONE BIG INSTRUCTION</h3><form id="commanderForm" class="missionForm"><label>MODE<select id="commanderMode"><option value="live_money">LIVE MONEY — find ways to earn now</option><option value="build_only">BUILD ONLY — local factory</option></select></label><label class="span2">WHAT SHOULD THE FARM DO?<textarea id="commanderPrompt" rows="12">${esc(commanderDraft!==null?commanderDraft:`Find the best realistic ways to make money tonight and over the next 24 hours with little or no upfront cost, excluding Price Marketing prospecting/services and excluding Etsy.
+  return hero('COMMANDER PROMPT','one instruction → AI routes money/build pools → durable queue → consolidated status')+metrics()+`<div class="notice success">ONE-PROMPT ORCHESTRATOR // PROVIDER: ${esc((commanderData.provider||'unknown').toUpperCase())}<br><span class="tiny">BUILD ONLY keeps everything local. LIVE MONEY actively hunts monetization and can prepare external publication/outreach, but actual external writes still require a configured connector and the existing approval gates. It never spends money, creates accounts, or self-approves.</span></div><div class="consoleGrid"><div class="terminal"><h3>ONE BIG INSTRUCTION</h3><form id="commanderForm" class="missionForm"><label>MODE<select id="commanderMode"><option value="live_money">LIVE MONEY — find ways to earn now</option><option value="build_only">BUILD ONLY — local factory</option></select></label><label class="span2">WHAT SHOULD THE FARM DO?<textarea id="commanderPrompt" rows="12">${esc(commanderDraft!==null?commanderDraft:`PRIORITY: BUILD REPEATABLE PASSIVE / SEMI-PASSIVE INCOME SYSTEMS.
 
-Prioritize income paths ULTRON can actively build and operate using the assets and systems already available, especially:
+Find and build the best realistic ways to create money-producing assets that can keep selling or generating revenue after the initial work is done, excluding Price Marketing prospecting/services and excluding Etsy.
 
-- content publishing through my Wix sites/blogs;
-- affiliate and referral opportunities;
-- digital products sold through non-Etsy channels;
-- direct digital-product sales through my own sites or payment links;
-- downloadable guides, templates, tools, mini-products, bundles, and courses;
-- content-led monetization such as affiliate articles, comparison pages, product roundups, lead magnets, and conversion pages;
-- legitimate online buyer-demand opportunities where ULTRON can produce and fulfill the work;
-- repeatable autonomous income systems that can continue generating content, products, leads, or sales after initial setup.
+Do not spend most of the run brainstorming. Research current demand, choose the strongest opportunity, then BUILD it.
 
-Continuously research current opportunities and rank them by:
-1. fastest realistic path to first revenue;
-2. probability of earning at least $30;
-3. little or no upfront cost;
-4. ability for ULTRON to automate most of the workflow;
-5. scalability and repeatability;
-6. how few outside account/authentication blockers remain.
+Prioritize:
+- reusable digital products people can buy repeatedly;
+- templates, spreadsheets, calculators, checklists, prompt/workflow systems, business toolkits, niche guides, resource packs, mini-courses, and data/research products;
+- standardized AI-assisted services that can become reusable products;
+- licensing or white-label digital assets;
+- recurring reports/newsletters/data products;
+- search-driven content that compounds traffic;
+- legitimate affiliate/referral monetization tied to useful buyer-intent content;
+- lead magnets that feed owned paid products;
+- bundles, upsells, repeat-purchase products, and product ladders.
 
-Do not stop at giving ideas. For the strongest opportunities, immediately build the actual deliverables needed to execute them: products, PDFs, guides, templates, landing-page copy, blog posts, affiliate content, product descriptions, graphics prompts, sales pages, pricing, fulfillment material, outreach copy where appropriate, and publishing packages.
+Score opportunities using:
+1. current buyer demand;
+2. speed to first realistic sale;
+3. repeat-sale potential;
+4. automation potential;
+5. low startup cost;
+6. differentiation from existing offers;
+7. accessible distribution;
+8. low maintenance burden.
 
-Prioritize work that can be completed and monetized with accounts and tools already connected. If a promising opportunity requires an outside authentication, account approval, identity verification, payment setup, or terms acceptance that only I can perform, mark it clearly as HUMAN ACTION REQUIRED, tell me exactly what screen or action I need to complete, and continue working on every non-blocked part instead of stopping.
+Do not stop at an idea.
 
-Use real configured connectors when available. If a connector can publish, send, create, upload, or otherwise perform an external action, route the action through ULTRON's existing approval and safety gates. Never claim a post was published, a message was sent, an affiliate account was approved, a buyer agreed, a payment happened, or money became withdrawable unless it was actually verified.
+For the highest-scoring opportunity continue through:
+RESEARCH
+→ PRODUCT SPEC
+→ ACTUAL PRODUCT CREATION
+→ QA
+→ PRICING
+→ SALES PAGE COPY
+→ BUYER FAQ
+→ DELIVERY PACKAGE
+→ LEAD MAGNET
+→ UPSELL / BUNDLE
+→ DISTRIBUTION CONTENT
+→ AUTOMATED FULFILLMENT PLAN
+→ NEXT RELATED PRODUCT.
+
+If the product is a PDF, spreadsheet, template, checklist, prompt library, calculator, database, worksheet, guide, or digital toolkit, physically create the buyer-ready files.
+
+Every product must answer: why would someone pay for this instead of simply asking ChatGPT? The answer must come from specialization, structure, convenience, research, formatting, calculations, reusable templates, curation, automation, or immediately usable assets.
+
+CATALOG RULE:
+Do not build random unrelated products. Prefer:
+one audience → multiple problems → multiple products → bundle → lead magnet → repeat buyers.
+
+TRAFFIC FLYWHEEL:
+Use recurring buyer questions to create useful search-driven content. Content should lead to the most relevant owned product first, then a legitimate affiliate/referral option only when it genuinely helps the reader. Do not publish mass AI filler.
+
+PASSIVE-INCOME LOOP:
+Once Product 1 passes QA, use the same buyer/audience research to begin Product 2 instead of sitting idle.
+
+Keep USER ACTION REQUIRED limited to things only I can do: login, identity verification, account enrollment, legal/tax choices, spending approval, external publish/send approval, or other real authorization.
+
+Continue all research, production, packaging, QA, sales-copy, fulfillment, and next-product work without waiting for me to type "next step."
 
 Do not:
-- spend money without explicit approval;
-- create external accounts on my behalf;
-- accept terms or legal agreements;
-- bypass authentication or platform safeguards;
-- fake engagement, reviews, leads, approvals, sales, commissions, payments, or results;
+- spend money without approval;
+- create accounts or accept terms for me;
+- fake reviews, engagement, buyers, sales, commissions, payments, payouts, or results;
+- claim publication when only a draft exists;
+- claim a checkout link is a sale;
+- claim a sale is withdrawable cash;
 - use Etsy;
-- prioritize Price Marketing client acquisition or services unless I explicitly switch them back on.
+- prioritize Price Marketing client acquisition/services unless I explicitly switch them back on.
 
-Operate like an autonomous revenue operator. Keep moving through research, validation, production, packaging, publishing preparation, monetization setup, testing, and optimization without waiting for me to type "next step." Only stop for a genuine external blocker that requires my credentials, identity verification, authorization, account decision, payment approval, or another action only I can take.
-
-Main objective: create the fastest realistic path to verified non-Price-Marketing, non-Etsy revenue while also building systems that can keep producing future revenue automatically.`)}</textarea></label><button type="submit" ${runtimeOnline?'':'disabled'}>PLAN + RUN THE FARM</button></form><p class="tiny">You do not need to choose individual pools. COMMANDER selects and fills them for you.</p></div><div class="terminal"><h3>LATEST COMMANDER RESPONSE</h3>${latest?`<div class="notice success">${esc(latestMode)} // ${esc(latest.summary||'Batch queued')}</div><p class="code">PROMPT: ${esc(latest.prompt||'')}</p>${jobRows}`:'<p class="code">Enter one outcome and press PLAN + RUN THE FARM.</p>'}</div></div><div class="terminal"><h3>RECENT BATCHES</h3>${history}</div>`;
+Main objective: build a compounding non-Price-Marketing, non-Etsy product + traffic + monetization flywheel that can produce verified revenue repeatedly, not just one-off work.`)}</textarea></label><button type="submit" ${runtimeOnline?'':'disabled'}>PLAN + RUN THE FARM</button></form><p class="tiny">You do not need to choose individual pools. COMMANDER selects and fills them for you.</p></div><div class="terminal"><h3>LATEST COMMANDER RESPONSE</h3>${latest?`<div class="notice success">${esc(latestMode)} // ${esc(latest.summary||'Batch queued')}</div><p class="code">PROMPT: ${esc(latest.prompt||'')}</p>${jobRows}`:'<p class="code">Enter one outcome and press PLAN + RUN THE FARM.</p>'}</div></div><div class="terminal"><h3>RECENT BATCHES</h3>${history}</div>`;
 }
 
 function automationView(){

@@ -114,8 +114,57 @@ class CommanderBatchRouter:
     def _simulation_plan(self, prompt: str, mode: str = 'build_only') -> Dict[str, Any]:
         p = prompt.lower()
         exclusions = self._explicit_lane_exclusions(prompt)
+        passive_mode = any(k in p for k in (
+            'passive income', 'semi-passive', 'repeatable income', 'sell repeatedly',
+            'build once', 'digital product factory', 'traffic flywheel',
+            'affiliate flywheel', 'compounding traffic', 'recurring paid',
+        ))
         jobs = []
-        if mode == 'live_money':
+        if mode == 'live_money' and passive_mode:
+            jobs.append({
+                'pack_id': 'money_opportunity_scout',
+                'priority': 100,
+                'params': {
+                    'goal': 'Build repeatable passive or semi-passive income systems with realistic current demand, low upfront cost, reusable fulfillment, and a clear first-sale path',
+                    'assets': 'ULTRON digital-product production, Wix/non-Price publishing destinations when verified, Stripe live checkout capability, affiliate/referral research, reusable templates/guides/tools, and public demand research',
+                    'budget': '$0 upfront preferred; no spend without explicit approval',
+                    'horizon': 'Start now; optimize for first realistic sale plus repeatable long-term revenue',
+                },
+                'reason': 'Research and rank repeatable monetization systems before committing production capacity.',
+            })
+            jobs.append({
+                'pack_id': 'digital_product_pilot',
+                'priority': 96,
+                'params': {
+                    'product_name': 'Demand-validated reusable digital product',
+                    'research_notes': 'Choose one audience/problem using current source-backed demand. Build a product people can buy repeatedly without custom fulfillment. Differentiate through structure, specialization, templates, calculations, curated research, automation, or immediately usable assets. Prepare the actual buyer-ready files, quick start, example, FAQ, pricing, sales copy, bundle/upsell, lead magnet, delivery package, and next-product recommendation. Do not use Etsy unless explicitly re-enabled.',
+                },
+                'reason': 'Turn validated demand into a reusable product that can be sold more than once.',
+            })
+            jobs.append({
+                'pack_id': 'content_affiliate_pilot',
+                'priority': 90,
+                'params': {
+                    'topic': 'Search-driven content cluster around the selected reusable digital product and adjacent buyer problems',
+                    'audience': 'The exact buyer niche selected by current demand research',
+                    'content_id': 'PASSIVE-FLYWHEEL-001',
+                    'cta_url': '',
+                    'evidence': 'Create useful search-driven content, lead-magnet tie-ins, own-product CTAs, and only legitimate relevant affiliate/referral opportunities. Use a non-Price-Marketing destination. If publishing destination or affiliate enrollment is not verified, prepare publish-ready packages and mark only the real operator action required.',
+                },
+                'reason': 'Build compounding traffic and monetization around the same audience instead of random standalone content.',
+            })
+            jobs.append({
+                'pack_id': 'active_cash_buyer_scout',
+                'priority': 58,
+                'params': {
+                    'query': 'current public buyer requests from preferably the last 72 hours that reveal recurring problems which can validate or inspire reusable digital products, templates, toolkits, guides, calculators, prompt/workflow packs, or standardized microservices; normally no older than 14 days unless explicitly still open',
+                    'buyer_types': 'job posters, creators, consultants, agencies, online businesses, small-business owners',
+                    'quantity': '6',
+                    'auto_prepare_count': '0',
+                },
+                'reason': 'Use fresh buyer requests mainly as demand evidence for reusable offers; do not let one-off gigs displace the passive-income factory.',
+            })
+        elif mode == 'live_money':
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
@@ -162,7 +211,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Find source-backed current buyers and prepare local proof packages.',
             })
-        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')):
+        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') == 'content_affiliate_pilot' for j in jobs):
             jobs.append({
                 'pack_id': 'content_affiliate_pilot',
                 'priority': 78,
@@ -175,7 +224,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Create a source-backed non-Price-Marketing content/affiliate package without inventing publication or account readiness.',
             })
-        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')):
+        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')) and not any(j.get('pack_id') == 'digital_product_pilot' for j in jobs):
             jobs.append({
                 'pack_id': 'digital_product_pilot',
                 'priority': 65,
