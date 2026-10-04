@@ -127,8 +127,9 @@ class CommanderBatchRouter:
             ('tonight' in p or 'next 24 hours' in p)
             and any(k in p for k in ('money', 'cash', 'paid', 'revenue', 'earn'))
         )
+        urgent_live_money = mode == 'live_money' and urgent_cash_mode
         jobs = []
-        if mode == 'live_money' and urgent_cash_mode:
+        if urgent_live_money:
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
@@ -210,7 +211,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Find source-backed current buyers and prepare local proof packages.',
             })
-        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') in {'content_affiliate_pilot','passive_income_factory'} for j in jobs):
+        if not urgent_live_money and any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') in {'content_affiliate_pilot','passive_income_factory'} for j in jobs):
             jobs.append({
                 'pack_id': 'content_affiliate_pilot',
                 'priority': 78,
@@ -223,7 +224,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Create a source-backed non-Price-Marketing content/affiliate package without inventing publication or account readiness.',
             })
-        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')) and not any(j.get('pack_id') in {'digital_product_pilot','passive_income_factory'} for j in jobs):
+        if not urgent_live_money and any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')) and not any(j.get('pack_id') in {'digital_product_pilot','passive_income_factory'} for j in jobs):
             jobs.append({
                 'pack_id': 'digital_product_pilot',
                 'priority': 65,
