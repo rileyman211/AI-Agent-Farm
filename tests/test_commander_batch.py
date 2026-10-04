@@ -194,6 +194,21 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('active_cash_buyer_scout',ids)
         self.assertIn('content_affiliate_pilot',ids)
 
+    def test_exact_tonight_cash_prompt_stays_two_jobs(self):
+        router=self.make()
+        prompt=(
+            'MAKE MONEY TONIGHT. Find up to 8 current verified buyers who are actively asking for digital work I can fulfill tonight or within 24 hours, '
+            'excluding Price Marketing and Etsy. Prefer posts from the last 72 hours and normally reject anything older than 14 days unless clearly still open. '
+            'Require a real public application/contact path. Prioritize lead research, presentations/documents, copy, landing pages, audits, simple graphics, '
+            'sales collateral, research, and similar fast-turn work. Prepare every verified opportunity you find: personalized application/message, scope, '
+            'suggested price, proof/sample when useful, fulfillment plan, and exact next action. Do not stop after the top few. Do not spend money, create accounts, fake demand, or claim payment.'
+        )
+        plan=router.plan(prompt, mode='live_money')
+        ids=[x['pack_id'] for x in plan['jobs']]
+        self.assertEqual(ids, ['active_cash_buyer_scout', 'money_opportunity_scout'])
+        self.assertEqual(plan['jobs'][0]['params']['quantity'], '8')
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '8')
+
     def test_tonight_cash_urgency_overrides_passive_income_flywheel(self):
         router=self.make()
         plan=router.plan(
@@ -268,7 +283,7 @@ class CommanderBatchTests(unittest.TestCase):
     def test_non_price_non_etsy_prompt_honors_exclusions(self):
         router=self.make()
         plan=router.plan(
-            'Find money tonight with content, affiliate and digital products, excluding Price Marketing prospecting/services and excluding Etsy. Do not use Etsy or prioritize Price Marketing.',
+            'Build content, affiliate and digital products, excluding Price Marketing prospecting/services and excluding Etsy. Do not use Etsy or prioritize Price Marketing.',
             mode='live_money',
         )
         ids={x['pack_id'] for x in plan['jobs']}
