@@ -40,7 +40,7 @@ if exist "%TMPDIR%" rmdir /s /q "%TMPDIR%"
 mkdir "%TMPDIR%\engine" >nul 2>nul
 
 echo [3/8] Downloading exact current GitHub files...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$h=@{'Cache-Control'='no-cache';'Pragma'='no-cache'}; $b=Invoke-RestMethod -Headers $h 'https://api.github.com/repos/rileyman211/AI-Agent-Farm/branches/main'; $sha=$b.commit.sha; if(-not $sha){throw 'No GitHub main SHA'}; $base='https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/'+$sha; $files=@('engine/providers.py','engine/hosttools.py','engine/runner.py','engine/commander.py','runtime.py','launch_local_ollama_farm_windows.ps1'); foreach($f in $files){$dst=Join-Path '%TMPDIR%' ($f -replace '/','\'); $dir=Split-Path $dst -Parent; $null=New-Item -ItemType Directory -Force -Path $dir; Invoke-WebRequest -UseBasicParsing -Headers $h ($base+'/'+$f+'?sha='+$sha) -OutFile $dst}; Write-Host ('      GitHub main: '+$sha)"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$h=@{'Cache-Control'='no-cache';'Pragma'='no-cache'}; $b=Invoke-RestMethod -Headers $h 'https://api.github.com/repos/rileyman211/AI-Agent-Farm/branches/main'; $sha=$b.commit.sha; if(-not $sha){throw 'No GitHub main SHA'}; $base='https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/'+$sha; $files=@('engine/providers.py','engine/hosttools.py','engine/runner.py','engine/commander.py','runtime.py','launch_local_ollama_farm_windows.ps1','tests/test_local_ollama_reliability.py'); foreach($f in $files){$dst=Join-Path '%TMPDIR%' ($f -replace '/','\'); $dir=Split-Path $dst -Parent; $null=New-Item -ItemType Directory -Force -Path $dir; Invoke-WebRequest -UseBasicParsing -Headers $h ($base+'/'+$f+'?sha='+$sha) -OutFile $dst}; Write-Host ('      GitHub main: '+$sha)"
 if errorlevel 1 goto :failed
 
 echo [4/8] Verifying downloaded fix signatures...
@@ -76,7 +76,9 @@ if not defined PY (
 if not defined PY goto :failed
 %PY% -m py_compile engine\providers.py engine\hosttools.py engine\runner.py engine\commander.py runtime.py
 if errorlevel 1 goto :failed
-%PY% -m unittest tests.test_local_ollama_reliability tests.test_commander_batch -v
+%PY% "%TMPDIR%\tests\test_local_ollama_reliability.py"
+if errorlevel 1 goto :failed
+%PY% -m unittest tests.test_commander_batch -v
 if errorlevel 1 goto :failed
 
 echo [8/8] Starting direct local Ollama farm...
