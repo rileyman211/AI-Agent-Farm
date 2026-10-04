@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m py_compile engine/commander.py runtime.py
+      - run: python -m py_compile engine/commander.py engine/runner.py runtime.py ULTRON_GET_LATEST_PYTHON.py
       - run: node --check frontend/app.js
       - name: Parse Windows updater PowerShell
         shell: pwsh
