@@ -106,6 +106,67 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(q2.get_job(j['id'])['state'],'QUEUED')
         q2.stop()
 
+    def test_transient_failed_mission_requeues_same_job_once(self):
+        j=self.q.enqueue('verified_production', {'subject':'Retry','instructions':'Retry transient failure.'})
+        self.q.tick()
+        first=self.q.get_job(j['id'])
+        first_mid=first['mission_id']
+        m=next(x for x in self.store.state['missions'] if x['id']==first_mid)
+        m['status']='FAILED'
+        m['error']='oracle returned invalid action JSON: Unterminated string'
+        self.store.save()
+
+        self.q.tick()
+        retried=self.q.get_job(j['id'])
+        self.assertEqual(retried['state'],'RUNNING')
+        self.assertEqual(retried['retry_count'],1)
+        self.assertNotEqual(retried['mission_id'],first_mid)
+        self.assertEqual(self.engine.created,2)
+
+        m2=next(x for x in self.store.state['missions'] if x['id']==retried['mission_id'])
+        m2['status']='FAILED'
+        m2['error']='StarNet run ended interrupted: local harness reset'
+        self.store.save()
+        self.q.tick()
+        final=self.q.get_job(j['id'])
+        self.assertEqual(final['state'],'FAILED')
+        self.assertEqual(final['retry_count'],1)
+        self.assertEqual(self.engine.created,2)
+
+    def test_non_transient_or_payment_related_failure_is_never_auto_retried(self):
+        j=self.q.enqueue('verified_production', {'subject':'No Retry','instructions':'Do not replay unsafe failure.'})
+        self.q.tick()
+        job=self.q.get_job(j['id'])
+        m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
+        m['status']='FAILED'
+        m['error']='external action payment status uncertain'
+        self.store.save()
+        self.q.tick()
+        final=self.q.get_job(j['id'])
+        self.assertEqual(final['state'],'FAILED')
+        self.assertEqual(final['retry_count'],0)
+        self.assertEqual(self.engine.created,1)
+
+    def test_restart_recovers_recent_failed_transient_job_without_duplicate_job(self):
+        j=self.q.enqueue('verified_production', {'subject':'Startup Retry','instructions':'Recover old red card.'})
+        self.q.tick()
+        job=self.q.get_job(j['id'])
+        m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
+        m['status']='FAILED'
+        m['error']='StarNet run ended interrupted: Agent run ended without a successful terminal event'
+        self.store.save()
+        with self.q._connect() as con:
+            con.execute("UPDATE jobs SET state='FAILED', error=?, finished_at=?, updated_at=? WHERE id=?",
+                        (m['error'], utcnow(), utcnow(), j['id']))
+        self.q.stop()
+        q2=AutomationQueue(self.base/'automation.sqlite3', self.packs, self.engine, self.store, max_concurrency=1, tick_seconds=.05)
+        recovered=q2.get_job(j['id'])
+        self.assertEqual(recovered['state'],'QUEUED')
+        self.assertEqual(recovered['retry_count'],1)
+        self.assertIsNone(recovered['mission_id'])
+        self.assertEqual(len([x for x in q2.snapshot()['jobs'] if x['id']==j['id']]),1)
+        q2.stop()
+
     def test_terminal_mission_reconciles_job(self):
         j=self.q.enqueue('verified_production', {'subject':'Terminal','instructions':'Finish.'})
         self.q.tick(); job=self.q.get_job(j['id']); m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
