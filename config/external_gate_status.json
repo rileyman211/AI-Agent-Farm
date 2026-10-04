@@ -1,5 +1,5 @@
 {
-  "as_of_utc": "2026-10-04T04:22:37.920Z",
+  "as_of_utc": "2026-10-04T05:59:06.840Z",
   "github": {
     "ready": true,
     "repository": "rileyman211/AI-Agent-Farm",
@@ -39,6 +39,22 @@
     "target_collected_cash_usd": 30,
     "offer": "Same-Day Promo Pack",
     "offer_price_usd": 49,
-    "fulfillment_workflow": "active_cash_service"
+    "fulfillment_workflow": "active_cash_service",
+    "primary_offer": "Quick Marketing Audit",
+    "primary_offer_price_usd": 35,
+    "primary_checkout_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+    "secondary_offer": "Same-Day Promo Pack",
+    "secondary_offer_price_usd": 49,
+    "secondary_checkout_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+    "digital_offer": "Restaurant Direct-Order Marketing Kit",
+    "digital_offer_price_usd": 19,
+    "digital_checkout_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202"
+  },
+  "stripe_live": {
+    "ready": true,
+    "account_name": "Price Marketing",
+    "livemode": true,
+    "canonical_checkout_config": "config/live_money_channels.json",
+    "truth_boundary": "Live checkout readiness does not prove a sale, available balance, payout, or bank arrival."
   }
 }
