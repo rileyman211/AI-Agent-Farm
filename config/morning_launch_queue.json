@@ -10,7 +10,7 @@
       "expected_value": 49,
       "source_url": "https://restaurantguru.com/Super-Buffet-StPete-Saint-Petersburg-Florida",
       "contact_reference": "Mondrey40@gmail.com",
-      "note": "Warm follow-up email was actually sent from Gmail. Do not prepare or send a duplicate outreach message. Wait for reply; if no reply after the normal follow-up window, prepare a follow-up for review.",
+      "note": "Warm local follow-up from prior in-person prospecting. The saved email is a general lead contact only; owner/manager identity is unverified. Prepare daytime follow-up materials only. Do not send overnight.",
       "observed_send_reference": "gmail:1a105badb2a17f50",
       "observed_send_thread": "1a1058fe92ae95cc",
       "observed_send_at_utc": "2026-10-04T07:05:56.400Z"
@@ -23,7 +23,7 @@
       "expected_value": 49,
       "source_url": "https://www.restaurantji.com/fl/st.-petersburg/slizzy-mcgees-/",
       "contact_reference": "+1 727-289-3118",
-      "note": "Warm local follow-up. Marketing materials were previously shared. Lead with a simple event/night promo angle using the $49 Same-Day Promo Pack. No automatic call, DM, or send."
+      "note": "Warm local follow-up. Marketing materials were previously shared. Lead with a simple event/night promo angle using the $49 Same-Day Promo Pack. No automatic call, DM, or send. Prepare overnight if useful, but do not send local-business outreach outside the daytime send window."
     },
     {
       "name": "Crystal Nails",
@@ -33,8 +33,19 @@
       "expected_value": 35,
       "source_url": "",
       "contact_reference": "+1 727-528-2774",
-      "note": "Warm local follow-up after an earlier visit where the owner/decision-maker was not available. Lead with the $35 Quick Marketing Audit. No automatic call, DM, or send."
+      "note": "Warm local follow-up after an earlier visit where the owner/decision-maker was not available. Lead with the $35 Quick Marketing Audit. No automatic call, DM, or send. Prepare overnight if useful, but do not send local-business outreach outside the daytime send window."
     }
   ],
-  "truth_boundary": "These are local preparation seeds only. Seeding does not prove buyer interest, outreach, reply, agreement, payment, or fulfillment."
+  "truth_boundary": "These are local preparation seeds only. Seeding does not prove buyer interest, outreach, reply, agreement, payment, or fulfillment.",
+  "send_policy": {
+    "local_business_outreach": {
+      "overnight": "PREPARE_ONLY",
+      "daytime": "HUMAN_APPROVED_SEND_ONLY",
+      "notes": "Never infer that a generic contact email belongs to an owner or manager. Treat decision-maker identity as unknown unless verified."
+    },
+    "job_and_gig_outreach": {
+      "overnight": "ALLOWED_WITH_OPERATOR_APPROVAL",
+      "notes": "Job applications, freelance-gig applications, creator work, and similar non-local-business opportunities may be sent overnight after explicit operator approval."
+    }
+  }
 }
