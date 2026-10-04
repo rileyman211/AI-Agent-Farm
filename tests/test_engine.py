@@ -219,6 +219,20 @@ class EngineTests(unittest.TestCase):
                 self.fail(result['error'])
         self.fail('manual mission did not reach AWAITING_APPROVAL')
 
+    def test_live_research_receipt_requires_actual_search_result_or_fetched_content(self):
+        self.assertFalse(WorkflowEngine._has_successful_host_web_result([
+            {'tool':'web.search','ok':True,'results':[]}
+        ]))
+        self.assertFalse(WorkflowEngine._has_successful_host_web_result([
+            {'tool':'web.fetch','ok':True,'url':'https://example.com','content':''}
+        ]))
+        self.assertTrue(WorkflowEngine._has_successful_host_web_result([
+            {'tool':'web.search','ok':True,'results':[{'url':'https://example.com'}]}
+        ]))
+        self.assertTrue(WorkflowEngine._has_successful_host_web_result([
+            {'tool':'web.fetch','ok':True,'url':'https://example.com','content':'page text'}
+        ]))
+
     def test_ollama_live_scout_forces_host_web_round_before_accepting_research(self):
         provider = OllamaScoutResearchProvider()
         host_tools = FakeWebHostTools()
