@@ -6,17 +6,17 @@ Last reset: 2026-10-04
 
 ## DO NEXT — operator actions that unlock the most value
 
-- [ ] **Repair/sync the canonical updater in the existing Windows ULTRON install.**
-  - Current field issue: an old launcher copy under `_update_backups` is being clicked; backup folders are now explicitly rejected by the canonical updater/requeue logic.
+- [x] **Canonical updater synced and validated in the existing Windows ULTRON install.**
+  - Confirmed active root: `F:\Documents\Ultron\ULTRON_CURRENT\src`.
   - Do not create another ULTRON version folder. Keep upgrading the same stateful install in place.
   - Canonical runtime: **ULTRON v0.50**
   - Required Windows installer hotfix: **v0.50.1** `ultron_replica_v0501_windows_hotfix.zip`
-  - Real install path: `F:\Documents\Ultron\Ultron v v0.4\src`
+  - Active stateful install path: `F:\Documents\Ultron\ULTRON_CURRENT\src`
   - Never select anything under `$RECYCLE.BIN`.
 
-- [ ] **After syncing, double-click `ULTRON_REQUEUE_LATEST_SAFE_WINDOWS.bat` once.**
-  - This specifically permits recovery of the legacy `money_opportunity_scout` failure `QA revision limit exceeded` only when the mission never reached approval, SHIPPING, or external actions.
-  - Then start ULTRON normally; the requeued scout will use the new dedicated workflow and exact two-file output contract.
+- [x] **Safe latest Commander requeue completed.**
+  - Latest batch contained 5 jobs; 2 safe local failures were requeued and 3 were correctly left untouched.
+  - Additional QA-loop repair is being handled in code before any further retry.
 
 - [ ] **Launch ULTRON and run Commander in LIVE MONEY mode with the Active Cash NOW prompt.**
   - Prompt is saved at `docs/ACTIVE_CASH_NOW_PROMPT.md`.
