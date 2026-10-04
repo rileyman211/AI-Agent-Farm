@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "providers": [
+    "stripe",
+    "square",
+    "paypal",
+    "cashapp",
+    "other"
+  ],
+  "currency": "USD",
+  "fulfillment_packs": {
+    "white_label_fulfillment": "active_cash_paid_fulfillment",
+    "ai_microservice": "active_cash_paid_fulfillment",
+    "existing_client_upsell": "active_cash_paid_fulfillment"
+  },
+  "truth_boundary": "Preparing a payment request does not prove a provider link exists. Creating a payment link does not prove settlement. Paid status requires an observed payment reference and exact verification confirmation."
+}

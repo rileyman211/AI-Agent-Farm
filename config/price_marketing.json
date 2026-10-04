@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "Price Marketing Co.",
+    "email": "pricemarketing727@gmail.com",
+    "phone": "727-337-8964",
+    "market": "Pinellas County / St. Petersburg, Florida",
+    "positioning": "Local-business marketing focused on calls, direct orders, leads, repeat business, and local visibility."
+  },
+  "packages": [
+    {
+      "id": "brand_refresh",
+      "name": "Brand Refresh",
+      "price": 450,
+      "best_for": "visual identity, offer presentation, logo/brand cleanup"
+    },
+    {
+      "id": "lead_generation_pro",
+      "name": "Lead Generation Pro",
+      "price": 950,
+      "best_for": "website/funnel/local lead-generation gaps"
+    },
+    {
+      "id": "growth_engine_suite",
+      "name": "Growth Engine Suite",
+      "price": 1650,
+      "best_for": "multiple conversion and retention gaps across channels"
+    },
+    {
+      "id": "market_leader",
+      "name": "Market Leader",
+      "price": 2800,
+      "best_for": "broad local-market overhaul with several material gaps"
+    }
+  ],
+  "qualification": {
+    "review_low_signal_below": 150,
+    "polished_review_floor": 300,
+    "polished_rating_floor": 4.2,
+    "rule": "A prospect may qualify on one meaningful deficiency. Do not reject merely because it has a website, logo, Google listing, or ~80 reviews. Reject/hold when the presence is polished across the major dimensions."
+  },
+  "asset_standard": {
+    "asset_a": "OWNER-FACING growth proposal. Must identify what already works, the conversion gap, exactly 3 specific growth moves, a conservative illustrative opportunity only when assumptions are supportable, a Week 1-4 action plan, 4-6 concrete deliverables, and a current Price Marketing package/price. Never insult the business or present estimates as guarantees.",
+    "asset_b": "CUSTOMER-FACING finished media piece. It sells the prospect business to customers, not Price Marketing to the owner. No ROI, modeled revenue, package pricing, audit language, growth-opportunity analysis, or 30-day plan. Use only verified products/services, factual benefits, correct CTA/contact/location, and authentic imagery when available. If media is unavailable, do not invent a storefront/employee/product.",
+    "asset_c": "INTERNAL confidential decision-maker pitch sheet. Include business snapshot, sourced/confidence-labeled decision maker or explicit unknown, estimated best visit window labeled as an estimate unless verified, evidence-based vs sales-hypothesis owner concerns, lead angle + do-not-lead angle, 20-40 second personalized pitch, whether to show A or B first, 3-5 tailored questions, 2-4 objections/responses, low-pressure close, and owner-not-there/busy follow-up plan.",
+    "required_files": [
+      "output/asset_a_service_sheet.md",
+      "output/asset_b_media_concept.md",
+      "output/asset_c_personalized_pitch.md",
+      "output/walk_in_script.md",
+      "output/follow_up_draft.md"
+    ],
+    "rendered_files": [
+      "output/asset_a_service_sheet.pdf",
+      "output/asset_a_service_sheet.png",
+      "output/asset_b_media_concept.pdf",
+      "output/asset_b_media_concept.png",
+      "output/asset_c_personalized_pitch.pdf",
+      "output/asset_c_personalized_pitch.png"
+    ],
+    "print": "8.5x11 portrait. Host renders PDF plus 300-DPI PNG for A/B/C. Critical facts remain source-backed; visual inspection still occurs at Commander review before presentation."
+  },
+  "crm_stages": [
+    "NEW",
+    "QUALIFIED",
+    "RESEARCHING",
+    "REVIEW",
+    "READY_TO_VISIT",
+    "CONTACTED",
+    "INTERESTED",
+    "FOLLOW_UP",
+    "CLIENT",
+    "NOT_A_FIT",
+    "NEEDS_ATTENTION"
+  ],
+  "source_prompts": [
+    {
+      "file": "docs/source_prompts/Price_Marketing_Master_Local_Prospect_Finder.pdf",
+      "sha256": "6ccbef4d8ea0b20084cc7bc6133c269ab20d540b57e5dce483c3597b6f8f78bf"
+    },
+    {
+      "file": "docs/source_prompts/Price_Marketing_3_Asset_Local_Business_Production_Master_Prompt.pdf",
+      "sha256": "feabca80e33cc76dabfa76dc8bb61a57fcffa53b0aa9b906726c6bd5e0a27a4e"
+    }
+  ],
+  "conversion_policy": {
+    "signed_truth": "AGREEMENT_SIGNED is set only by exact Commander attestation; model/email text cannot set it.",
+    "payment_truth": "PAYMENT_RECEIVED is set only by exact Commander attestation plus an actual amount; quote value is never counted as collected cash.",
+    "fulfillment_gate": [
+      "agreement_signed",
+      "payment_received",
+      "onboarding_complete"
+    ],
+    "proposal_note": "Host-generated proposal is a scope/price summary, not a legal service agreement."
+  }
+}

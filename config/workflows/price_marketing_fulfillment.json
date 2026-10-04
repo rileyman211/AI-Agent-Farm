@@ -1,0 +1,41 @@
+{
+  "id": "price_marketing_fulfillment",
+  "name": "Price Marketing Client Fulfillment",
+  "description": "Agreed scope -> client deliverables -> PDF export -> QA -> human review",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "RECON / INTAKE",
+      "instructions": "Inspect approved source files and identify missing client facts and access. Never claim URL fetching without tool evidence."
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "SYNTHESIS / ROUTING",
+      "instructions": "Plan the purchased scope, required outputs, unknowns and verification steps."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "PRODUCTION / BUILD",
+      "instructions": "Create every required_outputs source path specified in client intake. Produce audit.md, client_update.md, reporting_plan.md, deliverable.md, selected numbered asset_N.md and website/index.html only when selected. Every Markdown output needs PROVENANCE:. Never invent business results. Host exports PDFs. Quality benchmark: numbered assets must have distinct purposes when the agreed scope requests A/B/C: A is a practical service/offer sheet; B is a promotional media concept; C is a client-specific pitch. Do not substitute three identical generic text sheets. A must distinguish revenue from contribution, label every assumption and recompute scenario arithmetic. B must use approved imagery or explicitly label a typography-only concept; never invent photos, QR destinations or active ordering. C must use supplied facts and a concrete next conversation. Keep missing data explicitly unknown. Use Price Marketing navy/white/teal only when client branding is not supplied. Do not imply the Markdown-to-PDF renderer creates a finished photographic layout. Flag that limitation for human design review. If revision_feedback exists, revise the previous draft using supplied excerpts and original inputs. Keep the signed scope, asset count and output contract unchanged. Note excerpts may be truncated; never assume an unprovided asset exists. When photo_pack_required is true, the host reads immutable input/media_brief.json and input/media_approvals.json to generate output/media_pack/asset_a.pdf, asset_b.pdf and asset_c.pdf. Never write those PDFs, their manifest or approval records. Do not substitute numbered text assets. The approved brief controls media copy; flag any requested media-copy changes for a new approved brief and order. Asset C is INTERNAL pitch preparation, not a customer promotional sheet. Verify current files and receipt; human facts, rights and visual review remain pending."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QA / VERIFICATION",
+      "on_revise": "build",
+      "on_pass": "approval",
+      "instructions": "Inspect all required output paths and generated PDFs. Return REVISE for missing outputs, unsupported claims or visual checks falsely claimed complete. Compare outputs to the A/B/C purposes requested in scope, factual evidence and arithmetic. A file-count PASS does not prove design quality. Visual review requires actual rendered-page evidence. If rendering evidence or client inputs are absent, describe what remains unverified; never claim benchmark equivalence or publication readiness. Check that website CTAs accurately describe whether they work."
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE",
+      "instructions": "Package locally only after artifact approval. No external sending or publishing."
+    }
+  ],
+  "require_approval": true
+}

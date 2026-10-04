@@ -1,0 +1,32 @@
+{
+  "offers": [
+    {
+      "offer_id": "wix_candidate",
+      "vendor": "Wix",
+      "official_program_url": "https://www.wix.com/about/affiliates",
+      "account_status": "NOT_APPLIED",
+      "approval_evidence": null,
+      "terms_checked_at": "2026-10-02",
+      "commission_terms": "UNKNOWN: confirm current account contract",
+      "payout_terms": "UNKNOWN: confirm threshold, timing and refunds",
+      "permitted_channels": "Confirm account agreement before promotion",
+      "approved_link": null,
+      "disclosure": "Required if compensated endorsement is later introduced",
+      "research_status": "Official application process confirmed; commercial terms unverified"
+    }
+  ],
+  "required_fields": [
+    "offer_id",
+    "vendor",
+    "official_program_url",
+    "account_status",
+    "approval_evidence",
+    "terms_checked_at",
+    "commission_terms",
+    "payout_terms",
+    "permitted_channels",
+    "approved_link",
+    "disclosure"
+  ],
+  "note": "Empty intentionally. Researching a program is different from being approved for it."
+}
