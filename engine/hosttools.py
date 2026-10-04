@@ -163,27 +163,51 @@ class HostToolBroker:
                 if not query:
                     raise HostToolError('web.search requires query')
                 limit = max(1, min(int(action.get('limit') or 8), 12))
-                url = 'https://html.duckduckgo.com/html/?q=' + quote_plus(query)
-                req = Request(url, method='GET', headers=headers)
-                with urlopen(req, timeout=self.web_timeout) as resp:
-                    data = resp.read(self.max_web_bytes + 1)
-                if len(data) > self.max_web_bytes:
-                    data = data[:self.max_web_bytes]
-                text = data.decode('utf-8', 'replace')
-                rows = []
-                for m in re.finditer(r'<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', text, re.I | re.S):
-                    href = _clean_ddg_url(m.group(1))
-                    title = re.sub(r'<[^>]+>', ' ', m.group(2))
-                    title = html.unescape(' '.join(title.split()))[:300]
+
+                # Public-search HTML endpoints occasionally return a challenge/empty page.
+                # Try a bounded fallback rather than treating an empty parser result as evidence.
+                backends = [
+                    ('duckduckgo-html', 'https://html.duckduckgo.com/html/?q=' + quote_plus(query)),
+                    ('bing-html', 'https://www.bing.com/search?q=' + quote_plus(query)),
+                ]
+                backend_errors = []
+                for backend, url in backends:
                     try:
-                        href = _public_http_url(href)
-                    except Exception:
-                        continue
-                    if not any(x.get('url') == href for x in rows):
-                        rows.append({'title': title, 'url': href})
-                    if len(rows) >= limit:
-                        break
-                return {**base, 'ok': True, 'query': query, 'results': rows, 'source': 'duckduckgo-html'}
+                        req = Request(url, method='GET', headers=headers)
+                        with urlopen(req, timeout=self.web_timeout) as resp:
+                            data = resp.read(self.max_web_bytes + 1)
+                        if len(data) > self.max_web_bytes:
+                            data = data[:self.max_web_bytes]
+                        page = data.decode('utf-8', 'replace')
+                        rows = []
+                        if backend == 'duckduckgo-html':
+                            matches = re.finditer(
+                                r'<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+                                page, re.I | re.S,
+                            )
+                        else:
+                            matches = re.finditer(
+                                r'<li[^>]+class="[^"]*b_algo[^"]*"[^>]*>.*?<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+                                page, re.I | re.S,
+                            )
+                        for m in matches:
+                            href = _clean_ddg_url(m.group(1)) if backend == 'duckduckgo-html' else html.unescape(m.group(1))
+                            title = re.sub(r'<[^>]+>', ' ', m.group(2))
+                            title = html.unescape(' '.join(title.split()))[:300]
+                            try:
+                                href = _public_http_url(href)
+                            except Exception:
+                                continue
+                            if not any(x.get('url') == href for x in rows):
+                                rows.append({'title': title, 'url': href})
+                            if len(rows) >= limit:
+                                break
+                        if rows:
+                            return {**base, 'ok': True, 'query': query, 'results': rows, 'source': backend}
+                        backend_errors.append(f'{backend}: no public results parsed')
+                    except Exception as exc:
+                        backend_errors.append(f'{backend}: {str(exc)[:240]}')
+                raise HostToolError('web.search produced no usable public results; ' + ' | '.join(backend_errors))
 
             url = _public_http_url(action.get('url'))
             req = Request(url, method='GET', headers=headers)
