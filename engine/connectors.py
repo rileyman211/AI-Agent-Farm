@@ -68,7 +68,7 @@ class ExternalActionBroker:
     def _load_config(self) -> Dict[str, Dict[str, Any]]:
         if not self.config_path.exists():
             return {}
-        raw = json.loads(self.config_path.read_text(encoding='utf-8'))
+        raw = json.loads(self.config_path.read_text(encoding='utf-8-sig'))
         out = {}
         for row in raw.get('connectors', []) if isinstance(raw, dict) else []:
             if not isinstance(row, dict):
