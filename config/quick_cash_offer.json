@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "quick_cash_49",
+  "label": "Same-Day Promo Pack",
+  "enabled": true,
+  "objective": "Generate at least $30 in collected cash without requiring Etsy onboarding.",
+  "price_usd": 49,
+  "minimum_acceptable_price_usd": 39,
+  "turnaround": "same day after buyer supplies the required business details",
+  "ideal_buyers": [
+    "warm Price Marketing prospects",
+    "restaurants",
+    "bars",
+    "salons and nail shops",
+    "contractors",
+    "small local service businesses"
+  ],
+  "deliverables": [
+    "1 customer-facing promotional flyer",
+    "1 square social-media post",
+    "1 QR/CTA graphic pointing to the buyer's verified public URL or phone number",
+    "1 revision"
+  ],
+  "exclusions": [
+    "website build",
+    "ad spend",
+    "guaranteed sales or ROI",
+    "logo redesign",
+    "printing",
+    "unverified QR destinations"
+  ],
+  "payment_rule": "Do not count revenue until actual payment is observed/attested. Request payment before full-res delivery; preview/watermarked proof is allowed.",
+  "fulfillment_workflow": "active_cash_service",
+  "recommended_first_channel": "warm follow-up to prior interested prospects before cold outreach",
+  "outreach_copy": {
+    "sms": "Hey — I’m doing a same-day promo pack today for $49: a finished flyer + social post + QR/CTA graphic for your business. I can use the info I already pulled and have a preview ready today. Want me to make one for you?",
+    "follow_up": "No pressure — if you want it, it’s $49 flat and includes one revision. I’ll send the finished files once it’s paid."
+  },
+  "proof_rule": "Use a clearly labeled preview/sample. Never represent an unpaid sample as completed client work."
+}
