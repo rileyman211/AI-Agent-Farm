@@ -1,37 +1,28 @@
-name: Publish buyer ZIP
+name: Validate buyer package
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/publish_buyer_zip.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-commit:
+  build-and-validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Build buyer ZIP
+      - name: Build buyer ZIP in CI workspace
         run: python digital_product_launch/build_buyer_download.py
       - name: Validate buyer ZIP
         run: python digital_product_launch/validate_upload.py digital_product_launch/BUYER_DOWNLOAD.zip
-      - name: Commit buyer ZIP
+      - name: Confirm paid ZIP is not tracked
         run: |
-          git config user.name "ULTRON Farm"
-          git config user.email "actions@users.noreply.github.com"
-          git add -f digital_product_launch/BUYER_DOWNLOAD.zip digital_product_sample/listing_preview.png
-          if git diff --cached --quiet; then
-            echo "Buyer ZIP unchanged."
-          else
-            git commit -m "publish validated buyer download zip"
-            git push origin HEAD:main
+          test -f digital_product_launch/BUYER_DOWNLOAD.zip
+          if git ls-files --error-unmatch digital_product_launch/BUYER_DOWNLOAD.zip >/dev/null 2>&1; then
+            echo "ERROR: paid buyer ZIP is tracked in Git"
+            exit 1
           fi
+          echo "Validated buyer ZIP exists only in the CI workspace."
