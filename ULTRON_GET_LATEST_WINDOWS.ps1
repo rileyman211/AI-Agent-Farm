@@ -11,7 +11,7 @@ function Test-SafeUltronRoot {
     if ([string]::IsNullOrWhiteSpace($Candidate)) { return $false }
     try {
         $clean = [Environment]::ExpandEnvironmentVariables([string]$Candidate)
-        $clean = ($clean -replace "[\r\n]", '').Trim().Trim('"').Trim()
+        $clean = ($clean -replace '[\r\n]', '').Trim().Trim('"').Trim()
         if ([string]::IsNullOrWhiteSpace($clean)) { return $false }
         if ($clean -match '(?i)UPDATER_HOTFIX') { return $false }
         if ($clean -match '(?i)[\\/]\$RECYCLE\.BIN([\\/]|$)') { return $false }
@@ -30,9 +30,6 @@ function Resolve-SafeInstallRoot {
     $candidates = New-Object System.Collections.Generic.List[string]
     if (-not [string]::IsNullOrWhiteSpace($RequestedRoot)) { $candidates.Add($RequestedRoot) }
     if (-not [string]::IsNullOrWhiteSpace($env:ULTRON_INSTALL_ROOT)) { $candidates.Add($env:ULTRON_INSTALL_ROOT) }
-
-    # Known stateful layouts. These are bounded Documents\Ultron locations only;
-    # there is intentionally no whole-drive recursive scan.
     $candidates.Add('F:\Documents\Ultron\Ultron v v0.4\src')
     $candidates.Add('F:\Documents\Ultron\ULTRON_CURRENT\src')
     if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
@@ -43,10 +40,9 @@ function Resolve-SafeInstallRoot {
     foreach ($raw in $candidates) {
         if (-not (Test-SafeUltronRoot $raw)) { continue }
         $clean = [Environment]::ExpandEnvironmentVariables([string]$raw)
-        $clean = ($clean -replace "[\r\n]", '').Trim().Trim('"').Trim()
+        $clean = ($clean -replace '[\r\n]', '').Trim().Trim('"').Trim()
         return (Resolve-Path -LiteralPath $clean).Path
     }
-
     throw 'Could not resolve a safe ULTRON install root. No files were changed.'
 }
 
@@ -252,35 +248,18 @@ Write-Host '[7/7] Update validated.'
 Write-Host 'Commander Prompt + LIVE MONEY mode are installed.'
 Write-Host "Rollback backup: $BackupRoot"
 
-# Keep one canonical GET LATEST launcher visible. Browser-created duplicates are
-# preserved under _legacy_launchers rather than deleted.
+# Keep one canonical GET LATEST launcher visible. Preserve browser-created
+# numbered duplicates under _legacy_launchers instead of deleting them.
 $LegacyLaunchers = Join-Path $Root '_legacy_launchers'
-$DuplicateLaunchers = @(
-    Get-ChildItem -LiteralPath $Root -File -ErrorAction SilentlyContinue |
-        Where-Object {
-            $_.Name -match '^ULTRON_GET_LATEST_WINDOWS \([0-9]+\)\.(bat|ps1)
-try {
-    Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
-} catch {}
-
-if (-not $NoStart) {
-    Write-Host ''
-    Write-Host 'Starting ULTRON...'
-    $launcher = Join-Path $Root 'ULTRON_LIVE_WINDOWS.bat'
-    if (-not (Test-Path -LiteralPath $launcher)) {
-        $launcher = Join-Path $Root 'ULTRON_START_WINDOWS.bat'
-    }
-    Start-Process -FilePath $launcher -WorkingDirectory $Root
+$DuplicateLaunchers = Get-ChildItem -LiteralPath $Root -File -ErrorAction SilentlyContinue | Where-Object {
+    $_.Name -like 'ULTRON_GET_LATEST_WINDOWS (*).bat' -or $_.Name -like 'ULTRON_GET_LATEST_WINDOWS (*).ps1'
 }
-
-        }
-)
-if ($DuplicateLaunchers.Count -gt 0) {
+if ($DuplicateLaunchers) {
     New-Item -ItemType Directory -Force -Path $LegacyLaunchers | Out-Null
     foreach ($dup in $DuplicateLaunchers) {
         Move-Item -LiteralPath $dup.FullName -Destination (Join-Path $LegacyLaunchers $dup.Name) -Force
     }
-    Write-Host "      Archived $($DuplicateLaunchers.Count) duplicate GET LATEST launcher(s) to _legacy_launchers."
+    Write-Host ('      Archived {0} duplicate GET LATEST launcher(s) to _legacy_launchers.' -f @($DuplicateLaunchers).Count)
 }
 
 try {
