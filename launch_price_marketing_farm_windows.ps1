@@ -1,3 +1,4 @@
+try {
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -10,16 +11,50 @@ function Need-Command($name) {
 }
 
 $pythonCmd = $null
-if (Get-Command py -ErrorAction SilentlyContinue) { $pythonCmd = "py" }
-elseif (Get-Command python -ErrorAction SilentlyContinue) { $pythonCmd = "python" }
-if (-not $pythonCmd) { throw "Python 3 was not found. Run install_dependencies_windows.bat after installing Python 3." }
+
+function Test-PythonRuntime($exe, $prefixArgs = @()) {
+  try {
+    & $exe @prefixArgs -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" *> $null
+    return ($LASTEXITCODE -eq 0)
+  } catch {
+    return $false
+  }
+}
+
+if ((Get-Command py -ErrorAction SilentlyContinue) -and (Test-PythonRuntime "py" @("-3"))) {
+  $pythonCmd = @("py","-3")
+}
+elseif ((Get-Command python -ErrorAction SilentlyContinue) -and (Test-PythonRuntime "python")) {
+  $pythonCmd = @("python")
+}
+elseif ((Get-Command py -ErrorAction SilentlyContinue) -and (Test-PythonRuntime "py")) {
+  $pythonCmd = @("py")
+}
+elseif (Get-Command py -ErrorAction SilentlyContinue) {
+  Write-Host "Windows Python manager found but no usable Python runtime is installed. Installing default runtime..." -ForegroundColor Yellow
+  & py install default
+  if ($LASTEXITCODE -eq 0 -and (Test-PythonRuntime "py" @("-3"))) {
+    $pythonCmd = @("py","-3")
+  }
+}
+
+if (-not $pythonCmd) {
+  throw "Python 3.10+ runtime was not found. Run ULTRON_PYTHON_WINDOWS.bat or install Python 3, then retry."
+}
+
+function Run-Python([Parameter(ValueFromRemainingArguments=$true)][string[]]$Args) {
+  $exe = $pythonCmd[0]
+  $prefix = @()
+  if ($pythonCmd.Count -gt 1) { $prefix = $pythonCmd[1..($pythonCmd.Count-1)] }
+  & $exe @prefix @Args
+}
 
 Write-Host "Running ULTRON local doctor before StarNet launch..." -ForegroundColor Green
-& $pythonCmd ultron_operator.py doctor
+Run-Python ultron_operator.py doctor
 if ($LASTEXITCODE -ne 0) { throw "ULTRON local doctor failed. Run install_dependencies_windows.bat and retry." }
 
 Write-Host "Creating a verified pre-launch backup when local state exists..." -ForegroundColor Green
-& $pythonCmd ultron_operator.py backup --skip-empty
+Run-Python ultron_operator.py backup --skip-empty
 if ($LASTEXITCODE -ne 0) { throw "ULTRON local-state backup failed; launch stopped to protect state." }
 
 Need-Command "git"
@@ -71,8 +106,17 @@ try {
 
   Start-Process "http://127.0.0.1:8765/?view=launch"
   Write-Host "Starting ULTRON V0.50. In Production Launch: PASSIVE CHECKS -> PROBE ORACLE WEB -> ARM REVENUE MODE." -ForegroundColor Green
-  & $pythonCmd runtime.py
+  Run-Python runtime.py
 } finally {
   Remove-Item Env:STARNET_API_KEY -ErrorAction SilentlyContinue
   $key = $null
+}
+} catch {
+  Write-Host "" 
+  Write-Host "[BLOCKED] ULTRON live launcher stopped:" -ForegroundColor Red
+  Write-Host $_.Exception.Message -ForegroundColor Red
+  Write-Host "" 
+  Write-Host "The window will stay open so the error can be read." -ForegroundColor Yellow
+  Read-Host "Press Enter to close"
+  exit 1
 }
