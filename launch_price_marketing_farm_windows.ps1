@@ -85,6 +85,12 @@ $env:ULTRON_MODE = "starnet"
 $env:STARNET_BASE_URL = "http://127.0.0.1:8787"
 $env:STARNET_ASYNC_RUNS = "1"
 $env:ULTRON_AUTOMATION_CONCURRENCY = "3"
+# Pin ULTRON's five floor roles to the StarNet roster names used by the local-Ollama farm.
+$env:STARNET_AGENT_ORACLE = "ORACLE"
+$env:STARNET_AGENT_VECTOR = "VECTOR"
+$env:STARNET_AGENT_FORGE = "FORGE"
+$env:STARNET_AGENT_WATCHDOG = "WATCHDOG"
+$env:STARNET_AGENT_SHIPPING = "SHIPPING"
 
 function Test-StarNetHealth {
   try {
