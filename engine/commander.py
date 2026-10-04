@@ -115,9 +115,9 @@ class CommanderBatchRouter:
                 'priority': 90,
                 'params': {
                     'area': 'Pinellas County, FL',
-                    'quantity': '20',
+                    'quantity': '8',
                     'categories': 'restaurants, contractors, salons, automotive, local services',
-                    'auto_prepare_count': '5',
+                    'auto_prepare_count': '3',
                 },
                 'reason': 'Prepare verified local prospects and sales packs.',
             })
@@ -128,8 +128,8 @@ class CommanderBatchRouter:
                 'params': {
                     'query': 'small agencies, freelancers, creators, consultants and online businesses with a visible near-term need for outsourced research, copy, content, sales collateral, presentation cleanup, document cleanup, or other fast-turn knowledge work',
                     'buyer_types': 'small agencies, freelancers, consultants, creators, online businesses',
-                    'quantity': '20',
-                    'auto_prepare_count': '3',
+                    'quantity': '8',
+                    'auto_prepare_count': '2',
                 },
                 'reason': 'Find evidence-backed buyers and prepare local proof packages.',
             })
@@ -241,6 +241,21 @@ class CommanderBatchRouter:
             params = item.get('params') or {}
             if not isinstance(params, dict):
                 params = {}
+            # Commander fan-out favors smaller reliable scout batches. Large prospect sets
+            # remain available through the dedicated scout controls, but one Commander job
+            # should not ask a small/local model to serialize dozens of researched records.
+            if pack_id in {'price_marketing_scout', 'active_cash_buyer_scout'}:
+                params = dict(params)
+                try:
+                    requested_quantity = int(params.get('quantity') or 8)
+                except Exception:
+                    requested_quantity = 8
+                params['quantity'] = str(max(1, min(8, requested_quantity)))
+                try:
+                    requested_prepare = int(params.get('auto_prepare_count') or 0)
+                except Exception:
+                    requested_prepare = 0
+                params['auto_prepare_count'] = str(max(0, min(int(params['quantity']), requested_prepare)))
             compiled = self.packs.compile(pack_id, params)
             priority = max(0, min(100, int(item.get('priority') or 50)))
             validated.append({
