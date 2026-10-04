@@ -398,6 +398,22 @@ class EngineTests(unittest.TestCase):
         repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired_twice.md'
         self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered on compact repair two')
 
+    def test_passive_factory_requires_host_web_evidence_in_local_ollama_mode(self):
+        mission = {
+            'workflow_id': 'passive_income_factory',
+            'workflow_pack': {'pack_id': 'passive_income_factory'},
+        }
+        original_name = self.engine.provider.name
+        original_web = getattr(self.engine.host_tools, 'web_enabled', False)
+        try:
+            self.engine.provider.name = 'ollama'
+            self.engine.host_tools.web_enabled = True
+            self.assertTrue(self.engine._requires_ollama_host_web_evidence(mission, 'oracle'))
+            self.assertFalse(self.engine._requires_ollama_host_web_evidence(mission, 'forge'))
+        finally:
+            self.engine.provider.name = original_name
+            self.engine.host_tools.web_enabled = original_web
+
     def test_passive_income_factory_is_sequential_same_audience_workflow(self):
         workflow = self.workflows.get('passive_income_factory')
         by_id = {s['id']: s for s in workflow['stages']}

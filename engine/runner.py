@@ -591,7 +591,7 @@ class WorkflowEngine:
             return False
         workflow_id = str(mission.get('workflow_id') or '')
         pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
-        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout'} or pack_id == 'money_opportunity_scout'
+        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory'} or pack_id == 'money_opportunity_scout'
 
     @staticmethod
     def _has_successful_host_web_result(results) -> bool:
@@ -672,8 +672,8 @@ class WorkflowEngine:
             snapshot = self.workspace.snapshot(mission_id, agent_id)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
             prompt = self._build_prompt(agent_id, mission, stage, snapshot)
-            if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout'} and not self._live_research_capable():
-                label = 'LIVE BUYER SCOUT' if mission.get('workflow_id') == 'active_cash_buyer_scout' else 'LIVE SCOUT'
+            if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory'} and not self._live_research_capable():
+                label = ('LIVE BUYER SCOUT' if mission.get('workflow_id') == 'active_cash_buyer_scout' else ('PASSIVE INCOME FACTORY' if mission.get('workflow_id') == 'passive_income_factory' else 'LIVE SCOUT'))
                 raise RuntimeError(
                     f'{label} requires an evidence-capable research path: StarNet with web tools, '
                     'or direct Ollama with ULTRON_LOCAL_WEB_RESEARCH=1. Non-web provider paths are '

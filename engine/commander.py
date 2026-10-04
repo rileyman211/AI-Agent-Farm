@@ -153,37 +153,15 @@ class CommanderBatchRouter:
             })
         elif mode == 'live_money' and passive_mode:
             jobs.append({
-                'pack_id': 'money_opportunity_scout',
-                'priority': 100,
-                'params': {
-                    'goal': 'Build repeatable passive or semi-passive income systems with realistic current demand, low upfront cost, reusable fulfillment, and a clear first-sale path',
-                    'assets': 'ULTRON digital-product production, Wix/non-Price publishing destinations when verified, Stripe live checkout capability, affiliate/referral research, reusable templates/guides/tools, and public demand research',
-                    'budget': '$0 upfront preferred; no spend without explicit approval',
-                    'horizon': 'Start now; optimize for first realistic sale plus repeatable long-term revenue',
-                },
-                'reason': 'Research and rank repeatable monetization systems before committing production capacity.',
-            })
-            jobs.append({
                 'pack_id': 'passive_income_factory',
-                'priority': 96,
+                'priority': 100,
                 'params': {
                     'goal': 'Build one evidence-backed audience into a reusable two-product catalog plus lead magnet, content cluster, bundle/storefront package and automated fulfillment plan',
                     'audience_hint': 'Choose the strongest current evidence-backed buyer niche; keep Product 1, Product 2, lead magnet and content cluster on the same audience',
                     'product_constraints': 'Digital-only, reusable, low support burden, no inventory, no paid ads required, materially more useful than generic free AI output',
                     'distribution_constraints': 'Non-Price-Marketing channels, no Etsy, $0 upfront preferred; publishing/account enrollment/charging remain external gates',
                 },
-                'reason': 'Build Product 1 and Product 2 plus the traffic/fulfillment flywheel around one validated audience instead of unrelated products.',
-            })
-            jobs.append({
-                'pack_id': 'active_cash_buyer_scout',
-                'priority': 58,
-                'params': {
-                    'query': 'current public buyer requests from preferably the last 72 hours that reveal recurring problems which can validate or inspire reusable digital products, templates, toolkits, guides, calculators, prompt/workflow packs, or standardized microservices; normally no older than 14 days unless explicitly still open',
-                    'buyer_types': 'job posters, creators, consultants, agencies, online businesses, small-business owners',
-                    'quantity': '6',
-                    'auto_prepare_count': '0',
-                },
-                'reason': 'Use fresh buyer requests mainly as demand evidence for reusable offers; do not let one-off gigs displace the passive-income factory.',
+                'reason': 'Run one coherent evidence-led research-to-catalog factory so one-off cash scouts cannot hijack the passive-income mission.',
             })
         elif mode == 'live_money':
             jobs.append({
@@ -220,7 +198,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Prepare verified local prospects and sales packs.',
             })
-        if any(k in p for k in ('cash', 'buyer', 'client', 'money', 'income', 'agency', 'freelancer')) and not any(j.get('pack_id') == 'active_cash_buyer_scout' for j in jobs):
+        if (not passive_mode) and any(k in p for k in ('cash', 'buyer', 'client', 'money', 'income', 'agency', 'freelancer')) and not any(j.get('pack_id') == 'active_cash_buyer_scout' for j in jobs):
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 95,

@@ -214,13 +214,13 @@ class CommanderBatchTests(unittest.TestCase):
             mode='live_money',
         )
         ids=[x['pack_id'] for x in plan['jobs']]
-        self.assertEqual(ids[0], 'money_opportunity_scout')
-        self.assertEqual(ids[1], 'passive_income_factory')
+        self.assertEqual(ids, ['passive_income_factory'])
+        self.assertNotIn('money_opportunity_scout', ids)
         self.assertNotIn('digital_product_pilot', ids)
         self.assertNotIn('content_affiliate_pilot', ids)
-        priorities={x['pack_id']:x['priority'] for x in plan['jobs']}
-        self.assertGreater(priorities['passive_income_factory'], priorities['active_cash_buyer_scout'])
-        self.assertEqual(next(x for x in plan['jobs'] if x['pack_id']=='active_cash_buyer_scout')['params']['auto_prepare_count'], '0')
+        self.assertNotIn('active_cash_buyer_scout', ids)
+        self.assertEqual(plan['jobs'][0]['priority'], 100)
+
 
     def test_live_money_prioritizes_fresh_buyer_intent(self):
         router=self.make()
