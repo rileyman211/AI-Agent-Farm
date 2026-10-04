@@ -49,7 +49,7 @@ if errorlevel 1 (
 )
 
 echo [3/5] Opening local control surface...
-start "" http://127.0.0.1:8765/?view=launch
+start "" http://127.0.0.1:8765/?view=commander
 
 echo [4/5] Starting ULTRON v0.50 in local simulation mode...
 set "ULTRON_MODE=simulation"
