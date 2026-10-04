@@ -340,6 +340,37 @@ class EngineTests(unittest.TestCase):
         repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired.md'
         self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered safely')
 
+    def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
+        workflow = self.workflows.get('active_cash_service')
+        by_id = {s['id']: s for s in workflow['stages']}
+        self.assertEqual(by_id['research_qa']['on_revise'], 'research')
+        self.assertEqual(by_id['scope_qa']['on_revise'], 'strategy')
+        self.assertEqual(by_id['qa']['on_revise'], 'production')
+        self.assertIn('output/proof_sample.md', by_id['production']['instructions'])
+        self.assertIn('output/outreach_draft.md', by_id['production']['instructions'])
+
+    def test_active_cash_service_host_qa_requires_exact_outputs_and_provenance(self):
+        mission = self.engine.create_mission(
+            'active cash contract', 'Prepare a local sales package.',
+            'active_cash_service', 'manual',
+            workflow_pack={'pack_id': 'active_cash_microservice'},
+        )
+        required = [
+            'output/proof_sample.md', 'output/outreach_draft.md',
+            'output/fulfillment_checklist.md', 'output/delivery_manifest.md',
+        ]
+        for rel in required:
+            self.workspace.write_text(mission['id'], 'forge', rel, 'PROVENANCE: test\ncontent')
+        report = self.engine.quality.evaluate(mission, {
+            'decision': 'PASS',
+            'reasons': [],
+            'instructions': '',
+            'inspected_paths': required,
+        })
+        self.assertNotIn('active_cash_service_required_outputs', report['hard_failures'])
+        self.assertNotIn('active_cash_service_provenance', report['hard_failures'])
+        self.assertNotIn('active_cash_service_watchdog_coverage', report['hard_failures'])
+
     def test_money_scout_pack_uses_dedicated_exact_output_workflow(self):
         packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
         compiled = packs.compile('money_opportunity_scout', {})
