@@ -20,13 +20,62 @@ if not defined ROOT (
   exit /b 2
 )
 
-echo [1/8] Verifying Ollama qwen3:1.7b...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ok=$false; try{$m=(Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5).models; foreach($x in @($m)){if([string]$x.name -like 'qwen3:1.7b*'){$ok=$true;break}}}catch{}; if(-not $ok){exit 1}"
-if errorlevel 1 (
-  echo [BLOCKED] qwen3:1.7b is not available from Ollama.
+echo [1/8] Self-healing Ollama + qwen3:1.7b...
+set "MODELROOT=F:\Documents\Ultron\ollama-models"
+if not exist "F:\Documents\Ultron" set "MODELROOT=%USERPROFILE%\Documents\Ultron\ollama-models"
+if not exist "%MODELROOT%" mkdir "%MODELROOT%" >nul 2>nul
+set "OLLAMA_MODELS=%MODELROOT%"
+set "OLLAMA_KEEP_ALIVE=24h"
+setx OLLAMA_MODELS "%MODELROOT%" >nul 2>nul
+
+set "OLLAMA_EXE="
+for /f "delims=" %%I in ('where ollama.exe 2^>nul') do if not defined OLLAMA_EXE set "OLLAMA_EXE=%%I"
+if not defined OLLAMA_EXE if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" set "OLLAMA_EXE=%LOCALAPPDATA%\Programs\Ollama\ollama.exe"
+if not defined OLLAMA_EXE if exist "%ProgramFiles%\Ollama\ollama.exe" set "OLLAMA_EXE=%ProgramFiles%\Ollama\ollama.exe"
+if not defined OLLAMA_EXE (
+  echo [BLOCKED] Ollama is installed/open but ollama.exe could not be located.
   pause
   exit /b 3
 )
+
+taskkill /IM ollama.exe /F >nul 2>nul
+start "OLLAMA LOCAL BRAIN" /min cmd /c "set OLLAMA_MODELS=%MODELROOT%&& set OLLAMA_KEEP_ALIVE=24h&& ^"%OLLAMA_EXE%^" serve"
+
+set "OLLAMA_READY="
+for /l %%N in (1,1,25) do (
+  powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "try{$r=Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 2; if($null -ne $r){exit 0}}catch{}; exit 1" >nul 2>nul
+  if not errorlevel 1 (
+    set "OLLAMA_READY=1"
+    goto :ollama_api_ready
+  )
+  timeout /t 1 /nobreak >nul
+)
+:ollama_api_ready
+if not defined OLLAMA_READY (
+  echo [BLOCKED] Ollama local API did not start on 127.0.0.1:11434.
+  pause
+  exit /b 3
+)
+
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ok=$false; try{$m=(Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5).models; foreach($x in @($m)){if([string]$x.name -like 'qwen3:1.7b*'){$ok=$true;break}}}catch{}; if(-not $ok){exit 1}" >nul 2>nul
+if errorlevel 1 (
+  echo       qwen3:1.7b not visible in this Ollama model store. Pulling it now...
+  "%OLLAMA_EXE%" pull qwen3:1.7b
+  if errorlevel 1 (
+    echo [BLOCKED] qwen3:1.7b pull failed.
+    pause
+    exit /b 3
+  )
+)
+
+echo       Warming qwen3:1.7b...
+"%OLLAMA_EXE%" run qwen3:1.7b "Reply with exactly READY and nothing else." >nul
+if errorlevel 1 (
+  echo [BLOCKED] qwen3:1.7b warm-up failed.
+  pause
+  exit /b 3
+)
+echo       Ollama ready. Model store: %MODELROOT%
 
 echo [2/8] Stopping stale ULTRON and StarNet listeners...
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ports=8765,8787; foreach($port in $ports){$rows=Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue; foreach($row in $rows){if([int]$row.OwningProcess -gt 0){Write-Host ('      stopping PID '+$row.OwningProcess+' on port '+$port); Stop-Process -Id ([int]$row.OwningProcess) -Force -ErrorAction SilentlyContinue}}}; Start-Sleep -Milliseconds 800"
