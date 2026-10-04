@@ -879,10 +879,10 @@ class WorkflowEngine:
         return queued
 
     def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str):
-        """Bounded provider/tool loop. The model requests; the host authorizes and executes.
+        """Bounded provider/tool loop with one syntax-repair retry.
 
-        No host action runs if the provider response has already exhausted this stage/mission token guard.
-        Every tool result is fed back to the same stage before final writes are accepted.
+        No host action runs until ULTRON has a valid JSON action envelope and the token guards
+        pass. A malformed local-model response therefore cannot partially mutate the workspace.
         """
         current_prompt = prompt
         total_in = total_out = 0
@@ -890,13 +890,9 @@ class WorkflowEngine:
         metadata = {}
         final_result = None
         final_payload = None
-        for round_no in range(4):
-            ctx = dict(context)
-            grant = self.power.effective(agent_id, mission['id'])
-            ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
-            result = self.provider.generate(current_prompt, context=ctx)
-            total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
-            metadata = dict(result.metadata or {})
+        json_repairs = 0
+
+        def check_budget():
             stage_total = total_in + total_out
             stage_limit = int(mission.get('stage_token_limit', 0) or 0)
             budget = int(mission.get('token_budget', 0) or 0)
@@ -905,7 +901,57 @@ class WorkflowEngine:
                 raise RuntimeError(f'stage token limit exceeded before host tool execution ({stage_total}/{stage_limit})')
             if budget > 0 and projected_mission > budget:
                 raise RuntimeError(f'mission token budget exceeded before host tool execution ({projected_mission}/{budget})')
-            payload = self._parse_agent_payload(result.text, agent_id)
+
+        for round_no in range(4):
+            ctx = dict(context)
+            grant = self.power.effective(agent_id, mission['id'])
+            ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
+            result = self.provider.generate(current_prompt, context=ctx)
+            total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
+            metadata = dict(result.metadata or {})
+            check_budget()
+
+            try:
+                payload = self._parse_agent_payload(result.text, agent_id)
+            except RuntimeError as parse_error:
+                repair_enabled = os.environ.get('ULTRON_JSON_REPAIR_RETRY', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+                if not repair_enabled or json_repairs >= 1 or self._cancel_check(mission['id'])():
+                    raise
+                json_repairs += 1
+                with self.store.lock:
+                    metrics = self.store.state.setdefault('metrics', {})
+                    metrics['structured_json_repairs'] = int(metrics.get('structured_json_repairs', 0)) + 1
+                    self.store.save()
+                self.store.event(
+                    'RECOVERY',
+                    f'{agent_id} returned malformed JSON; requesting one bounded syntax repair',
+                    mission['id'],
+                    stage_id=stage.get('id'),
+                    output_chars=len(str(result.text or '')),
+                )
+                repair_ctx = dict(ctx)
+                repair_ctx['json_repair_attempt'] = json_repairs
+                repair_prompt = (
+                    current_prompt
+                    + '\n\nSTRUCTURED OUTPUT REPAIR REQUIRED. Your previous response was not valid JSON. '
+                    + 'Return the same intended ULTRON action envelope as ONE compact valid JSON object only. '
+                    + 'Do not add new facts, claims, tools, external actions, or accomplishments. '
+                    + 'Preserve valid paths/content already intended, but fix JSON syntax and finish any truncated structure. '
+                    + 'No markdown fences and no commentary outside JSON.\n\nPREVIOUS INVALID RESPONSE:\n'
+                    + str(result.text or '')[:18000]
+                )
+                repaired = self.provider.generate(repair_prompt, context=repair_ctx)
+                total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
+                check_budget()
+                payload = self._parse_agent_payload(repaired.text, agent_id)
+                metadata = {
+                    **metadata,
+                    **(repaired.metadata or {}),
+                    'json_repair_retry': True,
+                    'json_repair_reason': str(parse_error)[:800],
+                }
+                result = repaired
+
             actions = payload.get('host_actions') or []
             if not actions:
                 final_result, final_payload = result, payload
@@ -932,7 +978,17 @@ class WorkflowEngine:
             raise RuntimeError('host tool round limit exceeded')
         if final_result is None:
             raise RuntimeError('provider did not return a final action envelope')
-        combined = ProviderResult(text=final_result.text, input_tokens=total_in, output_tokens=total_out, metadata={**metadata, 'host_tool_rounds': len(all_results) and min(3, round_no) or 0, 'host_tool_results': all_results})
+        combined = ProviderResult(
+            text=final_result.text,
+            input_tokens=total_in,
+            output_tokens=total_out,
+            metadata={
+                **metadata,
+                'host_tool_rounds': len(all_results) and min(3, round_no) or 0,
+                'host_tool_results': all_results,
+                'json_repair_attempts': json_repairs,
+            },
+        )
         return combined, final_payload, all_results
 
     def _execute_writes(self, mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, writes) -> list:
@@ -999,6 +1055,7 @@ class WorkflowEngine:
             + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects. Available host tools may include fs.read, fs.list, fs.write, shell.exec, web.search, and web.fetch. web.search takes {tool:'web.search',query:'...',limit:8}; web.fetch takes {tool:'web.fetch',url:'https://...'}. Public-web tools are read-only, size/time bounded, and may be unavailable. ORACLE should use them for current public evidence when live research is required, then cite the returned URLs in its workspace output. The host may deny any request. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
             + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
             + provider_note
+            + "\nSTRUCTURED OUTPUT RELIABILITY: Return exactly one compact valid JSON object. No markdown fences or prose outside JSON. Keep summaries short, avoid unnecessary duplication, and keep each write focused so the response can finish cleanly before model/output limits."
             + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
             + "\n\nHOST EVIDENCE LEDGER (current mission):\n" + evidence_text
             + "\n\nCOMMANDER APPROVAL STATE (host-controlled):\n" + approval_text
@@ -1009,17 +1066,37 @@ class WorkflowEngine:
 
     @staticmethod
     def _json_from_text(text: str) -> Dict[str, Any]:
-        candidate = text.strip()
+        """Parse the first complete JSON object without rewriting model meaning.
+
+        Local models sometimes prepend prose or append commentary. raw_decode lets ULTRON
+        accept a complete embedded object while still rejecting genuinely truncated JSON.
+        Truncated/invalid output is handled by one bounded model repair retry upstream.
+        """
+        candidate = str(text or '').strip().lstrip('\ufeff')
         if '```' in candidate:
-            candidate = candidate.replace('```json', '').replace('```', '').strip()
-        start = candidate.find('{')
-        end = candidate.rfind('}')
-        if start >= 0 and end > start:
-            candidate = candidate[start:end + 1]
-        payload = json.loads(candidate)
-        if not isinstance(payload, dict):
-            raise ValueError('agent output must be a JSON object')
-        return payload
+            candidate = candidate.replace('```json', '').replace('```JSON', '').replace('```', '').strip()
+        if not candidate:
+            raise ValueError('agent output was empty')
+
+        try:
+            payload = json.loads(candidate)
+            if not isinstance(payload, dict):
+                raise ValueError('agent output must be a JSON object')
+            return payload
+        except Exception as whole_error:
+            decoder = json.JSONDecoder()
+            last_error = whole_error
+            for idx, ch in enumerate(candidate):
+                if ch != '{':
+                    continue
+                try:
+                    payload, _ = decoder.raw_decode(candidate[idx:])
+                except json.JSONDecodeError as exc:
+                    last_error = exc
+                    continue
+                if isinstance(payload, dict):
+                    return payload
+            raise last_error
 
     def _parse_agent_payload(self, text: str, agent_id: str) -> Dict[str, Any]:
         try:
