@@ -439,6 +439,8 @@ class AutomationQueue:
             return ''
         if 'invalid action json' in msg or 'unterminated string' in msg or 'jsondecode' in msg:
             return 'JSON_OUTPUT'
+        if 'may not write workspace path' in msg or 'out-of-scope workspace path' in msg:
+            return 'ROLE_SCOPE'
         if 'run ended interrupted' in msg or 'completed without output' in msg:
             return 'PROVIDER_INTERRUPTED'
         if 'unavailable at' in msg or 'connection reset' in msg or 'connection refused' in msg or 'timed out' in msg:
