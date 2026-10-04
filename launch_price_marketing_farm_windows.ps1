@@ -86,34 +86,71 @@ $env:STARNET_BASE_URL = "http://127.0.0.1:8787"
 $env:STARNET_ASYNC_RUNS = "1"
 $env:ULTRON_AUTOMATION_CONCURRENCY = "3"
 
-try {
-  $linked = $false
+function Test-StarNetHealth {
   try {
     $health = Invoke-RestMethod -Uri "http://127.0.0.1:8787/health" -TimeoutSec 2
-    if ($health) {
-      $linked = $true
-      Write-Host "Reusing healthy StarNet already running at http://127.0.0.1:8787." -ForegroundColor Green
+    return ($null -ne $health)
+  } catch {
+    return $false
+  }
+}
+
+function Test-StarNetBridge([string]$BearerKey) {
+  try {
+    $headers = @{ Authorization = "Bearer $BearerKey" }
+    $models = Invoke-RestMethod -Uri "http://127.0.0.1:8787/v1/models" -Headers $headers -TimeoutSec 3
+    return ($null -ne $models)
+  } catch {
+    return $false
+  }
+}
+
+function Stop-ExistingStarNetListener {
+  try {
+    $listeners = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
+    foreach ($listener in $listeners) {
+      $pidToStop = [int]$listener.OwningProcess
+      if ($pidToStop -gt 0) {
+        Write-Host "Restarting existing StarNet listener on port 8787 so ULTRON and StarNet share one /v1 key..." -ForegroundColor Yellow
+        Stop-Process -Id $pidToStop -Force -ErrorAction SilentlyContinue
+      }
     }
+    Start-Sleep -Milliseconds 800
   } catch {}
+}
+
+try {
+  $linked = $false
+
+  if (Test-StarNetHealth) {
+    if (Test-StarNetBridge $key) {
+      $linked = $true
+      Write-Host "Reusing StarNet: health + authenticated /v1 bridge passed." -ForegroundColor Green
+    } else {
+      Write-Host "StarNet is healthy but its /v1 bearer key does not match this ULTRON launch." -ForegroundColor Yellow
+      Stop-ExistingStarNetListener
+    }
+  }
 
   if (-not $linked) {
-    Write-Host "Starting StarNet at http://127.0.0.1:8787 ..." -ForegroundColor Green
+    Write-Host "Starting StarNet at http://127.0.0.1:8787 with the same ephemeral /v1 key ULTRON will use..." -ForegroundColor Green
     $cmd = "cd /d `"$starNetDir`" && npm start"
     $star = Start-Process -FilePath "cmd.exe" -ArgumentList "/k", $cmd -PassThru
   }
 
-  for ($i = 0; $i -lt 60 -and -not $linked; $i++) {
-    try {
-      $health = Invoke-RestMethod -Uri "http://127.0.0.1:8787/health" -TimeoutSec 2
-      if ($health) { $linked = $true; break }
-    } catch { Start-Sleep -Milliseconds 500 }
-  }
-  if (-not $linked) {
-    Write-Host "StarNet did not answer /health yet. ULTRON will still start; Production Launch will show the failed readiness dependency." -ForegroundColor Yellow
-  } else {
-    Write-Host "StarNet health probe passed." -ForegroundColor Green
+  for ($i = 0; $i -lt 90 -and -not $linked; $i++) {
+    if ((Test-StarNetHealth) -and (Test-StarNetBridge $key)) {
+      $linked = $true
+      break
+    }
+    Start-Sleep -Milliseconds 500
   }
 
+  if (-not $linked) {
+    throw "StarNet did not pass BOTH /health and authenticated /v1/models with the ULTRON bridge key. ULTRON was not started because that would only produce HTTP 401 errors."
+  }
+
+  Write-Host "StarNet health + authenticated /v1 bridge passed." -ForegroundColor Green
   Start-Process "http://127.0.0.1:8765/?view=commander"
   Write-Host "Starting ULTRON V0.50 in StarNet mode. Commander Prompt will open with up to 3 concurrent pool jobs." -ForegroundColor Green
   Run-Python runtime.py
