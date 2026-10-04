@@ -594,8 +594,13 @@ class WorkflowEngine:
         for row in results or []:
             if not isinstance(row, dict) or not row.get('ok'):
                 continue
-            if str(row.get('tool') or '').strip().lower() in {'web.search', 'web.fetch'}:
-                return True
+            tool = str(row.get('tool') or '').strip().lower()
+            if tool == 'web.search':
+                if any(isinstance(x, dict) and str(x.get('url') or '').strip() for x in (row.get('results') or [])):
+                    return True
+            elif tool == 'web.fetch':
+                if str(row.get('url') or '').strip() and str(row.get('content') or '').strip():
+                    return True
         return False
 
     def step(self, mission_id: str) -> Dict[str, Any]:
