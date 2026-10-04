@@ -14,6 +14,7 @@ from engine.workspace import WorkspaceManager, WorkspaceError
 from engine.workflows import WorkflowRegistry
 from engine.memory import MemoryStore
 from engine.evidence import EvidenceLedger
+from engine.packs import WorkflowPackRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -338,6 +339,45 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.store.state['metrics']['structured_json_repairs'], 1)
         repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired.md'
         self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered safely')
+
+    def test_money_scout_pack_uses_dedicated_exact_output_workflow(self):
+        packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
+        compiled = packs.compile('money_opportunity_scout', {})
+        self.assertEqual(compiled['workflow_id'], 'money_opportunity_scout')
+        workflow = self.workflows.get('money_opportunity_scout')
+        production = next(s for s in workflow['stages'] if s['id'] == 'production')
+        self.assertIn('output/opportunity_rankings.md', production['instructions'])
+        self.assertIn('output/tonight_plan.md', production['instructions'])
+        self.assertIn('Do not collapse', production['instructions'])
+
+    def test_money_scout_host_qa_rejects_generic_deliverable_and_requires_both_files(self):
+        mission = self.engine.create_mission(
+            'money scout contract',
+            'Rank current cash paths.',
+            'money_opportunity_scout',
+            'manual',
+            workflow_pack={'pack_id':'money_opportunity_scout'},
+        )
+        self.workspace.write_text(mission['id'], 'forge', 'output/deliverable.md', 'generic result')
+        report = self.engine.quality.evaluate(mission, {
+            'decision':'PASS',
+            'reasons':[],
+            'instructions':'',
+            'inspected_paths':['output/deliverable.md'],
+        })
+        self.assertEqual(report['decision'], 'REVISE')
+        self.assertIn('money_scout_required_outputs', report['hard_failures'])
+        self.assertIn('money_scout_not_collapsed_to_generic_deliverable', report['hard_failures'])
+
+        self.workspace.write_text(mission['id'], 'forge', 'output/opportunity_rankings.md', 'ranked cash paths')
+        self.workspace.write_text(mission['id'], 'forge', 'output/tonight_plan.md', 'safe action plan')
+        report = self.engine.quality.evaluate(mission, {
+            'decision':'PASS',
+            'reasons':[],
+            'instructions':'',
+            'inspected_paths':['output/opportunity_rankings.md','output/tonight_plan.md'],
+        })
+        self.assertEqual(report['decision'], 'PASS')
 
     def test_workspace_pipeline_requires_human_approval_then_shipping_and_bundle(self):
         mission = self.engine.create_mission(

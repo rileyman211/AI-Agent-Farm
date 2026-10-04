@@ -51,6 +51,27 @@ class QualityGate:
             f'WATCHDOG explicitly named {len(covered)} output file(s)' if coverage_ok else 'WATCHDOG did not explicitly name any physical output file in inspected_paths',
         )
 
+        if mission.get('workflow_id') == 'money_opportunity_scout':
+            required = ['output/opportunity_rankings.md', 'output/tonight_plan.md']
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'money_scout_required_outputs', not missing,
+                'both Live Money output files exist' if not missing else
+                'missing required Live Money output file(s): ' + ', '.join(missing),
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'money_scout_watchdog_coverage', not uncovered,
+                'WATCHDOG explicitly inspected both Live Money output files' if not uncovered else
+                'WATCHDOG did not name required Live Money output file(s): ' + ', '.join(uncovered),
+            )
+            generic_only = 'output/deliverable.md' in by_path and all(rel not in by_path for rel in required)
+            self._check(
+                checks, 'money_scout_not_collapsed_to_generic_deliverable', not generic_only,
+                'Live Money outputs were not collapsed into generic deliverable.md' if not generic_only else
+                'generic output/deliverable.md cannot replace opportunity_rankings.md and tonight_plan.md',
+            )
+
         if mission.get('workflow_id') == 'price_marketing_scout':
             required = [
                 'intelligence/candidate_research.json', 'plans/prospect_screening.json',

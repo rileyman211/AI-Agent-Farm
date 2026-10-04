@@ -1,0 +1,40 @@
+{
+  "id": "money_opportunity_scout",
+  "name": "Live Money Opportunity Scout",
+  "description": "Current buyer-demand research -> ranked cash paths -> executable no-fiction action plan -> QA.",
+  "max_revisions": 2,
+  "require_approval": true,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "LIVE MONEY / CURRENT DEMAND RESEARCH",
+      "instructions": "Use fresh public research when the mission requires current information. Prioritize explicit current buyer/job/outsourcing demand and verified direct-sale paths. Record checked dates, source URLs, open/current status when visible, platform/account friction, and UNKNOWN items. Write intelligence/opportunity_research.md. Do not invent approval, signup, publication, sales, fees, budgets, or buyer intent."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "LIVE MONEY / CASH PATH RANKING",
+      "instructions": "Read the mission brief and intelligence/opportunity_research.md. Rank opportunities by realistic time to first collected dollar, current buyer intent, fulfillment fit, friction, third-party dependence, and zero/low upfront cost. Write plans/opportunity_plan.md with acceptance criteria for the two exact FORGE outputs: output/opportunity_rankings.md and output/tonight_plan.md. Keep Etsy and slow traffic plays secondary when faster source-backed buyer demand exists."
+    },
+    {
+      "id": "production",
+      "agent_id": "forge",
+      "label": "LIVE MONEY / ACTION PACKAGE",
+      "instructions": "Create EXACTLY BOTH required text outputs: output/opportunity_rankings.md and output/tonight_plan.md. Do not collapse them into output/deliverable.md. opportunity_rankings.md must rank only evidence-supported paths with source URLs/check dates where available, verified fee/compensation facts, setup friction, expected time-to-first-dollar reasoning, and explicit uncertainty. tonight_plan.md must contain only concrete actions that can proceed without inventing credentials, approvals, publication, sends, payments, or sales, and must clearly separate operator-only gates. Preserve the mission truth boundaries."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "LIVE MONEY / OUTPUT QA",
+      "instructions": "Inspect output/opportunity_rankings.md and output/tonight_plan.md plus the readable research/plan context. Both exact output files must physically exist and be separately useful. REVISE if either is missing, empty, merged into deliverable.md, unsupported by evidence, stale without disclosure, vague, or implies account readiness, outreach, publication, payment, settlement, payout, bank arrival, or revenue that was not independently observed. inspected_paths must explicitly name both output files. Write qa/money_opportunity_scout_report.md.",
+      "on_revise": "production",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED LIVE MONEY PACKAGE"
+    }
+  ]
+}

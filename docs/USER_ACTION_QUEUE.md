@@ -12,6 +12,10 @@ Last reset: 2026-10-04
   - Real install path: `F:\Documents\Ultron\Ultron v v0.4\src`
   - Never select anything under `$RECYCLE.BIN`.
 
+- [ ] **After syncing, double-click `ULTRON_REQUEUE_LATEST_SAFE_WINDOWS.bat` once.**
+  - This specifically permits recovery of the legacy `money_opportunity_scout` failure `QA revision limit exceeded` only when the mission never reached approval, SHIPPING, or external actions.
+  - Then start ULTRON normally; the requeued scout will use the new dedicated workflow and exact two-file output contract.
+
 - [ ] **Launch ULTRON and run Commander in LIVE MONEY mode with the Active Cash NOW prompt.**
   - Prompt is saved at `docs/ACTIVE_CASH_NOW_PROMPT.md`.
   - Goal: current buyer intent first, not Etsy-first inventory building.

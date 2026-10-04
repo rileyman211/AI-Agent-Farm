@@ -77,6 +77,58 @@ class LatestCommanderRecoveryTests(unittest.TestCase):
             self.assertEqual(safe, ('QUEUED', None, 0))
             self.assertEqual(ship, ('FAILED', 'm-ship', 1))
 
+    def test_legacy_money_scout_qa_limit_is_safe_to_requeue_before_shipping(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / 'data'
+            data.mkdir(parents=True)
+
+            (data / 'commander_batch.json').write_text(
+                json.dumps({'runs': [{'jobs': [{'job_id': 'money-job'}]}]}), encoding='utf-8'
+            )
+            (data / 'state.json').write_text(json.dumps({
+                'missions': [{
+                    'id': 'm-money',
+                    'status': 'FAILED',
+                    'error': 'QA revision limit exceeded',
+                    'steps': [
+                        {'agent_id':'oracle','status':'COMPLETE'},
+                        {'agent_id':'vector','status':'COMPLETE'},
+                        {'agent_id':'forge','status':'COMPLETE'},
+                        {'agent_id':'watchdog','status':'COMPLETE'},
+                    ],
+                    'approval': {'status':'NOT_REQUESTED'},
+                    'external_action_approval': {'status':'NOT_REQUESTED'},
+                    'external_action_plan': None,
+                    'external_action_receipts': [],
+                }]
+            }), encoding='utf-8')
+
+            con = sqlite3.connect(data / 'automation.sqlite3')
+            con.execute(
+                '''CREATE TABLE jobs(
+                    id TEXT PRIMARY KEY, pack_id TEXT, state TEXT, mission_id TEXT,
+                    retry_count INTEGER, finished_at TEXT, started_at TEXT,
+                    error TEXT, updated_at TEXT
+                )'''
+            )
+            con.execute(
+                "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)",
+                ('money-job','money_opportunity_scout','FAILED','m-money',1,'x','x','QA revision limit exceeded','x'),
+            )
+            con.commit(); con.close()
+
+            cp = subprocess.run(
+                [sys.executable, str(HELPER), '--root', str(root)],
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn('SAFE_JOBS_REQUEUED=1', cp.stdout)
+            con = sqlite3.connect(data / 'automation.sqlite3')
+            row = con.execute("SELECT state,mission_id,retry_count FROM jobs WHERE id='money-job'").fetchone()
+            con.close()
+            self.assertEqual(row, ('QUEUED', None, 0))
+
 
 if __name__ == '__main__':
     unittest.main()

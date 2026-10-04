@@ -1,12 +1,12 @@
 {
-  "version": 20,
+  "version": 21,
   "packs": [
     {
       "id": "money_opportunity_scout",
       "label": "Live Money Opportunity Scout",
       "description": "Research zero/low-upfront monetization paths with CURRENT buyer demand first: freelance/job requests, agency overflow, fast-turn microservices, direct digital sales, then slower referral/affiliate paths. No signups or spending.",
       "enabled": true,
-      "workflow_id": "core_handoff",
+      "workflow_id": "money_opportunity_scout",
       "run_mode": "auto",
       "delivery_recipe_id": null,
       "token_budget": 90000,

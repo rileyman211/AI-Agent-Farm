@@ -32,9 +32,17 @@ def load_json(path: Path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
-def safe_failure(error: str) -> bool:
+def safe_failure(error: str, pack_id: str = '') -> bool:
     msg = str(error or '').lower()
-    return bool(msg) and any(x in msg for x in SAFE_MARKERS)
+    if not msg:
+        return False
+    if any(x in msg for x in SAFE_MARKERS):
+        return True
+    # v0.50 field fix: the legacy money_opportunity_scout used core_handoff and could
+    # exhaust semantic QA after FORGE collapsed two named outputs into deliverable.md.
+    # This is safe to requeue only for that local-only pack; mission_safe() still blocks
+    # anything that reached approval, shipping, or an external action.
+    return msg == 'qa revision limit exceeded' and str(pack_id or '') == 'money_opportunity_scout'
 
 
 def mission_safe(mission):
@@ -109,7 +117,7 @@ def main():
                 continue
             mission = missions.get(str(row['mission_id'] or ''))
             error = str((mission or {}).get('error') or row['error'] or '')
-            if not safe_failure(error):
+            if not safe_failure(error, str(row['pack_id'] or '')):
                 skipped.append((job_id, 'failure is not in safe transient allowlist', error))
                 continue
             ok, reason = mission_safe(mission)
