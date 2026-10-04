@@ -1,0 +1,36 @@
+{
+  "id": "etsy_production",
+  "name": "Etsy Production Terminal",
+  "description": "Production-line replica with publishing intentionally disabled.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "TREND / REQUIREMENTS INTAKE"
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "PRODUCT / LISTING ROUTE"
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "DESIGN / LISTING PACKAGE"
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QUALITY / POLICY QA",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE"
+    }
+  ],
+  "require_approval": true
+}

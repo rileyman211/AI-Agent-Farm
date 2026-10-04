@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ULTRON Replica v0.50</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="crt"></div>
+  <div class="shell">
+    <header class="topbar panel">
+      <div>
+        <div class="eyebrow">LOCAL-FIRST / REPLICA BUILD</div>
+        <h1 id="systemName">ULTRON REPLICA // V0.50</h1>
+        <div id="runtimeBadge" class="runtimeBadge offline">RUNTIME // CHECKING</div>
+      </div>
+      <div class="topstats">
+        <div><span>STATUS</span><strong id="statusMetric" class="ok">READY</strong></div>
+        <div><span>RUNS</span><strong id="runMetric">0</strong></div>
+        <div><span>SHIPPED</span><strong id="shippedMetric">0</strong></div>
+        <div><span>SPEND</span><strong id="spendMetric">$0.00</strong></div>
+        <button id="customizeBtn" class="terminalBtn">CUSTOMIZE</button>
+      </div>
+    </header>
+
+    <nav id="nav" class="nav panel"></nav>
+
+    <main class="grid">
+      <aside class="left panel">
+        <div class="sectionTitle">AGENT ROSTER</div>
+        <div id="agentList"></div>
+        <div class="sectionTitle padtop">MISSION QUEUE</div>
+        <div id="missionQueue" class="missionQueue"></div>
+      </aside>
+
+      <section id="workspace" class="workspace panel"></section>
+
+      <aside class="right panel">
+        <div class="sectionTitle">SYSTEM FEED</div>
+        <div id="feed" class="feed"></div>
+        <div class="sectionTitle padtop">CAPABILITY BUS</div>
+        <div class="cap"><span>LOCAL RUNTIME</span><strong id="capRuntime">CHECK</strong></div>
+        <div class="cap"><span>FILES / OUTBOX</span><strong id="capFiles">CHECK</strong></div>
+        <div class="cap"><span>MEMORY / STATE</span><strong id="capMemory">CHECK</strong></div>
+        <div class="cap"><span>WORKSPACE TOOLS</span><strong id="capTools">CHECK</strong></div>
+        <div class="cap"><span>SOURCE INGEST</span><strong id="capIngest">CHECK</strong></div>
+        <div class="cap"><span>STARNET BRIDGE</span><strong id="capBridge">CHECK</strong></div>
+        <div class="cap"><span>AI MODEL</span><strong id="capModel" class="warn">SIM</strong></div>
+        <p class="tiny">V0.50 adds a truth-gated payment close router and post-payment fulfillment queue while preserving Gmail draft/send/reply boundaries.</p>
+      </aside>
+    </main>
+
+    <footer class="footer panel">
+      <span>TRUTHFUL TELEMETRY MODE</span>
+      <span id="footerMode">LOCAL SIMULATION RUNTIME</span>
+      <span id="clock"></span>
+    </footer>
+  </div>
+
+  <dialog id="customizeDialog">
+    <form method="dialog" id="customizeForm">
+      <h2>CUSTOMIZE REPLICA</h2>
+      <label>System name<input id="cfgName" /></label>
+      <label>Accent color<input id="cfgAccent" type="color" /></label>
+      <div class="formGrid">
+        <label>Agent 1<input id="cfgAgent1" /></label>
+        <label>Agent 2<input id="cfgAgent2" /></label>
+        <label>Agent 3<input id="cfgAgent3" /></label>
+        <label>Agent 4<input id="cfgAgent4" /></label>
+        <label>Agent 5<input id="cfgAgent5" /></label>
+      </div>
+      <div class="dialogActions splitActions">
+        <button id="exportCustomization" type="button">EXPORT CONFIG</button>
+        <span class="spacer"></span>
+        <button value="cancel">CANCEL</button>
+        <button id="saveCustomization" value="default">SAVE LOCALLY</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
