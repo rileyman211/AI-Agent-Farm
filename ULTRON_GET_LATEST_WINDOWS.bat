@@ -1,6 +1,5 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
 title ULTRON Get Latest
 
 echo ============================================================
@@ -8,6 +7,26 @@ echo ULTRON - GET LATEST FROM GITHUB
 echo ============================================================
 echo This preserves local state, validates Commander/LIVE MONEY,
 echo rolls application files back if validation fails, and restarts ULTRON.
+echo.
+
+rem Resolve the real ULTRON install instead of assuming this BAT lives inside it.
+set "INSTALL_ROOT="
+if exist "%~dp0runtime.py" set "INSTALL_ROOT=%~dp0"
+if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=F:\Documents\Ultron\ULTRON_CURRENT\src"
+if not defined INSTALL_ROOT if exist "%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src"
+
+if not defined INSTALL_ROOT (
+  echo [FAILED] Could not locate the active ULTRON install.
+  echo Expected runtime.py under ULTRON_CURRENT\src.
+  echo No files were changed.
+  pause
+  exit /b 3
+)
+
+rem A quoted native-process argument ending in backslash can be parsed incorrectly.
+if "%INSTALL_ROOT:~-1%"=="\" set "INSTALL_ROOT=%INSTALL_ROOT:~0,-1%"
+
+echo [TARGET] %INSTALL_ROOT%
 echo.
 
 set "UPDATER=%TEMP%\ULTRON_GET_LATEST_WINDOWS.ps1"
@@ -31,7 +50,7 @@ if errorlevel 1 (
   exit /b 2
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%" -InstallRoot "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%" -InstallRoot "%INSTALL_ROOT%"
 set "EXITCODE=%ERRORLEVEL%"
 
 del /q "%UPDATER%" >nul 2>nul
