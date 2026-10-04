@@ -76,8 +76,10 @@ if not defined PY (
 if not defined PY goto :failed
 %PY% -m py_compile engine\providers.py engine\hosttools.py engine\runner.py engine\commander.py runtime.py
 if errorlevel 1 goto :failed
+set "PYTHONPATH=%ROOT%"
 %PY% "%TMPDIR%\tests\test_local_ollama_reliability.py"
 if errorlevel 1 goto :failed
+set "PYTHONPATH="
 %PY% -m unittest tests.test_commander_batch -v
 if errorlevel 1 goto :failed
 
