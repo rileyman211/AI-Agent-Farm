@@ -6,6 +6,11 @@ Last reset: 2026-10-04
 
 ## DO NEXT — operator actions that unlock the most value
 
+- [ ] **Run `ULTRON_GET_LATEST_WINDOWS.bat` once more to pull the repaired Active Cash workflows.**
+  - The updater now runs safe Commander recovery automatically after validation and before restart.
+  - Do **not** run the separate requeue BAT afterward unless a future diagnostic explicitly asks for it.
+  - This update will retry only allowlisted pre-approval/local failures; approval, SHIPPING, and external-action cases remain blocked.
+
 - [x] **Canonical updater synced and validated in the existing Windows ULTRON install.**
   - Confirmed active root: `F:\Documents\Ultron\ULTRON_CURRENT\src`.
   - Do not create another ULTRON version folder. Keep upgrading the same stateful install in place.
