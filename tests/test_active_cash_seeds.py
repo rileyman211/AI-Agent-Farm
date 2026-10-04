@@ -56,6 +56,30 @@ class ActiveCashSeedTests(unittest.TestCase):
         self.assertEqual(len(snap["opportunities"]),1)
         self.assertEqual(snap["opportunities"][0]["status"],"IDENTIFIED")
 
+    def test_observed_send_seed_records_outreach_once(self):
+        root,engine=self.make_engine()
+        launch={
+            "opportunities":[
+                {
+                    "name":"Warm Lead",
+                    "offer_id":"quick_marketing_audit",
+                    "channel":"email",
+                    "warmth":"warm",
+                    "expected_value":35,
+                    "contact_reference":"owner@example.com",
+                    "note":"Real Gmail send observed.",
+                    "observed_send_reference":"gmail:abc123"
+                }
+            ]
+        }
+        p=root/"launch.json"
+        p.write_text(json.dumps(launch),encoding="utf-8")
+        first=engine.seed_from_file(p)
+        second=engine.seed_from_file(p)
+        self.assertEqual(first["items"][0]["status"],"OUTREACH_REPORTED")
+        self.assertEqual(second["items"][0]["status"],"OUTREACH_REPORTED")
+        self.assertEqual(len(engine.snapshot()["opportunities"]),1)
+
     def test_missing_seed_file_is_safe(self):
         root,engine=self.make_engine()
         out=engine.seed_from_file(root/"missing.json")
