@@ -12,6 +12,15 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
         self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
 
+    def test_get_latest_prefers_canonical_current_before_legacy(self):
+        ps = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        bat = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
+        current = r'F:\Documents\Ultron\ULTRON_CURRENT\src'
+        legacy = r'F:\Documents\Ultron\Ultron v v0.4\src'
+        self.assertLess(ps.index(current), ps.index(legacy))
+        self.assertLess(bat.index(current), bat.index(legacy))
+        self.assertIn('if not defined INSTALL_ROOT if exist "F:\\Documents\\Ultron\\Ultron v v0.4\\src\\runtime.py"', bat)
+
     def test_get_latest_rejects_update_backup_roots(self):
         ps = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
         bat = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
