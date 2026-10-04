@@ -21,7 +21,7 @@ if not defined ROOT (
 )
 
 echo [1/7] Verifying qwen3:1.7b is available...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ok=$false; try{$m=(Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3).models; $ok=@($m ^| Where-Object { $_.name -like 'qwen3:1.7b*' }).Count -gt 0}catch{}; if(-not $ok){exit 1}"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ok=$false; try{$m=(Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3).models; foreach($x in @($m)){ if([string]$x.name -like 'qwen3:1.7b*'){ $ok=$true; break } }}catch{}; if(-not $ok){exit 1}"
 if errorlevel 1 (
   echo [BLOCKED] Ollama is not serving qwen3:1.7b.
   pause
