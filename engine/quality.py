@@ -177,6 +177,59 @@ class QualityGate:
             self._check(checks, 'price_marketing_asset_b_customer_facing', not forbidden_b,
                         'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else 'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b))
 
+        if (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_income_factory':
+            required = [
+                'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
+                'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
+                'output/lead_magnet.md', 'output/content_cluster.md',
+                'output/fulfillment_plan.md', 'output/storefront_bundle.md',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'passive_income_factory_required_outputs', not missing,
+                'all ten passive-income factory outputs exist' if not missing else
+                'missing passive-income factory output(s): ' + ', '.join(missing),
+            )
+            missing_prov = [
+                rel for rel in required
+                if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')
+            ]
+            self._check(
+                checks, 'passive_income_factory_provenance', not missing_prov,
+                'all passive-income factory outputs contain provenance' if not missing_prov else
+                'missing provenance in: ' + ', '.join(missing_prov),
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'passive_income_factory_watchdog_coverage', not uncovered,
+                'WATCHDOG named all ten passive-income outputs' if not uncovered else
+                'WATCHDOG did not name required passive-income output(s): ' + ', '.join(uncovered),
+            )
+            p1 = by_path.get('output/product_1.md') or {}
+            p2 = by_path.get('output/product_2.md') or {}
+            distinct = bool(p1 and p2 and p1.get('sha256') and p2.get('sha256') and p1.get('sha256') != p2.get('sha256'))
+            self._check(
+                checks, 'passive_income_factory_distinct_products', distinct,
+                'Product 1 and Product 2 are physically distinct files' if distinct else
+                'Product 1 and Product 2 are missing or byte-identical',
+            )
+            substantive = []
+            minimums = {
+                'output/product_1.md': 1200,
+                'output/product_2.md': 1200,
+                'output/content_cluster.md': 1400,
+                'output/storefront_bundle.md': 900,
+                'output/fulfillment_plan.md': 900,
+            }
+            for rel, minimum in minimums.items():
+                item = by_path.get(rel) or {}
+                if int(item.get('size', 0) or 0) < minimum:
+                    substantive.append(f'{rel} under {minimum} bytes')
+            self._check(
+                checks, 'passive_income_factory_substantive_outputs', not substantive,
+                'core passive-income outputs are substantive' if not substantive else '; '.join(substantive),
+            )
+
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'digital_product_pilot':
             from .digital_product import validate, DESIGNS
             required = [f'output/{n}{ext}' for n in DESIGNS for ext in ('.svg', '.pdf')]

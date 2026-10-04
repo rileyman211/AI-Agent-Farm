@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -613,6 +613,49 @@
           "required": false,
           "default": "No additional source context supplied.",
           "max_length": 3000
+        }
+      ]
+    },
+    {
+      "id": "passive_income_factory",
+      "label": "Passive Income — Two-Product Flywheel",
+      "description": "Evidence-led passive-income factory that chooses one audience and builds two reusable products, a lead magnet, content cluster, storefront/bundle copy and fulfillment system in one coherent mission.",
+      "enabled": true,
+      "workflow_id": "passive_income_factory",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 150000,
+      "stage_token_limit": 42000,
+      "title_template": "Passive Income Factory — {goal}",
+      "brief_template": "PASSIVE / SEMI-PASSIVE INCOME FACTORY.\nGOAL: {goal}\nAUDIENCE HINT: {audience_hint}\nPRODUCT CONSTRAINTS: {product_constraints}\nDISTRIBUTION CONSTRAINTS: {distribution_constraints}\n\nResearch current demand, choose one evidence-backed audience/problem ladder, then build Product 1 and Product 2 for that same audience plus the lead magnet, bundle/storefront package, buyer-intent content cluster and automated fulfillment plan. Product 1 should be the fastest useful entry product; Product 2 should solve an adjacent higher-value problem. Build actual reusable buyer-ready content rather than outlines. Prefer zero/low-upfront-cost channels. Exclude Price Marketing prospecting/services and Etsy unless explicitly re-enabled. Do not publish, create accounts, spend, charge, send, claim sales, or invent affiliate approval. Continue all local research/strategy/production/QA until the existing human approval gate.",
+      "parameters": [
+        {
+          "name": "goal",
+          "label": "Passive income goal",
+          "required": true,
+          "default": "Build a reusable two-product catalog and traffic flywheel with a realistic path to first sale and repeat sales",
+          "max_length": 800
+        },
+        {
+          "name": "audience_hint",
+          "label": "Audience hint",
+          "required": false,
+          "default": "Choose the strongest current evidence-backed buyer niche; do not force a niche without evidence",
+          "max_length": 1000
+        },
+        {
+          "name": "product_constraints",
+          "label": "Product constraints",
+          "required": false,
+          "default": "Digital-only, reusable, low support burden, no inventory, no paid ads required, differentiated from generic free AI output",
+          "max_length": 1800
+        },
+        {
+          "name": "distribution_constraints",
+          "label": "Distribution constraints",
+          "required": false,
+          "default": "Non-Price-Marketing owned channels or legitimate third-party channels when verified; no Etsy; $0 upfront preferred; external account/publish actions remain gated",
+          "max_length": 1800
         }
       ]
     }

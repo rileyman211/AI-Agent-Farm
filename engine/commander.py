@@ -17,6 +17,7 @@ SAFE_BUILD_PACKS = {
     'price_marketing_scout',
     'price_marketing_prospect',
     'digital_product_pilot',
+    'passive_income_factory',
     'content_affiliate_pilot',
     'active_cash_buyer_scout',
     'active_cash_white_label',
@@ -163,25 +164,15 @@ class CommanderBatchRouter:
                 'reason': 'Research and rank repeatable monetization systems before committing production capacity.',
             })
             jobs.append({
-                'pack_id': 'digital_product_pilot',
+                'pack_id': 'passive_income_factory',
                 'priority': 96,
                 'params': {
-                    'product_name': 'Demand-validated reusable digital product',
-                    'research_notes': 'Choose one audience/problem using current source-backed demand. Build a product people can buy repeatedly without custom fulfillment. Differentiate through structure, specialization, templates, calculations, curated research, automation, or immediately usable assets. Prepare the actual buyer-ready files, quick start, example, FAQ, pricing, sales copy, bundle/upsell, lead magnet, delivery package, and next-product recommendation. Do not use Etsy unless explicitly re-enabled.',
+                    'goal': 'Build one evidence-backed audience into a reusable two-product catalog plus lead magnet, content cluster, bundle/storefront package and automated fulfillment plan',
+                    'audience_hint': 'Choose the strongest current evidence-backed buyer niche; keep Product 1, Product 2, lead magnet and content cluster on the same audience',
+                    'product_constraints': 'Digital-only, reusable, low support burden, no inventory, no paid ads required, materially more useful than generic free AI output',
+                    'distribution_constraints': 'Non-Price-Marketing channels, no Etsy, $0 upfront preferred; publishing/account enrollment/charging remain external gates',
                 },
-                'reason': 'Turn validated demand into a reusable product that can be sold more than once.',
-            })
-            jobs.append({
-                'pack_id': 'content_affiliate_pilot',
-                'priority': 90,
-                'params': {
-                    'topic': 'Search-driven content cluster around the selected reusable digital product and adjacent buyer problems',
-                    'audience': 'The exact buyer niche selected by current demand research',
-                    'content_id': 'PASSIVE-FLYWHEEL-001',
-                    'cta_url': '',
-                    'evidence': 'Create useful search-driven content, lead-magnet tie-ins, own-product CTAs, and only legitimate relevant affiliate/referral opportunities. Use a non-Price-Marketing destination. If publishing destination or affiliate enrollment is not verified, prepare publish-ready packages and mark only the real operator action required.',
-                },
-                'reason': 'Build compounding traffic and monetization around the same audience instead of random standalone content.',
+                'reason': 'Build Product 1 and Product 2 plus the traffic/fulfillment flywheel around one validated audience instead of unrelated products.',
             })
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
@@ -241,7 +232,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Find source-backed current buyers and prepare local proof packages.',
             })
-        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') == 'content_affiliate_pilot' for j in jobs):
+        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') in {'content_affiliate_pilot','passive_income_factory'} for j in jobs):
             jobs.append({
                 'pack_id': 'content_affiliate_pilot',
                 'priority': 78,
@@ -254,7 +245,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Create a source-backed non-Price-Marketing content/affiliate package without inventing publication or account readiness.',
             })
-        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')) and not any(j.get('pack_id') == 'digital_product_pilot' for j in jobs):
+        if any(k in p for k in ('product', 'digital', 'template', 'inventory', 'course', 'guide')) and not any(j.get('pack_id') in {'digital_product_pilot','passive_income_factory'} for j in jobs):
             jobs.append({
                 'pack_id': 'digital_product_pilot',
                 'priority': 65,

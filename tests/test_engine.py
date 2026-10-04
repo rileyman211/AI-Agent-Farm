@@ -398,6 +398,39 @@ class EngineTests(unittest.TestCase):
         repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired_twice.md'
         self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered on compact repair two')
 
+    def test_passive_income_factory_is_sequential_same_audience_workflow(self):
+        workflow = self.workflows.get('passive_income_factory')
+        by_id = {s['id']: s for s in workflow['stages']}
+        self.assertEqual(by_id['research_qa']['on_revise'], 'research')
+        self.assertEqual(by_id['research_qa']['on_pass'], 'strategy')
+        self.assertEqual(by_id['scope_qa']['on_revise'], 'strategy')
+        self.assertEqual(by_id['scope_qa']['on_pass'], 'production')
+        self.assertEqual(by_id['qa']['on_revise'], 'production')
+        self.assertIn('Product 1 and Product 2', by_id['production']['instructions'])
+        self.assertIn('same primary audience', by_id['production']['instructions'])
+
+    def test_passive_income_factory_host_gate_requires_full_catalog(self):
+        mission = self.engine.create_mission(
+            'passive factory', 'Build two products for one audience.',
+            'passive_income_factory', 'manual',
+            workflow_pack={'pack_id':'passive_income_factory'},
+        )
+        required = [
+            'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
+            'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
+            'output/lead_magnet.md', 'output/content_cluster.md',
+            'output/fulfillment_plan.md', 'output/storefront_bundle.md',
+        ]
+        for i, rel in enumerate(required):
+            body = 'PROVENANCE: test\n' + (('A' if i == 0 else 'B') * (1700 if rel in {'output/product_1.md','output/product_2.md','output/content_cluster.md'} else 1100))
+            self.workspace.write_text(mission['id'], 'forge', rel, body)
+        report = self.engine.quality.evaluate(mission, {
+            'decision':'PASS','reasons':[],'instructions':'','inspected_paths':required,
+        })
+        self.assertEqual(report['decision'], 'PASS')
+        self.assertNotIn('passive_income_factory_required_outputs', report['hard_failures'])
+        self.assertNotIn('passive_income_factory_distinct_products', report['hard_failures'])
+
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
         by_id = {s['id']: s for s in workflow['stages']}

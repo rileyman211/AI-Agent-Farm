@@ -51,6 +51,16 @@ class FakePacks:
                 ],
             },
             {
+                'id': 'passive_income_factory', 'label': 'Passive Factory', 'enabled': True,
+                'workflow_id': 'passive_income_factory', 'delivery_recipe_id': None,
+                'parameters': [
+                    {'name':'goal','required':True,'default':'build passive catalog'},
+                    {'name':'audience_hint','required':False,'default':'choose niche'},
+                    {'name':'product_constraints','required':False,'default':'digital reusable'},
+                    {'name':'distribution_constraints','required':False,'default':'no Etsy'},
+                ],
+            },
+            {
                 'id': 'digital_product_pilot', 'label': 'Product', 'enabled': True,
                 'workflow_id': 'direct_digital_product', 'delivery_recipe_id': None,
                 'parameters': [
@@ -205,10 +215,11 @@ class CommanderBatchTests(unittest.TestCase):
         )
         ids=[x['pack_id'] for x in plan['jobs']]
         self.assertEqual(ids[0], 'money_opportunity_scout')
-        self.assertEqual(ids[1], 'digital_product_pilot')
-        self.assertEqual(ids[2], 'content_affiliate_pilot')
+        self.assertEqual(ids[1], 'passive_income_factory')
+        self.assertNotIn('digital_product_pilot', ids)
+        self.assertNotIn('content_affiliate_pilot', ids)
         priorities={x['pack_id']:x['priority'] for x in plan['jobs']}
-        self.assertGreater(priorities['digital_product_pilot'], priorities['active_cash_buyer_scout'])
+        self.assertGreater(priorities['passive_income_factory'], priorities['active_cash_buyer_scout'])
         self.assertEqual(next(x for x in plan['jobs'] if x['pack_id']=='active_cash_buyer_scout')['params']['auto_prepare_count'], '0')
 
     def test_live_money_prioritizes_fresh_buyer_intent(self):
