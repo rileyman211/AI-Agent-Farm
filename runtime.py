@@ -124,6 +124,8 @@ active_cash = ActiveCashEngine(DATA / 'active_cash.sqlite3', CONFIG / 'active_ca
 morning_launch = active_cash.seed_from_file(CONFIG / 'morning_launch_queue.json')
 morning_jobs = []
 for _opp in morning_launch.get('items', []):
+    if str(_opp.get('status') or '') not in {'IDENTIFIED', 'PREPARING_LOCAL'}:
+        continue
     _pack = str(_opp.get('workflow_pack_id') or '')
     if not _pack:
         continue
