@@ -1,6 +1,9 @@
 name: Publish buyer ZIP
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish_buyer_zip.yml'
 
 permissions:
   contents: write
