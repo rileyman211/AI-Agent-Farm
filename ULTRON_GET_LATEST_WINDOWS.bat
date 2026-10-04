@@ -39,62 +39,55 @@ set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"
 echo [TARGET] %INSTALL_ROOT%
 echo.
 
-set "UPDATER=%TEMP%\ULTRON_GET_LATEST_WINDOWS.ps1"
-del /q "%UPDATER%" >nul 2>nul
+set "PYTHON_CMD="
+py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+if not errorlevel 1 set "PYTHON_CMD=py -3"
+if not defined PYTHON_CMD (
+  python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+  if not errorlevel 1 set "PYTHON_CMD=python"
+)
 
-echo [BOOTSTRAP] Fetching resilient current updater from GitHub...
-where curl.exe >nul 2>nul
-if errorlevel 1 (
-  echo [FAILED] Windows curl.exe is required for resilient bootstrap download.
+if not defined PYTHON_CMD (
+  echo [FAILED] Python 3.10+ is required for the resilient ULTRON updater.
+  echo Run ULTRON_PYTHON_WINDOWS.bat and retry.
   pause
   exit /b 1
 )
 
-curl.exe -L --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 1 --connect-timeout 15 --max-time 120 ^
-  -H "Cache-Control: no-cache" -H "Pragma: no-cache" -H "User-Agent: ULTRON-Updater" ^
-  "https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_WINDOWS.ps1" ^
-  -o "%UPDATER%"
+set "PYUPDATER=%INSTALL_ROOT%\ULTRON_GET_LATEST_PYTHON.py"
 
+if not exist "%PYUPDATER%" (
+  echo [BOOTSTRAP] Fetching Python-native updater without curl/Invoke-WebRequest...
+  %PYTHON_CMD% -c "import urllib.request; u='https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py'; r=urllib.request.Request(u,headers={'User-Agent':'ULTRON-Updater'}); open(r'%PYUPDATER%','wb').write(urllib.request.urlopen(r,timeout=60).read())"
+  if errorlevel 1 (
+    echo.
+    echo [FAILED] Python could not download the resilient updater.
+    echo This is a general network/TLS problem, not an ULTRON code problem.
+    pause
+    exit /b 2
+  )
+)
+
+findstr /C:"PYTHON GET LATEST" "%PYUPDATER%" >nul
 if errorlevel 1 (
-  echo       Raw GitHub download failed. Trying GitHub Contents API fallback...
-  del /q "%UPDATER%" >nul 2>nul
-  curl.exe -L --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 1 --connect-timeout 15 --max-time 120 ^
-    -H "Accept: application/vnd.github.raw+json" -H "Cache-Control: no-cache" -H "User-Agent: ULTRON-Updater" ^
-    "https://api.github.com/repos/rileyman211/AI-Agent-Farm/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=main" ^
-    -o "%UPDATER%"
-)
-
-if not exist "%UPDATER%" (
-  echo.
-  echo [FAILED] Could not download the current updater after retries and fallback.
+  echo [FAILED] Python updater failed sanity check.
   pause
-  exit /b 1
+  exit /b 3
 )
 
-findstr /C:"Resolve-SafeInstallRoot" "%UPDATER%" >nul
-if errorlevel 1 (
-  echo.
-  echo [FAILED] Downloaded updater did not pass the bootstrap sanity check.
-  del /q "%UPDATER%" >nul 2>nul
-  pause
-  exit /b 2
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%"
+set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"
+%PYTHON_CMD% "%PYUPDATER%" --root "%INSTALL_ROOT%"
 set "EXITCODE=%ERRORLEVEL%"
-
-del /q "%UPDATER%" >nul 2>nul
 
 if not "%EXITCODE%"=="0" (
   echo.
-  echo [FAILED] ULTRON update did not complete.
-  echo Your previous application files were preserved/restored when possible.
+  echo [FAILED] ULTRON Python update did not complete.
+  echo Previous application files were preserved/restored when possible.
   pause
   exit /b %EXITCODE%
 )
 
 echo.
 echo [SUCCESS] Latest ULTRON validated and restart requested.
-echo Future updates: use only ULTRON_GET_LATEST_WINDOWS.bat.
 timeout /t 2 /nobreak >nul
 exit /b 0
