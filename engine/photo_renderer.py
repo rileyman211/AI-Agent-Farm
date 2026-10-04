@@ -18,14 +18,26 @@ from reportlab.platypus import Paragraph
 from .media_qa import safe_file, sha, inspect_media, ROLES
 
 FONT_DIR=Path(__file__).resolve().parent.parent/'media_templates/fonts'
-pdfmetrics.registerFont(TTFont('MediaSans',str(FONT_DIR/'DejaVuSans.ttf')))
-pdfmetrics.registerFont(TTFont('MediaSansBold',str(FONT_DIR/'DejaVuSans-Bold.ttf')))
+_MEDIA_REGULAR='MediaSans'
+_MEDIA_BOLD='MediaSansBold'
+try:
+    regular_font=FONT_DIR/'DejaVuSans.ttf'
+    bold_font=FONT_DIR/'DejaVuSans-Bold.ttf'
+    if not regular_font.is_file() or not bold_font.is_file():
+        raise FileNotFoundError('optional bundled DejaVu fonts are not present')
+    pdfmetrics.registerFont(TTFont(_MEDIA_REGULAR,str(regular_font)))
+    pdfmetrics.registerFont(TTFont(_MEDIA_BOLD,str(bold_font)))
+except Exception:
+    # Media rendering must not make the whole ULTRON runtime unimportable when optional
+    # font assets are absent. ReportLab's built-in Helvetica family is always available.
+    _MEDIA_REGULAR='Helvetica'
+    _MEDIA_BOLD='Helvetica-Bold'
 
 NAVY='#0F172A'; TEAL='#0284C7'; GRAY='#475569'
 
 def copy_text(c,text,x,top,width,height,size=12,color=NAVY,bold=False):
     if not isinstance(text,str) or not text.strip():raise ValueError('Required copy is missing')
-    p=Paragraph(escape(text),ParagraphStyle('copy',fontName='MediaSansBold' if bold else 'MediaSans',fontSize=size,leading=size*1.28,textColor=HexColor(color)))
+    p=Paragraph(escape(text),ParagraphStyle('copy',fontName=_MEDIA_BOLD if bold else _MEDIA_REGULAR,fontSize=size,leading=size*1.28,textColor=HexColor(color)))
     _,h=p.wrap(width,height)
     if h>height:raise ValueError('Copy exceeds its layout area: '+text[:55])
     p.drawOn(c,x,top-h)
