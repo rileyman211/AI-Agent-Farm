@@ -12,6 +12,20 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
         self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
 
+    def test_get_latest_rejects_update_backup_roots(self):
+        ps = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        bat = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn('_update_backups', ps)
+        self.assertIn('_safe_batch_requeue_backup_', ps)
+        self.assertIn('_update_backups', bat)
+        self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', bat)
+
+    def test_requeue_never_uses_launcher_backup_folder_as_state_root(self):
+        text = (ROOT / 'ULTRON_REQUEUE_LATEST_SAFE_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn('_update_backups', text)
+        self.assertIn('_safe_batch_requeue_backup_', text)
+        self.assertNotIn('call :TryRoot "%~dp0"', text)
+
     def test_powershell_sanitizes_and_falls_back_to_safe_known_root(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
         self.assertIn('function Resolve-SafeInstallRoot', text)

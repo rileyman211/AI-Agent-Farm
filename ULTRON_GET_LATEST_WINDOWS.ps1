@@ -14,11 +14,16 @@ function Test-SafeUltronRoot {
         $clean = ($clean -replace '[\r\n]', '').Trim().Trim('"').Trim()
         if ([string]::IsNullOrWhiteSpace($clean)) { return $false }
         if ($clean -match '(?i)UPDATER_HOTFIX') { return $false }
+        if ($clean -match '(?i)[\\/]_update_backups([\\/]|$)') { return $false }
+        if ($clean -match '(?i)[\\/]_safe_batch_requeue_backup_[^\\/]+([\\/]|$)') { return $false }
         if ($clean -match '(?i)[\\/]\$RECYCLE\.BIN([\\/]|$)') { return $false }
         if ($clean -match '(?i)[\\/](System Volume Information|Recovery|Windows\.old|\$Windows\.~BT|\$Windows\.~WS)([\\/]|$)') { return $false }
         if ($clean -match '(?i)[\\/][^\\/]*MIGRATION_BACKUPS([\\/]|$)') { return $false }
         $resolved = (Resolve-Path -LiteralPath $clean -ErrorAction Stop).Path
-        return (Test-Path -LiteralPath (Join-Path $resolved 'runtime.py') -PathType Leaf)
+        if (-not (Test-Path -LiteralPath (Join-Path $resolved 'runtime.py') -PathType Leaf)) { return $false }
+        $dataDir = Join-Path $resolved 'data'
+        if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { return $false }
+        return $true
     } catch {
         return $false
     }
@@ -28,10 +33,12 @@ function Resolve-SafeInstallRoot {
     param([string]$RequestedRoot)
 
     $candidates = New-Object System.Collections.Generic.List[string]
-    if (-not [string]::IsNullOrWhiteSpace($RequestedRoot)) { $candidates.Add($RequestedRoot) }
-    if (-not [string]::IsNullOrWhiteSpace($env:ULTRON_INSTALL_ROOT)) { $candidates.Add($env:ULTRON_INSTALL_ROOT) }
+    # Prefer known stateful Documents\Ultron installs over the folder a copied
+    # launcher happens to live in. This prevents _update_backups from becoming active.
     $candidates.Add('F:\Documents\Ultron\Ultron v v0.4\src')
     $candidates.Add('F:\Documents\Ultron\ULTRON_CURRENT\src')
+    if (-not [string]::IsNullOrWhiteSpace($env:ULTRON_INSTALL_ROOT)) { $candidates.Add($env:ULTRON_INSTALL_ROOT) }
+    if (-not [string]::IsNullOrWhiteSpace($RequestedRoot)) { $candidates.Add($RequestedRoot) }
     if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
         $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\ULTRON_CURRENT\src'))
         $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\Ultron v v0.4\src'))

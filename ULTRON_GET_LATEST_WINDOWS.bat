@@ -13,9 +13,11 @@ echo.
 rem Resolve the real ULTRON install. Prefer the folder containing this BAT,
 rem then the known stateful Documents\Ultron layouts. Never search an entire drive.
 set "INSTALL_ROOT="
-if exist "%~dp0runtime.py" set "INSTALL_ROOT=%~dp0"
-if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\Ultron v v0.4\src\runtime.py" set "INSTALL_ROOT=F:\Documents\Ultron\Ultron v v0.4\src"
-if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=F:\Documents\Ultron\ULTRON_CURRENT\src"
+set "LAUNCH_DIR=%~dp0"
+echo %LAUNCH_DIR% | findstr /I /C:"\_update_backups\" /C:"\_safe_batch_requeue_backup_" >nul
+if errorlevel 1 if exist "%~dp0runtime.py" if exist "%~dp0data" set "INSTALL_ROOT=%~dp0"
+if exist "F:\Documents\Ultron\Ultron v v0.4\src\runtime.py" if exist "F:\Documents\Ultron\Ultron v v0.4\src\data" set "INSTALL_ROOT=F:\Documents\Ultron\Ultron v v0.4\src"
+if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" if exist "F:\Documents\Ultron\ULTRON_CURRENT\src\data" set "INSTALL_ROOT=F:\Documents\Ultron\ULTRON_CURRENT\src"
 if not defined INSTALL_ROOT if exist "%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src"
 
 if not defined INSTALL_ROOT (

@@ -22,7 +22,6 @@ rem launcher happens to live in. Prefer Riley's known long-lived install.
 set "TARGET_ROOT="
 call :TryRoot "F:\Documents\Ultron\Ultron v v0.4\src"
 if not defined TARGET_ROOT call :TryRoot "F:\Documents\Ultron\ULTRON_CURRENT\src"
-if not defined TARGET_ROOT call :TryRoot "%~dp0"
 if not defined TARGET_ROOT call :TryRoot "%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src"
 if not defined TARGET_ROOT call :TryRoot "%USERPROFILE%\Documents\Ultron\Ultron v v0.4\src"
 
@@ -53,6 +52,8 @@ exit /b %RC%
 
 :TryRoot
 set "CANDIDATE=%~1"
+echo %CANDIDATE% | findstr /I /C:"\_update_backups\" /C:"\_safe_batch_requeue_backup_" >nul
+if not errorlevel 1 goto :eof
 if "%CANDIDATE:~-1%"=="\" set "CANDIDATE=%CANDIDATE:~0,-1%"
 if not exist "%CANDIDATE%\data\commander_batch.json" goto :eof
 if not exist "%CANDIDATE%\data\automation.sqlite3" goto :eof
