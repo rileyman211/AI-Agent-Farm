@@ -205,6 +205,21 @@ try {
     Invoke-UltronPython -m py_compile engine\commander.py runtime.py
     Invoke-UltronPython -m unittest tests.test_commander_batch -v
 
+    $frontendApp = Join-Path $Root 'frontend\app.js'
+    if (-not (Test-Path -LiteralPath $frontendApp)) {
+        throw 'frontend\app.js is missing after update.'
+    }
+    $frontendText = [IO.File]::ReadAllText($frontendApp)
+    $expectedPrompt = 'excluding Price Marketing prospecting/services and excluding Etsy'
+    $stalePrompt = 'Use the assets I already have: Price Marketing, my Wix site/blog'
+    if (-not $frontendText.Contains($expectedPrompt)) {
+        throw 'Updated frontend does not contain the required non-Price/non-Etsy Commander default.'
+    }
+    if ($frontendText.Contains($stalePrompt)) {
+        throw 'Stale Price Marketing Commander default is still present after update.'
+    }
+    Write-Host '      Commander default prompt verified: NON-PRICE / NON-ETSY.' -ForegroundColor Green
+
     if (Get-Command node -ErrorAction SilentlyContinue) {
         & node --check frontend\app.js
         if ($LASTEXITCODE -ne 0) {
