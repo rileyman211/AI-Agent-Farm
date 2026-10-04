@@ -1,0 +1,287 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List
+
+from .state import utcnow
+
+
+class CommanderBatchError(ValueError):
+    pass
+
+
+SAFE_BUILD_PACKS = {
+    'verified_production',
+    'price_marketing_scout',
+    'price_marketing_prospect',
+    'digital_product_pilot',
+    'content_affiliate_pilot',
+    'active_cash_buyer_scout',
+    'active_cash_white_label',
+    'active_cash_microservice',
+}
+
+
+def _json_object(text: str) -> Dict[str, Any]:
+    raw = str(text or '').strip()
+    start, end = raw.find('{'), raw.rfind('}')
+    if start < 0 or end <= start:
+        raise CommanderBatchError('commander model did not return a JSON object')
+    try:
+        obj = json.loads(raw[start:end + 1])
+    except Exception as exc:
+        raise CommanderBatchError(f'commander JSON parse failed: {exc}')
+    if not isinstance(obj, dict):
+        raise CommanderBatchError('commander response must be a JSON object')
+    return obj
+
+
+class CommanderBatchRouter:
+    """Fan one operator prompt into safe local workflow-pack jobs."""
+
+    def __init__(self, data_path: Path, packs, automation, provider, store):
+        self.data_path = data_path
+        self.packs = packs
+        self.automation = automation
+        self.provider = provider
+        self.store = store
+        self.data_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.data_path.exists():
+            self._save({'runs': []})
+
+    def _load(self):
+        try:
+            raw = json.loads(self.data_path.read_text(encoding='utf-8'))
+            return raw if isinstance(raw, dict) else {'runs': []}
+        except Exception:
+            return {'runs': []}
+
+    def _save(self, payload):
+        self.data_path.write_text(json.dumps(payload, indent=2), encoding='utf-8')
+
+    def _safe_catalog(self) -> List[Dict[str, Any]]:
+        rows = []
+        for pack in self.packs.list():
+            if not pack.get('enabled'):
+                continue
+            if pack.get('id') not in SAFE_BUILD_PACKS:
+                continue
+            if pack.get('delivery_recipe_id'):
+                continue
+            rows.append({
+                'id': pack.get('id'),
+                'label': pack.get('label'),
+                'description': pack.get('description'),
+                'parameters': [{
+                    'name': p.get('name'),
+                    'required': bool(p.get('required')),
+                    'default': p.get('default', ''),
+                    'label': p.get('label', p.get('name')),
+                } for p in pack.get('parameters', [])],
+            })
+        return rows
+
+    def _simulation_plan(self, prompt: str) -> Dict[str, Any]:
+        p = prompt.lower()
+        jobs = []
+        if any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
+            jobs.append({
+                'pack_id': 'price_marketing_scout',
+                'priority': 90,
+                'params': {
+                    'area': 'Pinellas County, FL',
+                    'quantity': '20',
+                    'categories': 'restaurants, contractors, salons, automotive, local services',
+                    'auto_prepare_count': '5',
+                },
+                'reason': 'Prepare verified local prospects and sales packs.',
+            })
+        if any(k in p for k in ('cash', 'buyer', 'client', 'money', 'income', 'agency', 'freelancer')):
+            jobs.append({
+                'pack_id': 'active_cash_buyer_scout',
+                'priority': 85,
+                'params': {
+                    'query': 'small agencies, freelancers, creators, consultants and online businesses with a visible near-term need for outsourced research, copy, content, sales collateral, presentation cleanup, document cleanup, or other fast-turn knowledge work',
+                    'buyer_types': 'small agencies, freelancers, consultants, creators, online businesses',
+                    'quantity': '20',
+                    'auto_prepare_count': '3',
+                },
+                'reason': 'Find evidence-backed buyers and prepare local proof packages.',
+            })
+        if any(k in p for k in ('content', 'affiliate', 'blog', 'post')):
+            jobs.append({
+                'pack_id': 'content_affiliate_pilot',
+                'priority': 70,
+                'params': {
+                    'topic': 'How local restaurants can make direct ordering easier for customers',
+                    'audience': 'Local restaurant and service-business owners',
+                    'content_id': 'PM-C-BATCH',
+                    'cta_url': 'https://rileyfinnprice.wixsite.com/price-marketing',
+                    'evidence': 'No approved affiliate accounts supplied. Do not use affiliate links. Use official/current sources where live research is available.',
+                },
+                'reason': 'Create a source-backed content package without publishing.',
+            })
+        if any(k in p for k in ('product', 'digital', 'etsy', 'template', 'inventory')):
+            jobs.append({
+                'pack_id': 'digital_product_pilot',
+                'priority': 65,
+                'params': {
+                    'product_name': 'Restaurant Direct-Order & Catering Marketing Kit',
+                    'research_notes': 'Build a buyer-ready restaurant/catering template pack focused on direct ordering, office lunch, catering, QR/CTA promotion and social media. Treat demand as unvalidated unless supported by current research. Do not publish to any marketplace.',
+                },
+                'reason': 'Build reusable digital-product inventory locally.',
+            })
+        if not jobs:
+            jobs.append({
+                'pack_id': 'verified_production',
+                'priority': 50,
+                'params': {'subject': 'Commander batch request', 'instructions': prompt},
+                'reason': 'General verified production request.',
+            })
+        return {
+            'summary': f'Build-only Commander plan with {len(jobs)} local job(s). External actions remain blocked.',
+            'jobs': jobs[:8],
+        }
+
+    def plan(self, prompt: str, *, mode: str = 'build_only') -> Dict[str, Any]:
+        prompt = str(prompt or '').strip()
+        if len(prompt) < 5:
+            raise CommanderBatchError('commander prompt is too short')
+        if len(prompt) > 12000:
+            raise CommanderBatchError('commander prompt exceeds 12000 characters')
+        if mode != 'build_only':
+            raise CommanderBatchError('only build_only commander mode is supported')
+
+        catalog = self._safe_catalog()
+        if not catalog:
+            raise CommanderBatchError('no safe build packs are enabled')
+
+        if getattr(self.provider, 'name', '') == 'simulation':
+            raw_plan = self._simulation_plan(prompt)
+        else:
+            request = {
+                'role': 'ULTRON Commander batch planner',
+                'objective': 'Convert one operator request into a small set of safe local build jobs.',
+                'hard_rules': [
+                    'Return one JSON object only.',
+                    'Use only pack IDs from catalog.',
+                    'Maximum 8 jobs.',
+                    'Prefer fewer high-value jobs over redundant work.',
+                    'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.',
+                    'Do not invent required facts; use defaults when sensible and keep unknowns explicit.',
+                    'Every params object may contain only parameters declared by that pack.',
+                ],
+                'schema': {
+                    'summary': 'short string',
+                    'jobs': [{
+                        'pack_id': 'allowed pack id',
+                        'priority': 'integer 0-100',
+                        'params': {'declared_parameter': 'string value'},
+                        'reason': 'short string',
+                    }],
+                },
+                'catalog': catalog,
+                'operator_prompt': prompt,
+            }
+            result = self.provider.generate(json.dumps(request, indent=2), context={
+                'agent': 'COMMANDER',
+                'brief': prompt,
+                'workflow_id': 'commander_batch',
+            })
+            raw_plan = _json_object(result.text)
+
+        jobs = raw_plan.get('jobs') or []
+        if not isinstance(jobs, list) or not jobs:
+            raise CommanderBatchError('commander plan contained no jobs')
+
+        validated = []
+        safe_ids = {x['id'] for x in catalog}
+        for item in jobs[:8]:
+            if not isinstance(item, dict):
+                continue
+            pack_id = str(item.get('pack_id') or '')
+            if pack_id not in safe_ids:
+                continue
+            params = item.get('params') or {}
+            if not isinstance(params, dict):
+                params = {}
+            compiled = self.packs.compile(pack_id, params)
+            priority = max(0, min(100, int(item.get('priority') or 50)))
+            validated.append({
+                'pack_id': pack_id,
+                'pack_label': compiled.get('pack_label', pack_id),
+                'priority': priority,
+                'params': compiled.get('params') or {},
+                'reason': str(item.get('reason') or '')[:500],
+                'title': compiled.get('title'),
+            })
+        if not validated:
+            raise CommanderBatchError('commander plan had no valid safe jobs')
+        return {
+            'mode': 'build_only',
+            'summary': str(raw_plan.get('summary') or f'{len(validated)} build jobs planned')[:1000],
+            'jobs': validated,
+            'truth_boundary': 'Local research and production only. Commander cannot send, publish, invoice, charge, spend, approve, or prove external outcomes.',
+        }
+
+    def run(self, prompt: str) -> Dict[str, Any]:
+        plan = self.plan(prompt, mode='build_only')
+        queued = []
+        for item in plan['jobs']:
+            job = self.automation.enqueue(
+                item['pack_id'], item.get('params') or {}, [],
+                priority=item.get('priority', 50),
+            )
+            queued.append({
+                'job_id': job.get('id'),
+                'pack_id': item['pack_id'],
+                'pack_label': item.get('pack_label'),
+                'title': item.get('title'),
+                'priority': item.get('priority'),
+                'state': job.get('state'),
+                'reason': item.get('reason'),
+            })
+        record = {
+            'created_at': utcnow(),
+            'prompt': prompt,
+            'summary': plan['summary'],
+            'jobs': queued,
+        }
+        data = self._load()
+        data.setdefault('runs', []).insert(0, record)
+        data['runs'] = data['runs'][:40]
+        self._save(data)
+        self.store.event('COMMANDER', f'one-prompt batch queued {len(queued)} job(s)')
+        return {
+            'ok': True,
+            'mode': 'build_only',
+            'summary': plan['summary'],
+            'jobs': queued,
+            'truth_boundary': plan['truth_boundary'],
+        }
+
+    def snapshot(self) -> Dict[str, Any]:
+        data = self._load()
+        auto = self.automation.snapshot(job_limit=200, event_limit=20)
+        jobs_by_id = {j.get('id'): j for j in auto.get('jobs', [])}
+        runs = []
+        for run in data.get('runs', [])[:20]:
+            row = dict(run)
+            enriched = []
+            for item in row.get('jobs', []):
+                current = jobs_by_id.get(item.get('job_id')) or {}
+                e = dict(item)
+                e['state'] = current.get('state', e.get('state'))
+                e['mission_id'] = current.get('mission_id')
+                e['error'] = current.get('error')
+                enriched.append(e)
+            row['jobs'] = enriched
+            runs.append(row)
+        return {
+            'mode': 'build_only',
+            'provider': getattr(self.provider, 'name', 'unknown'),
+            'runs': runs,
+            'safe_packs': [x['id'] for x in self._safe_catalog()],
+            'truth_boundary': 'One prompt may fan out local build work; external actions and approvals remain separately gated.',
+        }
