@@ -82,5 +82,5 @@ class DigitalProductTests(unittest.TestCase):
         registry=WorkflowPackRegistry(ROOT/'config/workflow_packs.json')
         with self.assertRaises(ValueError): registry.compile('digital_product_pilot',{})
         pack=registry.compile('digital_product_pilot',{'research_notes':'Competition exists; demand unverified.'})
-        self.assertEqual(pack['workflow_id'],'etsy_production')
+        self.assertEqual(pack['workflow_id'],'direct_digital_product')
         self.assertIsNone(pack['delivery_recipe_id'])
