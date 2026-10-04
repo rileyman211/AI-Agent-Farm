@@ -14,10 +14,12 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
 
     def test_bootstrap_retries_and_has_contents_api_fallback(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
-        self.assertIn('SecurityProtocolType]::Tls12', text)
-        self.assertIn('1..4', text)
-        self.assertIn('/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=', text)
-        self.assertIn('FromBase64String', text)
+        self.assertIn('curl.exe', text)
+        self.assertIn('--retry 4', text)
+        self.assertIn('--retry-all-errors', text)
+        self.assertIn('raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_WINDOWS.ps1', text)
+        self.assertIn('/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=main', text)
+        self.assertIn('application/vnd.github.raw+json', text)
 
     def test_full_update_retries_branch_and_archive_downloads(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')

@@ -42,11 +42,31 @@ echo.
 set "UPDATER=%TEMP%\ULTRON_GET_LATEST_WINDOWS.ps1"
 del /q "%UPDATER%" >nul 2>nul
 
-echo [BOOTSTRAP] Resolving current GitHub main commit and fetching its updater...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $h=@{'Cache-Control'='no-cache';'Pragma'='no-cache';'User-Agent'='ULTRON-Updater'}; function R($u){$last=$null; 1..4|%%{try{return Invoke-RestMethod -UseBasicParsing -Headers $h -Uri $u}catch{$last=$_; Start-Sleep -Seconds $_}}; throw $last}; $b=R 'https://api.github.com/repos/rileyman211/AI-Agent-Farm/branches/main'; $sha=$b.commit.sha; if(-not $sha){throw 'No GitHub head SHA returned'}; $raw=('https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/'+$sha+'/ULTRON_GET_LATEST_WINDOWS.ps1?sha='+$sha); $ok=$false; 1..4|%%{try{Invoke-WebRequest -UseBasicParsing -Headers $h -Uri $raw -OutFile '%UPDATER%'; $ok=$true; break}catch{Start-Sleep -Seconds $_}}; if(-not $ok){$c=R ('https://api.github.com/repos/rileyman211/AI-Agent-Farm/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref='+$sha); [IO.File]::WriteAllBytes('%UPDATER%',[Convert]::FromBase64String(($c.content -replace '\s','')))}; Write-Host ('      GitHub main: '+$sha)"
+echo [BOOTSTRAP] Fetching resilient current updater from GitHub...
+where curl.exe >nul 2>nul
 if errorlevel 1 (
+  echo [FAILED] Windows curl.exe is required for resilient bootstrap download.
+  pause
+  exit /b 1
+)
+
+curl.exe -L --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 1 --connect-timeout 15 --max-time 120 ^
+  -H "Cache-Control: no-cache" -H "Pragma: no-cache" -H "User-Agent: ULTRON-Updater" ^
+  "https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_WINDOWS.ps1" ^
+  -o "%UPDATER%"
+
+if errorlevel 1 (
+  echo       Raw GitHub download failed. Trying GitHub Contents API fallback...
+  del /q "%UPDATER%" >nul 2>nul
+  curl.exe -L --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 1 --connect-timeout 15 --max-time 120 ^
+    -H "Accept: application/vnd.github.raw+json" -H "Cache-Control: no-cache" -H "User-Agent: ULTRON-Updater" ^
+    "https://api.github.com/repos/rileyman211/AI-Agent-Farm/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=main" ^
+    -o "%UPDATER%"
+)
+
+if not exist "%UPDATER%" (
   echo.
-  echo [FAILED] Could not resolve/download the current updater.
+  echo [FAILED] Could not download the current updater after retries and fallback.
   pause
   exit /b 1
 )

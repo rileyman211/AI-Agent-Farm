@@ -46,7 +46,7 @@ function Invoke-GitHubDownloadWithRetry {
                 }
                 throw 'download produced an empty file'
             } catch {
-                $errors += "$uri attempt $i: $($_.Exception.Message)"
+                $errors += "$uri attempt ${i}: $($_.Exception.Message)"
                 if ($i -lt $AttemptsPerUri) { Start-Sleep -Seconds $i }
             }
         }
