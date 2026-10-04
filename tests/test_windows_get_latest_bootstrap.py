@@ -8,18 +8,27 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
     def test_batch_uses_environment_handoff_not_installroot_argv(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
         self.assertIn('set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"', text)
-        self.assertIn('powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%"', text)
+        self.assertIn('set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"', text)
+        self.assertIn('ULTRON_GET_LATEST_PYTHON.py', text)
+        self.assertIn('%PYTHON_CMD% "%PYUPDATER%" --root "%INSTALL_ROOT%"', text)
         self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
         self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
 
-    def test_bootstrap_retries_and_has_contents_api_fallback(self):
+    def test_bootstrap_uses_python_native_network_path(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
-        self.assertIn('curl.exe', text)
-        self.assertIn('--retry 4', text)
-        self.assertIn('--retry-all-errors', text)
-        self.assertIn('raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_WINDOWS.ps1', text)
-        self.assertIn('/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=main', text)
-        self.assertIn('application/vnd.github.raw+json', text)
+        self.assertIn('ULTRON_GET_LATEST_PYTHON.py', text)
+        self.assertIn('urllib.request', text)
+        self.assertIn('raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py', text)
+        self.assertNotIn('curl.exe', text)
+        self.assertNotIn('Invoke-WebRequest', text)
+
+    def test_python_updater_has_retries_archive_fallback_and_safe_recovery(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_PYTHON.py').read_text(encoding='utf-8')
+        self.assertIn('attempts: int = 5', text)
+        self.assertIn('/archive/{head}.zip', text)
+        self.assertIn('/zipball/{head}', text)
+        self.assertIn('requeue_latest_commander_safe_failures.py', text)
+        self.assertIn('Commander default prompt verified: NON-PRICE / NON-ETSY.', text)
 
     def test_full_update_retries_branch_and_archive_downloads(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
