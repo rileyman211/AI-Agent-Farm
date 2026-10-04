@@ -40,6 +40,30 @@ class EvidenceLedger:
                 tools.append(name)
         return sorted(set(tools))
 
+    @staticmethod
+    def _host_web_observations(step_rec: Dict[str, Any]) -> Dict[str, List[str]]:
+        """Map exact public URLs observed by successful ULTRON host web-tool receipts."""
+        observed: Dict[str, set] = {}
+        for row in step_rec.get('host_tool_results', []) or []:
+            if not isinstance(row, dict) or not row.get('ok'):
+                continue
+            tool = str(row.get('tool') or '').strip().lower()
+            if tool not in {'web.search', 'web.fetch'}:
+                continue
+            urls = []
+            if tool == 'web.fetch' and row.get('url'):
+                urls.append(str(row.get('url')))
+            if tool == 'web.search':
+                for result in row.get('results', []) or []:
+                    if isinstance(result, dict) and result.get('url'):
+                        urls.append(str(result.get('url')))
+            for url in urls:
+                key = url.strip().rstrip('/')
+                if not key:
+                    continue
+                observed.setdefault(key, set()).add(tool)
+        return {url: sorted(tools) for url, tools in observed.items()}
+
     def initialize(self, mission: Dict[str, Any]) -> Dict[str, Any]:
         sources = []
         ing_by_source = {str(x.get('source_path')): x for x in mission.get('ingestion', []) or []}
@@ -59,6 +83,7 @@ class EvidenceLedger:
         ledger = mission.get('evidence_ledger') or self.initialize(mission)
         sources = list(ledger.get('sources') or [])
         web_tools = self._provider_web_tools(step_rec)
+        host_web = self._host_web_observations(step_rec)
         provider = str(step_rec.get('provider') or '')
         for raw in (payload.get('research_sources') or [])[:20]:
             if not isinstance(raw, dict):
@@ -73,15 +98,20 @@ class EvidenceLedger:
             sid = self._source_id(url + '\n' + claim)
             if any(x.get('source_id') == sid for x in sources):
                 continue
-            if provider == 'starnet' and web_tools:
+            host_tools = host_web.get(url.rstrip('/'), [])
+            if host_tools:
+                verification = 'ultron_host_web_tool_backed_attestation'
+            elif provider == 'starnet' and web_tools:
                 verification = 'starnet_web_tool_backed_attestation'
             elif provider == 'simulation':
                 verification = 'simulation_attestation_only'
             else:
                 verification = 'agent_attestation_only'
+            observed_tools = sorted(set(web_tools + host_tools))
             sources.append({
                 'source_id': sid, 'type': 'web_research', 'url': url, 'title': title, 'claim': claim,
-                'excerpt': excerpt, 'declared_tool': declared_tool, 'observed_web_tools': web_tools,
+                'excerpt': excerpt, 'declared_tool': declared_tool, 'observed_web_tools': observed_tools,
+                'host_web_tools': host_tools,
                 'verification': verification, 'captured_at': utcnow(), 'provider': provider,
                 'provider_run_id': (step_rec.get('provider_metadata') or {}).get('run_id'),
             })
