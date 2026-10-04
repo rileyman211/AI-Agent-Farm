@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Root = (Resolve-Path -LiteralPath $InstallRoot).Path
-$RepoZip = 'https://github.com/rileyman211/AI-Agent-Farm/archive/refs/heads/main.zip'
+$BranchApi = 'https://api.github.com/repos/rileyman211/AI-Agent-Farm/branches/main'
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $BackupRoot = Join-Path $Root "_update_backups\$Stamp"
 $TempRoot = Join-Path $env:TEMP "ultron-main-$Stamp"
@@ -33,11 +33,21 @@ if (Test-Path -LiteralPath $connectorPath) {
     $connectorBackup = Get-Content -LiteralPath $connectorPath -Raw
 }
 
-Write-Host '[2/7] Downloading latest verified GitHub main...'
-Invoke-WebRequest -Uri $RepoZip -OutFile $ZipPath -UseBasicParsing
+Write-Host '[2/7] Resolving and downloading the exact GitHub main commit...'
+$branch = Invoke-RestMethod -Uri $BranchApi -Headers @{ 'Cache-Control'='no-cache'; 'Pragma'='no-cache' }
+$HeadSha = [string]$branch.commit.sha
+if ([string]::IsNullOrWhiteSpace($HeadSha) -or $HeadSha.Length -lt 7) {
+    throw 'Could not resolve the current GitHub main commit SHA.'
+}
+Write-Host "      GitHub main: $HeadSha"
+$RepoZip = "https://github.com/rileyman211/AI-Agent-Farm/archive/$HeadSha.zip"
+Invoke-WebRequest -Uri $RepoZip -OutFile $ZipPath -UseBasicParsing -Headers @{ 'Cache-Control'='no-cache'; 'Pragma'='no-cache' }
 Expand-Archive -Path $ZipPath -DestinationPath $ExtractPath -Force
 
-$Source = Join-Path $ExtractPath 'AI-Agent-Farm-main'
+$Source = Get-ChildItem -LiteralPath $ExtractPath -Directory | Select-Object -First 1 -ExpandProperty FullName
+if (-not $Source) {
+    throw 'Downloaded repository archive did not contain a source directory.'
+}
 if (-not (Test-Path -LiteralPath (Join-Path $Source 'runtime.py'))) {
     throw 'Downloaded repository did not contain runtime.py.'
 }
