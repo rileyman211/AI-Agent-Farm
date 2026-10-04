@@ -17,6 +17,7 @@ from .recipes import ActionRecipeRegistry, RecipeError
 from .quality import QualityGate
 from .sales_assets import SalesAssetRenderer
 from .digital_product_builder import build_digital_product_workspace
+from .passive_income_builder import build_passive_income_workspace
 from .memory import MemoryStore
 from .evidence import EvidenceLedger
 from .state import StateStore, utcnow
@@ -803,6 +804,14 @@ class WorkflowEngine:
                     mission.setdefault('host_audit', []).append({'ts': utcnow(), 'kind': 'DIGITAL_PRODUCT_HOST_BUILD', 'stage_id': stage_id, 'files': built})
                     self.store.save()
                 self.store.event('BUILD', f'Digital product host materialized {len(built)} required file record(s)', mission_id)
+            if (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_income_factory' and agent_id == 'forge':
+                built = build_passive_income_workspace(self.workspace.root(mission_id), mission)
+                build_rec = {'version': 1, 'mission_id': mission_id, 'stage_id': stage_id, 'attempt': attempt, 'files': built, 'ts': utcnow()}
+                self.workspace.runtime_write_json(mission_id, 'meta/passive_income_build.json', build_rec)
+                with self.store.lock:
+                    mission.setdefault('host_audit', []).append({'ts': utcnow(), 'kind': 'PASSIVE_INCOME_HOST_BUILD', 'stage_id': stage_id, 'files': built})
+                    self.store.save()
+                self.store.event('BUILD', f'Passive income host materialized {len(built)} customer/seller package record(s)', mission_id)
             summary = str(payload.get('summary') or payload.get('instructions') or result.text)[:10000]
 
             semantic_decision = None
