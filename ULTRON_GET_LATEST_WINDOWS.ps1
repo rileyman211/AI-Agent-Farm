@@ -30,7 +30,7 @@ New-Item -ItemType Directory -Force -Path $ExtractPath | Out-Null
 $connectorBackup = $null
 $connectorPath = Join-Path $Root 'config\connectors.json'
 if (Test-Path -LiteralPath $connectorPath) {
-    $connectorBackup = Get-Content -LiteralPath $connectorPath -Raw
+    $connectorBackup = [System.IO.File]::ReadAllBytes($connectorPath)
 }
 
 Write-Host '[2/7] Resolving and downloading the exact GitHub main commit...'
@@ -116,7 +116,7 @@ if ($copyExit -ge 8) {
 }
 
 if ($null -ne $connectorBackup) {
-    Set-Content -LiteralPath $connectorPath -Value $connectorBackup -Encoding UTF8
+    [System.IO.File]::WriteAllBytes($connectorPath, $connectorBackup)
 }
 
 Write-Host '[5/7] Resolving Python and validating Commander...'
@@ -184,7 +184,7 @@ try {
     }
 
     if ($null -ne $connectorBackup) {
-        Set-Content -LiteralPath $connectorPath -Value $connectorBackup -Encoding UTF8
+        [System.IO.File]::WriteAllBytes($connectorPath, $connectorBackup)
     }
 
     throw
