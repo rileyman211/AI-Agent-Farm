@@ -1,0 +1,80 @@
+$ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot
+
+Write-Host "============================================================" -ForegroundColor Green
+Write-Host "ULTRON v0.50 - DIRECT LOCAL OLLAMA + PUBLIC WEB RESEARCH" -ForegroundColor Green
+Write-Host "============================================================" -ForegroundColor Green
+Write-Host ""
+Write-Host "StarNet is NOT used for worker inference in this mode." -ForegroundColor Yellow
+Write-Host "Model: qwen3:1.7b / Ollama local" -ForegroundColor Cyan
+Write-Host "Research: bounded read-only public web tools" -ForegroundColor Cyan
+Write-Host ""
+
+function Resolve-Python {
+    try {
+        & py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" 2>$null
+        if ($LASTEXITCODE -eq 0) { return @('py','-3') }
+    } catch {}
+    try {
+        & python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" 2>$null
+        if ($LASTEXITCODE -eq 0) { return @('python') }
+    } catch {}
+    throw "Python 3.10+ is required."
+}
+
+$Python = Resolve-Python
+function Run-Python([Parameter(ValueFromRemainingArguments=$true)][string[]]$Args) {
+    if ($Python.Count -eq 2) { & $Python[0] $Python[1] @Args }
+    else { & $Python[0] @Args }
+    if ($LASTEXITCODE -ne 0) { throw "Python command failed: $($Args -join ' ')" }
+}
+
+Write-Host "[1/6] Running local doctor..." -ForegroundColor Cyan
+Run-Python ultron_operator.py doctor
+
+Write-Host "[2/6] Creating verified pre-launch backup..." -ForegroundColor Cyan
+Run-Python ultron_operator.py backup --skip-empty
+
+Write-Host "[3/6] Verifying Ollama + qwen3:1.7b..." -ForegroundColor Cyan
+$tags = Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 5
+$models = @($tags.models | ForEach-Object { [string]$_.name })
+$found = $false
+foreach ($m in $models) {
+    if ($m -eq "qwen3:1.7b" -or $m -like "qwen3:1.7b*") { $found = $true; break }
+}
+if (-not $found) {
+    throw "Ollama is reachable, but qwen3:1.7b is not installed. Available: $($models -join ', ')"
+}
+Write-Host "      qwen3:1.7b ready." -ForegroundColor Green
+
+Write-Host "[4/6] Configuring direct local provider..." -ForegroundColor Cyan
+$env:ULTRON_MODE = "ollama"
+$env:OLLAMA_MODEL = "qwen3:1.7b"
+$env:OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
+$env:OLLAMA_TEMPERATURE = "0.1"
+$env:OLLAMA_NUM_CTX = "8192"
+$env:ULTRON_AUTOMATION_CONCURRENCY = "1"
+$env:ULTRON_COMMANDER_DETERMINISTIC = "1"
+$env:ULTRON_LOCAL_WEB_RESEARCH = "1"
+$env:ULTRON_WEB_TIMEOUT = "12"
+$env:ULTRON_WEB_MAX_BYTES = "750000"
+
+Write-Host "[5/6] Stopping stale ULTRON listener on port 8765..." -ForegroundColor Cyan
+try {
+    $rows = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+    foreach ($row in $rows) {
+        if ([int]$row.OwningProcess -gt 0) {
+            Stop-Process -Id ([int]$row.OwningProcess) -Force -ErrorAction SilentlyContinue
+        }
+    }
+} catch {}
+Start-Sleep -Milliseconds 700
+
+Write-Host "[6/6] Starting ULTRON direct-local farm..." -ForegroundColor Green
+Write-Host "      Commander planning: deterministic" -ForegroundColor DarkGreen
+Write-Host "      Worker inference: Ollama JSON mode" -ForegroundColor DarkGreen
+Write-Host "      Live research: read-only web.search/web.fetch" -ForegroundColor DarkGreen
+Write-Host "      Concurrency: 1" -ForegroundColor DarkGreen
+
+Start-Process "http://127.0.0.1:8765/?view=commander"
+Run-Python runtime.py
