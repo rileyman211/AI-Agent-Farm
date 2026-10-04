@@ -84,7 +84,7 @@ $env:STARNET_API_KEY = $key
 $env:ULTRON_MODE = "starnet"
 $env:STARNET_BASE_URL = "http://127.0.0.1:8787"
 $env:STARNET_ASYNC_RUNS = "1"
-$env:ULTRON_AUTOMATION_CONCURRENCY = "1"
+$env:ULTRON_AUTOMATION_CONCURRENCY = "3"
 
 try {
   Write-Host "Starting StarNet at http://127.0.0.1:8787 ..." -ForegroundColor Green
@@ -104,8 +104,8 @@ try {
     Write-Host "StarNet health probe passed." -ForegroundColor Green
   }
 
-  Start-Process "http://127.0.0.1:8765/?view=launch"
-  Write-Host "Starting ULTRON V0.50. In Production Launch: PASSIVE CHECKS -> PROBE ORACLE WEB -> ARM REVENUE MODE." -ForegroundColor Green
+  Start-Process "http://127.0.0.1:8765/?view=commander"
+  Write-Host "Starting ULTRON V0.50 in StarNet mode. Commander Prompt will open with up to 3 concurrent pool jobs." -ForegroundColor Green
   Run-Python runtime.py
 } finally {
   Remove-Item Env:STARNET_API_KEY -ErrorAction SilentlyContinue
