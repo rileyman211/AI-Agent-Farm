@@ -150,6 +150,62 @@ class ActiveCashEngine:
                       (oid, 'CREATED', json.dumps({'offer_id': offer_id, 'expected_value': expected}), now))
         return self.get(oid)
 
+
+    def ensure_seed(self, data: dict):
+        """Idempotently add one operator-approved local opportunity seed."""
+        if not isinstance(data, dict):
+            raise ActiveCashError('invalid seed payload')
+        name = str(data.get('name') or '').strip()
+        offer_id = str(data.get('offer_id') or '').strip()
+        channel = str(data.get('channel') or 'direct').strip().lower()
+        contact = str(data.get('contact_reference') or '').strip()
+        if not name or not offer_id:
+            raise ActiveCashError('seed requires name and offer_id')
+        with closing(self.db()) as c:
+            row = c.execute(
+                '''SELECT id FROM active_cash_opportunities
+                   WHERE name=? AND offer_id=? AND channel=? AND contact_reference=?
+                   ORDER BY id ASC LIMIT 1''',
+                (name, offer_id, channel, contact),
+            ).fetchone()
+        if row:
+            return self.get(int(row['id']))
+        return self.create(data)
+
+    def seed_from_file(self, path: Path):
+        """Load a local launch queue without creating duplicates or sending anything."""
+        path = Path(path)
+        if not path.is_file():
+            return {'seeded': 0, 'existing': 0, 'items': []}
+        raw = json.loads(path.read_text(encoding='utf-8'))
+        seeds = raw.get('opportunities') or []
+        if not isinstance(seeds, list):
+            raise ActiveCashError('launch queue opportunities must be a list')
+        items = []
+        seeded = 0
+        existing = 0
+        for seed in seeds:
+            if not isinstance(seed, dict):
+                continue
+            name = str(seed.get('name') or '').strip()
+            offer_id = str(seed.get('offer_id') or '').strip()
+            channel = str(seed.get('channel') or 'direct').strip().lower()
+            contact = str(seed.get('contact_reference') or '').strip()
+            with closing(self.db()) as c:
+                found = c.execute(
+                    '''SELECT id FROM active_cash_opportunities
+                       WHERE name=? AND offer_id=? AND channel=? AND contact_reference=?
+                       ORDER BY id ASC LIMIT 1''',
+                    (name, offer_id, channel, contact),
+                ).fetchone()
+            item = self.ensure_seed(seed)
+            items.append(item)
+            if found:
+                existing += 1
+            else:
+                seeded += 1
+        return {'seeded': seeded, 'existing': existing, 'items': items}
+
     def update_status(self, data: dict):
         if not isinstance(data, dict):
             raise ActiveCashError('invalid status payload')
