@@ -57,7 +57,7 @@ if not defined PYTHON_CMD (
 set "PYUPDATER=%INSTALL_ROOT%\ULTRON_GET_LATEST_PYTHON.py"
 
 if not exist "%PYUPDATER%" (
-  echo [BOOTSTRAP] Fetching Python-native updater without curl/Invoke-WebRequest...
+  echo [BOOTSTRAP] Fetching Python-native updater through Python TLS...
   %PYTHON_CMD% -c "import urllib.request; u='https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py'; r=urllib.request.Request(u,headers={'User-Agent':'ULTRON-Updater'}); open(r'%PYUPDATER%','wb').write(urllib.request.urlopen(r,timeout=60).read())"
   if errorlevel 1 (
     echo.
