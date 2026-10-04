@@ -1,6 +1,7 @@
 Set-Location $PSScriptRoot
 $env:ULTRON_MODE = "starnet"
 $env:STARNET_ASYNC_RUNS = "1"
+$env:ULTRON_AUTOMATION_CONCURRENCY = "3"
 
 $base = Read-Host "StarNet base URL [http://127.0.0.1:8787]"
 if ([string]::IsNullOrWhiteSpace($base)) { $base = "http://127.0.0.1:8787" }
@@ -25,7 +26,7 @@ try {
   if ($watchdog) { $env:STARNET_AGENT_WATCHDOG = $watchdog }
   if ($shipping) { $env:STARNET_AGENT_SHIPPING = $shipping }
 
-  Start-Process "http://127.0.0.1:8765/?view=launch"
+  Start-Process "http://127.0.0.1:8765/?view=commander"
   if (Get-Command py -ErrorAction SilentlyContinue) { py runtime.py }
   else { python runtime.py }
 } finally {
