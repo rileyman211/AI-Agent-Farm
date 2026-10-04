@@ -85,6 +85,9 @@ $env:ULTRON_MODE = "starnet"
 $env:STARNET_BASE_URL = "http://127.0.0.1:8787"
 $env:STARNET_ASYNC_RUNS = "1"
 $env:ULTRON_AUTOMATION_CONCURRENCY = "3"
+# Commander planning is deterministic in local-Ollama mode so the cash queue does not
+# depend on an extra StarNet LLM round-trip before worker missions begin.
+$env:ULTRON_COMMANDER_DETERMINISTIC = "1"
 # Pin ULTRON's five floor roles to the StarNet roster names used by the local-Ollama farm.
 $env:STARNET_AGENT_ORACLE = "ORACLE"
 $env:STARNET_AGENT_VECTOR = "VECTOR"
