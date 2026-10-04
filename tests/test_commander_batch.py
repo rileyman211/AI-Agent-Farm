@@ -193,7 +193,7 @@ class CommanderBatchTests(unittest.TestCase):
         ids=[x['pack_id'] for x in plan['jobs']]
         self.assertEqual(ids, ['active_cash_buyer_scout', 'money_opportunity_scout'])
         self.assertEqual(plan['jobs'][0]['priority'], 100)
-        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '4')
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '8')
         self.assertIn('TONIGHT CASH SPRINT', plan['jobs'][0]['params']['query'])
         self.assertEqual(plan['jobs'][1]['params']['horizon'], 'Tonight first; next 24 hours second')
 
