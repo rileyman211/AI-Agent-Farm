@@ -421,12 +421,17 @@ class StarNetProvider(BaseProvider):
         if len(self.key) < 16:
             raise RuntimeError('ULTRON_MODE=starnet requires STARNET_API_KEY (or STARNET_V1_KEY) with at least 16 characters, matching StarNet /v1 safety requirements')
         self.model = os.environ.get('STARNET_MODEL', 'starnet-agent').strip() or 'starnet-agent'
+        vector_target = os.environ.get('STARNET_AGENT_VECTOR', '').strip()
         self.agent_map = {
             'oracle': os.environ.get('STARNET_AGENT_ORACLE', '').strip(),
-            'vector': os.environ.get('STARNET_AGENT_VECTOR', '').strip(),
+            'vector': vector_target,
             'forge': os.environ.get('STARNET_AGENT_FORGE', '').strip(),
             'watchdog': os.environ.get('STARNET_AGENT_WATCHDOG', '').strip(),
             'shipper': os.environ.get('STARNET_AGENT_SHIPPING', os.environ.get('STARNET_AGENT_SHIPPER', '')).strip(),
+            # Commander is orchestration/strategy work. Unless explicitly overridden,
+            # route it through VECTOR rather than the generic starnet-agent fallback,
+            # which StarNet treats as an unmatched target and may send to OpenRouter.
+            'commander': os.environ.get('STARNET_AGENT_COMMANDER', vector_target).strip(),
         }
         self.prefer_async = os.environ.get('STARNET_ASYNC_RUNS', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
         self.max_run_seconds = max(30, int(os.environ.get('STARNET_RUN_TIMEOUT', '360') or 360))
@@ -471,8 +476,9 @@ class StarNetProvider(BaseProvider):
         aliases = {
             'oracle': ('oracle',), 'vector': ('vector',), 'forge': ('forge',),
             'watchdog': ('watchdog',), 'shipper': ('shipping', 'shipper'),
+            'commander': ('vector', 'commander'),
         }
-        for aid in ('oracle', 'vector', 'forge', 'watchdog', 'shipper'):
+        for aid in ('oracle', 'vector', 'forge', 'watchdog', 'shipper', 'commander'):
             explicit = self.agent_map.get(aid)
             if explicit:
                 out[aid] = explicit
@@ -711,7 +717,12 @@ class StarNetProvider(BaseProvider):
 
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
-        aid = str(context.get('agent_id') or '').lower()
+        # Normal mission runs provide agent_id; Commander batch planning historically
+        # provided only agent='COMMANDER'. Honor both so orchestration never silently
+        # falls back to the generic StarNet model route.
+        aid = str(context.get('agent_id') or context.get('agent') or '').strip().lower()
+        if aid == 'shipping':
+            aid = 'shipper'
         target_model = self._target_model(aid)
         mission_id = str(context.get('mission_id') or 'mission')
         session_id = f'ultron-{mission_id[:24]}-{aid or "agent"}'[:120]
