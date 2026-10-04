@@ -175,7 +175,12 @@ class CommanderBatchRouter:
         if not catalog:
             raise CommanderBatchError('no safe build packs are enabled')
 
-        if getattr(self.provider, 'name', '') == 'simulation':
+        # Commander planning must stay available even when a local StarNet/Ollama
+        # harness is slow or interrupted. In local-cash mode, use ULTRON's deterministic
+        # safe-pack planner to enqueue the real work; worker missions still use the live
+        # configured provider. This removes a redundant LLM call before any revenue work starts.
+        local_plan = str(__import__('os').environ.get('ULTRON_COMMANDER_DETERMINISTIC', '')).strip().lower() in {'1','true','yes','on'}
+        if getattr(self.provider, 'name', '') == 'simulation' or local_plan:
             raw_plan = self._simulation_plan(prompt, mode)
         else:
             request = {
