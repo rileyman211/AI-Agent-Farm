@@ -199,6 +199,15 @@ class ActiveCashEngine:
                     (name, offer_id, channel, contact),
                 ).fetchone()
             item = self.ensure_seed(seed)
+            send_ref = str(seed.get('observed_send_reference') or '').strip()
+            if send_ref and item.get('status') in {'IDENTIFIED','PREPARING_LOCAL','DRAFT_READY'}:
+                item = self.update_status({
+                    'id': int(item['id']),
+                    'status': 'OUTREACH_REPORTED',
+                    'external_reference': send_ref,
+                    'confirm': 'RECORD EXTERNAL SEND',
+                    'note': str(seed.get('note') or 'External outreach send was observed and recorded.'),
+                })
             items.append(item)
             if found:
                 existing += 1
