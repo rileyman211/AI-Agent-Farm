@@ -430,8 +430,45 @@ class AutomationQueue:
             db.commit(); db.close()
         self.store.event('SCHEDULE', message, job_id=job_id, schedule_id=schedule_id)
 
+    @staticmethod
+    def _failure_kind(error: str | None) -> str:
+        msg = str(error or '').lower()
+        if not msg:
+            return ''
+        if 'invalid action json' in msg or 'unterminated string' in msg or 'jsondecode' in msg:
+            return 'JSON_OUTPUT'
+        if 'run ended interrupted' in msg or 'completed without output' in msg:
+            return 'PROVIDER_INTERRUPTED'
+        if 'unavailable at' in msg or 'connection reset' in msg or 'connection refused' in msg or 'timed out' in msg:
+            return 'PROVIDER_CONNECTIVITY'
+        if 'web research' in msg or 'web.search' in msg or 'web.fetch' in msg or 'web evidence' in msg:
+            return 'WEB_RESEARCH'
+        if '401' in msg or '403' in msg or 'unauthorized' in msg or 'api key' in msg:
+            return 'AUTH'
+        if 'token budget' in msg or 'token limit' in msg:
+            return 'BUDGET'
+        if 'approval' in msg or 'external action' in msg or 'payment' in msg or 'payout' in msg:
+            return 'EXTERNAL_GATE'
+        return 'OTHER'
+
     def _job(self, row) -> Dict[str, Any]:
-        return dict(row)
+        out = dict(row)
+        retry_count = int(out.get('retry_count') or 0)
+        state = str(out.get('state') or '')
+        kind = self._failure_kind(out.get('error'))
+        if retry_count and state == 'QUEUED':
+            recovery = 'RETRY_QUEUED'
+        elif retry_count and state in {'STARTING','RUNNING'}:
+            recovery = 'RETRY_RUNNING'
+        elif state == 'FAILED' and retry_count >= self.transient_retries and self.transient_retries > 0:
+            recovery = 'RETRY_EXHAUSTED'
+        elif state == 'FAILED' and self._retryable_transient_error(out.get('error')):
+            recovery = 'RETRY_ELIGIBLE'
+        else:
+            recovery = ''
+        out['failure_kind'] = kind
+        out['recovery_state'] = recovery
+        return out
 
     def _schedule(self, row) -> Dict[str, Any]:
         d = dict(row); d['enabled'] = bool(d['enabled']); return d
