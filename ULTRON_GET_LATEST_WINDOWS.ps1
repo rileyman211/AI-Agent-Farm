@@ -251,6 +251,23 @@ try {
     }
 } catch {}
 
+Write-Host '[6.5/7] Running safe Commander recovery for allowlisted local-only failures...'
+$RecoveryHelper = Join-Path $Root 'tools\requeue_latest_commander_safe_failures.py'
+if (Test-Path -LiteralPath $RecoveryHelper) {
+    $env:ULTRON_REQUEUE_ROOT = $Root
+    & $PythonExe @PythonPrefix $RecoveryHelper
+    $RecoveryExit = $LASTEXITCODE
+    if ($RecoveryExit -eq 0) {
+        Write-Host '      Safe Commander recovery requeued one or more eligible local jobs.'
+    } elseif ($RecoveryExit -eq 5) {
+        Write-Host '      No eligible safe Commander failures needed requeue.'
+    } else {
+        Write-Host "      [WARN] Safe Commander recovery exited with code $RecoveryExit. Update remains valid."
+    }
+} else {
+    Write-Host '      [WARN] Safe Commander recovery helper is not present.'
+}
+
 Write-Host '[7/7] Update validated.'
 Write-Host 'Commander Prompt + LIVE MONEY mode are installed.'
 Write-Host "Rollback backup: $BackupRoot"
