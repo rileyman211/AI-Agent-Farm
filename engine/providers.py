@@ -413,6 +413,7 @@ class OllamaProvider(BaseProvider):
             'options': {
                 'temperature': float(os.environ.get('OLLAMA_TEMPERATURE', '0.1') or 0.1),
                 'num_ctx': int(os.environ.get('OLLAMA_NUM_CTX', '8192') or 8192),
+                'num_predict': int(os.environ.get('OLLAMA_NUM_PREDICT', '4096') or 4096),
             },
         }
         body = json.dumps(body_obj).encode('utf-8')
@@ -762,11 +763,51 @@ class StarNetProvider(BaseProvider):
             try:
                 return self._async_completion(prompt, context=context, target_model=target_model, session_id=session_id)
             except RuntimeError as exc:
-                # Older StarNet builds may not expose /v1/runs. Only that compatibility case falls back;
-                # real run failures remain failures and are never hidden by a second paid attempt.
-                if getattr(exc, 'http_code', None) not in {404, 405} and 'HTTP 404' not in str(exc) and 'HTTP 405' not in str(exc):
-                    raise
-                self._emit(context, {'event': 'ultron.provider.async_unavailable', 'detail': str(exc)})
+                msg = str(exc)
+                compatibility = (
+                    getattr(exc, 'http_code', None) in {404, 405}
+                    or 'HTTP 404' in msg
+                    or 'HTTP 405' in msg
+                )
+                if compatibility:
+                    self._emit(context, {'event': 'ultron.provider.async_unavailable', 'detail': msg})
+                    return self._sync_completion(prompt, context=context, target_model=target_model, session_id=session_id)
+
+                # A native StarNet run can be interrupted by the local harness even when the
+                # underlying model is healthy. One sync retry is safe because model calls do not
+                # execute ULTRON host mutations; writes/actions are applied only after the host
+                # receives and validates a final JSON envelope. Never retry a user cancellation.
+                retry_enabled = os.environ.get('STARNET_RETRY_INTERRUPTED', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+                retryable = (
+                    'StarNet run ended interrupted' in msg
+                    or 'StarNet async run completed without output' in msg
+                )
+                if retry_enabled and retryable and not self._cancel_requested(context):
+                    retry_session = (session_id + '-retry')[:120]
+                    self._emit(context, {
+                        'event': 'ultron.provider.retry',
+                        'reason': msg[:800],
+                        'from_transport': 'async_runs',
+                        'to_transport': 'chat_completions',
+                    })
+                    try:
+                        result = self._sync_completion(
+                            prompt,
+                            context=context,
+                            target_model=target_model,
+                            session_id=retry_session,
+                        )
+                    except Exception as retry_exc:
+                        raise RuntimeError(
+                            f'{msg}; one safe StarNet sync retry also failed: {retry_exc}'
+                        ) from retry_exc
+                    result.metadata = {
+                        **(result.metadata or {}),
+                        'recovered_from_async_failure': True,
+                        'async_failure': msg[:1200],
+                    }
+                    return result
+                raise
         return self._sync_completion(prompt, context=context, target_model=target_model, session_id=session_id)
 
 
