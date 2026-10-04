@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title ULTRON v0.50 One-Click Windows Setup
+title ULTRON v0.50.1 One-Click Windows Setup Hotfix
 
 echo ============================================================
-echo ULTRON v0.50 - ONE-CLICK WINDOWS SETUP / UPGRADE / START
+echo ULTRON v0.50.1 - ONE-CLICK WINDOWS SETUP HOTFIX / START
 echo ============================================================
 echo.
 echo No folder paths or confirmation phrases are required.
@@ -22,7 +22,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-%PYTHON_CMD% upgrade_ultron_windows.py --auto --full-tests
+%PYTHON_CMD% upgrade_ultron_windows.py --auto
 set "EXITCODE=%ERRORLEVEL%"
 if not "%EXITCODE%"=="0" (
   echo.

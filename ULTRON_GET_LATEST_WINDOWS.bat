@@ -1,30 +1,36 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 title ULTRON Get Latest
 
 echo ============================================================
 echo ULTRON - GET LATEST FROM GITHUB
 echo ============================================================
+echo One canonical updater. No new version folder is required.
 echo This preserves local state, validates Commander/LIVE MONEY,
 echo rolls application files back if validation fails, and restarts ULTRON.
 echo.
 
-rem Resolve the real ULTRON install instead of assuming this BAT lives inside it.
+rem Resolve the real ULTRON install. Prefer the folder containing this BAT,
+rem then the known stateful Documents\Ultron layouts. Never search an entire drive.
 set "INSTALL_ROOT="
 if exist "%~dp0runtime.py" set "INSTALL_ROOT=%~dp0"
+if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\Ultron v v0.4\src\runtime.py" set "INSTALL_ROOT=F:\Documents\Ultron\Ultron v v0.4\src"
 if not defined INSTALL_ROOT if exist "F:\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=F:\Documents\Ultron\ULTRON_CURRENT\src"
 if not defined INSTALL_ROOT if exist "%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src\runtime.py" set "INSTALL_ROOT=%USERPROFILE%\Documents\Ultron\ULTRON_CURRENT\src"
 
 if not defined INSTALL_ROOT (
   echo [FAILED] Could not locate the active ULTRON install.
-  echo Expected runtime.py under ULTRON_CURRENT\src.
+  echo Expected runtime.py in this folder or a known Documents\Ultron install.
   echo No files were changed.
   pause
   exit /b 3
 )
 
-rem A quoted native-process argument ending in backslash can be parsed incorrectly.
+rem Normalize a trailing slash. The actual root is transferred through the
+rem process environment instead of a quoted native argument, avoiding the
+rem Windows quoting corruption seen in the field.
 if "%INSTALL_ROOT:~-1%"=="\" set "INSTALL_ROOT=%INSTALL_ROOT:~0,-1%"
+set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"
 
 echo [TARGET] %INSTALL_ROOT%
 echo.
@@ -41,7 +47,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-findstr /C:"InstallRoot" "%UPDATER%" >nul
+findstr /C:"Resolve-SafeInstallRoot" "%UPDATER%" >nul
 if errorlevel 1 (
   echo.
   echo [FAILED] Downloaded updater did not pass the bootstrap sanity check.
@@ -50,7 +56,7 @@ if errorlevel 1 (
   exit /b 2
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%" -InstallRoot "%INSTALL_ROOT%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%"
 set "EXITCODE=%ERRORLEVEL%"
 
 del /q "%UPDATER%" >nul 2>nul
@@ -65,5 +71,6 @@ if not "%EXITCODE%"=="0" (
 
 echo.
 echo [SUCCESS] Latest ULTRON validated and restart requested.
+echo Future updates: use only ULTRON_GET_LATEST_WINDOWS.bat.
 timeout /t 2 /nobreak >nul
 exit /b 0

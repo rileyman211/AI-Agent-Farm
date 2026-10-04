@@ -1,5 +1,4 @@
 param(
-    [Parameter(Mandatory=$true)]
     [string]$InstallRoot,
     [switch]$NoStart
 )
@@ -7,7 +6,51 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$Root = (Resolve-Path -LiteralPath $InstallRoot).Path
+function Test-SafeUltronRoot {
+    param([string]$Candidate)
+    if ([string]::IsNullOrWhiteSpace($Candidate)) { return $false }
+    try {
+        $clean = [Environment]::ExpandEnvironmentVariables([string]$Candidate)
+        $clean = ($clean -replace "[\r\n]", '').Trim().Trim('"').Trim()
+        if ([string]::IsNullOrWhiteSpace($clean)) { return $false }
+        if ($clean -match '(?i)UPDATER_HOTFIX') { return $false }
+        if ($clean -match '(?i)[\\/]\$RECYCLE\.BIN([\\/]|$)') { return $false }
+        if ($clean -match '(?i)[\\/](System Volume Information|Recovery|Windows\.old|\$Windows\.~BT|\$Windows\.~WS)([\\/]|$)') { return $false }
+        if ($clean -match '(?i)[\\/][^\\/]*MIGRATION_BACKUPS([\\/]|$)') { return $false }
+        $resolved = (Resolve-Path -LiteralPath $clean -ErrorAction Stop).Path
+        return (Test-Path -LiteralPath (Join-Path $resolved 'runtime.py') -PathType Leaf)
+    } catch {
+        return $false
+    }
+}
+
+function Resolve-SafeInstallRoot {
+    param([string]$RequestedRoot)
+
+    $candidates = New-Object System.Collections.Generic.List[string]
+    if (-not [string]::IsNullOrWhiteSpace($RequestedRoot)) { $candidates.Add($RequestedRoot) }
+    if (-not [string]::IsNullOrWhiteSpace($env:ULTRON_INSTALL_ROOT)) { $candidates.Add($env:ULTRON_INSTALL_ROOT) }
+
+    # Known stateful layouts. These are bounded Documents\Ultron locations only;
+    # there is intentionally no whole-drive recursive scan.
+    $candidates.Add('F:\Documents\Ultron\Ultron v v0.4\src')
+    $candidates.Add('F:\Documents\Ultron\ULTRON_CURRENT\src')
+    if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
+        $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\ULTRON_CURRENT\src'))
+        $candidates.Add((Join-Path $env:USERPROFILE 'Documents\Ultron\Ultron v v0.4\src'))
+    }
+
+    foreach ($raw in $candidates) {
+        if (-not (Test-SafeUltronRoot $raw)) { continue }
+        $clean = [Environment]::ExpandEnvironmentVariables([string]$raw)
+        $clean = ($clean -replace "[\r\n]", '').Trim().Trim('"').Trim()
+        return (Resolve-Path -LiteralPath $clean).Path
+    }
+
+    throw 'Could not resolve a safe ULTRON install root. No files were changed.'
+}
+
+$Root = Resolve-SafeInstallRoot $InstallRoot
 $BranchApi = 'https://api.github.com/repos/rileyman211/AI-Agent-Farm/branches/main'
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $BackupRoot = Join-Path $Root "_update_backups\$Stamp"
@@ -208,6 +251,37 @@ try {
 Write-Host '[7/7] Update validated.'
 Write-Host 'Commander Prompt + LIVE MONEY mode are installed.'
 Write-Host "Rollback backup: $BackupRoot"
+
+# Keep one canonical GET LATEST launcher visible. Browser-created duplicates are
+# preserved under _legacy_launchers rather than deleted.
+$LegacyLaunchers = Join-Path $Root '_legacy_launchers'
+$DuplicateLaunchers = @(
+    Get-ChildItem -LiteralPath $Root -File -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -match '^ULTRON_GET_LATEST_WINDOWS \([0-9]+\)\.(bat|ps1)
+try {
+    Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
+} catch {}
+
+if (-not $NoStart) {
+    Write-Host ''
+    Write-Host 'Starting ULTRON...'
+    $launcher = Join-Path $Root 'ULTRON_LIVE_WINDOWS.bat'
+    if (-not (Test-Path -LiteralPath $launcher)) {
+        $launcher = Join-Path $Root 'ULTRON_START_WINDOWS.bat'
+    }
+    Start-Process -FilePath $launcher -WorkingDirectory $Root
+}
+
+        }
+)
+if ($DuplicateLaunchers.Count -gt 0) {
+    New-Item -ItemType Directory -Force -Path $LegacyLaunchers | Out-Null
+    foreach ($dup in $DuplicateLaunchers) {
+        Move-Item -LiteralPath $dup.FullName -Destination (Join-Path $LegacyLaunchers $dup.Name) -Force
+    }
+    Write-Host "      Archived $($DuplicateLaunchers.Count) duplicate GET LATEST launcher(s) to _legacy_launchers."
+}
 
 try {
     Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

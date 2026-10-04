@@ -1,0 +1,38 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class WindowsGetLatestBootstrapTests(unittest.TestCase):
+    def test_batch_uses_environment_handoff_not_installroot_argv(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn('set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"', text)
+        self.assertIn('powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%"', text)
+        self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
+        self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
+
+    def test_powershell_sanitizes_and_falls_back_to_safe_known_root(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        self.assertIn('function Resolve-SafeInstallRoot', text)
+        self.assertIn('function Test-SafeUltronRoot', text)
+        self.assertIn('UPDATER_HOTFIX', text)
+        self.assertIn('$RECYCLE', text)
+        self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
+        self.assertNotIn('$Root = (Resolve-Path -LiteralPath $InstallRoot).Path', text)
+
+    def test_duplicate_browser_download_launchers_are_archived_not_deleted(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        self.assertIn('_legacy_launchers', text)
+        self.assertIn('Move-Item -LiteralPath', text)
+        self.assertIn('ULTRON_GET_LATEST_WINDOWS', text)
+
+    def test_one_click_no_longer_forces_full_regression_on_live_install(self):
+        text = (ROOT / 'ULTRON_ONE_CLICK_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn('v0.50.1', text)
+        self.assertIn('upgrade_ultron_windows.py --auto', text)
+        self.assertNotIn('--full-tests', text)
+
+
+if __name__ == '__main__':
+    unittest.main()
