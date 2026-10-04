@@ -16,6 +16,7 @@ from .connectors import ExternalActionBroker, ConnectorError
 from .recipes import ActionRecipeRegistry, RecipeError
 from .quality import QualityGate
 from .sales_assets import SalesAssetRenderer
+from .digital_product_builder import build_digital_product_workspace
 from .memory import MemoryStore
 from .evidence import EvidenceLedger
 from .state import StateStore, utcnow
@@ -45,13 +46,16 @@ AGENT_PROMPTS = {
     'forge': (
         'You are FORGE, the production agent. Build the requested deliverable from the mission and readable workspace. '
         'Return ONLY JSON with summary and writes; optional memory_candidates may propose durable production lessons. Write only under output/. '
-        'The canonical deliverable should be output/deliverable.md unless the mission clearly requires another text file. '
+        'The canonical deliverable should be output/deliverable.md only when the mission does not name more specific required files. '
+        'When a workflow names specific text outputs, write those exact files instead of collapsing the job into deliverable.md. '
+        'Binary PDF/PNG/ZIP rendering may be completed by a host-owned deterministic renderer after your text writes; never claim those binaries exist until the host workspace shows them. '
         'Do not publish, send, purchase, deploy, or modify external accounts.'
     ),
     'watchdog': (
         'You are WATCHDOG, the semantic QA agent. Inspect the PHYSICAL workspace files shown below, especially output/. '
         'Return ONLY JSON with decision PASS or REVISE, reasons array, instructions string, inspected_paths array, optional writes array, and optional memory_candidates. '
-        'Any writes must be under qa/. Explicitly name at least one output/ path you inspected. PASS only when the physical deliverable meets the acceptance criteria. '
+        'Any writes must be under qa/. Explicitly name the text/source files you semantically inspected. For binary PDF/PNG/ZIP files, do not pretend to visually inspect bytes; the host deterministic gate validates signatures, rendering/openability, structure and archive consistency. '
+        'PASS only when the readable deliverable content meets the acceptance criteria and the workspace shows the expected physical files. '
         'Your PASS is necessary but not sufficient: a separate host-owned deterministic quality gate runs after you, followed by explicit human approval before SHIPPING.'
     ),
     'shipper': (
@@ -787,6 +791,18 @@ class WorkflowEngine:
                         mission.setdefault('host_audit', []).append({'ts': utcnow(), 'kind': 'PRICE_MARKETING_PDF_RENDER', 'stage_id': stage_id, 'files': rendered})
                         self.store.save()
                     self.store.event('RENDER', f'Price Marketing host rendered {len(rendered)} sales PDF(s)', mission_id)
+            if (mission.get('workflow_pack') or {}).get('pack_id') == 'digital_product_pilot' and agent_id == 'forge':
+                built = build_digital_product_workspace(
+                    self.store.path.parent.parent,
+                    self.workspace.root(mission_id),
+                    mission,
+                )
+                build_rec = {'version': 1, 'mission_id': mission_id, 'stage_id': stage_id, 'attempt': attempt, 'files': built, 'ts': utcnow()}
+                self.workspace.runtime_write_json(mission_id, 'meta/digital_product_build.json', build_rec)
+                with self.store.lock:
+                    mission.setdefault('host_audit', []).append({'ts': utcnow(), 'kind': 'DIGITAL_PRODUCT_HOST_BUILD', 'stage_id': stage_id, 'files': built})
+                    self.store.save()
+                self.store.event('BUILD', f'Digital product host materialized {len(built)} required file record(s)', mission_id)
             summary = str(payload.get('summary') or payload.get('instructions') or result.text)[:10000]
 
             semantic_decision = None
