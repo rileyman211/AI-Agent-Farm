@@ -51,6 +51,33 @@ class QualityGate:
             f'WATCHDOG explicitly named {len(covered)} output file(s)' if coverage_ok else 'WATCHDOG did not explicitly name any physical output file in inspected_paths',
         )
 
+        if mission.get('workflow_id') == 'active_cash_service':
+            required = [
+                'output/proof_sample.md', 'output/outreach_draft.md',
+                'output/fulfillment_checklist.md', 'output/delivery_manifest.md',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'active_cash_service_required_outputs', not missing,
+                'all four Active Cash service outputs exist' if not missing else
+                'missing Active Cash service output(s): ' + ', '.join(missing),
+            )
+            missing_prov = [
+                rel for rel in required
+                if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')
+            ]
+            self._check(
+                checks, 'active_cash_service_provenance', not missing_prov,
+                'all Active Cash service outputs contain provenance' if not missing_prov else
+                'missing provenance in: ' + ', '.join(missing_prov),
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'active_cash_service_watchdog_coverage', not uncovered,
+                'WATCHDOG named all four Active Cash service outputs' if not uncovered else
+                'WATCHDOG did not name required Active Cash service output(s): ' + ', '.join(uncovered),
+            )
+
         if mission.get('workflow_id') == 'money_opportunity_scout':
             required = ['output/opportunity_rankings.md', 'output/tonight_plan.md']
             missing = [rel for rel in required if rel not in by_path]
