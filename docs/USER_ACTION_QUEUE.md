@@ -16,6 +16,12 @@ Last reset: 2026-10-04
   - Prompt is saved at `docs/ACTIVE_CASH_NOW_PROMPT.md`.
   - Goal: current buyer intent first, not Etsy-first inventory building.
 
+- [ ] **Review and submit the prepared Upwork Content Editor & QA application if the posting is still open.**
+  - Public role: Content Editor & QA Specialist for IT Marketing Content — observed $20–$30/hour.
+  - Prepared pack: `active_cash/proposals/it_marketing_content_editor_qa.md`.
+  - Recommended opening bid: $25/hour.
+  - User-only step: sign in, verify the live posting, answer any screening questions truthfully, and approve/submit.
+
 ## WHEN ULTRON FINDS A REAL OPPORTUNITY
 
 - [ ] **Upwork: submit the prepared $250 B2B Prospect Researcher proposal if the listing is still open.**
