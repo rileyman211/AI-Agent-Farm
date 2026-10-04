@@ -151,6 +151,22 @@ try {
   }
 
   Write-Host "StarNet health + authenticated /v1 bridge passed." -ForegroundColor Green
+
+  # The browser may still be connected to an older ULTRON runtime that inherited a previous
+  # StarNet bearer key. Stop ONLY the listener on ULTRON's local port before starting this
+  # runtime so both sides of the bridge share the same in-memory key.
+  try {
+    $ultronListeners = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+    foreach ($listener in $ultronListeners) {
+      $pidToStop = [int]$listener.OwningProcess
+      if ($pidToStop -gt 0) {
+        Write-Host "Stopping stale ULTRON listener on port 8765 before bridge relaunch..." -ForegroundColor Yellow
+        Stop-Process -Id $pidToStop -Force -ErrorAction SilentlyContinue
+      }
+    }
+    Start-Sleep -Milliseconds 700
+  } catch {}
+
   Start-Process "http://127.0.0.1:8765/?view=commander"
   Write-Host "Starting ULTRON V0.50 in StarNet mode. Commander Prompt will open with up to 3 concurrent pool jobs." -ForegroundColor Green
   Run-Python runtime.py
