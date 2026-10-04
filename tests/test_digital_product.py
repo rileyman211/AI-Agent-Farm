@@ -5,6 +5,7 @@ import zipfile
 from pathlib import Path
 from engine.digital_product import validate
 from engine.packs import WorkflowPackRegistry
+from engine.workflows import WorkflowRegistry
 from engine.quality import QualityGate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +78,12 @@ class DigitalProductTests(unittest.TestCase):
                 with zipfile.ZipFile(bad,'w') as z:
                     for n,b in entries.items(): z.writestr(n,b)
                 self.assertFalse(validate(bad)['structural_check_passed'])
+
+    def test_direct_digital_product_workflow_exists(self):
+        workflows=WorkflowRegistry(ROOT/'config/workflows')
+        workflow=workflows.get('direct_digital_product')
+        self.assertEqual(workflow['id'],'direct_digital_product')
+        self.assertNotIn('Etsy', workflow['name'])
 
     def test_pack_requires_supplied_research(self):
         registry=WorkflowPackRegistry(ROOT/'config/workflow_packs.json')
