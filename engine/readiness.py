@@ -31,14 +31,13 @@ def _tool_key(value: Any) -> str:
 class RevenueLaunchDoctor:
     """Host-owned production-launch preflight for the Price Marketing revenue line.
 
-    The doctor is intentionally stricter than a simple provider-health light. Live Scout may be armed only when:
-    - ULTRON is actually using the StarNet provider;
-    - the five named floor roles are visible;
-    - the external-harness async run surface is available;
-    - the two Price Marketing packs and local render dependencies exist; and
-    - a recent active ORACLE probe proves a real web tool executed successfully.
+    The doctor is intentionally stricter than a simple provider-health light. Live Scout may be armed only when
+    an evidence-capable research path is healthy: either StarNet with its native tool lifecycle, or direct Ollama
+    with ULTRON's bounded host web broker enabled. The workflow packs/render stack/queue must also be ready, and a
+    recent active probe must prove an actual web tool produced a public result.
 
-    The active probe is opt-in because it performs one real StarNet model/tool run and may consume provider tokens.
+    StarNet probing may consume provider tokens. Direct-Ollama probing exercises the host web broker directly and
+    does not ask the model to claim that browsing worked.
     """
 
     WEB_TOOL_KEYS = {
@@ -46,13 +45,14 @@ class RevenueLaunchDoctor:
         'browsernavigate', 'browsergettext', 'browsersnapshot', 'browserinspect',
     }
 
-    def __init__(self, root: Path, provider, packs, automation, revenue, store, state_path: Path | None = None):
+    def __init__(self, root: Path, provider, packs, automation, revenue, store, state_path: Path | None = None, host_tools=None):
         self.root = Path(root).resolve()
         self.provider = provider
         self.packs = packs
         self.automation = automation
         self.revenue = revenue
         self.store = store
+        self.host_tools = host_tools
         self.path = Path(state_path or (self.root / 'data' / 'readiness.json'))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._state = self._load()
@@ -109,11 +109,44 @@ class RevenueLaunchDoctor:
         data_writable = os.access(self.path.parent, os.W_OK)
         probe_fresh, probe = self._web_probe_fresh(24)
         provider_name = str(getattr(self.provider, 'name', '') or provider_status.get('provider') or '').lower()
+        starnet_mode = provider_name == 'starnet'
+        ollama_mode = provider_name == 'ollama'
+        host_web_ready = bool(self.host_tools is not None and getattr(self.host_tools, 'web_enabled', False))
+        evidence_provider_ready = starnet_mode or (ollama_mode and host_web_ready)
         checks = [
-            self._check('provider_mode', 'StarNet provider selected', provider_name == 'starnet', f'provider={provider_name or "unknown"}'),
-            self._check('starnet_link', 'StarNet /v1 link healthy', bool(provider_status.get('ok')), provider_status.get('error') or str(provider_status.get('base_url') or 'linked')),
-            self._check('floor_roles', 'ORACLE/VECTOR/FORGE/WATCHDOG/SHIPPING mapped', bool(provider_status.get('floor_roles_ready')), '5/5 roles' if provider_status.get('floor_roles_ready') else 'missing: ' + ', '.join(provider_status.get('missing_floor_roles') or [])),
-            self._check('async_runs', 'Native async run lifecycle available', bool(provider_status.get('async_runs')), 'StarNet /v1/runs + lifecycle events'),
+            self._check(
+                'provider_mode',
+                'Evidence-capable research provider selected',
+                evidence_provider_ready,
+                ('StarNet native tools' if starnet_mode else ('Ollama + ULTRON host web broker' if ollama_mode and host_web_ready else f'provider={provider_name or "unknown"}')),
+            ),
+            self._check(
+                'provider_health',
+                'Research provider healthy',
+                bool(provider_status.get('ok')),
+                provider_status.get('error') or str(provider_status.get('base_url') or provider_status.get('model') or 'ready'),
+            ),
+            self._check(
+                'floor_roles',
+                'ORACLE/VECTOR/FORGE/WATCHDOG/SHIPPING mapped',
+                bool(provider_status.get('floor_roles_ready')) if starnet_mode else True,
+                ('5/5 roles' if provider_status.get('floor_roles_ready') else 'missing: ' + ', '.join(provider_status.get('missing_floor_roles') or [])) if starnet_mode else 'not required in direct Ollama mode',
+                required=starnet_mode,
+            ),
+            self._check(
+                'async_runs',
+                'Native async run lifecycle available',
+                bool(provider_status.get('async_runs')) if starnet_mode else True,
+                'StarNet /v1/runs + lifecycle events' if starnet_mode else 'not required in direct Ollama mode',
+                required=starnet_mode,
+            ),
+            self._check(
+                'host_web',
+                'ULTRON bounded host web broker enabled',
+                host_web_ready if ollama_mode else True,
+                'ULTRON_LOCAL_WEB_RESEARCH=1' if ollama_mode else 'StarNet uses native provider tool lifecycle',
+                required=ollama_mode,
+            ),
             self._check('scout_policy', 'Prospect Finder policy loaded', bool(getattr(self.revenue, 'scout_policy', None)), 'host 10-point + second-pass law'),
             self._check('live_research', 'Revenue OS live-research mode enabled', bool(getattr(self.revenue, 'live_research', False)), 'Live Scout hardline'),
             self._check('scout_pack', 'Live Scout workflow pack enabled', scout_pack_ok, (scout_pack or {}).get('label') or 'missing/disabled'),
@@ -148,27 +181,55 @@ class RevenueLaunchDoctor:
             raise ReadinessError('web probe blocked until required checks pass: ' + '; '.join(failed))
         events = []
         mission_id = 'readiness-' + uuid.uuid4().hex[:16]
-        prompt = (
-            'ULTRON REVENUE READINESS PROBE. This is not prospect research and must not create or modify files. '
-            'Use a real web search/read tool exactly once to verify public-web reach. Search for the official OpenAI website. '
-            'Then return strict JSON with keys ok, checked, and note. Do not send messages, publish, purchase, log in, or mutate any account.'
-        )
-        result = self.provider.generate(prompt, context={
-            'agent_id': 'oracle', 'mission_id': mission_id, 'event_sink': events.append,
-        })
-        tool_events = list((result.metadata or {}).get('tool_events') or [])
-        completed = [e for e in tool_events if e.get('event') == 'tool.completed' and not e.get('error')]
-        web_completed = [e for e in completed if _tool_key(e.get('tool')) in self.WEB_TOOL_KEYS]
-        ok = bool(web_completed)
-        tools = [str(e.get('tool') or '') for e in tool_events if e.get('tool')]
-        detail = ('real web tool completed: ' + ', '.join(sorted(set(str(e.get('tool')) for e in web_completed)))) if ok else ('no successful web tool event observed; tools=' + ', '.join(tools or ['none']))
-        probe = {
-            'ok': ok, 'ts': utcnow(), 'detail': detail,
-            'provider_run_id': (result.metadata or {}).get('run_id') or (result.metadata or {}).get('completion_id'),
-            'model': (result.metadata or {}).get('model'),
-            'input_tokens': int(result.input_tokens or 0), 'output_tokens': int(result.output_tokens or 0),
-            'tools': tools,
-        }
+        provider_name = str(getattr(self.provider, 'name', '') or '').lower()
+
+        if provider_name == 'ollama':
+            if self.host_tools is None or not bool(getattr(self.host_tools, 'web_enabled', False)):
+                raise ReadinessError('direct Ollama readiness probe requires ULTRON bounded host web research')
+            receipt = self.host_tools.execute(
+                'oracle',
+                mission_id,
+                {'tool':'web.search', 'query':'OpenAI official website', 'limit':3},
+            )
+            results = receipt.get('results') or [] if isinstance(receipt, dict) else []
+            ok = bool(receipt.get('ok')) and any(isinstance(x, dict) and str(x.get('url') or '').strip() for x in results)
+            tools = ['web.search'] if isinstance(receipt, dict) else []
+            detail = (
+                f'ULTRON host web.search returned {len(results)} public result(s)'
+                if ok else
+                'ULTRON host web.search returned no usable public result'
+            )
+            probe = {
+                'ok': ok, 'ts': utcnow(), 'detail': detail,
+                'provider_run_id': 'host:' + mission_id,
+                'model': getattr(self.provider, 'model', None),
+                'input_tokens': 0, 'output_tokens': 0,
+                'tools': tools,
+                'transport': 'ultron_host_web',
+            }
+        else:
+            prompt = (
+                'ULTRON REVENUE READINESS PROBE. This is not prospect research and must not create or modify files. '
+                'Use a real web search/read tool exactly once to verify public-web reach. Search for the official OpenAI website. '
+                'Then return strict JSON with keys ok, checked, and note. Do not send messages, publish, purchase, log in, or mutate any account.'
+            )
+            result = self.provider.generate(prompt, context={
+                'agent_id': 'oracle', 'mission_id': mission_id, 'event_sink': events.append,
+            })
+            tool_events = list((result.metadata or {}).get('tool_events') or [])
+            completed = [e for e in tool_events if e.get('event') == 'tool.completed' and not e.get('error')]
+            web_completed = [e for e in completed if _tool_key(e.get('tool')) in self.WEB_TOOL_KEYS]
+            ok = bool(web_completed)
+            tools = [str(e.get('tool') or '') for e in tool_events if e.get('tool')]
+            detail = ('real web tool completed: ' + ', '.join(sorted(set(str(e.get('tool')) for e in web_completed)))) if ok else ('no successful web tool event observed; tools=' + ', '.join(tools or ['none']))
+            probe = {
+                'ok': ok, 'ts': utcnow(), 'detail': detail,
+                'provider_run_id': (result.metadata or {}).get('run_id') or (result.metadata or {}).get('completion_id'),
+                'model': (result.metadata or {}).get('model'),
+                'input_tokens': int(result.input_tokens or 0), 'output_tokens': int(result.output_tokens or 0),
+                'tools': tools,
+                'transport': (result.metadata or {}).get('transport'),
+            }
         self._state['web_probe'] = probe
         self._save()
         self.store.event('READINESS', detail, provider_run_id=probe.get('provider_run_id'), ok=ok)
