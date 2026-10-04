@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "updated_at_utc": "2026-10-04T05:58:23.687Z",
+  "canonical_payment_provider": "stripe_live",
+  "stripe": {
+    "ready": true,
+    "account_name": "Price Marketing",
+    "account_context": "acct_1UMcsxIVP6IwaaNg",
+    "livemode": true,
+    "offers": [
+      {
+        "id": "quick_marketing_audit_35",
+        "label": "Quick Marketing Audit",
+        "price_usd": 35,
+        "product_id": "prod_VNTMwMHgwoGVK1",
+        "price_id": "price_1UMiQRIVP6IwaaNg0xtcoehf",
+        "payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
+        "payment_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+        "fulfillment": "Website/Google/CTA review plus 3 priority fixes; digital delivery within 24 hours after required business details are confirmed.",
+        "priority": 100
+      },
+      {
+        "id": "same_day_promo_pack_49",
+        "label": "Same-Day Promo Pack",
+        "price_usd": 49,
+        "product_id": "prod_VNTNF5PRjGEumA",
+        "price_id": "price_1UMiQTIVP6IwaaNgFdzqAdMW",
+        "payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0",
+        "payment_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+        "fulfillment": "One flyer, one square social post, one verified QR/CTA graphic, and one revision.",
+        "priority": 95
+      },
+      {
+        "id": "restaurant_direct_order_kit_19",
+        "label": "Restaurant Direct-Order Marketing Kit",
+        "price_usd": 19,
+        "product_id": "prod_VNTNTFPHkaXZZr",
+        "price_id": "price_1UMiQUIVP6IwaaNg4zZABmfz",
+        "payment_link_id": "plink_1UMiQiIVP6IwaaNgb3QVE3fm",
+        "payment_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
+        "fulfillment": "Digital restaurant marketing kit focused on direct ordering and QR/CTA promotion.",
+        "priority": 80
+      }
+    ]
+  },
+  "wix_fallback": {
+    "ready": true,
+    "note": "Previously created active Wix payment links remain available as a fallback checkout route."
+  },
+  "truth_boundary": "A live payment link is a checkout path, not revenue. Count revenue only after Stripe reports an actual successful live payment. Available balance and bank payout/arrival are separate states."
+}
