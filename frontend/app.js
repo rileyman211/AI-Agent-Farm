@@ -369,7 +369,12 @@ function bindViewActions(){
   const commanderForm=document.getElementById('commanderForm');
   const commanderInput=document.getElementById('commanderPrompt');
   const commanderPreset=document.getElementById('commanderPreset');
-  if(commanderPreset&&commanderInput) commanderPreset.onchange=()=>{const key=commanderPreset.value;if(key&&commanderPresets[key]){commanderDraft=commanderPresets[key];commanderInput.value=commanderDraft;sessionStorage.setItem('ultronCommanderDraft',commanderDraft)}};
+  const commanderPresetValues={
+    passive: commanderPresets.passive,
+    product_factory: commanderPresets.product_factory,
+    traffic_flywheel: commanderPresets.traffic_flywheel,
+  };
+  if(commanderPreset&&commanderInput) commanderPreset.onchange=()=>{const key=commanderPreset.value;if(key&&commanderPresetValues[key]){commanderDraft=commanderPresetValues[key];commanderInput.value=commanderDraft;sessionStorage.setItem('ultronCommanderDraft',commanderDraft)}};
   if(commanderInput){
     commanderInput.oninput=()=>{commanderDraft=commanderInput.value;sessionStorage.setItem('ultronCommanderDraft',commanderDraft)};
     commanderInput.onpaste=()=>setTimeout(()=>{commanderDraft=commanderInput.value;sessionStorage.setItem('ultronCommanderDraft',commanderDraft)},0);
