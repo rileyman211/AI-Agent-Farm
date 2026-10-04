@@ -22,9 +22,24 @@ class ContentPilot:
             c.execute('CREATE TABLE IF NOT EXISTS results(content_id TEXT, period TEXT, data TEXT NOT NULL, PRIMARY KEY(content_id,period), FOREIGN KEY(content_id) REFERENCES topics(id))')
             c.execute('CREATE TABLE IF NOT EXISTS result_audit(id INTEGER PRIMARY KEY, content_id TEXT, period TEXT, revision INTEGER, previous TEXT, updated TEXT, reason TEXT, timestamp TEXT)')
             if seed and Path(seed).exists():
-                with Path(seed).open(newline='') as seed_file:
-                    for r in csv.DictReader(seed_file):
-                        c.execute('INSERT OR IGNORE INTO topics VALUES(?,?,?,\'READY\',NULL)',(r['content_id'],r['topic'],r['audience']))
+                # Windows/legacy compatibility: accept UTF-8 BOM files and older
+                # topic queues that predate the content_id column. A missing ID
+                # must never crash the entire ULTRON runtime.
+                with Path(seed).open(newline='', encoding='utf-8-sig') as seed_file:
+                    for row_index, r in enumerate(csv.DictReader(seed_file), start=1):
+                        topic=str(r.get('topic') or '').strip()
+                        audience=str(r.get('audience') or '').strip()
+                        if not topic or not audience:
+                            continue
+                        content_id=str(r.get('content_id') or r.get('id') or '').strip()
+                        if not content_id:
+                            raw_index=str(r.get('index') or '').strip()
+                            try:
+                                ordinal=int(raw_index)+1 if raw_index else row_index
+                            except ValueError:
+                                ordinal=row_index
+                            content_id=f'PM-C{ordinal:03d}'
+                        c.execute('INSERT OR IGNORE INTO topics VALUES(?,?,?,\'READY\',NULL)',(content_id,topic,audience))
     def db(self):
         c=connect(self.path);c.row_factory=sqlite3.Row;c.execute('PRAGMA foreign_keys=ON');return c
     def enqueue(self, content_id, evidence=None, *, prepared=False):
