@@ -6,7 +6,8 @@ Last reset: 2026-10-04
 
 ## DO NEXT — operator actions that unlock the most value
 
-- [ ] **Sync the newest GitHub build to the Windows ULTRON install.**
+- [ ] **Sync the newest GitHub build to the existing Windows ULTRON install.**
+  - Do not create another ULTRON version folder. Keep upgrading the same stateful install in place.
   - Canonical runtime: **ULTRON v0.50**
   - Required Windows installer hotfix: **v0.50.1** `ultron_replica_v0501_windows_hotfix.zip`
   - Real install path: `F:\Documents\Ultron\Ultron v v0.4\src`
