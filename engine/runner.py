@@ -935,10 +935,12 @@ class WorkflowEngine:
         return queued
 
     def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str):
-        """Bounded provider/tool loop with one syntax-repair retry.
+        """Bounded provider/tool loop with compact structured-output recovery.
 
         No host action runs until ULTRON has a valid JSON action envelope and the token guards
-        pass. A malformed local-model response therefore cannot partially mutate the workspace.
+        pass. Malformed local-model output gets at most two compact repair attempts; the repair
+        prompt intentionally does not resend the full mission/workspace context, which can itself
+        overflow small local-model context windows.
         """
         current_prompt = prompt
         total_in = total_out = 0
@@ -971,42 +973,85 @@ class WorkflowEngine:
                 payload = self._parse_agent_payload(result.text, agent_id)
             except RuntimeError as parse_error:
                 repair_enabled = os.environ.get('ULTRON_JSON_REPAIR_RETRY', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
-                if not repair_enabled or json_repairs >= 1 or self._cancel_check(mission['id'])():
+                try:
+                    max_repairs = int(os.environ.get('ULTRON_JSON_REPAIR_ATTEMPTS', '2') or 2)
+                except Exception:
+                    max_repairs = 2
+                max_repairs = max(1, min(2, max_repairs))
+                if not repair_enabled or self._cancel_check(mission['id'])():
                     raise
-                json_repairs += 1
-                with self.store.lock:
-                    metrics = self.store.state.setdefault('metrics', {})
-                    metrics['structured_json_repairs'] = int(metrics.get('structured_json_repairs', 0)) + 1
-                    self.store.save()
-                self.store.event(
-                    'RECOVERY',
-                    f'{agent_id} returned malformed JSON; requesting one bounded syntax repair',
-                    mission['id'],
-                    stage_id=stage.get('id'),
-                    output_chars=len(str(result.text or '')),
-                )
-                repair_ctx = dict(ctx)
-                repair_ctx['json_repair_attempt'] = json_repairs
-                repair_prompt = (
-                    current_prompt
-                    + '\n\nSTRUCTURED OUTPUT REPAIR REQUIRED. Your previous response was not valid JSON. '
-                    + 'Return the same intended ULTRON action envelope as ONE compact valid JSON object only. '
-                    + 'Do not add new facts, claims, tools, external actions, or accomplishments. '
-                    + 'Preserve valid paths/content already intended, but fix JSON syntax and finish any truncated structure. '
-                    + 'No markdown fences and no commentary outside JSON.\n\nPREVIOUS INVALID RESPONSE:\n'
-                    + str(result.text or '')[:18000]
-                )
-                repaired = self.provider.generate(repair_prompt, context=repair_ctx)
-                total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
-                check_budget()
-                payload = self._parse_agent_payload(repaired.text, agent_id)
-                metadata = {
-                    **metadata,
-                    **(repaired.metadata or {}),
-                    'json_repair_retry': True,
-                    'json_repair_reason': str(parse_error)[:800],
-                }
-                result = repaired
+
+                last_parse_error = parse_error
+                invalid_text = str(result.text or '')
+                repaired_ok = False
+                for repair_no in range(1, max_repairs + 1):
+                    if self._cancel_check(mission['id'])():
+                        raise last_parse_error
+                    json_repairs += 1
+                    with self.store.lock:
+                        metrics = self.store.state.setdefault('metrics', {})
+                        metrics['structured_json_repairs'] = int(metrics.get('structured_json_repairs', 0)) + 1
+                        self.store.save()
+                    self.store.event(
+                        'RECOVERY',
+                        f'{agent_id} returned malformed JSON; requesting compact syntax repair {repair_no}/{max_repairs}',
+                        mission['id'],
+                        stage_id=stage.get('id'),
+                        output_chars=len(invalid_text),
+                    )
+
+                    # Do NOT append the full mission prompt here. On small local models the
+                    # original prompt + workspace + broken output can exceed context and make
+                    # the repair itself truncate. Repair only the already-produced envelope.
+                    # Missing/truncated facts must be shortened or omitted, never invented.
+                    keep_chars = 12000 if repair_no == 1 else 7000
+                    allowed_writes = list(self.permissions.agent(agent_id).get('write_paths') or [])
+                    schema_hint = (
+                        'For WATCHDOG use decision, reasons, instructions, inspected_paths, writes. '
+                        if agent_id == 'watchdog'
+                        else 'Use summary, writes, and only already-present optional fields such as research_sources or host_actions. '
+                    )
+                    repair_prompt = (
+                        'STRUCTURED OUTPUT REPAIR REQUIRED. Return exactly ONE compact valid JSON object and nothing else.\n'
+                        f'ROLE: {agent_id.upper()}\n'
+                        f'STAGE: {stage.get("id")} / {stage.get("label")}\n'
+                        f'ALLOWED WRITE PREFIXES: {json.dumps(allowed_writes)}\n'
+                        + schema_hint
+                        + 'Recover ONLY facts, paths, claims, URLs, tool requests, and content already present in the invalid response below. '
+                        + 'Do not invent text that was cut off. If a string or write was truncated, shorten it to the complete recoverable portion or omit that incomplete item. '
+                        + 'Preserve valid intended items when possible. Keep writes concise. Do not add external actions, approvals, sends, publications, payments, or accomplishments. '
+                        + 'No markdown fences. No commentary. Target under 7000 characters total.\n\n'
+                        + 'INVALID RESPONSE TO REPAIR:\n'
+                        + invalid_text[:keep_chars]
+                    )
+                    repair_ctx = dict(ctx)
+                    repair_ctx['json_repair_attempt'] = repair_no
+                    repair_ctx['compact_json_repair'] = True
+                    repaired = self.provider.generate(repair_prompt, context=repair_ctx)
+                    total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
+                    check_budget()
+                    try:
+                        payload = self._parse_agent_payload(repaired.text, agent_id)
+                    except RuntimeError as exc:
+                        last_parse_error = exc
+                        invalid_text = str(repaired.text or '')
+                        if repair_no >= max_repairs:
+                            raise
+                        continue
+
+                    metadata = {
+                        **metadata,
+                        **(repaired.metadata or {}),
+                        'json_repair_retry': True,
+                        'json_repair_reason': str(parse_error)[:800],
+                        'json_repair_compact': True,
+                    }
+                    result = repaired
+                    repaired_ok = True
+                    break
+
+                if not repaired_ok:
+                    raise last_parse_error
 
             actions = payload.get('host_actions') or []
             if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
