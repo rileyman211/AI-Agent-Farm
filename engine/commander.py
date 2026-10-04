@@ -12,6 +12,7 @@ class CommanderBatchError(ValueError):
 
 
 SAFE_BUILD_PACKS = {
+    'money_opportunity_scout',
     'verified_production',
     'price_marketing_scout',
     'price_marketing_prospect',
@@ -21,6 +22,8 @@ SAFE_BUILD_PACKS = {
     'active_cash_white_label',
     'active_cash_microservice',
 }
+
+LIVE_MONEY_PACKS = set(SAFE_BUILD_PACKS) | {'price_client_acquisition'}
 
 
 def _json_object(text: str) -> Dict[str, Any]:
@@ -60,12 +63,13 @@ class CommanderBatchRouter:
     def _save(self, payload):
         self.data_path.write_text(json.dumps(payload, indent=2), encoding='utf-8')
 
-    def _safe_catalog(self) -> List[Dict[str, Any]]:
+    def _safe_catalog(self, mode: str = 'build_only') -> List[Dict[str, Any]]:
         rows = []
+        allowed = LIVE_MONEY_PACKS if mode == 'live_money' else SAFE_BUILD_PACKS
         for pack in self.packs.list():
             if not pack.get('enabled'):
                 continue
-            if pack.get('id') not in SAFE_BUILD_PACKS:
+            if pack.get('id') not in allowed:
                 continue
             if pack.get('delivery_recipe_id'):
                 continue
@@ -82,9 +86,21 @@ class CommanderBatchRouter:
             })
         return rows
 
-    def _simulation_plan(self, prompt: str) -> Dict[str, Any]:
+    def _simulation_plan(self, prompt: str, mode: str = 'build_only') -> Dict[str, Any]:
         p = prompt.lower()
         jobs = []
+        if mode == 'live_money':
+            jobs.append({
+                'pack_id': 'money_opportunity_scout',
+                'priority': 100,
+                'params': {
+                    'goal': 'Generate at least $30 as quickly as practical without spending upfront',
+                    'assets': 'Price Marketing website/services, Wix blog, digital product and course ideas, ULTRON production/content capability, existing prospecting assets',
+                    'budget': '$0 upfront preferred; do not spend without Commander approval',
+                    'horizon': 'Tonight through the next 24 hours',
+                },
+                'reason': 'Find current zero/low-upfront monetization paths and rank them by realistic time to first dollar.',
+            })
         if any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
             jobs.append({
                 'pack_id': 'price_marketing_scout',
@@ -139,8 +155,9 @@ class CommanderBatchRouter:
                 'params': {'subject': 'Commander batch request', 'instructions': prompt},
                 'reason': 'General verified production request.',
             })
+        label = 'LIVE MONEY' if mode == 'live_money' else 'BUILD ONLY'
         return {
-            'summary': f'Build-only Commander plan with {len(jobs)} local job(s). External actions remain blocked.',
+            'summary': f'{label} Commander plan with {len(jobs)} job(s). External account/payment actions still require explicit gates.',
             'jobs': jobs[:8],
         }
 
@@ -150,25 +167,28 @@ class CommanderBatchRouter:
             raise CommanderBatchError('commander prompt is too short')
         if len(prompt) > 12000:
             raise CommanderBatchError('commander prompt exceeds 12000 characters')
-        if mode != 'build_only':
-            raise CommanderBatchError('only build_only commander mode is supported')
+        mode = str(mode or 'build_only').strip().lower()
+        if mode not in {'build_only', 'live_money'}:
+            raise CommanderBatchError('commander mode must be build_only or live_money')
 
-        catalog = self._safe_catalog()
+        catalog = self._safe_catalog(mode)
         if not catalog:
             raise CommanderBatchError('no safe build packs are enabled')
 
         if getattr(self.provider, 'name', '') == 'simulation':
-            raw_plan = self._simulation_plan(prompt)
+            raw_plan = self._simulation_plan(prompt, mode)
         else:
             request = {
                 'role': 'ULTRON Commander batch planner',
-                'objective': 'Convert one operator request into a small set of safe local build jobs.',
+                'objective': ('Find and execute the highest-value monetization groundwork available now, while respecting external approval/account gates.' if mode == 'live_money' else 'Convert one operator request into a small set of safe local build jobs.'),
                 'hard_rules': [
                     'Return one JSON object only.',
                     'Use only pack IDs from catalog.',
                     'Maximum 8 jobs.',
                     'Prefer fewer high-value jobs over redundant work.',
-                    'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.',
+                    ('LIVE MONEY mode may prepare work intended for publishing/outreach and may choose packs that lead to later external-action gates, but it must never invent connector readiness, approvals, payments, accounts, or sales.' if mode == 'live_money' else 'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.'),
+                    'Never spend money, create accounts, accept terms, or bypass identity/payment verification on the operator\'s behalf.',
+                    'Any actual external write must remain behind the existing artifact approval and external-action approval gates and a configured connector.',
                     'Do not invent required facts; use defaults when sensible and keep unknowns explicit.',
                     'Every params object may contain only parameters declared by that pack.',
                 ],
@@ -218,15 +238,16 @@ class CommanderBatchRouter:
             })
         if not validated:
             raise CommanderBatchError('commander plan had no valid safe jobs')
+        boundary = ('LIVE MONEY can research and prepare monetization work immediately. Actual publishing/outreach happens only through configured connectors and existing approval gates; spending, account creation, identity verification, charging, and self-approval remain prohibited.' if mode == 'live_money' else 'Local research and production only. Commander cannot send, publish, invoice, charge, spend, approve, or prove external outcomes.')
         return {
-            'mode': 'build_only',
-            'summary': str(raw_plan.get('summary') or f'{len(validated)} build jobs planned')[:1000],
+            'mode': mode,
+            'summary': str(raw_plan.get('summary') or f'{len(validated)} jobs planned')[:1000],
             'jobs': validated,
-            'truth_boundary': 'Local research and production only. Commander cannot send, publish, invoice, charge, spend, approve, or prove external outcomes.',
+            'truth_boundary': boundary,
         }
 
-    def run(self, prompt: str) -> Dict[str, Any]:
-        plan = self.plan(prompt, mode='build_only')
+    def run(self, prompt: str, *, mode: str = 'build_only') -> Dict[str, Any]:
+        plan = self.plan(prompt, mode=mode)
         queued = []
         for item in plan['jobs']:
             job = self.automation.enqueue(
@@ -245,6 +266,7 @@ class CommanderBatchRouter:
         record = {
             'created_at': utcnow(),
             'prompt': prompt,
+            'mode': plan['mode'],
             'summary': plan['summary'],
             'jobs': queued,
         }
@@ -255,7 +277,7 @@ class CommanderBatchRouter:
         self.store.event('COMMANDER', f'one-prompt batch queued {len(queued)} job(s)')
         return {
             'ok': True,
-            'mode': 'build_only',
+            'mode': plan['mode'],
             'summary': plan['summary'],
             'jobs': queued,
             'truth_boundary': plan['truth_boundary'],
@@ -279,9 +301,10 @@ class CommanderBatchRouter:
             row['jobs'] = enriched
             runs.append(row)
         return {
-            'mode': 'build_only',
+            'modes': ['build_only', 'live_money'],
             'provider': getattr(self.provider, 'name', 'unknown'),
             'runs': runs,
-            'safe_packs': [x['id'] for x in self._safe_catalog()],
-            'truth_boundary': 'One prompt may fan out local build work; external actions and approvals remain separately gated.',
+            'safe_packs': [x['id'] for x in self._safe_catalog('build_only')],
+            'live_money_packs': [x['id'] for x in self._safe_catalog('live_money')],
+            'truth_boundary': 'One prompt may fan out work. LIVE MONEY can pursue monetization, but configured connectors and separate approvals are still required for external writes.',
         }
