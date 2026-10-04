@@ -328,6 +328,8 @@ class CommanderBatchRouter:
                 e['mission_id'] = current.get('mission_id')
                 e['error'] = current.get('error')
                 e['retry_count'] = int(current.get('retry_count') or 0)
+                e['failure_kind'] = str(current.get('failure_kind') or '')
+                e['recovery_state'] = str(current.get('recovery_state') or '')
                 enriched.append(e)
             row['jobs'] = enriched
             runs.append(row)
