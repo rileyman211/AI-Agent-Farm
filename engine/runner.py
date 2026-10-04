@@ -571,6 +571,14 @@ class WorkflowEngine:
                 return bool(mission and mission.get('cancel_requested'))
         return check
 
+    def _live_research_capable(self) -> bool:
+        """Whether current provider path can produce host-observed public-web evidence."""
+        if self.provider.name == 'starnet':
+            return True
+        if self.provider.name == 'ollama' and bool(getattr(self.host_tools, 'web_enabled', False)):
+            return True
+        return False
+
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
             mission = self._mission(mission_id)
@@ -636,9 +644,13 @@ class WorkflowEngine:
             snapshot = self.workspace.snapshot(mission_id, agent_id)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
             prompt = self._build_prompt(agent_id, mission, stage, snapshot)
-            if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout'} and self.provider.name != 'starnet':
+            if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout'} and not self._live_research_capable():
                 label = 'LIVE BUYER SCOUT' if mission.get('workflow_id') == 'active_cash_buyer_scout' else 'LIVE SCOUT'
-                raise RuntimeError(f'{label} requires StarNet mode with web/DISH access; non-web provider modes are blocked to prevent fake prospect/buyer research')
+                raise RuntimeError(
+                    f'{label} requires an evidence-capable research path: StarNet with web tools, '
+                    'or direct Ollama with ULTRON_LOCAL_WEB_RESEARCH=1. Non-web provider paths are '
+                    'blocked to prevent fake prospect/buyer research.'
+                )
             provider_context = {
                 'agent': spec['name'], 'agent_id': agent_id, 'title': mission['title'], 'brief': mission['brief'],
                 'revision': mission.get('revision_count', 0), 'qa_feedback': mission.get('qa_feedback', ''),
