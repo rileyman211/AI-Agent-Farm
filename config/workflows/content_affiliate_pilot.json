@@ -1,6 +1,6 @@
 {
   "id": "content_affiliate_pilot",
-  "name": "Price Marketing Content + Affiliate Pilot",
+  "name": "Content + Affiliate Revenue Pilot",
   "description": "Evidence-led guide and social drafts; reviewed local packaging.",
   "require_approval": true,
   "max_revisions": 2,
@@ -15,13 +15,13 @@
       "id": "strategy",
       "agent_id": "vector",
       "label": "CONTENT STRATEGY",
-      "instructions": "Create plans/content_brief.md. Define one audience problem, search intent, original practical example, guide structure, two social angles and exactly one primary CTA. Affiliate links are allowed only when supplied registry records account_status APPROVED, terms evidence and destination. Otherwise use the supplied Price Marketing audit URL. Demand is unvalidated until actual audience evidence is provided."
+      "instructions": "Create plans/content_brief.md. Define one audience problem, search intent, original practical example, guide structure, two social angles and exactly one primary CTA. Affiliate links are allowed only when supplied registry records account_status APPROVED, terms evidence and destination. Otherwise use only a supplied verified non-Price owned-channel CTA; if none exists, leave the CTA unresolved and mark HUMAN ACTION REQUIRED rather than substituting Price Marketing. Demand is unvalidated until actual audience evidence is provided."
     },
     {
       "id": "drafts",
       "agent_id": "forge",
       "label": "GUIDE + TWO SOCIAL DRAFTS",
-      "instructions": "Create output/guide.md, output/social_post_1.md, output/social_post_2.md, output/tracking_plan.md and output/publishing_checklist.md. Each requires a PROVENANCE: line. Use source-backed claims; distinguish illustrative examples. Never imply firsthand testing without evidence. For affiliate endorsements include a clear nearby statement that Price Marketing may earn a commission. Include content ID and UTM plan, but never fabricate an affiliate URL or alter vendor-required link parameters. Checklist must enumerate unresolved claims, rights, links, offer approval and disclosure review. Do not publish or send."
+      "instructions": "Create output/guide.md, output/social_post_1.md, output/social_post_2.md, output/tracking_plan.md and output/publishing_checklist.md. Each requires a PROVENANCE: line. Use source-backed claims; distinguish illustrative examples. Never imply firsthand testing without evidence. For affiliate endorsements include a clear nearby affiliate disclosure that a commission may be earned, without inserting Price Marketing branding unless the operator explicitly requests it. Include content ID and UTM plan, but never fabricate an affiliate URL or alter vendor-required link parameters. Checklist must enumerate unresolved claims, rights, links, offer approval and disclosure review. Do not publish or send."
     },
     {
       "id": "qa",
