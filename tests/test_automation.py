@@ -17,11 +17,21 @@ def default_state():
     return {'version':'test','missions':[],'events':[],'agents':[],'metrics':{},'event_seq':0,'runtime':{}}
 
 
+class FakeWorkspace:
+    def __init__(self, base):
+        self.base = Path(base)
+    def root(self, mission_id):
+        p = self.base / 'runs' / mission_id / 'workspace'
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+
 class FakeEngine:
     def __init__(self, store):
         self.store = store
         self.approvals = 0
         self.created = 0
+        self.workspace = FakeWorkspace(store.path.parent)
     def create_mission(self, title, brief, workflow_id='core_handoff', run_mode='auto', inputs=None, trigger=None, token_budget=None, stage_token_limit=None, delivery_recipe_id=None, workflow_pack=None, queue_job_id=None):
         self.created += 1
         m = {'id': f'm{self.created}', 'title':title, 'brief':brief, 'workflow_id':workflow_id, 'run_mode':run_mode,
@@ -189,6 +199,58 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(row['retry_count'],1)
         self.assertEqual(row['failure_kind'],'JSON_OUTPUT')
         self.assertEqual(row['recovery_state'],'RETRY_QUEUED')
+
+    def test_approved_passive_factory_queues_same_audience_content_followup_once(self):
+        j=self.q.enqueue('passive_income_factory', {
+            'goal':'build catalog',
+            'audience_hint':'choose evidence-backed niche',
+            'product_constraints':'digital reusable',
+            'distribution_constraints':'no Etsy',
+        })
+        self.q.tick()
+        job=self.q.get_job(j['id'])
+        m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
+        root=self.engine.workspace.root(m['id'])
+        (root/'plans').mkdir(parents=True,exist_ok=True)
+        (root/'output').mkdir(parents=True,exist_ok=True)
+        (root/'plans'/'passive_catalog_strategy.md').write_text('Audience: solo consultants',encoding='utf-8')
+        (root/'output'/'content_cluster.md').write_text('Brief 1: pricing calculator guide',encoding='utf-8')
+        (root/'output'/'storefront_bundle.md').write_text('Product bundle copy',encoding='utf-8')
+        (root/'output'/'product_1_sales_page.md').write_text('Product one',encoding='utf-8')
+        (root/'output'/'product_2_sales_page.md').write_text('Product two',encoding='utf-8')
+        m['status']='COMPLETE'
+        m['approval']={'status':'APPROVED'}
+        m['steps']=[{'agent_id':'shipper','status':'COMPLETE'}]
+        self.store.save()
+
+        self.q._reconcile_jobs()
+        snap=self.q.snapshot()
+        follow=[x for x in snap['jobs'] if x['idempotency_key']==f'passive-content-followup:{m["id"]}']
+        self.assertEqual(len(follow),1)
+        self.assertEqual(follow[0]['pack_id'],'content_affiliate_pilot')
+        inputs=json.loads(follow[0]['inputs_json'])
+        self.assertTrue(any(x['name']=='content_cluster.md' for x in inputs))
+
+        self.q._queue_passive_content_followup(m['id'])
+        snap2=self.q.snapshot()
+        follow2=[x for x in snap2['jobs'] if x['idempotency_key']==f'passive-content-followup:{m["id"]}']
+        self.assertEqual(len(follow2),1)
+
+    def test_passive_followup_requires_approval_and_shipping(self):
+        j=self.q.enqueue('passive_income_factory', {
+            'goal':'build catalog','audience_hint':'niche',
+            'product_constraints':'digital','distribution_constraints':'no Etsy',
+        })
+        self.q.tick()
+        job=self.q.get_job(j['id'])
+        m=next(x for x in self.store.state['missions'] if x['id']==job['mission_id'])
+        m['status']='COMPLETE'
+        m['approval']={'status':'NOT_REQUESTED'}
+        m['steps']=[]
+        self.store.save()
+        self.q._reconcile_jobs()
+        snap=self.q.snapshot()
+        self.assertFalse(any(x['idempotency_key']==f'passive-content-followup:{m["id"]}' for x in snap['jobs']))
 
     def test_terminal_mission_reconciles_job(self):
         j=self.q.enqueue('verified_production', {'subject':'Terminal','instructions':'Finish.'})

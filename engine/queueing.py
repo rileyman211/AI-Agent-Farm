@@ -190,6 +190,11 @@ class AutomationQueue:
             for row in failed:
                 mission = self._mission(row['mission_id'])
                 self._queue_transient_retry(con, row, mission, startup=True)
+            completed_passive = con.execute(
+                "SELECT mission_id FROM jobs WHERE pack_id='passive_income_factory' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
+            ).fetchall()
+        for row in completed_passive:
+            self._queue_passive_content_followup(row['mission_id'])
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -418,11 +423,93 @@ class AutomationQueue:
             con.execute('UPDATE jobs SET state=?, finished_at=COALESCE(finished_at,?), updated_at=?, error=? WHERE id=?',
                         (state, finished, utcnow(), mission.get('error'), row['id']))
 
+    def _queue_passive_content_followup(self, mission_id: str | None):
+        """After an approved+shipped passive factory, queue one same-audience local content job.
+
+        This is deliberately local-only. It does not publish, enroll in affiliate programs,
+        create accounts, send messages, or claim revenue. The unique idempotency key makes
+        restart recovery safe.
+        """
+        mission = self._mission(mission_id)
+        if not mission or str(mission.get('status') or '') != 'COMPLETE':
+            return None
+        if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'passive_income_factory':
+            return None
+        if str((mission.get('approval') or {}).get('status') or '') != 'APPROVED':
+            return None
+        shipped = any(
+            str(step.get('agent_id') or '').lower() == 'shipper'
+            and str(step.get('status') or '').upper() == 'COMPLETE'
+            for step in (mission.get('steps') or [])
+        )
+        if not shipped:
+            return None
+        workspace = getattr(self.engine, 'workspace', None)
+        if workspace is None or not hasattr(workspace, 'root'):
+            return None
+        root = workspace.root(mission['id'])
+        source_files = [
+            ('passive_catalog_strategy.md', root / 'plans' / 'passive_catalog_strategy.md'),
+            ('content_cluster.md', root / 'output' / 'content_cluster.md'),
+            ('storefront_bundle.md', root / 'output' / 'storefront_bundle.md'),
+            ('product_1_sales_page.md', root / 'output' / 'product_1_sales_page.md'),
+            ('product_2_sales_page.md', root / 'output' / 'product_2_sales_page.md'),
+        ]
+        inputs = []
+        for name, path in source_files:
+            if path.is_file():
+                inputs.append({'name': name, 'content': path.read_text(encoding='utf-8', errors='replace'), 'encoding': 'utf-8'})
+        if len(inputs) < 3:
+            self.store.event(
+                'PASSIVE_CONTINUATION',
+                'approved passive factory completed but continuation inputs were incomplete; no follow-up queued',
+                mission['id'],
+            )
+            return None
+        params = {
+            'topic': 'Execute the highest-value first buyer-intent content brief from the attached approved passive-income content cluster for the exact same audience and owned products.',
+            'audience': 'Use the exact primary audience defined in attached passive_catalog_strategy.md. Do not substitute a different niche.',
+            'content_id': f'PASSIVE-{mission["id"][:8].upper()}-01',
+            'cta_url': '',
+            'evidence': (
+                'Attached files are approved local product/catalog context, not proof of publication, demand, affiliate approval, or sales. '
+                'Verify any external factual claims, prices, or affiliate terms from current public/official sources. '
+                'Use owned-product CTAs from the attached storefront copy where appropriate, but if no verified public destination exists, '
+                'leave the destination unresolved and mark HUMAN ACTION REQUIRED. Do not use Price Marketing as the publishing destination.'
+            ),
+        }
+        job = self.enqueue(
+            'content_affiliate_pilot',
+            params,
+            inputs,
+            priority=88,
+            idempotency_key=f'passive-content-followup:{mission["id"]}',
+        )
+        self.store.event(
+            'PASSIVE_CONTINUATION',
+            f'same-audience content follow-up queued from approved passive factory {mission["id"][:8]}',
+            mission['id'],
+            job_id=job.get('id'),
+            pack_id='content_affiliate_pilot',
+        )
+        return job
+
     def _reconcile_jobs(self):
+        passive_followups = []
         with self._connect() as con:
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED')").fetchall()
             for row in rows:
+                mission = self._mission(row['mission_id'])
+                should_follow = (
+                    str(row['pack_id'] or '') == 'passive_income_factory'
+                    and mission is not None
+                    and str(mission.get('status') or '') == 'COMPLETE'
+                )
                 self._reconcile_row(con, row)
+                if should_follow:
+                    passive_followups.append(str(row['mission_id'] or ''))
+        for mission_id in passive_followups:
+            self._queue_passive_content_followup(mission_id)
 
     def _sched_event(self, kind, schedule_id, job_id, message, con=None):
         owns = con is None
