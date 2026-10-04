@@ -4,6 +4,15 @@ on:
   push:
     paths:
       - '.github/workflows/offline_hotfix.yml'
+      - 'frontend/app.js'
+      - 'engine/commander.py'
+      - 'engine/runner.py'
+      - 'engine/providers.py'
+      - 'engine/queueing.py'
+      - 'runtime.py'
+      - 'config/workflow_packs.json'
+      - 'config/workflows/**'
+      - 'tools/requeue_latest_commander_safe_failures.py'
   workflow_dispatch:
 
 jobs:
