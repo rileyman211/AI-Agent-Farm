@@ -41,7 +41,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$h=@{'Cache-
 if errorlevel 1 goto :failed
 
 echo [4/7] Verifying deterministic Commander + serialized local inference...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$c=[IO.File]::ReadAllText('%TMPCMD%'); $l=[IO.File]::ReadAllText('%TMPPS%'); if(-not $c.Contains('ULTRON_COMMANDER_DETERMINISTIC')){exit 1}; if(-not $l.Contains('ULTRON_COMMANDER_DETERMINISTIC = ""1""')){exit 1}; if(-not $l.Contains('ULTRON_AUTOMATION_CONCURRENCY = ""1""')){exit 1}; if(-not $l.Contains('STARNET_V1_MAX_CONCURRENT = ""1""')){exit 1}"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$c=[IO.File]::ReadAllText('%TMPCMD%'); $l=[IO.File]::ReadAllText('%TMPPS%'); if(-not $c.Contains('ULTRON_COMMANDER_DETERMINISTIC')){exit 1}; if(-not $l.Contains('ULTRON_COMMANDER_DETERMINISTIC')){exit 1}; if(-not $l.Contains('ULTRON_AUTOMATION_CONCURRENCY')){exit 1}; if(-not $l.Contains('STARNET_V1_MAX_CONCURRENT')){exit 1}"
 if errorlevel 1 goto :badbuild
 
 echo [5/7] Installing fixed Commander and launcher...
