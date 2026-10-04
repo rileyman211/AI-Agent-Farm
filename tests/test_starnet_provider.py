@@ -214,5 +214,27 @@ class StarNetProviderTests(unittest.TestCase):
         self.assertTrue(call['session'].startswith('ultron-native-123-oracle'))
 
 
+    def test_commander_agent_context_routes_to_vector_instead_of_generic_openrouter_fallback(self):
+        env = {
+            'STARNET_BASE_URL': f'http://127.0.0.1:{self.async_port}',
+            'STARNET_API_KEY': KEY,
+            'STARNET_MODEL': 'starnet-agent',
+            'STARNET_AGENT_VECTOR': 'VECTOR',
+            'STARNET_AGENT_COMMANDER': 'VECTOR',
+            'STARNET_ASYNC_RUNS': '1',
+        }
+        FakeStarNetAsync.calls = []
+        with patch.dict('os.environ', env, clear=False):
+            provider = StarNetProvider()
+            result = provider.generate('Plan this Commander batch.', context={
+                'agent': 'COMMANDER', 'workflow_id': 'commander_batch',
+            })
+        self.assertEqual(result.metadata['model'], 'VECTOR')
+        call = FakeStarNetAsync.calls[-1]
+        self.assertEqual(call['body']['model'], 'VECTOR')
+        self.assertTrue(call['session'].endswith('-commander'))
+
+
+
 if __name__ == '__main__':
     unittest.main()
