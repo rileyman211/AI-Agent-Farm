@@ -57,6 +57,75 @@ class MalformedThenRepairProvider(BaseProvider):
         )
 
 
+class OllamaScoutResearchProvider(BaseProvider):
+    name = 'ollama'
+    model = 'qwen3:1.7b'
+
+    def __init__(self):
+        self.calls = 0
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        self.calls += 1
+        if self.calls == 1:
+            return ProviderResult(
+                text=json.dumps({
+                    'summary': 'Tried to finish too early.',
+                    'writes': [{'path':'intelligence/candidate_research.json','content':'{"candidates":[]}'}],
+                    'research_sources': [],
+                }),
+                input_tokens=5,
+                output_tokens=5,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        if self.calls == 2:
+            if 'LIVE RESEARCH TOOL ROUND REQUIRED' not in prompt:
+                raise AssertionError('ULTRON must force a host web research round')
+            return ProviderResult(
+                text=json.dumps({
+                    'summary': 'Requesting bounded public research.',
+                    'writes': [],
+                    'host_actions': [{'tool':'web.search','query':'example local business marketing need','limit':3}],
+                }),
+                input_tokens=5,
+                output_tokens=5,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        if 'HOST TOOL RESULTS' not in prompt:
+            raise AssertionError('final research call must receive authoritative host results')
+        return ProviderResult(
+            text=json.dumps({
+                'summary': 'Grounded final research.',
+                'writes': [{
+                    'path':'intelligence/candidate_research.json',
+                    'content':'{"candidates":[{"business":"Example"}]}'
+                }],
+                'research_sources': [{
+                    'url':'https://example.com/research',
+                    'title':'Example Research',
+                    'claim':'Public evidence observed by the host.',
+                    'evidence':'Observed result.',
+                    'tool':'web.search',
+                }],
+            }),
+            input_tokens=5,
+            output_tokens=5,
+            metadata={'provider': self.name, 'model': self.model},
+        )
+
+
+class FakeWebHostTools:
+    web_enabled = True
+
+    def execute_many(self, agent_id, mission_id, actions):
+        self.last_actions = list(actions)
+        return [{
+            'tool':'web.search',
+            'ok':True,
+            'query':'example local business marketing need',
+            'results':[{'title':'Example Research','url':'https://example.com/research'}],
+        }]
+
+
 class FalsePassProvider(SimulationProvider):
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
@@ -149,6 +218,34 @@ class EngineTests(unittest.TestCase):
             if result.get('error'):
                 self.fail(result['error'])
         self.fail('manual mission did not reach AWAITING_APPROVAL')
+
+    def test_ollama_live_scout_forces_host_web_round_before_accepting_research(self):
+        provider = OllamaScoutResearchProvider()
+        host_tools = FakeWebHostTools()
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            provider, 'ollama', memory=self.memory, evidence=self.evidence, host_tools=host_tools
+        )
+        mission = engine.create_mission(
+            'bounded scout',
+            'Find one evidence-backed local prospect.',
+            'price_marketing_scout',
+            'manual',
+            workflow_pack={'pack_id':'price_marketing_scout'},
+        )
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(current['next_stage_id'], 'screen')
+        self.assertEqual(provider.calls, 3)
+        self.assertEqual(host_tools.last_actions[0]['tool'], 'web.search')
+        web = [x for x in current['evidence_ledger']['sources'] if x.get('type') == 'web_research']
+        self.assertEqual(len(web), 1)
+        self.assertEqual(web[0]['verification'], 'ultron_host_web_tool_backed_attestation')
+        self.assertGreaterEqual(self.store.state['metrics']['tool_backed_sources'], 1)
+        research_file = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'candidate_research.json'
+        self.assertTrue(research_file.exists())
+        self.assertIn('Example', research_file.read_text(encoding='utf-8'))
 
     def test_live_scout_capability_accepts_starnet_or_web_enabled_ollama_only(self):
         class Provider:
