@@ -17,14 +17,16 @@
     {
       "id": "build",
       "agent_id": "forge",
-      "label": "DESIGN / LISTING PACKAGE"
+      "label": "DESIGN / LISTING PACKAGE",
+      "instructions": "Create the mission's required readable output documents under output/. Do not collapse a multi-file digital-product mission into output/deliverable.md. After FORGE text writes, the ULTRON host deterministically renders/copies the required SVG/PDF/PNG assets and rebuilds BUYER_DOWNLOAD.zip from the exact workspace files. Do not claim host-generated binaries exist before they appear in the physical workspace."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
       "label": "QUALITY / POLICY QA",
       "on_revise": "build",
-      "on_pass": "approval"
+      "on_pass": "approval",
+      "instructions": "Semantically inspect and name output/product_brief.md, output/listing_draft.md, output/buyer_instructions.md, output/license.md, and output/editability_check.md. Confirm the physical workspace shows the expected SVG/PDF/PNG/ZIP files, but do not pretend to visually inspect binary bytes. The host deterministic quality gate parses SVG, opens/renders PDFs, verifies the PNG, validates ZIP structure, and checks archive/source byte identity."
     },
     {
       "id": "ship",
