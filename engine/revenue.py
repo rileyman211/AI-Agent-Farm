@@ -442,7 +442,7 @@ class PriceMarketingRevenueOS:
         if not self.scout_policy:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
-            raise RevenueError('LIVE SCOUT requires StarNet mode with web/DISH access; simulation/OpenAI/Ollama scouting is intentionally disabled to avoid fake prospects')
+            raise RevenueError('LIVE SCOUT requires an evidence-capable live research path: StarNet native web tools or direct Ollama with ULTRON bounded host web research; non-web modes are blocked to prevent fake prospects')
         area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or self.scout_policy.config.get('default_quantity', 30))))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
@@ -465,7 +465,7 @@ class PriceMarketingRevenueOS:
         if not self.scout_policy:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
-            raise RevenueError('scheduled LIVE SCOUT requires StarNet mode with web/DISH access')
+            raise RevenueError('scheduled LIVE SCOUT requires an evidence-capable live research path')
         area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or 30)))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
