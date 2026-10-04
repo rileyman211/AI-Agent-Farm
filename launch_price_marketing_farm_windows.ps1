@@ -62,8 +62,8 @@ Need-Command "node"
 Need-Command "npm"
 
 $defaultStarNet = Join-Path $HOME "Documents\starnet-replica"
-$starNetDir = Read-Host "StarNet source folder [$defaultStarNet]"
-if ([string]::IsNullOrWhiteSpace($starNetDir)) { $starNetDir = $defaultStarNet }
+$starNetDir = if ($env:ULTRON_STARNET_DIR) { $env:ULTRON_STARNET_DIR } else { $defaultStarNet }
+Write-Host "StarNet source: $starNetDir" -ForegroundColor Green
 
 if (-not (Test-Path $starNetDir)) {
   Write-Host "StarNet source not found. Cloning public upstream..." -ForegroundColor Yellow
@@ -87,12 +87,22 @@ $env:STARNET_ASYNC_RUNS = "1"
 $env:ULTRON_AUTOMATION_CONCURRENCY = "3"
 
 try {
-  Write-Host "Starting StarNet at http://127.0.0.1:8787 ..." -ForegroundColor Green
-  $cmd = "cd /d `"$starNetDir`" && npm start"
-  $star = Start-Process -FilePath "cmd.exe" -ArgumentList "/k", $cmd -PassThru
-
   $linked = $false
-  for ($i = 0; $i -lt 60; $i++) {
+  try {
+    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8787/health" -TimeoutSec 2
+    if ($health) {
+      $linked = $true
+      Write-Host "Reusing healthy StarNet already running at http://127.0.0.1:8787." -ForegroundColor Green
+    }
+  } catch {}
+
+  if (-not $linked) {
+    Write-Host "Starting StarNet at http://127.0.0.1:8787 ..." -ForegroundColor Green
+    $cmd = "cd /d `"$starNetDir`" && npm start"
+    $star = Start-Process -FilePath "cmd.exe" -ArgumentList "/k", $cmd -PassThru
+  }
+
+  for ($i = 0; $i -lt 60 -and -not $linked; $i++) {
     try {
       $health = Invoke-RestMethod -Uri "http://127.0.0.1:8787/health" -TimeoutSec 2
       if ($health) { $linked = $true; break }
