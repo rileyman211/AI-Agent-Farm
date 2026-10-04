@@ -27,6 +27,36 @@ class HighTokenProvider(BaseProvider):
         return ProviderResult(text=json.dumps(payload), input_tokens=60, output_tokens=60, metadata={'provider': self.name, 'model': self.model})
 
 
+class MalformedThenRepairProvider(BaseProvider):
+    name = 'repair-test'
+    model = 'TEST'
+
+    def __init__(self):
+        self.calls = 0
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        self.calls += 1
+        if self.calls == 1:
+            return ProviderResult(
+                text='{"summary":"draft","writes":[{"path":"intelligence/repaired.md","content":"unfinished',
+                input_tokens=10,
+                output_tokens=10,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        if 'STRUCTURED OUTPUT REPAIR REQUIRED' not in prompt:
+            raise AssertionError('second provider call must be the bounded JSON repair request')
+        payload = {
+            'summary': 'repaired syntax without host mutation',
+            'writes': [{'path': 'intelligence/repaired.md', 'content': 'recovered safely'}],
+        }
+        return ProviderResult(
+            text=json.dumps(payload),
+            input_tokens=12,
+            output_tokens=8,
+            metadata={'provider': self.name, 'model': self.model},
+        )
+
+
 class FalsePassProvider(SimulationProvider):
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
@@ -119,6 +149,31 @@ class EngineTests(unittest.TestCase):
             if result.get('error'):
                 self.fail(result['error'])
         self.fail('manual mission did not reach AWAITING_APPROVAL')
+
+    def test_embedded_complete_json_object_is_parsed_without_semantic_rewrite(self):
+        payload = WorkflowEngine._json_from_text(
+            'preface that should be ignored\n```json\n{"summary":"ok","writes":[]}\n```\ntrailing note'
+        )
+        self.assertEqual(payload['summary'], 'ok')
+        self.assertEqual(payload['writes'], [])
+
+    def test_malformed_agent_json_gets_one_bounded_repair_before_stage_failure(self):
+        provider = MalformedThenRepairProvider()
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            provider, 'repair-test', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('repair json', 'Return a small valid intake packet.', 'core_handoff', 'manual')
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(current['next_stage_id'], 'route')
+        self.assertEqual(provider.calls, 2)
+        self.assertEqual(current['steps'][-1]['provider_metadata']['json_repair_retry'], True)
+        self.assertEqual(current['steps'][-1]['provider_metadata']['json_repair_attempts'], 1)
+        self.assertEqual(self.store.state['metrics']['structured_json_repairs'], 1)
+        repaired = self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'repaired.md'
+        self.assertEqual(repaired.read_text(encoding='utf-8'), 'recovered safely')
 
     def test_workspace_pipeline_requires_human_approval_then_shipping_and_bundle(self):
         mission = self.engine.create_mission(
