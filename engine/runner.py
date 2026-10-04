@@ -977,7 +977,10 @@ class WorkflowEngine:
             '\nPROVIDER MODE: StarNet native external-harness run. StarNet may expose tools according to the selected StarNet agent\'s own grants. '
             'Use only read-only/research tools where the role contract permits; ULTRON does not authorize external mutation.'
             if self.provider.name == 'starnet' else
-            f'\nPROVIDER MODE: {self.provider.name}. Do not claim tool access that this provider did not supply.'
+            ('\nPROVIDER MODE: direct local Ollama. Use ULTRON host_actions for public web research when available; the model itself has no browser. '
+             'Do not claim web access or current facts unless a successful web.search/web.fetch HOST TOOL RESULT supports them.'
+             if self.provider.name == 'ollama' else
+             f'\nPROVIDER MODE: {self.provider.name}. Do not claim tool access that this provider did not supply.')
         )
         return (
             AGENT_PROMPTS[agent_id]
@@ -993,7 +996,7 @@ class WorkflowEngine:
             + f"\nDELIVERY POLICY: {mission.get('delivery_policy', 'human_approved_shipping')} — artifact approval does NOT authorize external mutation. Preferred path: SHIPPING proposes host-defined action_recipes; raw external_actions are disabled unless the Commander explicitly enables legacy mode. A second approval is bound to the compiled exact action-plan hash."
             + f"\nTOKEN BUDGET REMAINING BEFORE THIS STAGE: {mission.get('budget_remaining')}"
             + f"\nCOMMANDER POWER TIER: {self.power.effective(agent_id, mission['id']).get('tier','NORMAL')}"
-            + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects using fs.read, fs.list, fs.write, or shell.exec. The host may deny them. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
+            + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects. Available host tools may include fs.read, fs.list, fs.write, shell.exec, web.search, and web.fetch. web.search takes {tool:'web.search',query:'...',limit:8}; web.fetch takes {tool:'web.fetch',url:'https://...'}. Public-web tools are read-only, size/time bounded, and may be unavailable. ORACLE should use them for current public evidence when live research is required, then cite the returned URLs in its workspace output. The host may deny any request. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
             + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
             + provider_note
             + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
