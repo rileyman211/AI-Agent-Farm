@@ -2,32 +2,23 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last reset: 2026-10-04
+Last updated: 2026-10-04
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **Review and submit the strongest prepared immediate-cash application/proposal while it is still open.**
-  - Priority is source-backed buyer intent from the last 72 hours: freelance/job/contract requests, agency/freelancer overflow, creator/consultant/small-business fast-turn work, and existing fixed-price direct offers.
-  - Current fresh lanes include B2B lead research/outreach, content/editorial/QA, operations/VA, and other work ULTRON can substantially fulfill.
-  - ChatGPT/ULTRON may research, rank, draft, build proof, and prepare fulfillment autonomously; Riley must approve the actual application/send/job acceptance.
+- [ ] **$300 CapCut + AI short-form application — supply/confirm 3–5 truthful comparable sample links, then approve submission while the listing is still open.**
+  - Fresh buyer intent: posted within the last 72 hours, under 5 proposals when last checked, client has prior hiring/spend history.
+  - Application requirements: begin with **SHORT FORM**; include 3–5 genuinely similar short-form examples, CapCut experience, AI tools used, weekly capacity, expected monthly rate, and editing approach.
+  - ChatGPT/ULTRON should draft/QA the proposal and fulfillment plan. Riley must provide/confirm truthful portfolio links and approve the actual marketplace submission and any Connects spend.
+  - Do not claim work, tools, capacity, or samples Riley cannot truthfully stand behind.
 
-- [ ] **Approve/reject any specific external outreach or application only after its buyer-specific package is ready.**
-  - No autonomous application submission, outreach send, job acceptance, account creation, marketplace bypass, invoice, charge, or payment claim.
-  - Keep platform-required communication on-platform.
+- [ ] **If the $300 application cannot be submitted truthfully because comparable samples are unavailable, approve the next proof-first target instead of fabricating a portfolio.**
+  - Preferred fallback: a current social-graphics / audit / fixed-price target where ULTRON can create a truthful proof sample before application.
+  - Riley only approves the external application/send and any required marketplace spend after the proof package is ready.
 
-- [ ] **When the selected opportunity requires it, complete only the necessary login / 2FA / identity / legal / tax / account authorization step.**
+- [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
   - Spending requires Riley's explicit approval.
-
-## WINDOWS / ULTRON — only when Riley is at the PC
-
-- [ ] **Use the required Windows installer hotfix `ultron_replica_v0501_windows_hotfix.zip` for Windows setup/update work.**
-  - Runtime remains **ULTRON v0.50**; installer hotfix is **0.50.1**.
-  - Canonical live install: `F:\Documents\Ultron\Ultron v v0.4\src`.
-  - The original v0.50 one-click Windows ZIP is superseded.
-  - Never select `$RECYCLE.BIN`, System Volume Information, Recovery, Windows.old, `$Windows.~BT`, `$Windows.~WS`, migration backups, or a widened drive root.
-  - Prefer Documents\Ultron layouts.
-  - Hotfix retains stdlib/operator collision, compile, doctor, backup/state/config migration, quarantine, and rollback protections while skipping full regression on the live install.
 
 ## EXTERNAL MONEY / DISTRIBUTION GATES
 
@@ -45,10 +36,11 @@ Last reset: 2026-10-04
 
 ## SECONDARY / NOT URGENT
 
-- [ ] Passive Income Factory review/publish gates — continue building locally, but do not displace immediate-cash buyer-intent work.
-- [ ] Etsy seller onboarding — intentionally deprioritized.
-- [ ] Content/affiliate compounding — continue in the background after immediate-cash readiness work.
-- [ ] Price Marketing prospecting/services — available when Riley intentionally switches that lane on.
+- [ ] Direct fixed-price offers: $35 Quick Marketing Audit and $49 Same-Day Promo Pack.
+- [ ] $19 Restaurant Direct-Order Marketing Kit only when source-backed buyer need exists.
+- [ ] Etsy seller onboarding — deprioritized.
+- [ ] Content/affiliate compounding — background lane after immediate-cash work.
+- [ ] Price Marketing prospecting/services — available only when intentionally switched on.
 
 ## RULES FOR MAINTAINING THIS QUEUE
 
