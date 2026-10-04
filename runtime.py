@@ -153,7 +153,7 @@ for _opp in morning_launch.get('items', []):
             'note': _opp.get('note') or 'Warm launch buyer pack queued locally. No outreach sent.',
         })
 morning_launch['jobs'] = morning_jobs
-buyer_scout = BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=(provider.name == 'starnet'))
+buyer_scout = BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=LIVE_RESEARCH)
 cash_closer = CashCloserDesk(DATA / 'cash_closer.sqlite3', active_cash, buyer_scout, automation, RUNS)
 outreach_bridge = OutreachConnectorBridge(DATA / 'outreach_bridge.sqlite3', active_cash, cash_closer)
 connector_work = ConnectorWorkQueue(DATA / 'connector_work.sqlite3', outreach_bridge)
