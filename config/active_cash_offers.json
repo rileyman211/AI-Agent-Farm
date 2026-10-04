@@ -3,6 +3,16 @@
   "policy": "Non-Price-Marketing active cash is the default monetization priority. Price Marketing acquisition remains available as an optional fallback lane.",
   "offers": [
     {
+      "id": "same_day_promo_pack",
+      "label": "Same-Day Promo Pack",
+      "enabled": true,
+      "cash_priority": 110,
+      "speed_score": 40,
+      "typical_price": "$49",
+      "workflow_pack_id": "active_cash_microservice",
+      "cold_start_action": "Prioritize warm local-business prospects or existing contacts. Offer one flyer, one square social post, one verified QR/CTA graphic, and one revision with same-day fulfillment after required details are confirmed."
+    },
+    {
       "id": "white_label_fulfillment",
       "label": "White-label AI fulfillment",
       "enabled": true,
