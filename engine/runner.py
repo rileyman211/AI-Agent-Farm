@@ -711,7 +711,7 @@ class WorkflowEngine:
                 after_sources = len((mission.get('evidence_ledger') or {}).get('sources', []))
                 added_sources = max(0, after_sources - before_sources)
                 new_sources = (mission.get('evidence_ledger') or {}).get('sources', [])[before_sources:after_sources]
-                added_tool_backed = sum(1 for x in new_sources if x.get('verification') == 'starnet_web_tool_backed_attestation')
+                added_tool_backed = sum(1 for x in new_sources if x.get('verification') in {'starnet_web_tool_backed_attestation', 'ultron_host_web_tool_backed_attestation'})
                 with self.store.lock:
                     self.store.state['metrics']['evidence_sources'] += added_sources
                     self.store.state['metrics']['tool_backed_sources'] += added_tool_backed
