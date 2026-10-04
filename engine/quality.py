@@ -138,17 +138,80 @@ class QualityGate:
             missing = [p for p in required if p not in by_path]
             self._check(checks, 'digital_product_files', not missing,
                         'required digital-product files present' if not missing else 'missing: ' + ', '.join(missing))
-            uncovered = [p for p in required if p not in inspected]
-            self._check(checks, 'digital_product_coverage', not uncovered,
-                        'all required files named by reviewer' if not uncovered else 'unreviewed: ' + ', '.join(uncovered))
-            archive = self.workspace.root(mission_id) / 'output/BUYER_DOWNLOAD.zip'
+
+            # Semantic WATCHDOG reviews readable product/listing/license/instruction copy. The host
+            # separately validates every binary asset below, so we do not force the model to falsely
+            # claim it visually inspected PDF/PNG/ZIP bytes.
+            semantic_required = [
+                'output/product_brief.md', 'output/listing_draft.md',
+                'output/buyer_instructions.md', 'output/license.md',
+                'output/editability_check.md',
+            ]
+            semantic_uncovered = [p for p in semantic_required if p not in inspected]
+            self._check(checks, 'digital_product_coverage', not semantic_uncovered,
+                        'WATCHDOG named all required readable digital-product documents'
+                        if not semantic_uncovered else
+                        'WATCHDOG did not name required readable documents: ' + ', '.join(semantic_uncovered))
+
+            root = self.workspace.root(mission_id)
+            svg_errors = []
+            try:
+                import xml.etree.ElementTree as _ET
+                for name in DESIGNS:
+                    p = root / 'output' / f'{name}.svg'
+                    if not p.is_file():
+                        svg_errors.append(f'{name}.svg missing')
+                        continue
+                    doc = _ET.fromstring(p.read_bytes())
+                    if doc.tag != '{http://www.w3.org/2000/svg}svg':
+                        svg_errors.append(f'{name}.svg invalid root')
+            except Exception as exc:
+                svg_errors.append(str(exc))
+            self._check(checks, 'digital_product_svg_parse', not svg_errors,
+                        'all editable SVG files parse as SVG XML' if not svg_errors else '; '.join(svg_errors))
+
+            pdf_errors = []
+            try:
+                import fitz as _fitz
+                for name in DESIGNS:
+                    p = root / 'output' / f'{name}.pdf'
+                    if not p.is_file():
+                        pdf_errors.append(f'{name}.pdf missing')
+                        continue
+                    with _fitz.open(p) as doc:
+                        if len(doc) != 1:
+                            pdf_errors.append(f'{name}.pdf expected 1 page, found {len(doc)}')
+                        else:
+                            # Render one pixmap so a valid signature with broken page content cannot pass.
+                            pix = doc[0].get_pixmap(matrix=_fitz.Matrix(0.4, 0.4))
+                            if pix.width <= 0 or pix.height <= 0:
+                                pdf_errors.append(f'{name}.pdf render failed')
+            except Exception as exc:
+                pdf_errors.append(str(exc))
+            self._check(checks, 'digital_product_pdf_render', not pdf_errors,
+                        'all PDF samples open and render' if not pdf_errors else '; '.join(pdf_errors))
+
+            preview_ok = False
+            preview_detail = 'listing preview missing or unreadable'
+            try:
+                from PIL import Image as _Image
+                p = root / 'output' / 'listing_preview.png'
+                with _Image.open(p) as im:
+                    im.verify()
+                with _Image.open(p) as im:
+                    preview_ok = im.width >= 300 and im.height >= 200
+                    preview_detail = f'listing preview verified at {im.width}x{im.height}'
+            except Exception as exc:
+                preview_detail = f'listing preview invalid: {exc}'
+            self._check(checks, 'digital_product_listing_preview', preview_ok, preview_detail)
+
+            archive = root / 'output/BUYER_DOWNLOAD.zip'
             zip_report = validate(archive)
             self._check(checks, 'digital_product_buyer_zip', zip_report['structural_check_passed'],
                         'buyer ZIP structure passed; human usability review still required' if zip_report['structural_check_passed'] else '; '.join(zip_report['errors']))
             content_matches = False
             if zip_report['structural_check_passed'] and not missing:
                 import zipfile
-                root = self.workspace.root(mission_id)
                 with zipfile.ZipFile(archive) as buyer:
                     pairs = [(f'editable_sources/{n}.svg', f'output/{n}.svg') for n in DESIGNS]
                     pairs += [(f'pdf_samples/{n}.pdf', f'output/{n}.pdf') for n in DESIGNS]
