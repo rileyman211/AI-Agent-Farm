@@ -1,0 +1,40 @@
+{
+  "id": "price_marketing_revenue",
+  "name": "Price Marketing Revenue Line",
+  "description": "Prospect research -> opportunity audit/offer fit -> sales asset production -> QA -> Commander-approved packaging.",
+  "max_revisions": 2,
+  "require_approval": true,
+  "stages": [
+    {
+      "id": "prospect_research",
+      "agent_id": "oracle",
+      "label": "SCOUT + RESEARCHER / PROSPECT INTELLIGENCE",
+      "instructions": "Build intelligence/prospect_research.md from live/public research and supplied files. Verify business name/address/phone/status/hours/menu-services/order-booking path/pricing when used, current promotions, history, and publicly available professional ownership/decision-maker information. Label ownership confidence Confirmed / Strong indication / Possible-needs-confirmation. Unknown stays unknown. Never fabricate a person, role, schedule, price, product, review fact, or longevity claim. Include research_sources in the response envelope."
+    },
+    {
+      "id": "opportunity_audit",
+      "agent_id": "vector",
+      "label": "AUDITOR + SALES INTELLIGENCE / OFFER FIT",
+      "instructions": "Build plans/opportunity_audit.md and plans/sales_strategy.md. Identify verified strengths first, then the biggest practical conversion/revenue gap. Asset A contract: what works, conversion gap, exactly 3 specific growth moves, illustrative revenue scenarios only when supportable and clearly labeled, Week 1-4 plan, 4-6 specific deliverables, current Price Marketing package/price. Asset B contract: customer-facing advertising only; no ROI/package/audit/30-day-plan language. Asset C contract: internal decision-maker brief with confidence labels, visit-window estimate, lead/do-not-lead angle, personalized pitch, A-vs-B-first recommendation, tailored questions, objections, close, and leave/follow-up plan."
+    },
+    {
+      "id": "sales_pack",
+      "agent_id": "forge",
+      "label": "ASSET BUILDER / A+B+C + PITCH KIT",
+      "instructions": "Create output/asset_a_service_sheet.md, output/asset_b_media_concept.md, output/asset_c_personalized_pitch.md, output/walk_in_script.md, and output/follow_up_draft.md. A = owner-facing growth proposal. B = finished customer-facing ad copy/layout specification that contains NO Price Marketing package/ROI/audit/growth-analysis language. C = confidential internal field briefing, never customer-facing. Use real business facts only; mark estimates/hypotheses/visit timing clearly. Every Markdown file contains PROVENANCE:. Do not fabricate imagery, testimonials, owners, schedules, products, pricing, review data, or results. The host will render A/B/C to separate PDF + 300-DPI PNG files."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QUALITY CONTROL / SALES PACK VERIFICATION",
+      "instructions": "Inspect all five Markdown outputs, the three rendered PDFs, the three rendered PNGs, and the research/audit files. REVISE if material prospect claims lack support, estimates look guaranteed, decision-maker confidence is missing, Asset B contains owner-sales/ROI/package/audit language, Asset C lacks visit-timing qualification/pitch/questions/objections/close, or any PROVENANCE line is missing. Confirm the PDF/PNG render files physically exist and name every inspected output path. Do not claim aesthetic/image QA was completed unless actually observable; leave final visual presentation approval to the Commander when images cannot be semantically inspected. Write qa/sales_pack_report.md.",
+      "on_revise": "sales_pack",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "COMMANDER-APPROVED SALES PACKAGE / LOCAL DELIVERY"
+    }
+  ]
+}

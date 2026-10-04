@@ -1,0 +1,18 @@
+[
+  {
+    "design": "office_lunch_flyer",
+    "embedded_image_present_in_export": true,
+    "pages": 1,
+    "method": "programmatic SVG replacement + Inkscape CLI PDF export",
+    "gui_editing_tested": false,
+    "qr_scan_tested": false
+  },
+  {
+    "design": "order_sign",
+    "embedded_image_present_in_export": true,
+    "pages": 1,
+    "method": "programmatic SVG replacement + Inkscape CLI PDF export",
+    "gui_editing_tested": false,
+    "qr_scan_tested": false
+  }
+]

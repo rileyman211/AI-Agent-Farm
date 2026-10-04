@@ -1,0 +1,46 @@
+{
+  "id": "price_marketing_scout",
+  "name": "Price Marketing Live Scout",
+  "description": "Live public-web prospect discovery -> evidence-based scoring -> mandatory adversarial second pass -> ranked shortlist -> host import into CRM.",
+  "max_revisions": 2,
+  "require_approval": true,
+  "stages": [
+    {
+      "id": "discover",
+      "agent_id": "oracle",
+      "label": "SCOUT / LIVE CANDIDATE DISCOVERY",
+      "instructions": "Use live public research tools. Follow config/prospect_finder.json and the two Price Marketing source prompt PDFs. Find active independent local businesses in the requested geography. Prioritize GOOD BUSINESS + MARKETING GAP, not merely bad businesses. Unknown is never a weakness. Research Google/Maps profile, official site, ordering/booking, branding, photos, reviews in local/category context, current services/menu/promotions, and publicly available professional ownership/decision-maker information when relevant. Write intelligence/candidate_research.json as valid JSON with candidates[] and source URLs/claim notes for every material finding. Never fabricate facts or people."
+    },
+    {
+      "id": "screen",
+      "agent_id": "vector",
+      "label": "AUDITOR / 10-POINT OPPORTUNITY SCREEN",
+      "instructions": "Read intelligence/candidate_research.json. Score every candidate exactly across website/conversion 0-2, branding/visual 0-2, Google/local discovery 0-2, reviews/reputation visibility 0-1, photography/media 0-1, direct revenue opportunity 0-2. Unknown fields contribute 0, never a penalty. Identify verified strengths as well as gaps. Determine a specific best first project, spec asset, concise pitch angle, and preliminary Strong Lead / Possibility / Skip classification. Write plans/prospect_screening.json as valid JSON. Do not inflate scores to fill the requested quantity."
+    },
+    {
+      "id": "second_pass",
+      "agent_id": "oracle",
+      "label": "SCOUT / FALSE-POSITIVE DISQUALIFICATION PASS",
+      "instructions": "For every preliminary Strong Lead, actively try to prove the first conclusion wrong using fresh public research. Search for another/new official website, hidden ordering/booking, professional branding, agency-managed social, strong professional photography, a larger review footprint, current menu/services, and recent marketing improvements. Downgrade/remove polished false positives. Update intelligence/second_pass.json with one object per strong candidate, exact sources, checks attempted, findings, confidence, and final_verdict. No private/sensitive research."
+    },
+    {
+      "id": "shortlist",
+      "agent_id": "forge",
+      "label": "SHORTLIST COMPILER / ROUTE + SALES HANDOFF",
+      "instructions": "Compile output/prospect_shortlist.json as valid JSON using ONLY the researched evidence and second pass. Structure: strong_leads[], possibilities[], skips[], route_groups[]. Each candidate must include exact business name, location/address, category, active status, official website or No verified official website found, Google profile summary, verified strengths, verified gaps, why Price Marketing fits, best first project, spec asset to show, pitch angle, component_scores, marketing_need_score, classification, public contact information, sources, second_pass, and route_group. Strongest actionable leads first. Keep skips/false positives with a brief reason. Do not add weak leads just to hit the requested count."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QA / SOURCE + FALSE-POSITIVE VERIFICATION",
+      "instructions": "Inspect intelligence/candidate_research.json, plans/prospect_screening.json, intelligence/second_pass.json, and output/prospect_shortlist.json. REVISE if any Strong Lead lacks source URLs, lacks a documented second pass, treats unknown as a weakness, uses a rigid review cutoff, is a chain/franchise/inactive business, lacks a specific first project, or has arithmetic inconsistent with the 10-point rubric. Confirm skips include polished false positives where found. Write qa/prospect_scout_report.md and explicitly name all four inspected files.",
+      "on_revise": "second_pass",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "COMMANDER-APPROVED SCOUT REPORT / LOCAL PACKAGE"
+    }
+  ]
+}

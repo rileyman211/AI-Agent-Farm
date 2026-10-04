@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+import re
+from typing import Any, Dict, List
+
+
+PLACEHOLDER_PATTERNS = [
+    re.compile(r'\bTKTK\b', re.I),
+    re.compile(r'\bTODO\b', re.I),
+    re.compile(r'\bFIXME\b', re.I),
+    re.compile(r'\[\s*INSERT\b', re.I),
+    re.compile(r'\bLOREM IPSUM\b', re.I),
+]
+
+
+class QualityGate:
+    """Host-owned deterministic QA that sits underneath the model reviewer.
+
+    WATCHDOG remains the semantic reviewer. This gate verifies facts the host can prove directly:
+    file presence, hashes, immutable input integrity, review coverage, and obvious unfinished markers.
+    It never upgrades a WATCHDOG REVISE to PASS; it can only keep or downgrade PASS.
+    """
+
+    def __init__(self, workspace):
+        self.workspace = workspace
+
+    @staticmethod
+    def _check(checks: List[Dict[str, Any]], check_id: str, ok: bool, detail: str, *, severity='hard'):
+        checks.append({'id': check_id, 'ok': bool(ok), 'severity': severity, 'detail': str(detail)})
+
+    def evaluate(self, mission: Dict[str, Any], watchdog: Dict[str, Any]) -> Dict[str, Any]:
+        mission_id = mission['id']
+        files = self.workspace.list_files(mission_id, include_preview=True)
+        by_path = {x['path']: x for x in files}
+        output = [x for x in files if x['path'].startswith('output/')]
+        checks: List[Dict[str, Any]] = []
+
+        self._check(checks, 'output_present', bool(output), f'{len(output)} physical output file(s) found')
+        nonempty = all(int(x.get('size', 0)) > 0 for x in output) if output else False
+        self._check(checks, 'outputs_nonempty', nonempty, 'all output files contain bytes' if nonempty else 'one or more output files are empty')
+
+        input_checks = self.workspace.verify_inputs(mission_id, mission.get('input_files', []))
+        inputs_ok = all(x.get('ok') for x in input_checks) if input_checks else True
+        self._check(checks, 'input_integrity', inputs_ok, 'original staged input hashes still match' if inputs_ok else 'one or more staged inputs changed after intake')
+
+        inspected = set(str(x) for x in (watchdog.get('inspected_paths') or []))
+        covered = [x['path'] for x in output if x['path'] in inspected]
+        coverage_ok = bool(output) and bool(covered)
+        self._check(
+            checks, 'watchdog_output_coverage', coverage_ok,
+            f'WATCHDOG explicitly named {len(covered)} output file(s)' if coverage_ok else 'WATCHDOG did not explicitly name any physical output file in inspected_paths',
+        )
+
+        if mission.get('workflow_id') == 'price_marketing_scout':
+            required = [
+                'intelligence/candidate_research.json', 'plans/prospect_screening.json',
+                'intelligence/second_pass.json', 'output/prospect_shortlist.json',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(checks, 'price_marketing_scout_required_outputs', not missing,
+                        'all four Price Marketing scout evidence files exist' if not missing else 'missing scout files: ' + ', '.join(missing))
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(checks, 'price_marketing_scout_watchdog_coverage', not uncovered,
+                        'WATCHDOG explicitly inspected the research, scoring, second-pass and shortlist files' if not uncovered else 'WATCHDOG did not name every required scout file: ' + ', '.join(uncovered))
+            # Parse the final JSON so malformed model output cannot receive a host PASS.
+            json_ok = False
+            try:
+                import json as _json
+                shortlist_path = self.workspace.root(mission_id) / 'output' / 'prospect_shortlist.json'
+                if shortlist_path.is_file() and shortlist_path.stat().st_size <= 2_000_000:
+                    parsed = _json.loads(shortlist_path.read_text(encoding='utf-8'))
+                    json_ok = isinstance(parsed, dict) and all(k in parsed for k in ('strong_leads','possibilities','skips'))
+            except Exception:
+                json_ok = False
+            self._check(checks, 'price_marketing_scout_json_contract', json_ok,
+                        'final scout shortlist is valid structured JSON' if json_ok else 'output/prospect_shortlist.json is not valid shortlist JSON')
+
+        if mission.get('workflow_id') == 'active_cash_buyer_scout':
+            required = [
+                'intelligence/buyer_discovery.json', 'plans/buyer_qualification.json',
+                'intelligence/buyer_verification.json', 'output/buyer_shortlist.json',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(checks, 'buyer_scout_required_outputs', not missing,
+                        'all four buyer scout evidence files exist' if not missing else 'missing buyer scout files: ' + ', '.join(missing))
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(checks, 'buyer_scout_watchdog_coverage', not uncovered,
+                        'WATCHDOG explicitly inspected discovery, qualification, verification and shortlist files' if not uncovered else 'WATCHDOG did not name every buyer scout file: ' + ', '.join(uncovered))
+            json_ok = False
+            try:
+                import json as _json
+                shortlist_path = self.workspace.root(mission_id) / 'output' / 'buyer_shortlist.json'
+                if shortlist_path.is_file() and shortlist_path.stat().st_size <= 2_000_000:
+                    parsed = _json.loads(shortlist_path.read_text(encoding='utf-8'))
+                    json_ok = isinstance(parsed, dict) and all(k in parsed for k in ('qualified','watchlist','skips'))
+            except Exception:
+                json_ok = False
+            self._check(checks, 'buyer_scout_json_contract', json_ok,
+                        'final buyer shortlist is valid structured JSON' if json_ok else 'output/buyer_shortlist.json is not valid buyer shortlist JSON')
+
+        if mission.get('workflow_id') == 'price_marketing_revenue':
+            required = [
+                'output/asset_a_service_sheet.md', 'output/asset_b_media_concept.md',
+                'output/asset_c_personalized_pitch.md', 'output/walk_in_script.md', 'output/follow_up_draft.md',
+            ]
+            missing_required = [rel for rel in required if rel not in by_path]
+            self._check(checks, 'price_marketing_required_outputs', not missing_required,
+                        'all five Price Marketing sales-pack files exist' if not missing_required else 'missing required Price Marketing outputs: ' + ', '.join(missing_required))
+            missing_prov = [rel for rel in required if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')]
+            self._check(checks, 'price_marketing_provenance', not missing_prov,
+                        'all Price Marketing outputs carry explicit provenance' if not missing_prov else 'missing provenance in: ' + ', '.join(missing_prov))
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(checks, 'price_marketing_watchdog_coverage', not uncovered,
+                        'WATCHDOG explicitly inspected all five Price Marketing outputs' if not uncovered else 'WATCHDOG did not name every required Price Marketing output: ' + ', '.join(uncovered))
+            pdf_required = ['output/asset_a_service_sheet.pdf','output/asset_b_media_concept.pdf','output/asset_c_personalized_pitch.pdf']
+            png_required = ['output/asset_a_service_sheet.png','output/asset_b_media_concept.png','output/asset_c_personalized_pitch.png']
+            missing_pdf = [rel for rel in pdf_required if rel not in by_path or int(by_path[rel].get('size',0)) < 500]
+            missing_png = [rel for rel in png_required if rel not in by_path or int(by_path[rel].get('size',0)) < 1000]
+            self._check(checks, 'price_marketing_pdf_render', not missing_pdf,
+                        'host rendered all three separate Price Marketing asset PDFs' if not missing_pdf else 'missing/empty rendered sales PDFs: ' + ', '.join(missing_pdf))
+            self._check(checks, 'price_marketing_png_render', not missing_png,
+                        'host rendered all three separate 300-DPI Price Marketing asset PNGs' if not missing_png else 'missing/empty rendered sales PNGs: ' + ', '.join(missing_png))
+            rendered_uncovered = [rel for rel in (pdf_required + png_required) if rel not in inspected]
+            self._check(checks, 'price_marketing_rendered_watchdog_coverage', not rendered_uncovered,
+                        'WATCHDOG explicitly named all three PDFs and all three PNG render outputs' if not rendered_uncovered else 'WATCHDOG did not name every rendered sales file: ' + ', '.join(rendered_uncovered))
+            # Asset B is customer-facing advertising. Block obvious owner-sales leakage in the source copy.
+            b_preview = str((by_path.get('output/asset_b_media_concept.md') or {}).get('preview') or '').lower()
+            forbidden_b = [x for x in ('price marketing package','modeled revenue','roi analysis','30-day plan','owner growth proposal') if x in b_preview]
+            self._check(checks, 'price_marketing_asset_b_customer_facing', not forbidden_b,
+                        'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else 'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b))
+
+        if (mission.get('workflow_pack') or {}).get('pack_id') == 'digital_product_pilot':
+            from .digital_product import validate, DESIGNS
+            required = [f'output/{n}{ext}' for n in DESIGNS for ext in ('.svg', '.pdf')]
+            required += ['output/' + n for n in ('product_brief.md', 'listing_draft.md',
+                         'buyer_instructions.md', 'license.md', 'editability_check.md',
+                         'listing_preview.png', 'BUYER_DOWNLOAD.zip')]
+            missing = [p for p in required if p not in by_path]
+            self._check(checks, 'digital_product_files', not missing,
+                        'required digital-product files present' if not missing else 'missing: ' + ', '.join(missing))
+            uncovered = [p for p in required if p not in inspected]
+            self._check(checks, 'digital_product_coverage', not uncovered,
+                        'all required files named by reviewer' if not uncovered else 'unreviewed: ' + ', '.join(uncovered))
+            archive = self.workspace.root(mission_id) / 'output/BUYER_DOWNLOAD.zip'
+            zip_report = validate(archive)
+            self._check(checks, 'digital_product_buyer_zip', zip_report['structural_check_passed'],
+                        'buyer ZIP structure passed; human usability review still required' if zip_report['structural_check_passed'] else '; '.join(zip_report['errors']))
+            content_matches = False
+            if zip_report['structural_check_passed'] and not missing:
+                import zipfile
+                root = self.workspace.root(mission_id)
+                with zipfile.ZipFile(archive) as buyer:
+                    pairs = [(f'editable_sources/{n}.svg', f'output/{n}.svg') for n in DESIGNS]
+                    pairs += [(f'pdf_samples/{n}.pdf', f'output/{n}.pdf') for n in DESIGNS]
+                    pairs += [('buyer_instructions.txt', 'output/buyer_instructions.md'), ('license.txt', 'output/license.md')]
+                    content_matches = all(buyer.read(a) == (root / b).read_bytes() for a, b in pairs)
+            self._check(checks, 'digital_product_zip_matches_reviewed_files', content_matches,
+                        'buyer archive matches reviewed source files' if content_matches else 'buyer archive missing or differs from reviewed source files')
+
+        # Detect drift from the last host-recorded agent write. A human edit is not assumed malicious, but it is
+        # surfaced because chain-of-custody is no longer complete. This is warning-only by design.
+        last_write = {}
+        for action in mission.get('tool_audit', []) or []:
+            if action.get('path') and action.get('sha256'):
+                last_write[str(action['path'])] = str(action['sha256'])
+        drift = []
+        for rel, expected in last_write.items():
+            item = by_path.get(rel)
+            if item and item.get('sha256') != expected:
+                drift.append(rel)
+        self._check(checks, 'tracked_write_hashes', not drift, 'agent-written file hashes match the tool ledger' if not drift else 'untracked mutation detected: ' + ', '.join(drift[:8]), severity='warning')
+
+        placeholder_hits = []
+        for item in output:
+            preview = str(item.get('preview') or '')
+            for pat in PLACEHOLDER_PATTERNS:
+                if pat.search(preview):
+                    placeholder_hits.append({'path': item['path'], 'pattern': pat.pattern})
+                    break
+        self._check(
+            checks, 'unfinished_markers', not placeholder_hits,
+            'no obvious TODO/TKTK/FIXME/INSERT/lorem markers detected' if not placeholder_hits else 'possible unfinished marker(s): ' + ', '.join(x['path'] for x in placeholder_hits[:8]),
+            severity='warning',
+        )
+
+        evidence_sources = (mission.get('evidence_ledger') or {}).get('sources', []) or []
+        web_sources = [x for x in evidence_sources if x.get('type') == 'web_research']
+        weak_web = [x for x in web_sources if x.get('verification') != 'starnet_web_tool_backed_attestation']
+        self._check(
+            checks, 'research_evidence_backing', not weak_web,
+            'all recorded web-research sources are backed by observed StarNet web/browser tool activity' if web_sources and not weak_web else ('no external web-research sources were recorded' if not web_sources else f'{len(weak_web)} web source(s) rely on agent attestation without observable StarNet web-tool telemetry'),
+            severity='warning',
+        )
+
+        hard_failures = [x for x in checks if x['severity'] == 'hard' and not x['ok']]
+        watchdog_decision = str(watchdog.get('decision') or 'REVISE').upper()
+        final_decision = 'PASS' if watchdog_decision == 'PASS' and not hard_failures else 'REVISE'
+        reasons = [str(x) for x in (watchdog.get('reasons') or [])]
+        if hard_failures:
+            reasons.extend('HOST GATE: ' + x['detail'] for x in hard_failures)
+        instructions = str(watchdog.get('instructions') or '')
+        if hard_failures:
+            host_instruction = 'Fix host-verifiable QA failures before requesting PASS: ' + '; '.join(x['detail'] for x in hard_failures)
+            instructions = (instructions + ' ' + host_instruction).strip()
+
+        lineage = {
+            'version': 1,
+            'mission_id': mission_id,
+            'workflow_id': mission.get('workflow_id'),
+            'inputs': [
+                {
+                    'path': x.get('path'), 'size': x.get('size'), 'sha256': x.get('sha256'),
+                    'integrity': next((c for c in input_checks if c.get('path') == x.get('path')), None),
+                }
+                for x in mission.get('input_files', [])
+            ],
+            'ingestion': mission.get('ingestion', []),
+            'outputs': [
+                {'path': x.get('path'), 'size': x.get('size'), 'sha256': x.get('sha256'), 'mime': x.get('mime')}
+                for x in output
+            ],
+            'last_agent_writes': [
+                {
+                    'path': a.get('path'), 'sha256': a.get('sha256'), 'previous_sha256': a.get('previous_sha256'),
+                    'agent_id': a.get('agent_id'), 'stage_id': a.get('stage_id'), 'ts': a.get('ts'),
+                }
+                for a in mission.get('tool_audit', []) if a.get('path')
+            ],
+            'watchdog_inspected_paths': sorted(inspected),
+            'evidence_sources': evidence_sources,
+        }
+        report = {
+            'version': 1,
+            'mission_id': mission_id,
+            'watchdog_decision': watchdog_decision,
+            'decision': final_decision,
+            'checks': checks,
+            'hard_failures': [x['id'] for x in hard_failures],
+            'warnings': [x['id'] for x in checks if x['severity'] == 'warning' and not x['ok']],
+            'reasons': reasons,
+            'instructions': instructions,
+        }
+        self.workspace.runtime_write_json(mission_id, 'meta/lineage.json', lineage)
+        self.workspace.runtime_write_json(mission_id, 'meta/quality_report.json', report)
+        return report

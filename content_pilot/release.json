@@ -1,0 +1,13 @@
+{
+  "content_engine_version": "0.7",
+  "ultron_core_version": "0.14",
+  "full_suite_tests_passed": 116,
+  "new_inquiry_tests": 8,
+  "protected_http_simulation_proof": "passed",
+  "publishing_mode": "manual_local_bundle_with_calendar",
+  "live_publishing_connected": false,
+  "automatic_posting_enabled": false,
+  "affiliate_approval_supplied": false,
+  "analytics_capture_connected": false,
+  "github_execution": "not_run_no_repository"
+}

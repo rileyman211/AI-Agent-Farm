@@ -1,0 +1,737 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from .state import utcnow
+from .scouting import ProspectFinderPolicy, ScoutError
+
+
+class RevenueError(ValueError):
+    pass
+
+
+class ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            return super().__exit__(exc_type, exc, tb)
+        finally:
+            self.close()
+
+
+class PriceMarketingRevenueOS:
+    """Host-owned prospect CRM + qualification layer.
+
+    It never fetches prospect facts itself. Unknown values stay unknown until supplied or
+    researched by a mission. Qualification is a sales-screening heuristic, not a claim of fact.
+    """
+
+    AUTO_STAGES = {'NEW','QUALIFIED','RESEARCHING','REVIEW','READY_TO_VISIT','NEEDS_ATTENTION'}
+    MANUAL_STAGES = {'CONTACTED','INTERESTED','FOLLOW_UP','CLIENT','NOT_A_FIT'}
+
+    def __init__(self, db_path: Path, config_path: Path, automation, store, *, scout_config_path: Path | None = None, runs_dir: Path | None = None, live_research: bool = False):
+        self.db_path = db_path
+        self.config_path = config_path
+        self.automation = automation
+        self.store = store
+        self.config = json.loads(config_path.read_text(encoding='utf-8'))
+        self.runs_dir = Path(runs_dir) if runs_dir else None
+        self.live_research = bool(live_research)
+        self.scout_policy = ProspectFinderPolicy(scout_config_path) if scout_config_path else None
+        self._init_db()
+
+    def _connect(self):
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(self.db_path, timeout=10, factory=ClosingConnection)
+        con.row_factory = sqlite3.Row
+        con.execute('PRAGMA journal_mode=WAL')
+        con.execute('PRAGMA synchronous=FULL')
+        return con
+
+    def _init_db(self):
+        with self._connect() as con:
+            con.executescript('''
+            CREATE TABLE IF NOT EXISTS prospects (
+              id TEXT PRIMARY KEY,
+              business_name TEXT NOT NULL,
+              category TEXT,
+              city TEXT,
+              website_status TEXT NOT NULL DEFAULT 'unknown',
+              logo_status TEXT NOT NULL DEFAULT 'unknown',
+              google_presence TEXT NOT NULL DEFAULT 'unknown',
+              review_count INTEGER,
+              rating REAL,
+              current_photos TEXT NOT NULL DEFAULT 'unknown',
+              average_ticket REAL,
+              notes TEXT,
+              source_urls_json TEXT NOT NULL DEFAULT '[]',
+              decision_maker TEXT,
+              contact_email TEXT,
+              contact_phone TEXT,
+              qualification_json TEXT NOT NULL,
+              recommended_package_id TEXT,
+              crm_stage TEXT NOT NULL,
+              automation_job_id TEXT,
+              mission_id TEXT,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              last_contact_at TEXT,
+              follow_up_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS prospects_stage ON prospects(crm_stage, updated_at DESC);
+            CREATE TABLE IF NOT EXISTS crm_events (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              ts TEXT NOT NULL,
+              prospect_id TEXT NOT NULL,
+              kind TEXT NOT NULL,
+              message TEXT NOT NULL,
+              meta_json TEXT NOT NULL DEFAULT '{}'
+            );
+            CREATE TABLE IF NOT EXISTS scout_runs (
+              id TEXT PRIMARY KEY, job_id TEXT UNIQUE NOT NULL, mission_id TEXT, area TEXT NOT NULL,
+              requested_count INTEGER NOT NULL, auto_prepare_count INTEGER NOT NULL DEFAULT 0,
+              state TEXT NOT NULL, imported_at TEXT, counts_json TEXT NOT NULL DEFAULT '{}',
+              error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS scout_runs_state ON scout_runs(state, updated_at DESC);
+            ''')
+            self._ensure_columns(con)
+
+    def _ensure_columns(self, con):
+        existing = {r['name'] for r in con.execute('PRAGMA table_info(prospects)').fetchall()}
+        cols = {
+            'address': 'TEXT', 'website_url': 'TEXT', 'public_email': 'TEXT', 'business_status': 'TEXT',
+            'lead_classification': 'TEXT', 'marketing_need_score': 'REAL', 'first_project': 'TEXT',
+            'spec_asset': 'TEXT', 'pitch_angle': 'TEXT', 'route_group': 'TEXT',
+            'verified_strengths_json': "TEXT NOT NULL DEFAULT '[]'", 'verified_gaps_json': "TEXT NOT NULL DEFAULT '[]'",
+            'scout_sources_json': "TEXT NOT NULL DEFAULT '[]'", 'second_pass_json': "TEXT NOT NULL DEFAULT '{}'",
+            'source_scout_mission_id': 'TEXT', 'scout_fingerprint': 'TEXT', 'scout_policy_hash': 'TEXT',
+            'last_visit_at': 'TEXT', 'last_visit_outcome': 'TEXT', 'visit_count': 'INTEGER NOT NULL DEFAULT 0',
+            'last_visit_note': 'TEXT'
+        }
+        for name, ddl in cols.items():
+            if name not in existing:
+                con.execute(f'ALTER TABLE prospects ADD COLUMN {name} {ddl}')
+        con.execute('CREATE INDEX IF NOT EXISTS prospects_scout_fingerprint ON prospects(scout_fingerprint)')
+
+    @staticmethod
+    def _norm_status(value: Any, allowed: set[str]) -> str:
+        v = str(value or 'unknown').strip().lower().replace(' ', '_')
+        return v if v in allowed else 'unknown'
+
+    @staticmethod
+    def _int_or_none(value):
+        if value is None or value == '' or str(value).strip().lower() == 'unknown':
+            return None
+        try:
+            n = int(float(value))
+            return max(0, n)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _float_or_none(value):
+        if value is None or value == '' or str(value).strip().lower() == 'unknown':
+            return None
+        try:
+            return float(value)
+        except Exception:
+            return None
+
+    def qualify(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        website = self._norm_status(data.get('website_status'), {'none','poor','dated','good','unknown'})
+        logo = self._norm_status(data.get('logo_status'), {'none','poor','good','unknown'})
+        google = self._norm_status(data.get('google_presence'), {'none','weak','okay','strong','unknown'})
+        photos = self._norm_status(data.get('current_photos'), {'yes','no','stale','unknown'})
+        reviews = self._int_or_none(data.get('review_count'))
+        rating = self._float_or_none(data.get('rating'))
+        cfg = self.config.get('qualification', {})
+        low_reviews = int(cfg.get('review_low_signal_below', 150))
+        polished_floor = int(cfg.get('polished_review_floor', 300))
+        polished_rating = float(cfg.get('polished_rating_floor', 4.2))
+
+        score = 0.0
+        reasons: List[str] = []
+        unknowns: List[str] = []
+        if website == 'none': score += 3; reasons.append('no known website')
+        elif website == 'poor': score += 2; reasons.append('website appears materially weak')
+        elif website == 'dated': score += 1.5; reasons.append('website appears dated')
+        elif website == 'unknown': unknowns.append('website quality')
+
+        if logo == 'none': score += 2; reasons.append('no known logo/brand mark')
+        elif logo == 'poor': score += 1; reasons.append('logo/brand presentation appears weak')
+        elif logo == 'unknown': unknowns.append('logo quality')
+
+        if google == 'none': score += 3; reasons.append('no known Google presence')
+        elif google == 'weak': score += 2; reasons.append('Google presence appears weak')
+        elif google == 'okay': score += .75; reasons.append('Google presence may have room to improve')
+        elif google == 'unknown': unknowns.append('Google presence')
+
+        if reviews is None:
+            unknowns.append('review count')
+        elif reviews < 40:
+            score += 2; reasons.append(f'low review count ({reviews})')
+        elif reviews < low_reviews:
+            score += 1; reasons.append(f'review count is still modest for the local market ({reviews})')
+
+        if photos == 'no': score += 1; reasons.append('no current photos known')
+        elif photos == 'stale': score += .75; reasons.append('photos appear stale')
+        elif photos == 'unknown': unknowns.append('photo freshness')
+
+        polished = (
+            website == 'good' and logo == 'good' and google == 'strong' and photos == 'yes'
+            and reviews is not None and reviews >= polished_floor
+            and rating is not None and rating >= polished_rating
+        )
+        if polished:
+            verdict = 'NOT_A_FIT'
+            reasons = ['presence appears polished across website, logo, Google, photos, rating, and review volume']
+        elif score > 0:
+            verdict = 'QUALIFIED'
+        else:
+            verdict = 'RESEARCH_NEEDED' if unknowns else 'HOLD'
+
+        # Package is a starting recommendation only; VECTOR can change it from evidence.
+        if score >= 7:
+            package_id = 'market_leader'
+        elif score >= 4.5:
+            package_id = 'growth_engine_suite'
+        elif score >= 2:
+            package_id = 'lead_generation_pro'
+        else:
+            package_id = 'brand_refresh'
+        if verdict == 'NOT_A_FIT':
+            package_id = None
+
+        packages = {x['id']: x for x in self.config.get('packages', [])}
+        return {
+            'verdict': verdict,
+            'score': round(score, 2),
+            'reasons': reasons,
+            'unknowns': sorted(set(unknowns)),
+            'recommended_package_id': package_id,
+            'recommended_package': packages.get(package_id) if package_id else None,
+            'heuristic_only': True,
+        }
+
+    def add_prospect(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        name = str(data.get('business_name') or '').strip()
+        if not name:
+            raise RevenueError('business_name is required')
+        if len(name) > 180:
+            raise RevenueError('business_name is too long')
+        website = self._norm_status(data.get('website_status'), {'none','poor','dated','good','unknown'})
+        logo = self._norm_status(data.get('logo_status'), {'none','poor','good','unknown'})
+        google = self._norm_status(data.get('google_presence'), {'none','weak','okay','strong','unknown'})
+        photos = self._norm_status(data.get('current_photos'), {'yes','no','stale','unknown'})
+        review_count = self._int_or_none(data.get('review_count'))
+        rating = self._float_or_none(data.get('rating'))
+        average_ticket = self._float_or_none(data.get('average_ticket'))
+        normalized = dict(data, website_status=website, logo_status=logo, google_presence=google, current_photos=photos,
+                          review_count=review_count, rating=rating, average_ticket=average_ticket)
+        q = self.qualify(normalized)
+        stage = 'NOT_A_FIT' if q['verdict'] == 'NOT_A_FIT' else ('QUALIFIED' if q['verdict'] == 'QUALIFIED' else 'NEW')
+        pid = str(uuid.uuid4())
+        now = utcnow()
+        urls = data.get('source_urls') or []
+        if not isinstance(urls, list): urls = []
+        with self._connect() as con:
+            con.execute('''INSERT INTO prospects(id,business_name,category,city,website_status,logo_status,google_presence,review_count,rating,current_photos,average_ticket,notes,source_urls_json,decision_maker,contact_email,contact_phone,qualification_json,recommended_package_id,crm_stage,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                        (pid, name, str(data.get('category') or 'unknown')[:120], str(data.get('city') or 'Pinellas County, FL')[:160], website, logo, google,
+                         review_count, rating, photos, average_ticket, str(data.get('notes') or '')[:12000], json.dumps(urls[:20]),
+                         str(data.get('decision_maker') or '')[:180] or None, str(data.get('contact_email') or '')[:240] or None, str(data.get('contact_phone') or '')[:80] or None,
+                         json.dumps(q), q.get('recommended_package_id'), stage, now, now))
+            self._event(con, pid, 'CREATED', f'Prospect created / {q["verdict"]}', {'qualification': q})
+        self.store.event('REVENUE', f'{name} added to Price Marketing CRM / {stage}', prospect_id=pid)
+        return self.get(pid)
+
+    def _event(self, con, prospect_id, kind, message, meta=None):
+        con.execute('INSERT INTO crm_events(ts,prospect_id,kind,message,meta_json) VALUES(?,?,?,?,?)',
+                    (utcnow(), prospect_id, str(kind), str(message)[:2000], json.dumps(meta or {})))
+
+    def get(self, prospect_id: str) -> Dict[str, Any]:
+        with self._connect() as con:
+            row = con.execute('SELECT * FROM prospects WHERE id=?', (prospect_id,)).fetchone()
+            if not row: raise RevenueError('prospect not found')
+            return self._row(row)
+
+    def _row(self, row) -> Dict[str, Any]:
+        d = dict(row)
+        for key in ('source_urls_json','qualification_json','verified_strengths_json','verified_gaps_json','scout_sources_json','second_pass_json'):
+            target = key[:-5] if key.endswith('_json') else key
+            fallback = [] if key in {'source_urls_json','verified_strengths_json','verified_gaps_json','scout_sources_json'} else {}
+            raw = d.get(key)
+            try:
+                d[target] = json.loads(raw) if raw else fallback
+            except Exception:
+                d[target] = fallback
+            d.pop(key, None)
+        return d
+
+    def list(self, limit=250) -> List[Dict[str, Any]]:
+        with self._connect() as con:
+            return [self._row(r) for r in con.execute('SELECT * FROM prospects ORDER BY updated_at DESC LIMIT ?', (int(limit),)).fetchall()]
+
+    def set_stage(self, prospect_id: str, stage: str, note: str = '') -> Dict[str, Any]:
+        stage = str(stage or '').upper()
+        allowed = set(self.config.get('crm_stages', []))
+        if stage not in allowed:
+            raise RevenueError('invalid CRM stage')
+        with self._connect() as con:
+            row = con.execute('SELECT * FROM prospects WHERE id=?', (prospect_id,)).fetchone()
+            if not row: raise RevenueError('prospect not found')
+            con.execute('UPDATE prospects SET crm_stage=?, updated_at=?, last_contact_at=CASE WHEN ? IN (\'CONTACTED\',\'INTERESTED\',\'FOLLOW_UP\',\'CLIENT\') THEN ? ELSE last_contact_at END WHERE id=?',
+                        (stage, utcnow(), stage, utcnow(), prospect_id))
+            self._event(con, prospect_id, 'STAGE', f'{row["crm_stage"]} -> {stage}', {'note': str(note or '')[:2000]})
+        self.store.event('CRM', f'{row["business_name"]}: {row["crm_stage"]} -> {stage}', prospect_id=prospect_id)
+        return self.get(prospect_id)
+
+    @staticmethod
+    def _parse_iso(value: str | None):
+        if not value:
+            return None
+        try:
+            dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+        except Exception:
+            return None
+
+    def set_follow_up(self, prospect_id: str, when_iso: str | None, note: str = '') -> Dict[str, Any]:
+        p = self.get(prospect_id)
+        if when_iso:
+            dt = self._parse_iso(when_iso)
+            if not dt:
+                raise RevenueError('follow_up_at must be an ISO date/time')
+            when = dt.isoformat().replace('+00:00','Z')
+            stage = 'FOLLOW_UP'
+        else:
+            when = None
+            stage = p.get('crm_stage') or 'CONTACTED'
+        with self._connect() as con:
+            con.execute('UPDATE prospects SET follow_up_at=?, crm_stage=?, updated_at=? WHERE id=?', (when, stage, utcnow(), prospect_id))
+            self._event(con, prospect_id, 'FOLLOW_UP', f'Follow-up {"set for " + when if when else "cleared"}', {'note': str(note or '')[:2000]})
+        self.store.event('CRM', f'{p["business_name"]}: follow-up {when or "cleared"}', prospect_id=prospect_id)
+        return self.get(prospect_id)
+
+    def log_visit(self, prospect_id: str, outcome: str, note: str = '', *, contact_name: str = '', contact_email: str = '', contact_phone: str = '', follow_up_at: str | None = None) -> Dict[str, Any]:
+        p = self.get(prospect_id)
+        outcome = str(outcome or '').strip().upper()
+        mapping = {
+            'OWNER_NOT_THERE': 'READY_TO_VISIT',
+            'BUSY_RETURN_LATER': 'READY_TO_VISIT',
+            'CONTACTED': 'CONTACTED',
+            'INTERESTED': 'INTERESTED',
+            'FOLLOW_UP': 'FOLLOW_UP',
+            'CLIENT': 'CLIENT',
+            'NOT_A_FIT': 'NOT_A_FIT',
+        }
+        if outcome not in mapping:
+            raise RevenueError('invalid visit outcome')
+        when = None
+        if follow_up_at:
+            dt = self._parse_iso(follow_up_at)
+            if not dt:
+                raise RevenueError('follow_up_at must be an ISO date/time')
+            when = dt.isoformat().replace('+00:00','Z')
+        stage = mapping[outcome]
+        if stage == 'FOLLOW_UP' and not when:
+            when = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat().replace('+00:00','Z')
+        with self._connect() as con:
+            con.execute("""UPDATE prospects SET crm_stage=?, last_visit_at=?, last_visit_outcome=?, visit_count=COALESCE(visit_count,0)+1, last_visit_note=?,
+                           last_contact_at=?, follow_up_at=COALESCE(?,follow_up_at),
+                           decision_maker=COALESCE(NULLIF(?,''),decision_maker), contact_email=COALESCE(NULLIF(?,''),contact_email), contact_phone=COALESCE(NULLIF(?,''),contact_phone), updated_at=? WHERE id=?""",
+                        (stage, utcnow(), outcome, str(note or '')[:4000], utcnow(), when, str(contact_name or '')[:180], str(contact_email or '')[:240], str(contact_phone or '')[:80], utcnow(), prospect_id))
+            self._event(con, prospect_id, 'VISIT', f'Visit outcome {outcome} -> {stage}', {'note': str(note or '')[:2000], 'follow_up_at': when})
+        self.store.event('FIELD', f'{p["business_name"]}: {outcome} -> {stage}', prospect_id=prospect_id)
+        return self.get(prospect_id)
+
+    def revenue_inbox(self, missions: List[Dict[str, Any]] | None = None) -> Dict[str, Any]:
+        prospects = self.list()
+        now = datetime.now(timezone.utc)
+        due_followups, upcoming_followups, ready, attention = [], [], [], []
+        for p in prospects:
+            if p.get('crm_stage') == 'READY_TO_VISIT':
+                ready.append(p)
+            if p.get('crm_stage') == 'NEEDS_ATTENTION':
+                attention.append(p)
+            fdt = self._parse_iso(p.get('follow_up_at'))
+            if p.get('crm_stage') not in {'CLIENT','NOT_A_FIT'} and fdt:
+                (due_followups if fdt <= now else upcoming_followups).append(p)
+        ready.sort(key=lambda x: (-float(x.get('marketing_need_score') or (x.get('qualification') or {}).get('score') or 0), str(x.get('route_group') or x.get('city') or ''), x.get('business_name') or ''))
+        due_followups.sort(key=lambda x: self._parse_iso(x.get('follow_up_at')) or now)
+        upcoming_followups.sort(key=lambda x: self._parse_iso(x.get('follow_up_at')) or now)
+        routes: Dict[str, List[Dict[str, Any]]] = {}
+        for p in ready:
+            route = str(p.get('route_group') or p.get('city') or 'UNASSIGNED').strip() or 'UNASSIGNED'
+            routes.setdefault(route, []).append(p)
+        route_groups = [
+            {'route_group': k, 'prospects': v, 'count': len(v), 'top_need_score': max(float(x.get('marketing_need_score') or (x.get('qualification') or {}).get('score') or 0) for x in v)}
+            for k,v in routes.items()
+        ]
+        route_groups.sort(key=lambda x: (-x['top_need_score'], x['route_group']))
+        return {
+            'generated_at': utcnow(),
+            'review_count': sum(1 for p in prospects if p.get('crm_stage') == 'REVIEW'),
+            'ready_to_visit': ready,
+            'due_followups': due_followups,
+            'upcoming_followups': upcoming_followups[:25],
+            'needs_attention': attention,
+            'route_groups': route_groups,
+            'today_count': len(ready) + len(due_followups),
+        }
+
+    def batch_review(self, prospect_ids: List[str], decision: str, engine, note: str = '') -> Dict[str, Any]:
+        if not isinstance(prospect_ids, list) or not prospect_ids:
+            raise RevenueError('prospect_ids must contain at least one prospect')
+        if len(prospect_ids) > 25:
+            raise RevenueError('batch review is limited to 25 prospects')
+        decision = str(decision or '').strip().upper()
+        if decision not in {'APPROVE','REJECT'}:
+            raise RevenueError('decision must be APPROVE or REJECT')
+        results=[]
+        for pid in prospect_ids:
+            try:
+                p=self.get(str(pid))
+                mid=p.get('mission_id')
+                if p.get('crm_stage') != 'REVIEW' or not mid:
+                    raise RevenueError('prospect is not waiting in review')
+                if decision == 'APPROVE':
+                    m=engine.approve(mid, note=note or 'Commander approved Price Marketing sales pack from Revenue Inbox.')
+                else:
+                    m=engine.reject_approval(mid, note=note or 'Commander requested revisions from Revenue Inbox.')
+                results.append({'prospect_id':pid,'business_name':p.get('business_name'),'mission_id':mid,'ok':True,'mission_status':m.get('status')})
+            except Exception as exc:
+                results.append({'prospect_id':pid,'ok':False,'error':str(exc)})
+        return {'decision':decision,'results':results,'succeeded':sum(1 for x in results if x.get('ok')),'failed':sum(1 for x in results if not x.get('ok'))}
+
+    def enqueue(self, prospect_id: str, inputs=None, priority=70) -> Dict[str, Any]:
+        p = self.get(prospect_id)
+        if p['crm_stage'] == 'NOT_A_FIT':
+            raise RevenueError('prospect is marked NOT_A_FIT; change CRM stage before enqueueing')
+        q = p.get('qualification') or {}
+        package = q.get('recommended_package') or {}
+        note_bits = [p.get('notes') or '', f"HOST QUALIFICATION: {q.get('verdict') or 'UNKNOWN'} (heuristic score {q.get('score') or 0})"]
+        if package:
+            note_bits.append(f"STARTING PACKAGE RECOMMENDATION: {package.get('name')} - ${package.get('price')}")
+        if q.get('reasons'):
+            note_bits.append('QUALIFICATION REASONS: ' + '; '.join(q.get('reasons') or []))
+        params = {
+            'business_name': p['business_name'], 'category': p.get('category') or 'unknown', 'city': p.get('city') or 'Pinellas County, FL',
+            'website_status': p.get('website_status') or 'unknown', 'logo_status': p.get('logo_status') or 'unknown', 'google_presence': p.get('google_presence') or 'unknown',
+            'review_count': 'unknown' if p.get('review_count') is None else str(p['review_count']),
+            'rating': 'unknown' if p.get('rating') is None else str(p['rating']),
+            'current_photos': p.get('current_photos') or 'unknown',
+            'average_ticket': 'unknown' if p.get('average_ticket') is None else str(p['average_ticket']),
+            'notes': '\n\n'.join(x for x in note_bits if x),
+        }
+        job = self.automation.enqueue('price_marketing_prospect', params, inputs or [], priority=int(priority))
+        with self._connect() as con:
+            con.execute('UPDATE prospects SET automation_job_id=?, crm_stage=\'RESEARCHING\', updated_at=? WHERE id=?', (job['id'], utcnow(), prospect_id))
+            self._event(con, prospect_id, 'ENQUEUED', f'Revenue pack queued as {job["id"]}', {'job_id': job['id']})
+        self.store.event('REVENUE', f'{p["business_name"]} queued for Price Marketing revenue pack', prospect_id=prospect_id, job_id=job['id'])
+        return {'prospect': self.get(prospect_id), 'job': job}
+
+    def start_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, priority: int = 90) -> Dict[str, Any]:
+        if not self.scout_policy:
+            raise RevenueError('prospect finder policy is not configured')
+        if not self.live_research:
+            raise RevenueError('LIVE SCOUT requires StarNet mode with web/DISH access; simulation/OpenAI/Ollama scouting is intentionally disabled to avoid fake prospects')
+        area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
+        quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or self.scout_policy.config.get('default_quantity', 30))))
+        auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
+        params = {
+            'area': area,
+            'quantity': str(quantity),
+            'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600],
+            'auto_prepare_count': str(auto_prepare_count),
+        }
+        job = self.automation.enqueue('price_marketing_scout', params, [], priority=int(priority))
+        sid = str(uuid.uuid4())
+        now = utcnow()
+        with self._connect() as con:
+            con.execute('''INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at)
+                           VALUES(?,?,?,?,?,'QUEUED',?,?)''', (sid, job['id'], area, quantity, auto_prepare_count, now, now))
+        self.store.event('SCOUT', f'Price Marketing live scout queued for {area}', job_id=job['id'], scout_run_id=sid, requested_count=quantity)
+        return self.get_scout_run(sid)
+
+    def schedule_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, interval_hours: int = 24, max_runs: int | None = None) -> Dict[str, Any]:
+        if not self.scout_policy:
+            raise RevenueError('prospect finder policy is not configured')
+        if not self.live_research:
+            raise RevenueError('scheduled LIVE SCOUT requires StarNet mode with web/DISH access')
+        area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
+        quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or 30)))
+        auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
+        interval_hours = max(1, min(24 * 30, int(interval_hours or 24)))
+        params = {'area': area, 'quantity': str(quantity), 'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600], 'auto_prepare_count': str(auto_prepare_count)}
+        sched = self.automation.add_schedule(
+            f'Price Marketing Live Scout — {area}', 'price_marketing_scout', params,
+            kind='interval', interval_minutes=interval_hours * 60, enabled=True,
+            max_runs=int(max_runs) if max_runs else None, overlap_policy='SKIP_IF_OPEN'
+        )
+        self.store.event('SCOUT_SCHEDULE', f'Live scout scheduled every {interval_hours}h for {area}', schedule_id=sched.get('id'), requested_count=quantity, auto_prepare_count=auto_prepare_count)
+        return sched
+
+    def get_scout_run(self, scout_id: str) -> Dict[str, Any]:
+        with self._connect() as con:
+            row = con.execute('SELECT * FROM scout_runs WHERE id=?', (scout_id,)).fetchone()
+            if not row:
+                raise RevenueError('scout run not found')
+            return self._scout_row(row)
+
+    def _scout_row(self, row) -> Dict[str, Any]:
+        d = dict(row)
+        try:
+            d['counts'] = json.loads(d.pop('counts_json') or '{}')
+        except Exception:
+            d['counts'] = {}
+        return d
+
+    def scout_runs(self, limit=100) -> List[Dict[str, Any]]:
+        with self._connect() as con:
+            return [self._scout_row(r) for r in con.execute('SELECT * FROM scout_runs ORDER BY created_at DESC LIMIT ?', (int(limit),)).fetchall()]
+
+    def _ensure_scout_rows_from_jobs(self, con, jobs: Dict[str, Dict[str, Any]]):
+        for job in jobs.values():
+            if job.get('pack_id') != 'price_marketing_scout':
+                continue
+            if con.execute('SELECT 1 FROM scout_runs WHERE job_id=?', (job.get('id'),)).fetchone():
+                continue
+            params = job.get('params') if isinstance(job.get('params'), dict) else None
+            if params is None:
+                try: params = json.loads(job.get('params_json') or '{}')
+                except Exception: params = {}
+            if not params:
+                compiled = job.get('compiled') if isinstance(job.get('compiled'), dict) else None
+                if compiled is None:
+                    try: compiled = json.loads(job.get('compiled_json') or '{}')
+                    except Exception: compiled = {}
+                params = (compiled or {}).get('params') or {}
+            area = str(params.get('area') or 'Pinellas County, FL')[:160]
+            try:
+                qty = max(1, min(self.scout_policy.max_quantity if self.scout_policy else 50, int(params.get('quantity') or 30)))
+            except Exception:
+                qty = 30
+            try:
+                auto = max(0, min(20, int(params.get('auto_prepare_count') or 0)))
+            except Exception:
+                auto = 0
+            now = utcnow()
+            con.execute('''INSERT INTO scout_runs(id,job_id,mission_id,area,requested_count,auto_prepare_count,state,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,?,?)''',
+                        (str(uuid.uuid4()), job.get('id'), job.get('mission_id'), area, qty, auto, str(job.get('state') or 'QUEUED'), now, now))
+
+    def _load_shortlist(self, mission_id: str) -> Dict[str, Any]:
+        if not self.runs_dir or not self.scout_policy:
+            raise RevenueError('scout workspace reader is not configured')
+        path = self.runs_dir / mission_id / 'workspace' / 'output' / 'prospect_shortlist.json'
+        if not path.exists():
+            raise RevenueError('scout output/prospect_shortlist.json is missing')
+        if path.stat().st_size > 2_000_000:
+            raise RevenueError('scout shortlist is unexpectedly large')
+        try:
+            payload = json.loads(path.read_text(encoding='utf-8'))
+        except Exception as exc:
+            raise RevenueError(f'scout shortlist is invalid JSON: {exc}') from exc
+        return self.scout_policy.validate_shortlist(payload)
+
+    @staticmethod
+    def _scout_to_legacy_fields(candidate: Dict[str, Any]):
+        website = candidate.get('website')
+        website_blob = json.dumps(website).lower() if isinstance(website, dict) else str(website or '').lower()
+        if 'no verified official website' in website_blob or 'no website' in website_blob:
+            website_status = 'none'
+        elif any(x in website_blob for x in ('dated','weak','poor','broken','difficult','confusing')):
+            website_status = 'dated'
+        elif any(x in website_blob for x in ('modern','strong','professional','good')):
+            website_status = 'good'
+        else:
+            website_status = 'unknown'
+        gaps = ' '.join(str(x).lower() for x in (candidate.get('verified_marketing_gaps') or []))
+        logo_status = 'poor' if any(x in gaps for x in ('logo','branding','brand identity')) else 'unknown'
+        google_status = 'weak' if any(x in gaps for x in ('google','maps','business profile','local discovery')) else 'unknown'
+        photo_status = 'stale' if any(x in gaps for x in ('photo','photography','media')) else 'unknown'
+        return website_status, logo_status, google_status, photo_status
+
+    def _upsert_scout_candidate(self, candidate: Dict[str, Any], mission_id: str) -> tuple[str, bool]:
+        if candidate.get('classification') not in {'Strong Lead', 'Possibility'}:
+            return '', False
+        website_status, logo_status, google_status, photo_status = self._scout_to_legacy_fields(candidate)
+        contact = candidate.get('contact_information') if isinstance(candidate.get('contact_information'), dict) else {}
+        google_profile = candidate.get('google_profile') if isinstance(candidate.get('google_profile'), dict) else {}
+        reviews = self._int_or_none(google_profile.get('review_count') or candidate.get('review_count'))
+        rating = self._float_or_none(google_profile.get('rating') or candidate.get('rating'))
+        address = str(candidate.get('location') or '')[:260]
+        city = str(candidate.get('city') or candidate.get('route_group') or 'Pinellas County, FL')[:160]
+        fingerprint = str(candidate.get('fingerprint') or self.scout_policy.fingerprint(candidate))
+        sources = candidate.get('sources') or []
+        source_urls = [str(x.get('url')) for x in sources if isinstance(x, dict) and x.get('url')]
+        with self._connect() as con:
+            existing = con.execute('SELECT id FROM prospects WHERE scout_fingerprint=? OR (lower(business_name)=lower(?) AND lower(city)=lower(?)) LIMIT 1',
+                                   (fingerprint, candidate.get('business_name'), city)).fetchone()
+        if existing:
+            pid = existing['id']
+            created = False
+            with self._connect() as con:
+                con.execute('''UPDATE prospects SET category=?, city=?, website_status=?, logo_status=?, google_presence=?, review_count=?, rating=?, current_photos=?, notes=?, source_urls_json=?, contact_email=?, contact_phone=?, updated_at=? WHERE id=?''',
+                            (str(candidate.get('category') or 'unknown')[:120], city, website_status, logo_status, google_status, reviews, rating, photo_status,
+                             str(candidate.get('why_price_marketing_fits') or '')[:12000], json.dumps(source_urls[:40]), str(contact.get('email') or '')[:240] or None,
+                             str(contact.get('phone') or '')[:80] or None, utcnow(), pid))
+        else:
+            p = self.add_prospect({
+                'business_name': candidate.get('business_name'), 'category': candidate.get('category') or 'unknown', 'city': city,
+                'website_status': website_status, 'logo_status': logo_status, 'google_presence': google_status,
+                'review_count': reviews, 'rating': rating, 'current_photos': photo_status,
+                'notes': str(candidate.get('why_price_marketing_fits') or ''), 'source_urls': source_urls,
+                'contact_email': contact.get('email'), 'contact_phone': contact.get('phone'),
+            })
+            pid = p['id']
+            created = True
+        q = self.get(pid).get('qualification') or {}
+        q['verdict'] = 'QUALIFIED'
+        q['score'] = float(candidate.get('marketing_need_score') or 0)
+        q['reasons'] = list(candidate.get('verified_marketing_gaps') or [])
+        q['unknowns'] = []
+        with self._connect() as con:
+            con.execute('''UPDATE prospects SET qualification_json=?, crm_stage=CASE WHEN crm_stage IN ('NEW','QUALIFIED','NOT_A_FIT','NEEDS_ATTENTION') THEN 'QUALIFIED' ELSE crm_stage END,
+                           address=?, website_url=?, public_email=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
+                           verified_strengths_json=?, verified_gaps_json=?, scout_sources_json=?, second_pass_json=?, source_scout_mission_id=?, scout_fingerprint=?, scout_policy_hash=?, updated_at=? WHERE id=?''',
+                        (json.dumps(q), address, str(contact.get('website') or candidate.get('website_url') or '')[:500] or None, str(contact.get('email') or '')[:240] or None,
+                         str(candidate.get('status') or '')[:80], candidate.get('classification'), float(candidate.get('marketing_need_score') or 0),
+                         str(candidate.get('best_first_project') or '')[:1000], str(candidate.get('spec_asset') or '')[:1000], str(candidate.get('pitch_angle') or '')[:2000],
+                         str(candidate.get('route_group') or '')[:180], json.dumps(candidate.get('verified_strengths') or []), json.dumps(candidate.get('verified_marketing_gaps') or []),
+                         json.dumps(sources[:40]), json.dumps(candidate.get('second_pass') or {}), mission_id, fingerprint,
+                         str(candidate.get('policy_hash') or self.scout_policy.source_policy_hash()), utcnow(), pid))
+            self._event(con, pid, 'SCOUT_IMPORT', f"{candidate.get('classification')} / need score {candidate.get('marketing_need_score')}",
+                        {'mission_id': mission_id, 'first_project': candidate.get('best_first_project'), 'route_group': candidate.get('route_group')})
+        return pid, created
+
+    def import_scout_mission(self, scout_row: Dict[str, Any], mission_id: str) -> Dict[str, Any]:
+        normalized = self._load_shortlist(mission_id)
+        imported_ids = []
+        created = 0
+        for candidate in normalized.get('strong_leads', []) + normalized.get('possibilities', []):
+            candidate['policy_hash'] = normalized.get('policy_hash')
+            pid, was_created = self._upsert_scout_candidate(candidate, mission_id)
+            if pid:
+                imported_ids.append(pid)
+                created += 1 if was_created else 0
+        counts = dict(normalized.get('counts') or {})
+        counts.update({'imported': len(imported_ids), 'new_prospects': created})
+        with self._connect() as con:
+            con.execute('UPDATE scout_runs SET mission_id=?, state=?, imported_at=?, counts_json=?, updated_at=? WHERE id=?',
+                        (mission_id, 'IMPORTED', utcnow(), json.dumps(counts), utcnow(), scout_row['id']))
+        prepared = []
+        limit = max(0, int(scout_row.get('auto_prepare_count') or 0))
+        if limit:
+            strong_fps = {x.get('fingerprint') for x in normalized.get('strong_leads', [])}
+            ranked = []
+            for pid in imported_ids:
+                p = self.get(pid)
+                if p.get('scout_fingerprint') in strong_fps and not p.get('automation_job_id') and p.get('crm_stage') == 'QUALIFIED':
+                    ranked.append(p)
+            ranked.sort(key=lambda p: -float(p.get('marketing_need_score') or 0))
+            for p in ranked[:limit]:
+                try:
+                    prepared.append(self.enqueue(p['id'], priority=80)['job']['id'])
+                except Exception as exc:
+                    self.store.event('SCOUT', f"auto-prepare failed for {p.get('business_name')}: {exc}", mission_id, prospect_id=p['id'])
+        self.store.event('SCOUT', f"Imported {len(imported_ids)} verified prospect(s); auto-prepared {len(prepared)} sales pack(s)",
+                         mission_id, imported=len(imported_ids), prepared=len(prepared), counts=normalized.get('counts'))
+        return {'counts': normalized.get('counts'), 'imported_ids': imported_ids, 'prepared_job_ids': prepared}
+
+    def _reconcile_scouts(self, automation_snapshot: Dict[str, Any], missions: List[Dict[str, Any]]):
+        jobs = {j.get('id'): j for j in automation_snapshot.get('jobs', [])}
+        mm = {m.get('id'): m for m in missions}
+        with self._connect() as con:
+            self._ensure_scout_rows_from_jobs(con, jobs)
+            rows = con.execute('SELECT * FROM scout_runs ORDER BY created_at DESC').fetchall()
+        for raw in rows:
+            row = self._scout_row(raw)
+            job = jobs.get(row['job_id'])
+            if not job:
+                continue
+            mission_id = job.get('mission_id') or row.get('mission_id')
+            state = str(job.get('state') or row.get('state') or 'QUEUED')
+            with self._connect() as con:
+                con.execute('UPDATE scout_runs SET mission_id=?, state=?, updated_at=? WHERE id=?', (mission_id, state, utcnow(), row['id']))
+            if row.get('imported_at') or state not in {'WAITING_HUMAN', 'COMPLETE'} or not mission_id:
+                continue
+            mission = mm.get(mission_id)
+            if not mission or mission.get('status') not in {'AWAITING_APPROVAL', 'COMPLETE'}:
+                continue
+            try:
+                self.import_scout_mission(self.get_scout_run(row['id']), mission_id)
+            except Exception as exc:
+                with self._connect() as con:
+                    con.execute('UPDATE scout_runs SET state=?, error=?, updated_at=? WHERE id=?', ('NEEDS_ATTENTION', str(exc)[:2000], utcnow(), row['id']))
+                self.store.event('SCOUT', f'scout import needs attention: {exc}', mission_id, scout_run_id=row['id'])
+
+
+    def reconcile(self, automation_snapshot: Dict[str, Any], missions: List[Dict[str, Any]]):
+        self._reconcile_scouts(automation_snapshot, missions)
+        jobs = {j.get('id'): j for j in automation_snapshot.get('jobs', [])}
+        mm = {m.get('id'): m for m in missions}
+        with self._connect() as con:
+            rows = con.execute('SELECT * FROM prospects WHERE automation_job_id IS NOT NULL').fetchall()
+            for row in rows:
+                job = jobs.get(row['automation_job_id'])
+                if not job: continue
+                mission_id = job.get('mission_id') or row['mission_id']
+                mission = mm.get(mission_id) if mission_id else None
+                current = row['crm_stage']
+                desired = current
+                if current in self.MANUAL_STAGES:
+                    desired = current
+                elif job.get('state') in {'QUEUED','STARTING','RUNNING'}:
+                    desired = 'RESEARCHING'
+                elif job.get('state') == 'WAITING_HUMAN':
+                    desired = 'REVIEW'
+                elif job.get('state') == 'COMPLETE':
+                    desired = 'READY_TO_VISIT'
+                elif job.get('state') in {'FAILED','PAUSED'}:
+                    desired = 'NEEDS_ATTENTION'
+                elif job.get('state') == 'CANCELLED':
+                    desired = 'QUALIFIED'
+                if desired != current or mission_id != row['mission_id']:
+                    con.execute('UPDATE prospects SET crm_stage=?, mission_id=?, updated_at=? WHERE id=?', (desired, mission_id, utcnow(), row['id']))
+                    if desired != current:
+                        self._event(con, row['id'], 'AUTO_STAGE', f'{current} -> {desired}', {'job_state': job.get('state'), 'mission_id': mission_id})
+
+    def snapshot(self, missions: List[Dict[str, Any]]) -> Dict[str, Any]:
+        auto = self.automation.snapshot()
+        self.reconcile(auto, missions)
+        prospects = self.list()
+        counts: Dict[str, int] = {}
+        for p in prospects: counts[p['crm_stage']] = counts.get(p['crm_stage'], 0) + 1
+        review = []
+        for p in prospects:
+            if p['crm_stage'] != 'REVIEW' or not p.get('mission_id'): continue
+            m = next((x for x in missions if x.get('id') == p['mission_id']), None)
+            if m:
+                review.append({'prospect': p, 'mission': {'id':m.get('id'),'title':m.get('title'),'status':m.get('status'),'approval':m.get('approval'),'outbox_file':m.get('outbox_file'),'revision_count':m.get('revision_count')}})
+        with self._connect() as con:
+            events = [dict(r) for r in con.execute('SELECT * FROM crm_events ORDER BY id DESC LIMIT 100').fetchall()]
+        packages = self.config.get('packages', [])
+        pipeline_value = 0
+        pkg_map = {p['id']: p for p in packages}
+        for p in prospects:
+            if p['crm_stage'] not in {'NOT_A_FIT','CLIENT'}:
+                package = pkg_map.get(p.get('recommended_package_id'))
+                if package: pipeline_value += int(package.get('price') or 0)
+        client_value = sum(int(pkg_map.get(p.get('recommended_package_id'), {}).get('price') or 0) for p in prospects if p['crm_stage']=='CLIENT')
+        return {
+            'brand': self.config.get('brand', {}), 'packages': packages, 'qualification': self.config.get('qualification', {}),
+            'prospects': prospects, 'counts': counts, 'review_inbox': review, 'revenue_inbox': self.revenue_inbox(missions), 'events': events,
+            'scout_runs': self.scout_runs(), 'live_scout_available': self.live_research,
+            'prospect_finder_policy': self.scout_policy.config.get('qualification_law', {}) if self.scout_policy else {},
+            'pipeline_value_if_all_closed': pipeline_value, 'booked_package_value': client_value,
+            'warning': 'Pipeline/package values are simple package-price sums, not revenue forecasts or probabilities.'
+        }

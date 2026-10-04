@@ -1,0 +1,1000 @@
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+import uuid
+from typing import Any, Dict, Optional
+
+from .artifacts import ArtifactStore
+from .permissions import CapabilityRegistry
+from .providers import BaseProvider, ProviderResult
+from .power import PowerBroker
+from .hosttools import HostToolBroker
+from .connectors import ExternalActionBroker, ConnectorError
+from .recipes import ActionRecipeRegistry, RecipeError
+from .quality import QualityGate
+from .sales_assets import SalesAssetRenderer
+from .memory import MemoryStore
+from .evidence import EvidenceLedger
+from .state import StateStore, utcnow
+from .workflows import WorkflowRegistry
+from .workspace import WorkspaceManager
+
+
+DEFAULT_TOKEN_BUDGET = max(0, int(os.environ.get('ULTRON_DEFAULT_TOKEN_BUDGET', '80000') or 80000))
+DEFAULT_STAGE_TOKEN_LIMIT = max(0, int(os.environ.get('ULTRON_STAGE_TOKEN_LIMIT', '30000') or 30000))
+
+
+AGENT_PROMPTS = {
+    'oracle': (
+        'You are ORACLE, the reconnaissance and intelligence agent. Treat the physical local workspace as primary evidence. '
+        'If this run is being executed through StarNet and you have READ-ONLY research tools, use them only when the mission actually requires outside/current information. '
+        'Never claim to have inspected a source or tool result you did not actually inspect, and never perform external mutations, publishing, purchases, messages, or account changes. '
+        'Return ONLY a JSON object with keys summary and writes. Optional research_sources may contain {url,title,claim,evidence,tool} ONLY for sources you actually inspected. '
+        'Optional memory_candidates may contain {kind,text,tags,confidence}; these are proposals and the host commits them only after an approved mission ships. '
+        'writes must be an array of {path, content}. Write only under intelligence/.'
+    ),
+    'vector': (
+        'You are VECTOR, the strategy and routing agent. Convert evidence into an executable file-level plan. '
+        'You may reason over upstream research but must distinguish supplied facts, source-backed findings, prior memory, and assumptions. '
+        'Return ONLY JSON with summary and writes; optional memory_candidates may propose durable operating lessons. Write only under plans/. '
+        'Include acceptance criteria for FORGE and WATCHDOG. Do not perform external mutations.'
+    ),
+    'forge': (
+        'You are FORGE, the production agent. Build the requested deliverable from the mission and readable workspace. '
+        'Return ONLY JSON with summary and writes; optional memory_candidates may propose durable production lessons. Write only under output/. '
+        'The canonical deliverable should be output/deliverable.md unless the mission clearly requires another text file. '
+        'Do not publish, send, purchase, deploy, or modify external accounts.'
+    ),
+    'watchdog': (
+        'You are WATCHDOG, the semantic QA agent. Inspect the PHYSICAL workspace files shown below, especially output/. '
+        'Return ONLY JSON with decision PASS or REVISE, reasons array, instructions string, inspected_paths array, optional writes array, and optional memory_candidates. '
+        'Any writes must be under qa/. Explicitly name at least one output/ path you inspected. PASS only when the physical deliverable meets the acceptance criteria. '
+        'Your PASS is necessary but not sufficient: a separate host-owned deterministic quality gate runs after you, followed by explicit human approval before SHIPPING.'
+    ),
+    'shipper': (
+        'You are SHIPPING, the post-approval packaging agent. You run ONLY after the host verifies a fresh Commander approval receipt against the current output hashes. '
+        'Return ONLY JSON with summary and writes; optional memory_candidates may propose durable delivery lessons. Write only under shipping/. '
+        'Prepare delivery notes/manifests for the verified artifact. Prefer host-defined action_recipes: return action_recipes as [{recipe_id, params}] using only recipe ids and fields listed by the host. Recipes compile to fixed connectors/destinations and proposal never authorizes execution. Raw external_actions are legacy and disabled by default. Do NOT claim external delivery happened until the host returns an execution receipt. '
+        'The ULTRON host performs the final verified OUTBOX bundle write.'
+    ),
+}
+
+
+
+class WorkflowEngine:
+    def __init__(
+        self,
+        store: StateStore,
+        workflows: WorkflowRegistry,
+        permissions: CapabilityRegistry,
+        artifacts: ArtifactStore,
+        workspace: WorkspaceManager,
+        provider: BaseProvider,
+        runtime_mode: str,
+        memory: MemoryStore | None = None,
+        evidence: EvidenceLedger | None = None,
+        power: PowerBroker | None = None,
+        host_tools: HostToolBroker | None = None,
+        external_actions: ExternalActionBroker | None = None,
+        action_recipes: ActionRecipeRegistry | None = None,
+    ):
+        self.store = store
+        self.workflows = workflows
+        self.permissions = permissions
+        self.artifacts = artifacts
+        self.workspace = workspace
+        self.provider = provider
+        self.runtime_mode = runtime_mode
+        self.quality = QualityGate(workspace)
+        self.memory = memory or MemoryStore(self.store.path.parent / 'memory.sqlite3')
+        self.evidence = evidence or EvidenceLedger(workspace)
+        self.power = power or PowerBroker(self.store.path.parent / 'power_grants.json')
+        self.host_tools = host_tools or HostToolBroker(self.store.path.parent.parent, self.workspace.runs_dir, self.power)
+        self.external_actions = external_actions
+        self.action_recipes = action_recipes
+        self.sales_renderer = SalesAssetRenderer(self.store.path.parent.parent / 'config' / 'price_marketing.json')
+        self.allow_raw_external_actions = os.environ.get('ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS', '').strip() == '1'
+        self._workers: Dict[str, threading.Thread] = {}
+        self._migrate_state()
+
+    def _migrate_state(self):
+        recovered = []
+        with self.store.lock:
+            st = self.store.state
+            st['version'] = '0.17'
+            st.setdefault('metrics', {})
+            for key, value in {
+                'runs': 0, 'completed': 0, 'failed': 0, 'cancelled': 0, 'revisions': 0,
+                'input_tokens': 0, 'output_tokens': 0, 'spend': 0.0, 'tool_writes': 0, 'triggered': 0,
+                'ingested_files': 0, 'extracted_chars': 0, 'provider_events': 0, 'provider_tool_events': 0,
+                'quality_downgrades': 0, 'budget_failures': 0, 'recovered_missions': 0,
+                'approval_requests': 0, 'approvals': 0, 'approval_rejections': 0, 'approval_stale': 0,
+                'memories_committed': 0, 'memory_candidates': 0, 'evidence_sources': 0, 'tool_backed_sources': 0,
+                'power_grants': 0, 'power_revokes': 0, 'host_tool_requests': 0, 'host_tool_execs': 0, 'host_tool_denials': 0,
+                'external_action_plans': 0, 'external_action_approvals': 0, 'external_action_rejections': 0, 'external_action_execs': 0, 'external_action_failures': 0, 'external_action_uncertain': 0, 'action_recipe_plans': 0, 'raw_external_action_blocks': 0,
+            }.items():
+                st['metrics'].setdefault(key, value)
+            st.setdefault('runtime', {})
+            st['runtime'].update({
+                'mode': self.runtime_mode, 'model': self.provider.model, 'event_stream': True,
+                'workspace_tools': True, 'verified_bundle_outbox': True, 'semantic_ingestion': True,
+                'provider_bridge': self.provider.name, 'native_provider_projection': self.provider.name == 'starnet',
+                'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True,
+                'crash_recovery': True, 'delivery_policy': 'human_approved_shipping',
+                'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True,
+                'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True,
+                'host_tool_broker': True, 'power_tiers': ['NORMAL','ELEVATED','FULL_POWER'], 'controlled_external_actions': bool(self.external_actions), 'external_action_double_approval': True, 'action_recipe_bay': bool(self.action_recipes), 'raw_external_actions_enabled': self.allow_raw_external_actions, 'generic_external_actions_disabled': not self.allow_raw_external_actions, 'host_shell_is_not_a_sandbox': True,
+                'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True,
+            })
+            existing = {a.get('id'): a for a in st.setdefault('agents', [])}
+            agents = []
+            for aid, spec in self.permissions.agents.items():
+                old = existing.get(aid, {})
+                agents.append({
+                    'id': aid, 'name': spec['name'], 'role': spec['role'],
+                    'capabilities': spec.get('capabilities', []),
+                    'read_paths': spec.get('read_paths', []), 'write_paths': spec.get('write_paths', []),
+                    'status': 'IDLE', 'mission_id': None, 'step': None,
+                    'runs': int(old.get('runs', 0)), 'model': self.provider.model,
+                    'provider_run_id': None, 'provider_phase': None, 'last_tool': None, 'last_provider_event_at': None,
+                })
+            st['agents'] = agents
+            for mission in st.get('missions', []):
+                mission.setdefault('input_files', [])
+                mission.setdefault('workspace_files', [])
+                mission.setdefault('tool_audit', [])
+                mission.setdefault('host_audit', [])
+                mission.setdefault('trigger', {'type': 'manual'})
+                mission.setdefault('ingestion', [])
+                mission.setdefault('provider_events', [])
+                mission.setdefault('host_quality', None)
+                mission.setdefault('evidence_ledger', None)
+                mission.setdefault('memory_candidates', [])
+                mission.setdefault('memories_committed', [])
+                mission.setdefault('approval', {'status': 'NOT_REQUESTED'})
+                mission.setdefault('approval_history', [])
+                mission.setdefault('human_revision_count', 0)
+                mission.setdefault('host_tool_audit', [])
+                mission.setdefault('power_history', [])
+                mission.setdefault('delivery_recipe_id', None)
+                mission.setdefault('external_recipe_plan', None)
+                mission.setdefault('external_action_plan', None)
+                mission.setdefault('external_action_approval', {'status': 'NOT_REQUESTED'})
+                mission.setdefault('external_action_receipts', [])
+                mission.setdefault('token_budget', DEFAULT_TOKEN_BUDGET)
+                mission.setdefault('stage_token_limit', DEFAULT_STAGE_TOKEN_LIMIT)
+                mission.setdefault('tokens_used', sum(int(s.get('input_tokens', 0) or 0) + int(s.get('output_tokens', 0) or 0) for s in mission.get('steps', [])))
+                mission.setdefault('budget_remaining', max(0, int(mission.get('token_budget', 0)) - int(mission.get('tokens_used', 0))) if int(mission.get('token_budget', 0)) > 0 else None)
+                mission.setdefault('delivery_policy', 'human_approved_shipping')
+                mission.setdefault('recovery_required', False)
+                # A process restart while a model/tool step was in flight must never silently replay it.
+                if mission.get('status') in {'RUNNING', 'QUEUED'} and (mission.get('step_in_progress') or mission.get('active_agent')):
+                    for step in reversed(mission.get('steps', [])):
+                        if step.get('status') == 'RUNNING':
+                            step['status'] = 'INTERRUPTED'
+                            step['completed_at'] = utcnow()
+                            step['output'] = (step.get('output') or '') + '\n[Host restart interrupted this stage before completion.]'
+                            break
+                    mission['step_in_progress'] = False
+                    mission['active_agent'] = None
+                    mission['status'] = 'PAUSED'
+                    mission['run_mode'] = 'manual'
+                    mission['recovery_required'] = True
+                    mission['recovery_note'] = 'Runtime restarted during an active stage. Review the workspace before RESUME/STEP to avoid duplicate side effects.'
+                    recovered.append(mission['id'])
+            if recovered:
+                st['metrics']['recovered_missions'] += len(recovered)
+            self.store.save()
+        for mid in recovered:
+            self.store.event('RECOVERY', 'mission paused after host restart; explicit resume required', mid)
+
+    def _agent(self, agent_id: str) -> Dict[str, Any]:
+        for agent in self.store.state.get('agents', []):
+            if agent['id'] == agent_id:
+                return agent
+        raise KeyError(agent_id)
+
+    def _mission(self, mission_id: str) -> Optional[Dict[str, Any]]:
+        for mission in self.store.state.get('missions', []):
+            if mission['id'] == mission_id:
+                return mission
+        return None
+
+    @staticmethod
+    def _coerce_budget(value, default):
+        if value is None or value == '':
+            return int(default)
+        try:
+            return max(0, int(value))
+        except Exception:
+            return int(default)
+
+    def create_mission(
+        self, title: str, brief: str, workflow_id: str = 'core_handoff', run_mode: str = 'auto',
+        inputs=None, trigger=None, token_budget=None, stage_token_limit=None, delivery_recipe_id=None,
+        workflow_pack=None, queue_job_id=None,
+    ) -> Dict[str, Any]:
+        workflow = self.workflows.get(workflow_id)
+        run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
+        token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
+        stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)
+        delivery_recipe_id = str(delivery_recipe_id or '').strip() or None
+        if delivery_recipe_id:
+            if not self.action_recipes:
+                raise RuntimeError('delivery recipes are unavailable')
+            self.action_recipes.enabled(delivery_recipe_id)
+        mission = {
+            'id': str(uuid.uuid4()), 'title': title.strip()[:120] or 'Untitled mission', 'brief': brief.strip(),
+            'workflow_id': workflow_id, 'workflow_name': workflow.get('name', workflow_id), 'run_mode': run_mode,
+            'status': 'QUEUED' if run_mode == 'auto' else 'PAUSED', 'created_at': utcnow(), 'started_at': None,
+            'completed_at': None, 'active_agent': None, 'next_stage_id': workflow['stages'][0]['id'],
+            'revision_count': 0, 'max_revisions': int(workflow.get('max_revisions', 2)), 'qa_feedback': '',
+            'cancel_requested': False, 'steps': [], 'artifacts': [], 'outbox_file': None,
+            'input_files': [], 'workspace_files': [], 'tool_audit': [], 'host_audit': [], 'ingestion': [],
+            'provider_events': [], 'host_quality': None, 'evidence_ledger': None, 'memory_candidates': [], 'memories_committed': [],
+            'approval': {'status': 'NOT_REQUESTED'}, 'approval_history': [], 'human_revision_count': 0,
+            'trigger': trigger or {'type': 'manual'},
+            'token_budget': token_budget, 'stage_token_limit': stage_token_limit, 'tokens_used': 0,
+            'budget_remaining': token_budget if token_budget > 0 else None, 'delivery_policy': 'human_approved_shipping',
+            'recovery_required': False, 'host_tool_audit': [], 'power_history': [],
+            'delivery_recipe_id': delivery_recipe_id, 'external_recipe_plan': None,
+            'workflow_pack': dict(workflow_pack or {}), 'queue_job_id': queue_job_id,
+            'external_action_plan': None, 'external_action_approval': {'status': 'NOT_REQUESTED'}, 'external_action_receipts': [],
+        }
+        self.workspace.root(mission['id'])
+        staged = self.workspace.stage_inputs(mission['id'], inputs or [])
+        ingestion = self.workspace.ingest_inputs(mission['id'], staged)
+        mission['input_files'] = staged
+        mission['ingestion'] = ingestion
+        baseline = {
+            'version': 1, 'mission_id': mission['id'], 'created_at': mission['created_at'],
+            'inputs': staged, 'ingestion': ingestion,
+            'policy': {'delivery': 'human_approved_shipping', 'external_mutations': 'host-defined action recipes preferred; separately planned + separately Commander-approved through allowlisted connectors only', 'approval_required': bool(workflow.get('require_approval', True)), 'delivery_recipe_id': delivery_recipe_id},
+        }
+        mission['host_audit'].append(self.workspace.runtime_write_json(mission['id'], 'meta/evidence_baseline.json', baseline))
+        mission['evidence_ledger'] = self.evidence.initialize(mission)
+        mission['workspace_files'] = self.workspace.list_files(mission['id'], include_preview=False)
+        with self.store.lock:
+            self.store.state.setdefault('missions', []).insert(0, mission)
+            self.store.state['missions'] = self.store.state['missions'][:150]
+            self.store.state['metrics']['runs'] += 1
+            self.store.state['metrics']['ingested_files'] += len(ingestion)
+            self.store.state['metrics']['extracted_chars'] += sum(int(x.get('extracted_chars', 0) or 0) for x in ingestion)
+            if (trigger or {}).get('type') not in {None, 'manual'}:
+                self.store.state['metrics']['triggered'] += 1
+            self.store.save()
+        self.artifacts.write_manifest(mission)
+        self.store.event('QUEUE', f"mission queued: {mission['title']}", mission['id'], workflow_id=workflow_id, run_mode=run_mode, inputs=len(staged), token_budget=token_budget, delivery_recipe_id=delivery_recipe_id)
+        if staged:
+            self.store.event('WORKSPACE', f'{len(staged)} input file(s) staged with immutable hashes', mission['id'])
+        rich = [x for x in ingestion if x.get('sidecar_path')]
+        if ingestion:
+            self.store.event('INGEST', f'{len(ingestion)} source file(s) indexed / {len(rich)} semantic sidecar(s)', mission['id'], extracted_chars=sum(int(x.get('extracted_chars', 0) or 0) for x in ingestion))
+        if run_mode == 'auto':
+            self.start_auto(mission['id'])
+        return mission
+
+    def start_auto(self, mission_id: str):
+        with self.store.lock:
+            existing = self._workers.get(mission_id)
+            if existing and existing.is_alive():
+                return
+            mission = self._mission(mission_id)
+            if not mission or mission.get('status') in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                return
+            if mission.get('recovery_required'):
+                return
+            mission['run_mode'] = 'auto'
+            if mission['status'] == 'PAUSED':
+                mission['status'] = 'RUNNING'
+            self.store.save()
+        t = threading.Thread(target=self._auto_loop, args=(mission_id,), daemon=True)
+        self._workers[mission_id] = t
+        t.start()
+
+    def _auto_loop(self, mission_id: str):
+        try:
+            while True:
+                with self.store.lock:
+                    mission = self._mission(mission_id)
+                    if not mission or mission.get('status') in {'COMPLETE', 'FAILED', 'CANCELLED', 'AWAITING_APPROVAL', 'AWAITING_ACTION_APPROVAL', 'ACTION_REVIEW'}:
+                        return
+                    if mission.get('cancel_requested'):
+                        self._cancel_locked(mission)
+                        return
+                    if mission.get('run_mode') != 'auto' or mission.get('recovery_required'):
+                        return
+                result = self.step(mission_id)
+                if result.get('terminal'):
+                    return
+                time.sleep(0.25)
+        except Exception as exc:
+            self._fail(mission_id, exc)
+
+    def cancel(self, mission_id: str) -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission['status'] in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                return mission
+            mission['cancel_requested'] = True
+            self.store.save()
+        self.store.event('CONTROL', 'cancel requested; active StarNet run will receive stop on its next lifecycle tick', mission_id)
+        return mission
+
+    def pause(self, mission_id: str) -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') == 'AWAITING_APPROVAL':
+                return mission
+            mission['run_mode'] = 'manual'
+            if mission['status'] not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                mission['status'] = 'PAUSED'
+            self.store.save()
+        self.store.event('CONTROL', 'mission paused for step mode', mission_id)
+        return mission
+
+    def resume(self, mission_id: str) -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') in {'AWAITING_APPROVAL','AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
+                raise RuntimeError('Commander approval is required at the active gate; RESUME cannot bypass it')
+            mission['run_mode'] = 'auto'
+            mission['recovery_required'] = False
+            mission.pop('recovery_note', None)
+            if mission['status'] not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                mission['status'] = 'RUNNING'
+            self.store.save()
+        self.store.event('CONTROL', 'mission resumed in auto mode', mission_id)
+        self.start_auto(mission_id)
+        return mission
+
+    def _approval_snapshot(self, mission: Dict[str, Any]) -> Dict[str, Any]:
+        files = self.workspace.list_files(mission['id'], include_preview=False)
+        outputs = [
+            {'path': x['path'], 'size': x['size'], 'sha256': x['sha256']}
+            for x in files if str(x.get('path') or '').startswith('output/')
+        ]
+        outputs.sort(key=lambda x: x['path'])
+        return {
+            'outputs': outputs,
+            'quality_report_sha256': self.workspace.current_hash(mission['id'], 'meta/quality_report.json'),
+            'lineage_sha256': self.workspace.current_hash(mission['id'], 'meta/lineage.json'),
+        }
+
+    @staticmethod
+    def _approval_snapshot_equal(a: Dict[str, Any] | None, b: Dict[str, Any] | None) -> bool:
+        if not a or not b:
+            return False
+        return a.get('outputs') == b.get('outputs') and a.get('quality_report_sha256') == b.get('quality_report_sha256') and a.get('lineage_sha256') == b.get('lineage_sha256')
+
+    def approve(self, mission_id: str, note: str = '', scope: str = 'verified_outbox_bundle') -> Dict[str, Any]:
+        should_start = False
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') != 'AWAITING_APPROVAL':
+                raise RuntimeError('mission is not awaiting Commander approval')
+            if (mission.get('host_quality') or {}).get('decision') != 'PASS':
+                raise RuntimeError('host quality gate must PASS before approval')
+            snapshot = self._approval_snapshot(mission)
+            if not snapshot.get('outputs'):
+                raise RuntimeError('cannot approve a mission with no physical output files')
+            receipt = {
+                'version': 1, 'mission_id': mission_id, 'status': 'APPROVED', 'approved_at': utcnow(),
+                'approved_by': 'Commander/local-user', 'scope': str(scope or 'verified_outbox_bundle')[:120],
+                'note': str(note or '')[:1200], 'snapshot': snapshot,
+                'policy': 'approval authorizes SHIPPING to prepare the verified local OUTBOX bundle only; no external publish/send/mutation is granted',
+            }
+            action = self.workspace.runtime_write_json(mission_id, 'meta/approval_receipt.json', receipt)
+            receipt['receipt_sha256'] = action.get('sha256')
+            mission['host_audit'].append(action)
+            mission['approval'] = receipt
+            mission.setdefault('approval_history', []).append(dict(receipt))
+            mission['status'] = 'RUNNING' if mission.get('run_mode') == 'auto' else 'PAUSED'
+            mission['next_stage_id'] = 'ship'
+            self.store.state['metrics']['approvals'] += 1
+            self.store.save()
+            should_start = mission.get('run_mode') == 'auto'
+        self.store.event('APPROVAL', 'Commander approved the verified output snapshot for SHIPPING', mission_id, scope=scope)
+        if should_start:
+            self.start_auto(mission_id)
+        return mission
+
+    def approve_external_actions(self, mission_id: str, note: str = '', confirm: str = '') -> Dict[str, Any]:
+        if confirm != 'EXECUTE EXTERNAL ACTIONS':
+            raise RuntimeError('external action execution requires confirm="EXECUTE EXTERNAL ACTIONS"')
+        if not self.external_actions:
+            raise RuntimeError('external action broker is unavailable')
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') != 'AWAITING_ACTION_APPROVAL':
+                raise RuntimeError('mission is not awaiting external-action approval')
+            plan = mission.get('external_action_plan') or {}
+            if not plan.get('actions'):
+                raise RuntimeError('no external actions are planned')
+            artifact_approval = mission.get('approval') or {}
+            if artifact_approval.get('status') != 'APPROVED' or not self._approval_snapshot_equal(artifact_approval.get('snapshot'), self._approval_snapshot(mission)):
+                artifact_approval['status'] = 'STALE'
+                artifact_approval['stale_at'] = utcnow()
+                mission['approval'] = artifact_approval
+                mission['status'] = 'AWAITING_APPROVAL'
+                mission['external_action_approval'] = {'status': 'INVALIDATED', 'invalidated_at': utcnow(), 'reason': 'artifact snapshot changed before external action approval'}
+                self.store.state['metrics']['approval_stale'] += 1
+                self.store.save()
+                raise RuntimeError('artifact approval became stale before external action execution; re-run review and approval')
+            receipt = {
+                'version': 1, 'mission_id': mission_id, 'status': 'APPROVED', 'approved_at': utcnow(),
+                'approved_by': 'Commander/local-user', 'note': str(note or '')[:1200],
+                'plan_hash': plan.get('plan_hash'), 'action_ids': [a.get('action_id') for a in plan.get('actions', [])],
+                'policy': 'authorizes one idempotent execution attempt of exactly this hash-bound action plan',
+            }
+            mission['external_action_approval'] = receipt
+            self.workspace.runtime_write_json(mission_id, 'meta/external_action_approval.json', receipt)
+            self.store.state['metrics']['external_action_approvals'] += 1
+            self.store.save()
+        self.store.event('ACTION_APPROVAL', f"Commander approved {len(plan.get('actions', []))} external action(s)", mission_id, plan_hash=plan.get('plan_hash'))
+        results = self.external_actions.execute_plan(mission_id, plan)
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            mission['external_action_receipts'] = results
+            self.workspace.runtime_write_json(mission_id, 'meta/external_action_receipts.json', {'version': 1, 'mission_id': mission_id, 'receipts': results})
+            for row in results:
+                st = row.get('status')
+                if st == 'SUCCEEDED': self.store.state['metrics']['external_action_execs'] += 1
+                elif st == 'UNCERTAIN': self.store.state['metrics']['external_action_uncertain'] += 1
+                else: self.store.state['metrics']['external_action_failures'] += 1
+            if results and all(r.get('status') == 'SUCCEEDED' for r in results):
+                self._complete_locked(mission)
+            else:
+                mission['status'] = 'ACTION_REVIEW'
+                mission['next_stage_id'] = None
+                mission['external_action_approval']['status'] = 'EXECUTION_REVIEW'
+            self.artifacts.write_manifest(mission)
+            self.store.save()
+        if mission.get('status') == 'COMPLETE':
+            self.store.event('OUTBOX', f"external action(s) succeeded; verified workspace bundle written: {mission.get('outbox_file')}", mission_id)
+        else:
+            self.store.event('ACTION_REVIEW', 'one or more external actions failed or are uncertain; automatic replay is disabled', mission_id)
+        return mission
+
+    def reject_external_actions(self, mission_id: str, note: str = '') -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') not in {'AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
+                raise RuntimeError('mission is not awaiting external-action approval/review')
+            prior_status = mission.get('status')
+            mission['external_action_approval'] = {'status': 'REJECTED' if prior_status == 'AWAITING_ACTION_APPROVAL' else 'REVIEW_ACKNOWLEDGED_NO_RETRY', 'rejected_at': utcnow(), 'rejected_by': 'Commander/local-user', 'note': str(note or '')[:1200], 'plan_hash': (mission.get('external_action_plan') or {}).get('plan_hash')}
+            self.workspace.runtime_write_json(mission_id, 'meta/external_action_approval.json', mission['external_action_approval'])
+            self.store.state['metrics']['external_action_rejections'] += 1
+            self._complete_locked(mission)
+            self.artifacts.write_manifest(mission)
+            self.store.save()
+        self.store.event('ACTION_REJECTED', 'Commander declined/finalized external delivery with no further retry; local verified OUTBOX bundle created', mission_id)
+        return mission
+
+    def reject_approval(self, mission_id: str, note: str = '') -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('status') != 'AWAITING_APPROVAL':
+                raise RuntimeError('mission is not awaiting Commander approval')
+            rejection = {
+                'version': 1, 'mission_id': mission_id, 'status': 'REJECTED', 'rejected_at': utcnow(),
+                'rejected_by': 'Commander/local-user', 'note': str(note or 'Commander requested changes')[:1200],
+                'snapshot': self._approval_snapshot(mission),
+            }
+            mission.setdefault('approval_history', []).append(rejection)
+            mission['approval'] = rejection
+            mission['human_revision_count'] = int(mission.get('human_revision_count', 0)) + 1
+            mission['qa_feedback'] = ('COMMANDER REVISION: ' + rejection['note']).strip()
+            mission['next_stage_id'] = 'build'
+            mission['status'] = 'PAUSED'
+            mission['run_mode'] = 'manual'
+            mission['host_quality'] = None
+            self.workspace.runtime_write_json(mission_id, 'meta/approval_history.json', {'version': 1, 'history': mission['approval_history']})
+            self.store.state['metrics']['approval_rejections'] += 1
+            self.store.save()
+        self.store.event('APPROVAL', 'Commander rejected the candidate output and returned it to FORGE', mission_id, note=rejection['note'])
+        return mission
+
+    def _budget_preflight_locked(self, mission: Dict[str, Any]):
+        budget = int(mission.get('token_budget', 0) or 0)
+        used = int(mission.get('tokens_used', 0) or 0)
+        if budget > 0 and used >= budget:
+            raise RuntimeError(f'token budget exhausted before next stage ({used}/{budget})')
+
+    def _provider_event_sink(self, mission_id: str, step_rec: Dict[str, Any], agent_id: str):
+        def sink(event):
+            if not isinstance(event, dict):
+                return
+            name = str(event.get('event') or 'provider.event')
+            # Never persist raw token deltas in the global event/state ledger; that would duplicate potentially
+            # sensitive model output and explode state size. Store only a bounded telemetry marker.
+            if name == 'message.delta':
+                compact = {'event': name, 'chars': len(str(event.get('delta') or '')), 'timestamp': event.get('timestamp')}
+            else:
+                compact = {k: v for k, v in event.items() if k != 'delta'}
+            with self.store.lock:
+                step_rec.setdefault('provider_events', []).append(compact)
+                step_rec['provider_events'] = step_rec['provider_events'][-80:]
+                mission = self._mission(mission_id)
+                if mission:
+                    mission.setdefault('provider_events', []).append(dict(compact, agent_id=agent_id, stage_id=step_rec.get('stage_id')))
+                    mission['provider_events'] = mission['provider_events'][-250:]
+                self.store.state['metrics']['provider_events'] += 1
+                if name.startswith('tool.'):
+                    self.store.state['metrics']['provider_tool_events'] += 1
+                try:
+                    agent = self._agent(agent_id)
+                    if event.get('run_id'):
+                        agent['provider_run_id'] = event.get('run_id')
+                    agent['provider_phase'] = name
+                    agent['last_provider_event_at'] = utcnow()
+                    if name == 'tool.started':
+                        agent['last_tool'] = event.get('tool')
+                    elif name in {'run.completed', 'run.failed', 'run.cancelled', 'run.interrupted', 'run.limited', 'run.awaiting_input', 'run.refused'}:
+                        agent['last_tool'] = None
+                except Exception:
+                    pass
+                # Avoid a disk fsync per token chunk; only lifecycle/tool events force persistence here.
+                if name != 'message.delta':
+                    self.store.save()
+            if name == 'run.started':
+                self.store.event('STARNET', f'{agent_id} native run started', mission_id, provider_run_id=event.get('run_id'))
+            elif name == 'tool.started':
+                self.store.event('STARNET_TOOL', f"{agent_id} started {event.get('tool', 'tool')}", mission_id, provider_run_id=event.get('run_id'), tool=event.get('tool'), call_id=event.get('call_id'))
+            elif name == 'tool.completed':
+                self.store.event('STARNET_TOOL', f"{agent_id} completed {event.get('tool', 'tool')}", mission_id, provider_run_id=event.get('run_id'), tool=event.get('tool'), error=bool(event.get('error')), duration_ms=event.get('duration_ms'))
+            elif name in {'run.completed', 'run.failed', 'run.cancelled', 'run.interrupted', 'run.limited', 'run.awaiting_input', 'run.refused'}:
+                self.store.event('STARNET', f'{agent_id} native run terminal: {name}', mission_id, provider_run_id=event.get('run_id'))
+        return sink
+
+    def _cancel_check(self, mission_id: str):
+        def check():
+            with self.store.lock:
+                mission = self._mission(mission_id)
+                return bool(mission and mission.get('cancel_requested'))
+        return check
+
+    def step(self, mission_id: str) -> Dict[str, Any]:
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            if mission.get('cancel_requested'):
+                self._cancel_locked(mission)
+                return {'terminal': True, 'mission': mission}
+            if mission['status'] in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                return {'terminal': True, 'mission': mission}
+            if mission.get('status') == 'AWAITING_APPROVAL':
+                return {'terminal': True, 'awaiting_approval': True, 'mission': mission}
+            if mission.get('status') in {'AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
+                return {'terminal': True, 'awaiting_action_approval': True, 'mission': mission}
+            if mission.get('step_in_progress'):
+                raise RuntimeError('a stage is already running for this mission')
+            self._budget_preflight_locked(mission)
+            mission['step_in_progress'] = True
+            mission['recovery_required'] = False
+            if not mission.get('started_at'):
+                mission['started_at'] = utcnow()
+                self.store.event('MISSION', f"{mission['title']} started", mission_id)
+            mission['status'] = 'RUNNING' if mission.get('run_mode') == 'auto' else 'PAUSED'
+            stage_id = mission.get('next_stage_id')
+            workflow = self.workflows.get(mission['workflow_id'])
+            stage = next((s for s in workflow['stages'] if s['id'] == stage_id), None)
+            if not stage:
+                raise RuntimeError(f'stage not found: {stage_id}')
+            agent_id = stage['agent_id']
+            if agent_id == 'shipper':
+                approval = mission.get('approval') or {}
+                fresh = self._approval_snapshot(mission)
+                if approval.get('status') != 'APPROVED' or not self._approval_snapshot_equal(approval.get('snapshot'), fresh):
+                    if approval.get('status') == 'APPROVED':
+                        approval['status'] = 'STALE'
+                        approval['stale_at'] = utcnow()
+                        mission['approval'] = approval
+                        self.store.state['metrics']['approval_stale'] += 1
+                    mission['status'] = 'AWAITING_APPROVAL'
+                    mission['step_in_progress'] = False
+                    mission['active_agent'] = None
+                    self.store.save()
+                    self.store.event('APPROVAL', 'approval snapshot is missing or stale; SHIPPING is blocked until re-approved', mission_id)
+                    return {'terminal': True, 'awaiting_approval': True, 'mission': mission}
+            spec = self.permissions.agent(agent_id)
+            self.permissions.require(agent_id, 'model')
+            self.permissions.require(agent_id, 'write_run')
+            agent = self._agent(agent_id)
+            agent.update(status='WORKING', mission_id=mission_id, step=stage['label'], provider_run_id=None)
+            mission['active_agent'] = agent_id
+            attempt = 1 + sum(1 for s in mission['steps'] if s.get('stage_id') == stage_id)
+            step_rec = {
+                'stage_id': stage_id, 'agent_id': agent_id, 'agent': spec['name'], 'label': stage['label'],
+                'attempt': attempt, 'revision': mission.get('revision_count', 0), 'status': 'RUNNING',
+                'started_at': utcnow(), 'completed_at': None, 'output': '', 'raw_output': '', 'artifact': None,
+                'tool_actions': [], 'provider_events': [], 'input_tokens': 0, 'output_tokens': 0,
+            }
+            mission['steps'].append(step_rec)
+            self.store.save()
+        self.store.event(spec['name'], f"{stage['label'].lower()} started", mission_id, stage_id=stage_id, attempt=attempt)
+
+        try:
+            snapshot = self.workspace.snapshot(mission_id, agent_id)
+            input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
+            prompt = self._build_prompt(agent_id, mission, stage, snapshot)
+            if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout'} and self.provider.name != 'starnet':
+                label = 'LIVE BUYER SCOUT' if mission.get('workflow_id') == 'active_cash_buyer_scout' else 'LIVE SCOUT'
+                raise RuntimeError(f'{label} requires StarNet mode with web/DISH access; non-web provider modes are blocked to prevent fake prospect/buyer research')
+            provider_context = {
+                'agent': spec['name'], 'agent_id': agent_id, 'title': mission['title'], 'brief': mission['brief'],
+                'revision': mission.get('revision_count', 0), 'qa_feedback': mission.get('qa_feedback', ''),
+                'workspace_snapshot': snapshot, 'input_names': input_names, 'ingestion': mission.get('ingestion', []),
+                'mission_id': mission_id, 'workflow_id': mission.get('workflow_id'), 'stage_id': stage_id,
+                'delivery_recipe_id': mission.get('delivery_recipe_id'),
+                'event_sink': self._provider_event_sink(mission_id, step_rec, agent_id),
+                'cancel_check': self._cancel_check(mission_id),
+            }
+            active_power = self.power.effective(agent_id, mission_id)
+            step_rec['power_tier'] = active_power.get('tier', 'NORMAL')
+            step_rec['power_grant_id'] = active_power.get('id')
+            result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id)
+            step_rec['host_tool_results'] = host_tool_results
+
+            stage_tokens = int(result.input_tokens or 0) + int(result.output_tokens or 0)
+            with self.store.lock:
+                step_rec['input_tokens'] = int(result.input_tokens or 0)
+                step_rec['output_tokens'] = int(result.output_tokens or 0)
+                step_rec['provider'] = self.provider.name
+                step_rec['provider_model'] = result.metadata.get('model', self.provider.model) if result.metadata else self.provider.model
+                step_rec['provider_metadata'] = result.metadata or {}
+                mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + stage_tokens
+                budget = int(mission.get('token_budget', 0) or 0)
+                mission['budget_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+                self.store.state['metrics']['input_tokens'] += int(result.input_tokens or 0)
+                self.store.state['metrics']['output_tokens'] += int(result.output_tokens or 0)
+                stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+                breach = None
+                if stage_limit > 0 and stage_tokens > stage_limit:
+                    breach = f'stage token limit exceeded ({stage_tokens}/{stage_limit})'
+                elif budget > 0 and mission['tokens_used'] > budget:
+                    breach = f'mission token budget exceeded ({mission["tokens_used"]}/{budget})'
+                if breach:
+                    step_rec['raw_output'] = result.text
+                    step_rec['status'] = 'FAILED'
+                    step_rec['completed_at'] = utcnow()
+                    mission['status'] = 'FAILED'
+                    mission['error'] = breach
+                    mission['completed_at'] = utcnow()
+                    mission['active_agent'] = None
+                    mission['step_in_progress'] = False
+                    self._agent(agent_id).update(status='ERROR', mission_id=None, step=None, provider_run_id=None)
+                    self.store.state['metrics']['failed'] += 1
+                    self.store.state['metrics']['budget_failures'] += 1
+                    self.artifacts.write_manifest(mission)
+                    self.store.save()
+                    terminal_mission = mission
+                else:
+                    terminal_mission = None
+            if terminal_mission is not None:
+                self.store.event('BUDGET', terminal_mission['error'], mission_id, tokens_used=terminal_mission.get('tokens_used'), token_budget=terminal_mission.get('token_budget'))
+                return {'terminal': True, 'mission': terminal_mission, 'error': terminal_mission['error']}
+
+            if agent_id == 'oracle':
+                before_sources = len((mission.get('evidence_ledger') or {}).get('sources', []))
+                mission['evidence_ledger'] = self.evidence.capture_research(mission, payload, step_rec)
+                after_sources = len((mission.get('evidence_ledger') or {}).get('sources', []))
+                added_sources = max(0, after_sources - before_sources)
+                new_sources = (mission.get('evidence_ledger') or {}).get('sources', [])[before_sources:after_sources]
+                added_tool_backed = sum(1 for x in new_sources if x.get('verification') == 'starnet_web_tool_backed_attestation')
+                with self.store.lock:
+                    self.store.state['metrics']['evidence_sources'] += added_sources
+                    self.store.state['metrics']['tool_backed_sources'] += added_tool_backed
+                    self.store.save()
+            queued_memories = self._queue_memory_candidates(mission, agent_id, stage_id, payload.get('memory_candidates', []))
+            requested_external = payload.get('external_actions') or []
+            requested_recipes = payload.get('action_recipes') or []
+            blocked_external = []
+            planned_external = None
+            recipe_plan = None
+            if requested_recipes:
+                if agent_id == 'shipper' and self.external_actions and self.action_recipes:
+                    recipe_plan = self.action_recipes.compile(mission, requested_recipes)
+                    recipe_actions = self.action_recipes.to_actions(recipe_plan)
+                    planned_external = self.external_actions.plan(mission_id, recipe_actions, source='action_recipe')
+                    if planned_external.get('actions'):
+                        self.workspace.runtime_write_json(mission_id, 'meta/external_recipe_plan.json', recipe_plan)
+                        self.workspace.runtime_write_json(mission_id, 'meta/external_action_plan.json', planned_external)
+                        with self.store.lock:
+                            self.store.state['metrics']['action_recipe_plans'] += 1
+                            self.store.save()
+                else:
+                    blocked_external = requested_recipes if isinstance(requested_recipes, list) else [requested_recipes]
+                    self.store.event('POLICY', f'{agent_id} requested action recipe(s); only SHIPPING may compile host-defined recipes after artifact approval', mission_id)
+            if requested_external:
+                if agent_id == 'shipper' and self.external_actions and self.allow_raw_external_actions and not planned_external:
+                    planned_external = self.external_actions.plan(mission_id, requested_external, source='legacy_raw')
+                    if planned_external.get('actions'):
+                        self.workspace.runtime_write_json(mission_id, 'meta/external_action_plan.json', planned_external)
+                else:
+                    blocked_external.extend(requested_external if isinstance(requested_external, list) else [requested_external])
+                    with self.store.lock:
+                        self.store.state['metrics']['raw_external_action_blocks'] += 1
+                        self.store.save()
+                    self.store.event('POLICY', f'{agent_id} raw external action request blocked; use host-defined action_recipes unless legacy raw actions are explicitly enabled', mission_id)
+            if agent_id == 'shipper' and mission.get('delivery_recipe_id') and not requested_recipes:
+                raise RuntimeError(f"SHIPPING did not propose the Commander-selected delivery recipe {mission.get('delivery_recipe_id')}")
+            tool_actions = self._execute_writes(mission, stage, agent_id, payload.get('writes', []))
+            if mission.get('workflow_id') == 'price_marketing_revenue' and agent_id == 'forge':
+                rendered = self.sales_renderer.render(self.workspace.root(mission_id))
+                if rendered:
+                    render_rec = {'version': 1, 'mission_id': mission_id, 'stage_id': stage_id, 'attempt': attempt, 'rendered': rendered, 'ts': utcnow()}
+                    self.workspace.runtime_write_json(mission_id, 'meta/sales_asset_render.json', render_rec)
+                    with self.store.lock:
+                        mission.setdefault('host_audit', []).append({'ts': utcnow(), 'kind': 'PRICE_MARKETING_PDF_RENDER', 'stage_id': stage_id, 'files': rendered})
+                        self.store.save()
+                    self.store.event('RENDER', f'Price Marketing host rendered {len(rendered)} sales PDF(s)', mission_id)
+            summary = str(payload.get('summary') or payload.get('instructions') or result.text)[:10000]
+
+            semantic_decision = None
+            host_quality = None
+            if stage_id == 'qa':
+                semantic_decision = self._parse_qa_payload(payload)
+                host_quality = self.quality.evaluate(mission, semantic_decision)
+                if semantic_decision['decision'] == 'PASS' and host_quality['decision'] != 'PASS':
+                    with self.store.lock:
+                        self.store.state['metrics']['quality_downgrades'] += 1
+                decision = dict(semantic_decision)
+                decision['semantic_decision'] = semantic_decision['decision']
+                decision['decision'] = host_quality['decision']
+                decision['reasons'] = host_quality['reasons']
+                decision['instructions'] = host_quality['instructions']
+                decision['host_gate'] = host_quality
+            else:
+                decision = None
+
+            with self.store.lock:
+                step_rec['raw_output'] = result.text
+                step_rec['output'] = summary
+                step_rec['tool_actions'] = tool_actions
+                step_rec['memory_candidates'] = queued_memories
+                step_rec['blocked_external_actions'] = blocked_external[:20] if isinstance(blocked_external, list) else []
+                step_rec['external_recipe_plan'] = recipe_plan
+                step_rec['external_action_plan'] = planned_external
+                step_rec['status'] = 'COMPLETE'
+                step_rec['completed_at'] = utcnow()
+                if agent_id == 'watchdog':
+                    step_rec['inspected_paths'] = payload.get('inspected_paths', [])
+                    step_rec['qa'] = decision
+                    mission['host_quality'] = host_quality
+                filename = self.artifacts.write_step(mission, step_rec)
+                step_rec['artifact'] = filename
+                mission['artifacts'].append(filename)
+                mission['workspace_files'] = self.workspace.list_files(mission_id, include_preview=False)
+                agent = self._agent(agent_id)
+                agent.update(status='IDLE', mission_id=None, step=None, provider_run_id=None, provider_phase=None, last_tool=None, runs=int(agent.get('runs', 0)) + 1)
+                mission.setdefault('power_history', []).append({'ts': utcnow(), 'agent_id': agent_id, 'stage_id': stage_id, 'tier': step_rec.get('power_tier','NORMAL'), 'grant_id': step_rec.get('power_grant_id')})
+                self.power.consume_stage(agent_id, mission_id)
+
+                terminal = False
+                if stage_id == 'qa':
+                    if decision['decision'] == 'PASS':
+                        if workflow.get('require_approval', True):
+                            mission['status'] = 'AWAITING_APPROVAL'
+                            mission['next_stage_id'] = stage.get('on_pass') if stage.get('on_pass') not in {None, 'approval'} else 'ship'
+                            mission['approval'] = {'status': 'PENDING', 'requested_at': utcnow(), 'snapshot': self._approval_snapshot(mission)}
+                            self.store.state['metrics']['approval_requests'] += 1
+                            terminal = True
+                        else:
+                            self._complete_locked(mission)
+                            terminal = True
+                    else:
+                        mission['revision_count'] += 1
+                        self.store.state['metrics']['revisions'] += 1
+                        mission['qa_feedback'] = decision.get('instructions', '') or '; '.join(decision.get('reasons', []))
+                        if mission['revision_count'] > mission['max_revisions']:
+                            mission['status'] = 'FAILED'
+                            mission['error'] = 'QA revision limit exceeded'
+                            mission['completed_at'] = utcnow()
+                            self.store.state['metrics']['failed'] += 1
+                            terminal = True
+                        else:
+                            mission['next_stage_id'] = stage.get('on_revise', 'build')
+                else:
+                    next_id = self._next_stage_id(workflow, stage_id)
+                    if agent_id == 'shipper' and next_id == 'complete':
+                        if planned_external and planned_external.get('actions'):
+                            mission['external_recipe_plan'] = recipe_plan
+                            mission['external_action_plan'] = planned_external
+                            mission['external_action_approval'] = {'status': 'PENDING', 'requested_at': utcnow(), 'plan_hash': planned_external.get('plan_hash')}
+                            mission['status'] = 'AWAITING_ACTION_APPROVAL'
+                            mission['next_stage_id'] = None
+                            self.store.state['metrics']['external_action_plans'] += 1
+                            self.store.event('ACTION_GATE', f"SHIPPING proposed {len(planned_external.get('actions', []))} external action(s); separate Commander approval required", mission_id, plan_hash=planned_external.get('plan_hash'))
+                            terminal = True
+                        else:
+                            self._complete_locked(mission)
+                            terminal = True
+                    else:
+                        mission['next_stage_id'] = next_id
+
+                mission['active_agent'] = None
+                mission['step_in_progress'] = False
+                self.artifacts.write_manifest(mission)
+                self.store.save()
+
+            if stage_id == 'qa':
+                qa = step_rec.get('qa', {})
+                self.store.event('WATCHDOG', f"QA decision: {qa.get('decision', 'UNKNOWN')} (semantic={qa.get('semantic_decision', 'UNKNOWN')})", mission_id, reasons=qa.get('reasons', []), host_checks=(qa.get('host_gate') or {}).get('checks', []))
+                if qa.get('decision') == 'REVISE' and not terminal:
+                    self.store.event('LOOP', f"returning physical workspace to FORGE for revision {mission['revision_count']}", mission_id)
+                elif qa.get('decision') == 'PASS' and mission.get('status') == 'AWAITING_APPROVAL':
+                    self.store.event('APPROVAL', 'WATCHDOG + host QA passed; Commander approval is now required before SHIPPING', mission_id)
+            else:
+                self.store.event(spec['name'], f"{stage['label'].lower()} complete / {len(tool_actions)} workspace write(s)", mission_id)
+            if terminal and mission.get('status') == 'COMPLETE':
+                self.store.event('OUTBOX', f"verified workspace bundle written: {mission.get('outbox_file')}", mission_id)
+            elif terminal and mission.get('status') == 'FAILED':
+                self.store.event('ERROR', mission.get('error', 'mission failed'), mission_id)
+            return {'terminal': terminal, 'mission': mission}
+        except Exception as exc:
+            self._fail(mission_id, exc)
+            return {'terminal': True, 'mission': self._mission(mission_id), 'error': str(exc)}
+
+    def _queue_memory_candidates(self, mission: Dict[str, Any], agent_id: str, stage_id: str, candidates) -> list:
+        if not self.permissions.allows(agent_id, 'propose_memory'):
+            return []
+        if not isinstance(candidates, list):
+            candidates = [candidates] if candidates else []
+        queued = []
+        for raw in candidates[:8]:
+            norm = self.memory.normalize_candidate(raw)
+            if not norm:
+                continue
+            row = {'agent_id': agent_id, 'stage_id': stage_id, 'candidate': {k: norm[k] for k in ('kind', 'text', 'tags', 'confidence')}}
+            fingerprint = norm['fingerprint']
+            if any((x.get('candidate') or {}).get('text') == norm['text'] and x.get('agent_id') == agent_id for x in mission.get('memory_candidates', [])):
+                continue
+            row['fingerprint'] = fingerprint
+            mission.setdefault('memory_candidates', []).append(row)
+            queued.append(row)
+        if queued:
+            with self.store.lock:
+                self.store.state['metrics']['memory_candidates'] += len(queued)
+                self.store.save()
+            self.store.event('MEMORY', f'{agent_id} proposed {len(queued)} durable memory candidate(s); held until approved shipment', mission['id'])
+        return queued
+
+    def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str):
+        """Bounded provider/tool loop. The model requests; the host authorizes and executes.
+
+        No host action runs if the provider response has already exhausted this stage/mission token guard.
+        Every tool result is fed back to the same stage before final writes are accepted.
+        """
+        current_prompt = prompt
+        total_in = total_out = 0
+        all_results = []
+        metadata = {}
+        final_result = None
+        final_payload = None
+        for round_no in range(4):
+            ctx = dict(context)
+            grant = self.power.effective(agent_id, mission['id'])
+            ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
+            result = self.provider.generate(current_prompt, context=ctx)
+            total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
+            metadata = dict(result.metadata or {})
+            stage_total = total_in + total_out
+            stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+            budget = int(mission.get('token_budget', 0) or 0)
+            projected_mission = int(mission.get('tokens_used', 0) or 0) + stage_total
+            if stage_limit > 0 and stage_total > stage_limit:
+                raise RuntimeError(f'stage token limit exceeded before host tool execution ({stage_total}/{stage_limit})')
+            if budget > 0 and projected_mission > budget:
+                raise RuntimeError(f'mission token budget exceeded before host tool execution ({projected_mission}/{budget})')
+            payload = self._parse_agent_payload(result.text, agent_id)
+            actions = payload.get('host_actions') or []
+            if not actions:
+                final_result, final_payload = result, payload
+                break
+            if not isinstance(actions, list):
+                actions = [actions]
+            with self.store.lock:
+                self.store.state['metrics']['host_tool_requests'] += len(actions[:8])
+                self.store.save()
+            results = self.host_tools.execute_many(agent_id, mission['id'], actions)
+            all_results.extend(results)
+            with self.store.lock:
+                for row in results:
+                    mission.setdefault('host_tool_audit', []).append(row)
+                    if row.get('ok'):
+                        self.store.state['metrics']['host_tool_execs'] += 1
+                    else:
+                        self.store.state['metrics']['host_tool_denials'] += 1
+                self.store.save()
+            for row in results:
+                self.store.event('HOSTTOOL', f"{agent_id} {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
+            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(results, indent=2) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
+        else:
+            raise RuntimeError('host tool round limit exceeded')
+        if final_result is None:
+            raise RuntimeError('provider did not return a final action envelope')
+        combined = ProviderResult(text=final_result.text, input_tokens=total_in, output_tokens=total_out, metadata={**metadata, 'host_tool_rounds': len(all_results) and min(3, round_no) or 0, 'host_tool_results': all_results})
+        return combined, final_payload, all_results
+
+    def _execute_writes(self, mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, writes) -> list:
+        actions = []
+        if not isinstance(writes, list):
+            raise RuntimeError('agent writes must be an array')
+        for item in writes[:12]:
+            if not isinstance(item, dict):
+                continue
+            rel = str(item.get('path') or '').strip()
+            if not rel:
+                continue
+            content = str(item.get('content') or '')
+            action = self.workspace.write_text(mission['id'], agent_id, rel, content)
+            action.update({'ts': utcnow(), 'agent_id': agent_id, 'stage_id': stage['id']})
+            actions.append(action)
+            with self.store.lock:
+                mission.setdefault('tool_audit', []).append(action)
+                self.store.state['metrics']['tool_writes'] += 1
+                self.store.save()
+            self.store.event('TOOL', f"{agent_id} wrote {rel}", mission['id'], path=rel, sha256=action['sha256'])
+        return actions
+
+    @staticmethod
+    def _next_stage_id(workflow: Dict[str, Any], stage_id: str) -> str:
+        ids = [s['id'] for s in workflow['stages']]
+        idx = ids.index(stage_id)
+        return 'complete' if idx + 1 >= len(ids) else ids[idx + 1]
+
+    def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str) -> str:
+        upstream = []
+        for step in mission.get('steps', [])[-6:]:
+            if step.get('output'):
+                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{step.get('output')}")
+        allowed = self.permissions.agent(agent_id)
+        memory_rows = self.memory.query(agent_id, f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}", limit=6)
+        memory_text = '\n'.join(f"- [{m.get('kind')}; confidence={m.get('confidence',0):.2f}] {m.get('text')}" for m in memory_rows) or '(no durable role memory matched)'
+        evidence_text = self.evidence.prompt_summary(mission.get('evidence_ledger'))
+        approval = mission.get('approval') or {}
+        approval_text = f"{approval.get('status','NOT_REQUESTED')} / scope={approval.get('scope','n/a')} / note={approval.get('note','')}"
+        provider_note = (
+            '\nPROVIDER MODE: StarNet native external-harness run. StarNet may expose tools according to the selected StarNet agent\'s own grants. '
+            'Use only read-only/research tools where the role contract permits; ULTRON does not authorize external mutation.'
+            if self.provider.name == 'starnet' else
+            f'\nPROVIDER MODE: {self.provider.name}. Do not claim tool access that this provider did not supply.'
+        )
+        return (
+            AGENT_PROMPTS[agent_id]
+            + f"\n\nMISSION TITLE: {mission['title']}"
+            + f"\nMISSION BRIEF: {mission['brief']}"
+            + f"\nWORKFLOW: {mission.get('workflow_name')}"
+            + f"\nCURRENT STAGE: {stage['label']}"
+            + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
+            + f"\nREVISION NUMBER: {mission.get('revision_count', 0)}"
+            + (f"\nQA REVISION INSTRUCTIONS: {mission.get('qa_feedback')}" if mission.get('qa_feedback') else '')
+            + f"\nREADABLE PATH PREFIXES: {allowed.get('read_paths', [])}"
+            + f"\nWRITABLE PATH PREFIXES: {allowed.get('write_paths', [])}"
+            + f"\nDELIVERY POLICY: {mission.get('delivery_policy', 'human_approved_shipping')} — artifact approval does NOT authorize external mutation. Preferred path: SHIPPING proposes host-defined action_recipes; raw external_actions are disabled unless the Commander explicitly enables legacy mode. A second approval is bound to the compiled exact action-plan hash."
+            + f"\nTOKEN BUDGET REMAINING BEFORE THIS STAGE: {mission.get('budget_remaining')}"
+            + f"\nCOMMANDER POWER TIER: {self.power.effective(agent_id, mission['id']).get('tier','NORMAL')}"
+            + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects using fs.read, fs.list, fs.write, or shell.exec. The host may deny them. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
+            + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
+            + provider_note
+            + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
+            + "\n\nHOST EVIDENCE LEDGER (current mission):\n" + evidence_text
