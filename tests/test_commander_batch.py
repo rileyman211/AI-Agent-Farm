@@ -52,7 +52,7 @@ class FakePacks:
             },
             {
                 'id': 'digital_product_pilot', 'label': 'Product', 'enabled': True,
-                'workflow_id': 'etsy_production', 'delivery_recipe_id': None,
+                'workflow_id': 'direct_digital_product', 'delivery_recipe_id': None,
                 'parameters': [
                     {'name':'product_name','required':False,'default':'Product'},
                     {'name':'research_notes','required':True,'default':'research'},
@@ -226,6 +226,19 @@ class CommanderBatchTests(unittest.TestCase):
         ids={x['pack_id'] for x in plan['jobs']}
         self.assertIn('money_opportunity_scout', ids)
         self.assertIn('active_cash_buyer_scout', ids)
+
+    def test_non_price_non_etsy_prompt_honors_exclusions(self):
+        router=self.make()
+        plan=router.plan(
+            'Find money tonight with content, affiliate and digital products, excluding Price Marketing prospecting/services and excluding Etsy. Do not use Etsy or prioritize Price Marketing.',
+            mode='live_money',
+        )
+        ids={x['pack_id'] for x in plan['jobs']}
+        self.assertNotIn('price_marketing_scout', ids)
+        self.assertIn('active_cash_buyer_scout', ids)
+        self.assertIn('money_opportunity_scout', ids)
+        self.assertIn('content_affiliate_pilot', ids)
+        self.assertIn('digital_product_pilot', ids)
 
     def test_short_prompt_is_rejected(self):
         router=self.make()
