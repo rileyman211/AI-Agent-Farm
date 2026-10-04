@@ -43,6 +43,26 @@ class FakeSimulation(FakeProvider):
         return {'ok':True,'provider':'simulation','floor_roles_ready':False,'missing_floor_roles':['ORACLE','VECTOR','FORGE','WATCHDOG','SHIPPING'],'async_runs':False}
 
 
+class FakeOllama(FakeProvider):
+    name='ollama'; model='qwen3:1.7b'
+    def status(self):
+        return {'ok':self.ok,'provider':'ollama','model':self.model}
+    def generate(self, prompt, *, context=None):
+        self.calls += 1
+        raise AssertionError('direct Ollama readiness probe must test host web broker directly')
+
+
+class FakeHostWeb:
+    def __init__(self, *, enabled=True, results=True):
+        self.web_enabled=enabled
+        self.results=results
+        self.calls=[]
+    def execute(self, agent_id, mission_id, action):
+        self.calls.append({'agent_id':agent_id,'mission_id':mission_id,'action':dict(action)})
+        rows=[{'title':'OpenAI','url':'https://openai.com/'}] if self.results else []
+        return {'tool':'web.search','ok':True,'query':action.get('query'),'results':rows}
+
+
 class FakeAutomation:
     def __init__(self): self.schedules=[]
     def snapshot(self):
@@ -74,9 +94,12 @@ class RevenueReadinessTests(unittest.TestCase):
         self.automation=FakeAutomation()
     def tearDown(self): self.tmp.cleanup()
 
-    def doctor(self, provider=None, live=True):
+    def doctor(self, provider=None, live=True, host_tools=None):
         provider=provider or FakeProvider()
-        return RevenueLaunchDoctor(self.root,provider,self.packs,self.automation,FakeRevenue(self.automation,live=live),self.store)
+        return RevenueLaunchDoctor(
+            self.root,provider,self.packs,self.automation,FakeRevenue(self.automation,live=live),
+            self.store,host_tools=host_tools
+        )
 
     def test_passive_checks_require_active_web_probe(self):
         d=self.doctor(); snap=d.snapshot()
@@ -85,6 +108,41 @@ class RevenueReadinessTests(unittest.TestCase):
         web=next(x for x in snap['checks'] if x['id']=='web_probe')
         self.assertFalse(web['ok'])
         self.assertEqual(d.provider.calls,0)
+
+    def test_direct_ollama_with_host_web_can_probe_and_arm_without_model_browse_claim(self):
+        provider=FakeOllama()
+        host=FakeHostWeb(enabled=True,results=True)
+        d=self.doctor(provider,live=True,host_tools=host)
+        before=d.snapshot()
+        self.assertTrue(before['ready_to_probe'])
+        self.assertFalse(before['ready_to_arm'])
+        self.assertTrue(next(x for x in before['checks'] if x['id']=='host_web')['ok'])
+        snap=d.probe_web()
+        self.assertTrue(snap['ready_to_arm'])
+        self.assertEqual(provider.calls,0)
+        self.assertEqual(len(host.calls),1)
+        self.assertEqual(host.calls[0]['action']['tool'],'web.search')
+        self.assertEqual(snap['web_probe']['transport'],'ultron_host_web')
+        self.assertEqual(snap['web_probe']['input_tokens'],0)
+        self.assertIn('web.search',snap['web_probe']['tools'])
+
+    def test_direct_ollama_without_host_web_is_blocked_before_probe(self):
+        provider=FakeOllama()
+        host=FakeHostWeb(enabled=False)
+        d=self.doctor(provider,live=False,host_tools=host)
+        snap=d.snapshot()
+        self.assertFalse(snap['ready_to_probe'])
+        self.assertFalse(next(x for x in snap['checks'] if x['id']=='host_web')['ok'])
+        with self.assertRaises(ReadinessError):
+            d.probe_web()
+
+    def test_direct_ollama_probe_requires_nonempty_public_search_result(self):
+        provider=FakeOllama()
+        host=FakeHostWeb(enabled=True,results=False)
+        d=self.doctor(provider,live=True,host_tools=host)
+        with self.assertRaisesRegex(ReadinessError,'no usable public result'):
+            d.probe_web()
+        self.assertFalse(d.snapshot()['ready_to_arm'])
 
     def test_non_starnet_cannot_probe_or_arm(self):
         d=self.doctor(FakeSimulation(),live=False)
