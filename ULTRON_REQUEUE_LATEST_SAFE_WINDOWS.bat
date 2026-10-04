@@ -40,7 +40,7 @@ set "ULTRON_REQUEUE_ROOT=%TARGET_ROOT%"
 echo [TARGET] %TARGET_ROOT%
 echo.
 
-"%PYTHON_CMD%" "%~dp0tools\requeue_latest_commander_safe_failures.py"
+"%PYTHON_EXE%" "%~dp0tools\requeue_latest_commander_safe_failures.py"
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (
