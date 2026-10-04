@@ -30,8 +30,9 @@ class DigitalProductTests(unittest.TestCase):
             for name in z.namelist():
                 leaf = Path(name).name.replace('buyer_instructions.txt','buyer_instructions.md').replace('license.txt','license.md')
                 (out/leaf).write_bytes(z.read(name))
-        for name in ['product_brief.md','listing_draft.md','editability_check.md','listing_preview.png']:
+        for name in ['product_brief.md','listing_draft.md','editability_check.md']:
             (out/name).write_text('test review fixture')
+        (out/'listing_preview.png').write_bytes((ROOT/'digital_product_sample/listing_preview.png').read_bytes())
         self.workspace = Workspace(self.root)
         self.paths = [p['path'] for p in self.workspace.list_files()]
 
@@ -47,8 +48,18 @@ class DigitalProductTests(unittest.TestCase):
         (self.root/'output/catering_menu.svg').write_text('changed source')
         self.assertIn('digital_product_zip_matches_reviewed_files', self.gate()['hard_failures'])
 
-    def test_review_must_cover_archive_and_sources(self):
-        self.assertEqual(self.gate(self.paths[:-1])['decision'], 'REVISE')
+    def test_review_must_cover_required_readable_documents(self):
+        paths = [p for p in self.paths if p != 'output/listing_draft.md']
+        self.assertEqual(self.gate(paths)['decision'], 'REVISE')
+        self.assertIn('digital_product_coverage', self.gate(paths)['hard_failures'])
+
+    def test_binary_files_do_not_require_fake_semantic_inspection(self):
+        readable = [
+            'output/product_brief.md', 'output/listing_draft.md',
+            'output/buyer_instructions.md', 'output/license.md',
+            'output/editability_check.md',
+        ]
+        self.assertEqual(self.gate(readable)['decision'], 'PASS')
 
     def test_missing_archive_is_rejected(self):
         (self.root/'output/BUYER_DOWNLOAD.zip').unlink()
