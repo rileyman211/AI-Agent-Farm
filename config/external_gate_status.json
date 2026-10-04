@@ -23,12 +23,22 @@
     "ready": false,
     "blocker": "Account-owner onboarding: identity verification, payout bank, billing/setup fee, 2FA, and shop opening.",
     "registry_file": "config/etsy_product_registry.json",
-    "listing_drafts_file": "docs/ETSY_LISTING_DRAFTS.md"
+    "listing_drafts_file": "docs/ETSY_LISTING_DRAFTS.md",
+    "deferred_by_operator": true,
+    "deferred_reason": "Paused until the setup fee is funded."
   },
   "affiliate": {
     "ready": false,
     "blocker": "Wix affiliate application and third-party approval.",
     "interim_cta": "Price Marketing free audit"
   },
-  "truth_boundary": "Never infer a sale, payment, affiliate approval, Etsy readiness, or withdrawable cash from local code or preparation alone."
+  "truth_boundary": "Never infer a sale, payment, affiliate approval, Etsy readiness, or withdrawable cash from local code or preparation alone.",
+  "active_cash": {
+    "ready": true,
+    "priority": "IMMEDIATE",
+    "target_collected_cash_usd": 30,
+    "offer": "Same-Day Promo Pack",
+    "offer_price_usd": 49,
+    "fulfillment_workflow": "active_cash_service"
+  }
 }
