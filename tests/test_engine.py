@@ -57,6 +57,40 @@ class MalformedThenRepairProvider(BaseProvider):
         )
 
 
+class MisroutedThenScopeRepairProvider(BaseProvider):
+    name = 'scope-repair-test'
+    model = 'TEST'
+
+    def __init__(self):
+        self.calls = 0
+
+    def generate(self, prompt: str, *, context=None) -> ProviderResult:
+        self.calls += 1
+        if self.calls == 1:
+            return ProviderResult(
+                text=json.dumps({
+                    'summary': 'accidentally jumped to FORGE output',
+                    'writes': [{'path': 'output/buyer_shortlist.json', 'content': '{"wrong_stage":true}'}],
+                }),
+                input_tokens=7,
+                output_tokens=7,
+                metadata={'provider': self.name, 'model': self.model},
+            )
+        if 'ROLE-SCOPE WRITE REPAIR REQUIRED' not in prompt:
+            raise AssertionError('second provider call must be the bounded role-scope repair')
+        if 'output/buyer_shortlist.json' not in prompt or 'intelligence' not in prompt:
+            raise AssertionError('repair prompt must identify rejected path and allowed scope')
+        return ProviderResult(
+            text=json.dumps({
+                'summary': 'corrected to ORACLE workspace scope',
+                'writes': [{'path': 'intelligence/scope_repaired.json', 'content': '{"ok":true}'}],
+            }),
+            input_tokens=8,
+            output_tokens=6,
+            metadata={'provider': self.name, 'model': self.model},
+        )
+
+
 class OllamaScoutResearchProvider(BaseProvider):
     name = 'ollama'
     model = 'qwen3:1.7b'
@@ -350,6 +384,22 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(mission['next_stage_id'], 'route')
         self.assertEqual(mission['status'], 'PAUSED')
         self.assertTrue((self.base / 'runs' / mission['id'] / 'workspace' / 'intelligence' / 'intake.md').exists())
+
+    def test_model_misrouted_write_is_repaired_before_workspace_mutation(self):
+        provider = MisroutedThenScopeRepairProvider()
+        engine = WorkflowEngine(
+            self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
+            provider, 'simulation', memory=self.memory, evidence=self.evidence
+        )
+        mission = engine.create_mission('scope repair', 'Keep ORACLE in its own workspace scope.', 'core_handoff', 'manual')
+        result = engine.step(mission['id'])
+        self.assertFalse(result['terminal'])
+        workspace = self.base / 'runs' / mission['id'] / 'workspace'
+        self.assertFalse((workspace / 'output' / 'buyer_shortlist.json').exists())
+        self.assertTrue((workspace / 'intelligence' / 'scope_repaired.json').exists())
+        mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
+        self.assertEqual(mission['steps'][-1].get('role_scope_write_repair_attempts'), 1)
+        self.assertEqual(provider.calls, 2)
 
     def test_agent_write_scope_and_shipping_publish_scope_are_enforced(self):
         mission = self.engine.create_mission('scope', 'test', 'core_handoff', 'manual')
