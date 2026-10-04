@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "purpose": "Preload the highest-probability daytime follow-ups into ACTIVE CASH without sending outreach automatically.",
+  "opportunities": [
+    {
+      "name": "Super Buffet",
+      "offer_id": "same_day_promo_pack",
+      "channel": "email",
+      "warmth": "warm",
+      "expected_value": 49,
+      "source_url": "https://restaurantguru.com/Super-Buffet-StPete-Saint-Petersburg-Florida",
+      "contact_reference": "Mondrey40@gmail.com",
+      "note": "Warm follow-up. Prior in-person contact occurred. Lead with the $49 Same-Day Promo Pack and use the existing live Stripe checkout only after the buyer chooses to proceed. Do not claim interest, agreement, or payment that has not been observed."
+    },
+    {
+      "name": "Slizzy McGee's",
+      "offer_id": "same_day_promo_pack",
+      "channel": "direct",
+      "warmth": "warm",
+      "expected_value": 49,
+      "source_url": "https://www.restaurantji.com/fl/st.-petersburg/slizzy-mcgees-/",
+      "contact_reference": "+1 727-289-3118",
+      "note": "Warm local follow-up. Marketing materials were previously shared. Lead with a simple event/night promo angle using the $49 Same-Day Promo Pack. No automatic call, DM, or send."
+    },
+    {
+      "name": "Crystal Nails",
+      "offer_id": "quick_marketing_audit",
+      "channel": "direct",
+      "warmth": "warm",
+      "expected_value": 35,
+      "source_url": "",
+      "contact_reference": "+1 727-528-2774",
+      "note": "Warm local follow-up after an earlier visit where the owner/decision-maker was not available. Lead with the $35 Quick Marketing Audit. No automatic call, DM, or send."
+    }
+  ],
+  "truth_boundary": "These are local preparation seeds only. Seeding does not prove buyer interest, outreach, reply, agreement, payment, or fulfillment."
+}
