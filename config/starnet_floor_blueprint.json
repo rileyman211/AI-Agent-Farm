@@ -1,0 +1,184 @@
+{
+  "version": 3,
+  "reference": "user-provided ULTRON-OS Reel + pinned StarNet public capability/runtime model + Price Marketing Revenue OS",
+  "upstream_pin": "fbddbf992f8e7082196f07c3024781fcf1c276fc",
+  "line": {
+    "name": "ULTRON PRICE MARKETING REVENUE LINE V0.17",
+    "order": [
+      "INBOX",
+      "ORACLE",
+      "VECTOR",
+      "FORGE",
+      "WATCHDOG",
+      "HOST_QA",
+      "COMMANDER_APPROVAL",
+      "SHIPPING",
+      "ACTION_RECIPE_BAY",
+      "EXTERNAL_ACTION_GATE",
+      "OUTBOX"
+    ],
+    "loop": {
+      "from": "WATCHDOG",
+      "on": "REVISE",
+      "to": "FORGE",
+      "max": 2
+    },
+    "human_reject": {
+      "from": "COMMANDER_APPROVAL",
+      "to": "FORGE"
+    },
+    "tamper_rule": "any output/qa/lineage drift after approval makes approval STALE and blocks SHIPPING"
+  },
+  "agents": [
+    {
+      "name": "ORACLE",
+      "role": "research / intelligence",
+      "recommended_starnet_objects": [
+        "computer",
+        "dish",
+        "cabinet",
+        "notebook"
+      ],
+      "allowed_intent": [
+        "compute",
+        "web_read",
+        "workspace_read",
+        "intelligence_write",
+        "memory_recall",
+        "memory_candidate"
+      ],
+      "avoid": [
+        "outbound_comms",
+        "terminal_execute",
+        "publish"
+      ]
+    },
+    {
+      "name": "VECTOR",
+      "role": "analysis / routing",
+      "recommended_starnet_objects": [
+        "computer",
+        "cabinet",
+        "notebook"
+      ],
+      "allowed_intent": [
+        "compute",
+        "workspace_read",
+        "plan_write",
+        "memory_recall",
+        "memory_candidate"
+      ],
+      "avoid": [
+        "browser_mutation",
+        "outbound_comms",
+        "terminal_execute",
+        "publish"
+      ]
+    },
+    {
+      "name": "FORGE",
+      "role": "production / build",
+      "recommended_starnet_objects": [
+        "computer",
+        "cabinet",
+        "studio"
+      ],
+      "allowed_intent": [
+        "compute",
+        "workspace_read",
+        "output_write",
+        "media_generation_if_needed",
+        "memory_candidate"
+      ],
+      "avoid": [
+        "outbound_comms",
+        "terminal_execute_by_default",
+        "publish"
+      ]
+    },
+    {
+      "name": "WATCHDOG",
+      "role": "semantic QA / verification",
+      "recommended_starnet_objects": [
+        "computer",
+        "cabinet",
+        "notebook"
+      ],
+      "allowed_intent": [
+        "compute",
+        "workspace_read",
+        "qa_report_write",
+        "memory_recall",
+        "memory_candidate"
+      ],
+      "avoid": [
+        "production_write",
+        "outbound_comms",
+        "terminal_execute",
+        "publish"
+      ]
+    },
+    {
+      "name": "SHIPPING",
+      "role": "human-approved delivery packaging",
+      "recommended_starnet_objects": [
+        "computer",
+        "cabinet"
+      ],
+      "allowed_intent": [
+        "compute",
+        "workspace_read",
+        "shipping_notes_write",
+        "memory_candidate"
+      ],
+      "avoid": [
+        "dish_by_default",
+        "workbench",
+        "publish",
+        "send",
+        "purchase",
+        "deploy",
+        "external_account_mutation"
+      ]
+    }
+  ],
+  "host_gates": [
+    "immutable input hashes",
+    "agent path/capability enforcement",
+    "WATCHDOG semantic review",
+    "deterministic host quality gate",
+    "bounded revision loop",
+    "mission and per-stage token budgets",
+    "crash recovery without silent replay",
+    "hash-bound Commander approval receipt",
+    "post-approval drift invalidation",
+    "SHIPPING completion",
+    "host-defined action recipe compilation + exact action approval",
+    "verified integrity manifest before OUTBOX",
+    "durable memory commit only after successful approved shipping"
+  ],
+  "memory_policy": {
+    "store": "SQLite host-owned",
+    "candidate_authority": "agents may propose only",
+    "commit_condition": "QA PASS + host QA PASS + Commander approval + SHIPPING + artifact ship success",
+    "secret_filter": true
+  },
+  "evidence_policy": {
+    "local": "host SHA-256 baseline + extraction sidecars",
+    "web": "agent source records annotated by observed StarNet web/browser tool lifecycle when available",
+    "truth_boundary": "tool occurrence is not equivalent to factual claim verification"
+  },
+  "revenue_overlay": {
+    "business": "Price Marketing Co.",
+    "workflow": "price_marketing_revenue",
+    "pack": "price_marketing_prospect",
+    "role_mapping": {
+      "ORACLE": "SCOUT + RESEARCHER",
+      "VECTOR": "AUDITOR + SALES INTELLIGENCE",
+      "FORGE": "ASSET BUILDER",
+      "WATCHDOG": "QUALITY CONTROL",
+      "SHIPPING": "APPROVED PACKAGING"
+    },
+    "external_outreach": "separate Action Recipe + Commander external-action approval required"
+  }
+}

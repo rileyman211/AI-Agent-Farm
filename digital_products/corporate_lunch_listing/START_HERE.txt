@@ -1,0 +1,11 @@
+FIRST LISTING PACKAGE
+
+1. Upload the three images in listing_images, starting with 01_product_overview.jpg.
+2. Use LISTING_COPY.txt for the title, description and suggested tags. Proposed price: $19; unvalidated.
+3. Select digital instant-download delivery and attach BUYER_DOWNLOAD.zip only. Do not attach this seller package.
+4. Preview the listing and confirm SVG editor requirements, photo/QR exclusions, sample prices and AI disclosure are visible.
+5. Publish through your Etsy seller account when ready. No listing has been created or published by this package.
+
+QA: all five SVG files were modified and exported using the installed Inkscape command-line exporter; replacement text was verified in exported PDFs. All five exports and three listing images were visually reviewed. GUI editing, image replacement and QR replacement remain untested. No Canva compatibility is claimed.
+
+BUYER_DOWNLOAD.zip contains five editable SVGs, five separate PDFs, instructions and license. Listing images are 2400 x 2400 pixels. Proposed buyer use: customize business details, replace sample pricing/photos and add a tested QR. No sales or demand validation has occurred.

@@ -1,0 +1,20 @@
+{
+  "checked_local_date": "2026-10-02",
+  "content_id": "PM-C001",
+  "sources": [
+    {
+      "url": "https://support.google.com/business/answer/10842217?hl=en",
+      "supports": "Custom ordering links, preferred pickup/delivery option and effect of disabling ordering."
+    },
+    {
+      "url": "https://squareup.com/help/us/en/article/8566-set-up-an-online-ordering-profile",
+      "supports": "Eligible food/beverage ordering profile, menus, setup path, pickup/delivery settings."
+    },
+    {
+      "url": "https://www.wix.com/about/affiliates",
+      "supports": "Affiliate application and approval process only."
+    }
+  ],
+  "demand_validation": "UNVALIDATED; no search-volume or conversion data supplied",
+  "account_approval": "No affiliate approval supplied"
+}
