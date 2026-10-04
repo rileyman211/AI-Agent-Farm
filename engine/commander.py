@@ -180,8 +180,8 @@ class CommanderBatchRouter:
                 'pack_id': 'digital_product_pilot',
                 'priority': 65,
                 'params': {
-                    'product_name': 'Practical AI Workflow Toolkit',
-                    'research_notes': 'Build a buyer-ready non-Etsy digital product for direct sale through owned channels or approved payment links. Focus on practical AI workflows, templates, checklists, prompts, or automation guides with a clear buyer outcome. Treat demand as unvalidated unless supported by current research. Do not publish to Etsy or any marketplace without explicit authorization.',
+                    'product_name': 'Restaurant Direct-Order & Catering Marketing Kit',
+                    'research_notes': 'Build the existing restaurant direct-order/catering template product as a non-Etsy direct-sale offer for owned channels or approved payment links. Treat demand as unvalidated unless supported by current research. Do not publish to Etsy or any marketplace without explicit authorization.',
                 },
                 'reason': 'Build reusable digital-product inventory locally.',
             })
