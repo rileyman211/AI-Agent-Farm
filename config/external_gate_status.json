@@ -1,0 +1,34 @@
+{
+  "as_of_utc": "2026-10-04T04:22:37.920Z",
+  "github": {
+    "ready": true,
+    "repository": "rileyman211/AI-Agent-Farm",
+    "latest_verified_actions_run": 37176594235,
+    "latest_verified_actions_conclusion": "success",
+    "remote_test_suite": "158 tests PASS",
+    "canonical_release_validation": "244/244 tests PASS on exact v0.50 release ZIP"
+  },
+  "content_channel": {
+    "ready": true,
+    "platform": "Wix Blog",
+    "site": "Price Marketing",
+    "post_id": "5fc0dc7d-6574-481d-ba32-350bd6e777ae",
+    "title": "Make your restaurant easier to order from",
+    "slug": "make-your-restaurant-easier-to-order-from",
+    "first_published_at": "2026-10-04T04:22:37.920Z",
+    "site_publish_completed": true,
+    "note": "Wix Blog API confirms a published post and the site publish operation succeeded. The API did not return a URL object."
+  },
+  "etsy": {
+    "ready": false,
+    "blocker": "Account-owner onboarding: identity verification, payout bank, billing/setup fee, 2FA, and shop opening.",
+    "registry_file": "config/etsy_product_registry.json",
+    "listing_drafts_file": "docs/ETSY_LISTING_DRAFTS.md"
+  },
+  "affiliate": {
+    "ready": false,
+    "blocker": "Wix affiliate application and third-party approval.",
+    "interim_cta": "Price Marketing free audit"
+  },
+  "truth_boundary": "Never infer a sale, payment, affiliate approval, Etsy readiness, or withdrawable cash from local code or preparation alone."
+}
