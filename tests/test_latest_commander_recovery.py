@@ -1,0 +1,82 @@
+import json
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = ROOT / 'tools' / 'requeue_latest_commander_safe_failures.py'
+
+
+class LatestCommanderRecoveryTests(unittest.TestCase):
+    def test_only_safe_latest_batch_failure_is_requeued(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / 'data'
+            data.mkdir(parents=True)
+
+            latest_jobs = [{'job_id': 'safe-job'}, {'job_id': 'ship-job'}]
+            (data / 'commander_batch.json').write_text(
+                json.dumps({'runs': [{'jobs': latest_jobs}]}), encoding='utf-8'
+            )
+            state = {
+                'missions': [
+                    {
+                        'id': 'm-safe',
+                        'status': 'FAILED',
+                        'error': "oracle may not write workspace path 'output/buyer_shortlist.json'",
+                        'steps': [{'agent_id': 'oracle', 'status': 'FAILED'}],
+                        'approval': {'status': 'NOT_REQUESTED'},
+                        'external_action_approval': {'status': 'NOT_REQUESTED'},
+                    },
+                    {
+                        'id': 'm-ship',
+                        'status': 'FAILED',
+                        'error': "oracle may not write workspace path 'output/x.json'",
+                        'steps': [{'agent_id': 'shipper', 'status': 'FAILED'}],
+                        'approval': {'status': 'NOT_REQUESTED'},
+                        'external_action_approval': {'status': 'NOT_REQUESTED'},
+                    },
+                ]
+            }
+            (data / 'state.json').write_text(json.dumps(state), encoding='utf-8')
+
+            con = sqlite3.connect(data / 'automation.sqlite3')
+            con.execute(
+                '''CREATE TABLE jobs(
+                    id TEXT PRIMARY KEY, pack_id TEXT, state TEXT, mission_id TEXT,
+                    retry_count INTEGER, finished_at TEXT, started_at TEXT,
+                    error TEXT, updated_at TEXT
+                )'''
+            )
+            con.execute(
+                "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)",
+                ('safe-job', 'active_cash_buyer_scout', 'FAILED', 'm-safe', 1, 'x', 'x', 'prior', 'x'),
+            )
+            con.execute(
+                "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)",
+                ('ship-job', 'verified_production', 'FAILED', 'm-ship', 1, 'x', 'x', 'prior', 'x'),
+            )
+            con.commit()
+            con.close()
+
+            cp = subprocess.run(
+                [sys.executable, str(HELPER), '--root', str(root)],
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn('SAFE_JOBS_REQUEUED=1', cp.stdout)
+
+            con = sqlite3.connect(data / 'automation.sqlite3')
+            safe = con.execute("SELECT state,mission_id,retry_count FROM jobs WHERE id='safe-job'").fetchone()
+            ship = con.execute("SELECT state,mission_id,retry_count FROM jobs WHERE id='ship-job'").fetchone()
+            con.close()
+            self.assertEqual(safe, ('QUEUED', None, 0))
+            self.assertEqual(ship, ('FAILED', 'm-ship', 1))
+
+
+if __name__ == '__main__':
+    unittest.main()
