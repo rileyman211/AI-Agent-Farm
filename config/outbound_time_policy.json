@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "local_businesses": {
+    "overnight_mode": "PREPARE_ONLY",
+    "allowed_actions": [
+      "research",
+      "qualification",
+      "asset_build",
+      "draft_outreach",
+      "prepare_checkout"
+    ],
+    "blocked_actions": [
+      "send_email",
+      "send_dm",
+      "place_call",
+      "submit_contact_form"
+    ],
+    "send_rule": "Requires explicit operator approval during daytime.",
+    "identity_rule": "Never label a contact as owner/manager/decision-maker unless independently verified."
+  },
+  "jobs_and_gigs": {
+    "overnight_mode": "ACTIVE",
+    "allowed_actions": [
+      "research",
+      "tailor_application",
+      "draft_application",
+      "send_approved_email_application",
+      "prepare_portfolio",
+      "prepare_followup"
+    ],
+    "rule": "Only apply to current, verified opportunities. Do not invent qualifications or experience."
+  },
+  "affiliates_and_products": {
+    "overnight_mode": "ACTIVE",
+    "allowed_actions": [
+      "research",
+      "build_content",
+      "build_product",
+      "publish_to_connected_owned_channels",
+      "prepare_application"
+    ],
+    "blocked_actions": [
+      "accept_terms_without_operator",
+      "pay_fees_without_operator",
+      "claim_approval_or_revenue_without_evidence"
+    ]
+  }
+}
