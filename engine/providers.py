@@ -382,8 +382,40 @@ class OllamaProvider(BaseProvider):
         self.model = os.environ.get('OLLAMA_MODEL', 'llama3.2')
         self.url = os.environ.get('OLLAMA_URL', 'http://127.0.0.1:11434/api/generate')
 
+    def status(self) -> Dict[str, Any]:
+        try:
+            tags_url = self.url.rsplit('/api/', 1)[0] + '/api/tags'
+            req = Request(tags_url, method='GET')
+            with urlopen(req, timeout=3) as resp:
+                payload = json.loads(resp.read().decode('utf-8', 'replace') or '{}')
+            models = [str(x.get('name') or '') for x in (payload.get('models') or []) if isinstance(x, dict)]
+            return {
+                'ok': any(m == self.model or m.startswith(self.model + ':') for m in models) or self.model in models,
+                'provider': self.name,
+                'model': self.model,
+                'models': models,
+                'base_url': self.url,
+                'projection': 'direct local Ollama JSON-mode inference',
+            }
+        except Exception as exc:
+            return {'ok': False, 'provider': self.name, 'model': self.model, 'base_url': self.url, 'error': str(exc)}
+
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
-        body = json.dumps({'model': self.model, 'prompt': prompt, 'stream': False}).encode('utf-8')
+        context = context or {}
+        # ULTRON workers are required to return structured action envelopes. Ollama's
+        # native JSON mode materially improves reliability for small local models and
+        # prevents truncated prose/markdown from being mistaken for an action payload.
+        body_obj = {
+            'model': self.model,
+            'prompt': prompt,
+            'stream': False,
+            'format': 'json',
+            'options': {
+                'temperature': float(os.environ.get('OLLAMA_TEMPERATURE', '0.1') or 0.1),
+                'num_ctx': int(os.environ.get('OLLAMA_NUM_CTX', '8192') or 8192),
+            },
+        }
+        body = json.dumps(body_obj).encode('utf-8')
         req = Request(self.url, data=body, method='POST', headers={'Content-Type': 'application/json'})
         try:
             with urlopen(req, timeout=300) as resp:
