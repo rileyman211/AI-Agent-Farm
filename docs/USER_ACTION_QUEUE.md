@@ -4,75 +4,74 @@ Purpose: keep genuine operator-only blockers in one place while ULTRON/ChatGPT c
 
 Last reset: 2026-10-04
 
-## DO NEXT — operator actions that unlock the most value
+## DO NEXT — operator actions that unlock the passive-income farm
 
-- [ ] **Pull the new Passive Income Commander stack with `ULTRON_GET_LATEST_WINDOWS.bat`.**
-  - This installs the passive-income-first routing plus the three dashboard prompt presets: **Passive Income Commander**, **Digital Product Factory**, and **Traffic + Affiliate Flywheel**.
-  - After ULTRON restarts, leave MODE on **LIVE MONEY** and start with **PASSIVE INCOME COMMANDER**.
-  - Expected routing: Money Opportunity Scout → Digital Product Pilot → Content/Affiliate Pilot; current-buyer scouting is demoted to demand validation and should not hijack the passive-income run.
+- [ ] **Pull the completed Passive Income Factory build with `ULTRON_GET_LATEST_WINDOWS.bat`.**
+  - Active install: `F:\Documents\Ultron\ULTRON_CURRENT\src`.
+  - Do not create another ULTRON version folder.
+  - The updater handles safe local recovery automatically; do **not** run the separate requeue BAT afterward unless a future diagnostic explicitly asks for it.
 
-- [ ] **Run `ULTRON_GET_LATEST_WINDOWS.bat` once more to pull the repaired Active Cash workflows.**
-  - The updater now runs safe Commander recovery automatically after validation and before restart.
-  - Do **not** run the separate requeue BAT afterward unless a future diagnostic explicitly asks for it.
-  - This update will retry only allowlisted pre-approval/local failures; approval, SHIPPING, and external-action cases remain blocked.
+- [ ] **After ULTRON restarts: COMMANDER → LIVE MONEY → PASSIVE INCOME COMMANDER → PLAN + RUN THE FARM.**
+  - Expected first job: **Passive Income — Two-Product Flywheel** (`passive_income_factory`) only.
+  - ULTRON must use host-observed web evidence for niche/demand selection when running through local Ollama research.
+  - The factory stays on one audience and builds Product 1 + Product 2 + lead magnet + content cluster + storefront/bundle copy + fulfillment plan.
+  - Host packaging creates and validates:
+    - `PRODUCT_1_DOWNLOAD.zip`
+    - `PRODUCT_2_DOWNLOAD.zip`
+    - `LEAD_MAGNET_DOWNLOAD.zip`
+    - `PASSIVE_SELLER_LAUNCH.zip`
+
+- [ ] **Review the completed passive factory package when ULTRON reaches AWAITING_APPROVAL.**
+  - Approve only after the product files, pricing/storefront copy, audience choice, and QA look acceptable.
+  - Approval authorizes local SHIPPING/package completion only; it is not publication, a sale, or a payment.
+  - After approved SHIPPING completes, ULTRON automatically queues one same-audience content job using the approved catalog strategy and content cluster. This follow-up remains local/publish-ready until an external publish gate is approved.
 
 - [x] **Canonical updater synced and validated in the existing Windows ULTRON install.**
   - Confirmed active root: `F:\Documents\Ultron\ULTRON_CURRENT\src`.
-  - Do not create another ULTRON version folder. Keep upgrading the same stateful install in place.
-  - Canonical runtime: **ULTRON v0.50**
-  - Required Windows installer hotfix: **v0.50.1** `ultron_replica_v0501_windows_hotfix.zip`
-  - Active stateful install path: `F:\Documents\Ultron\ULTRON_CURRENT\src`
-  - Never select anything under `$RECYCLE.BIN`.
+  - Canonical runtime remains **ULTRON v0.50** with the Windows updater/hotfix line applied.
+  - Backup folders such as `_update_backups` and `$RECYCLE.BIN` are never active installs.
 
 - [x] **Safe latest Commander requeue completed.**
-  - Latest batch contained 5 jobs; 2 safe local failures were requeued and 3 were correctly left untouched.
-  - Additional QA-loop repair is being handled in code before any further retry.
+  - The repaired updater now performs safe recovery automatically.
+  - Approval, SHIPPING, external-action, payment, and uncertain side-effect cases are never blindly replayed.
 
-- [ ] **Launch ULTRON and run Commander in LIVE MONEY mode with the Active Cash NOW prompt.**
-  - Prompt is saved at `docs/ACTIVE_CASH_NOW_PROMPT.md`.
-  - Goal: current buyer intent first, not Etsy-first inventory building.
+## WHEN ULTRON NEEDS A REAL EXTERNAL ACTION
 
-- [ ] **Review and submit the prepared Upwork Content Editor & QA application if the posting is still open.**
-  - Public role: Content Editor & QA Specialist for IT Marketing Content — observed $20–$30/hour.
-  - Prepared pack: `active_cash/proposals/it_marketing_content_editor_qa.md`.
-  - Recommended opening bid: $25/hour.
-  - User-only step: sign in, verify the live posting, answer any screening questions truthfully, and approve/submit.
+- [ ] **Approve or reject a specific publish/listing/account action only after ULTRON has prepared and QA-checked it.**
+  - Publishing, marketplace enrollment, affiliate enrollment, account creation, external sends, and spending remain operator-owned gates.
+  - A prepared listing or article is not published until there is an external receipt.
 
-- [ ] **Review and submit the prepared $250 ForgeForm B2B Prospect Researcher proposal if the listing is still open.**
-  - Prepared pack: `active_cash/proposals/forgeform_b2b_prospect_researcher.md`.
-  - Ranked #1 on `active_cash/CURRENT_TARGETS.md` because it is fixed-scope and requires no outreach.
-  - User-only step: sign in to Upwork, verify the live listing, review any Connects cost/screening questions, and approve/submit.
+- [ ] **Complete login / identity / 2FA / tax / payment-account setup only when the selected distribution channel actually requires it.**
+  - Do not create accounts preemptively.
+  - Let the first evidence-backed product determine which storefront or publication destination is worth configuring.
 
-## WHEN ULTRON FINDS A REAL OPPORTUNITY
-
-- [ ] **Approve or reject the specific proposal/application/outreach action.**
-  - ULTRON should prepare the buyer research, proof sample, scope, price, and draft first.
-  - For marketplace/job-board opportunities, apply through the platform unless its rules allow another route.
-  - Do not treat a prepared draft as sent.
-
-- [ ] **Complete any platform signup/login/identity step only when required for a specific high-fit opportunity.**
-  - Examples may include a freelance marketplace account, job application account, 2FA, identity checks, or profile completion.
-  - Do not create accounts preemptively unless a real opportunity justifies the friction.
-
-- [ ] **Approve a Stripe checkout link only for an appropriate direct sale.**
-  - Existing direct offers include the $35 Quick Marketing Audit and $49 Same-Day Promo Pack.
+- [ ] **Approve a Stripe checkout/payment-link configuration only after a real product/storefront path is selected.**
   - Checkout-link availability is not a sale.
+  - Sale/payment success is not settlement, payout, or bank arrival.
 
-## AFTER A VERIFIED PAYMENT
+## OPTIONAL ACTIVE-CASH SIDE LANE
 
-- [ ] **Confirm any buyer inputs that ULTRON cannot infer** (business name, URLs, promotion details, source files, or exact agreed scope).
-- [ ] **Approve final external delivery after ULTRON finishes and QA checks the paid deliverable.**
+Passive/semi-passive income is the current primary lane. These remain available but should not displace the passive factory unless Riley explicitly switches to an immediate-cash prompt.
+
+- [ ] Review/submit the prepared Upwork Content Editor & QA application if still open.
+- [ ] Review/submit the prepared $250 ForgeForm B2B Prospect Researcher proposal if still open.
+- [ ] Use `docs/ACTIVE_CASH_NOW_PROMPT.md` only when intentionally switching Commander back to an immediate-cash sprint.
+
+## AFTER A VERIFIED SALE / PAYMENT
+
+- [ ] Confirm buyer inputs ULTRON cannot infer, if any.
+- [ ] Approve final external delivery after the paid deliverable passes QA.
 
 ## SECONDARY / NOT URGENT
 
-- [ ] Etsy seller onboarding/identity/bank/billing setup — intentionally deprioritized while Active Cash is the focus.
-- [ ] Content/affiliate account approvals or publication destinations — only when a prepared campaign has a concrete channel and monetization path.
-- [ ] Additional marketplace accounts — only when current buyer research shows enough qualified opportunities to justify setup.
+- [ ] Etsy seller onboarding — intentionally deprioritized.
+- [ ] Additional marketplaces — only when the selected product has enough evidence to justify account friction.
+- [ ] Price Marketing prospecting/services — keep available, but do not prioritize unless Riley explicitly switches that lane back on.
 
 ## RULES FOR MAINTAINING THIS QUEUE
 
 1. Only add tasks that genuinely require the operator: credentials, identity verification, legal/tax choices, 2FA, account authorization, spending approval, external send/publish approval, job acceptance, buyer-supplied facts, or final delivery approval.
 2. Do **not** add coding, research, drafting, QA, file generation, testing, GitHub work, or other tasks ULTRON/ChatGPT can perform.
 3. Remove or mark tasks complete as soon as evidence confirms completion.
-4. Keep the top section short and ordered by revenue-unlocking value.
+4. Keep the top section short and ordered by current revenue-unlocking value.
 5. Never mark payment, settlement, payout, bank arrival, publication, outreach, delivery, or acceptance complete from model text alone.
