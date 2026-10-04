@@ -116,6 +116,31 @@ class ExplodingProvider:
 
 
 
+class OversizedScoutProvider:
+    name='starnet'
+
+    def generate(self, *args, **kwargs):
+        class Result:
+            text = '''{
+              "summary":"oversized scout test",
+              "jobs":[
+                {
+                  "pack_id":"price_marketing_scout",
+                  "priority":90,
+                  "params":{"area":"Pinellas County, FL","quantity":"30","categories":"restaurants","auto_prepare_count":"20"},
+                  "reason":"test"
+                },
+                {
+                  "pack_id":"active_cash_buyer_scout",
+                  "priority":85,
+                  "params":{"query":"buyers","buyer_types":"agencies","quantity":"50","auto_prepare_count":"15"},
+                  "reason":"test"
+                }
+              ]
+            }'''
+        return Result()
+
+
 class FakeStore:
     def __init__(self):
         self.events=[]
@@ -158,6 +183,27 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('money_opportunity_scout',ids)
         self.assertIn('active_cash_buyer_scout',ids)
         self.assertIn('content_affiliate_pilot',ids)
+
+    def test_commander_clamps_oversized_scout_jobs_to_reliable_batch(self):
+        td=tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        router=CommanderBatchRouter(
+            Path(td.name)/'commander.json', FakePacks(), FakeAutomation(), OversizedScoutProvider(), FakeStore()
+        )
+        plan=router.plan('Find current buyers and local prospects.', mode='live_money')
+        scouts={x['pack_id']:x for x in plan['jobs'] if x['pack_id'] in {'price_marketing_scout','active_cash_buyer_scout'}}
+        self.assertEqual(scouts['price_marketing_scout']['params']['quantity'],'8')
+        self.assertEqual(scouts['price_marketing_scout']['params']['auto_prepare_count'],'8')
+        self.assertEqual(scouts['active_cash_buyer_scout']['params']['quantity'],'8')
+        self.assertEqual(scouts['active_cash_buyer_scout']['params']['auto_prepare_count'],'8')
+
+    def test_deterministic_commander_scout_defaults_are_bounded(self):
+        router=self.make()
+        plan=router.plan('Find cash buyers and Price Marketing prospects tonight.', mode='live_money')
+        scouts=[x for x in plan['jobs'] if x['pack_id'] in {'price_marketing_scout','active_cash_buyer_scout'}]
+        self.assertTrue(scouts)
+        self.assertTrue(all(int(x['params']['quantity']) <= 8 for x in scouts))
+        self.assertTrue(all(int(x['params']['auto_prepare_count']) <= int(x['params']['quantity']) for x in scouts))
 
     def test_local_deterministic_mode_skips_starnet_planner_call(self):
         td=tempfile.TemporaryDirectory()
