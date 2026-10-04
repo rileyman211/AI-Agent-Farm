@@ -49,6 +49,7 @@ class CommanderBatchRouter:
         self.automation = automation
         self.provider = provider
         self.store = store
+        self.outbound_policy_path = self.data_path.parent.parent / 'config' / 'outbound_time_policy.json'
         self.data_path.parent.mkdir(parents=True, exist_ok=True)
         if not self.data_path.exists():
             self._save({'runs': []})
@@ -62,6 +63,13 @@ class CommanderBatchRouter:
 
     def _save(self, payload):
         self.data_path.write_text(json.dumps(payload, indent=2), encoding='utf-8')
+
+    def _outbound_policy(self):
+        try:
+            raw = json.loads(self.outbound_policy_path.read_text(encoding='utf-8'))
+            return raw if isinstance(raw, dict) else {}
+        except Exception:
+            return {}
 
     def _safe_catalog(self, mode: str = 'build_only') -> List[Dict[str, Any]]:
         rows = []
@@ -196,6 +204,7 @@ class CommanderBatchRouter:
                     'Any actual external write must remain behind the existing artifact approval and external-action approval gates and a configured connector.',
                     'Do not invent required facts; use defaults when sensible and keep unknowns explicit.',
                     'Every params object may contain only parameters declared by that pack.',
+                    'Obey outbound_time_policy. Local businesses/workplaces are preparation-only overnight; do not treat a generic contact as an owner/manager/decision-maker. Current verified jobs/freelance gigs may remain active overnight when the operator has approved that lane.',
                 ],
                 'schema': {
                     'summary': 'short string',
@@ -207,6 +216,7 @@ class CommanderBatchRouter:
                     }],
                 },
                 'catalog': catalog,
+                'outbound_time_policy': self._outbound_policy(),
                 'operator_prompt': prompt,
             }
             result = self.provider.generate(json.dumps(request, indent=2), context={
@@ -302,6 +312,7 @@ class CommanderBatchRouter:
                 e['state'] = current.get('state', e.get('state'))
                 e['mission_id'] = current.get('mission_id')
                 e['error'] = current.get('error')
+                e['retry_count'] = int(current.get('retry_count') or 0)
                 enriched.append(e)
             row['jobs'] = enriched
             runs.append(row)
@@ -311,5 +322,7 @@ class CommanderBatchRouter:
             'runs': runs,
             'safe_packs': [x['id'] for x in self._safe_catalog('build_only')],
             'live_money_packs': [x['id'] for x in self._safe_catalog('live_money')],
-            'truth_boundary': 'One prompt may fan out work. LIVE MONEY can pursue monetization, but configured connectors and separate approvals are still required for external writes.',
+            'transient_retries': int(auto.get('transient_retries') or 0),
+            'outbound_time_policy': self._outbound_policy(),
+            'truth_boundary': 'One prompt may fan out work. LIVE MONEY can pursue monetization, but configured connectors, outbound-time policy, identity verification of contacts, and separate approvals are still required for external writes.',
         }
