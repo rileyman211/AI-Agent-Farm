@@ -11,6 +11,7 @@ echo rolls application files back if validation fails, and restarts ULTRON.
 echo.
 
 set "UPDATER=%TEMP%\ULTRON_GET_LATEST_WINDOWS.ps1"
+
 echo [BOOTSTRAP] Fetching the latest updater from your GitHub repo...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_WINDOWS.ps1' -OutFile '%UPDATER%'"
 if errorlevel 1 (
@@ -21,7 +22,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%UPDATER%" -InstallRoot "%~dp0"
 set "EXITCODE=%ERRORLEVEL%"
 
 del /q "%UPDATER%" >nul 2>nul
