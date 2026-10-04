@@ -579,6 +579,25 @@ class WorkflowEngine:
             return True
         return False
 
+    def _requires_ollama_host_web_evidence(self, mission: Dict[str, Any], agent_id: str) -> bool:
+        """Live scout ORACLE stages in direct Ollama mode must actually use host web tools."""
+        if agent_id != 'oracle' or self.provider.name != 'ollama':
+            return False
+        if not bool(getattr(self.host_tools, 'web_enabled', False)):
+            return False
+        workflow_id = str(mission.get('workflow_id') or '')
+        pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
+        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout'} or pack_id == 'money_opportunity_scout'
+
+    @staticmethod
+    def _has_successful_host_web_result(results) -> bool:
+        for row in results or []:
+            if not isinstance(row, dict) or not row.get('ok'):
+                continue
+            if str(row.get('tool') or '').strip().lower() in {'web.search', 'web.fetch'}:
+                return True
+        return False
+
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
             mission = self._mission(mission_id)
@@ -965,6 +984,23 @@ class WorkflowEngine:
                 result = repaired
 
             actions = payload.get('host_actions') or []
+            if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
+                if round_no >= 3:
+                    raise RuntimeError('live scout ORACLE did not produce any successful host-observed web research evidence')
+                self.store.event(
+                    'RECOVERY',
+                    f'{agent_id} live scout attempted to finish without host web evidence; forcing bounded research tool round',
+                    mission['id'],
+                    stage_id=stage.get('id'),
+                )
+                current_prompt = (
+                    prompt
+                    + '\n\nLIVE RESEARCH TOOL ROUND REQUIRED. You have not yet supplied host-observed public web evidence. '
+                    + 'Do not finalize conclusions or writes yet. Return one valid JSON object with writes=[] and host_actions '
+                    + 'containing one or more bounded web.search requests needed to research this mission. Use concise targeted queries. '
+                    + 'After the host returns results, you will receive them and must ground research_sources and conclusions in those receipts.'
+                )
+                continue
             if not actions:
                 final_result, final_payload = result, payload
                 break
