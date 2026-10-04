@@ -122,6 +122,33 @@ external_evidence_vault = ExternalEvidenceVault(DATA / 'external_evidence', DATA
 evidence_renewal_ledger = EvidenceRenewalLedger(DATA / 'evidence_renewal.sqlite3')
 active_cash = ActiveCashEngine(DATA / 'active_cash.sqlite3', CONFIG / 'active_cash_offers.json')
 morning_launch = active_cash.seed_from_file(CONFIG / 'morning_launch_queue.json')
+morning_jobs = []
+for _opp in morning_launch.get('items', []):
+    _pack = str(_opp.get('workflow_pack_id') or '')
+    if not _pack:
+        continue
+    _value = float(_opp.get('expected_value') or 0)
+    _price = ('$%.0f' % _value) if _value > 0 else 'Use the offer registry range'
+    _job = automation.enqueue(
+        _pack,
+        {
+            'buyer': _opp.get('name') or ('Opportunity %s' % _opp.get('id')),
+            'need': _opp.get('note') or 'Prepare a buyer-specific fast-turn offer using only supplied/public context.',
+            'price': _price,
+            'source': _opp.get('source_url') or _opp.get('contact_reference') or 'Operator-approved warm lead context',
+        },
+        [],
+        priority=97,
+        idempotency_key='warm-launch:%s' % int(_opp.get('id')),
+    )
+    morning_jobs.append({'opportunity_id': int(_opp.get('id')), 'job_id': str(_job.get('id') or ''), 'state': _job.get('state')})
+    if _opp.get('status') == 'IDENTIFIED':
+        active_cash.update_status({
+            'id': int(_opp.get('id')),
+            'status': 'PREPARING_LOCAL',
+            'note': _opp.get('note') or 'Warm launch buyer pack queued locally. No outreach sent.',
+        })
+morning_launch['jobs'] = morning_jobs
 buyer_scout = BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=(provider.name == 'starnet'))
 cash_closer = CashCloserDesk(DATA / 'cash_closer.sqlite3', active_cash, buyer_scout, automation, RUNS)
 outreach_bridge = OutreachConnectorBridge(DATA / 'outreach_bridge.sqlite3', active_cash, cash_closer)
