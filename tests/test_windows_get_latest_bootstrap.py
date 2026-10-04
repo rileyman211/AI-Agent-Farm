@@ -12,6 +12,20 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
         self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
 
+    def test_bootstrap_retries_and_has_contents_api_fallback(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
+        self.assertIn('SecurityProtocolType]::Tls12', text)
+        self.assertIn('1..4', text)
+        self.assertIn('/contents/ULTRON_GET_LATEST_WINDOWS.ps1?ref=', text)
+        self.assertIn('FromBase64String', text)
+
+    def test_full_update_retries_branch_and_archive_downloads(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
+        self.assertIn('Invoke-GitHubRestWithRetry', text)
+        self.assertIn('Invoke-GitHubDownloadWithRetry', text)
+        self.assertIn('/zipball/$HeadSha', text)
+        self.assertIn('SecurityProtocolType]::Tls12', text)
+
     def test_get_latest_prefers_canonical_current_before_legacy(self):
         ps = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
         bat = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')

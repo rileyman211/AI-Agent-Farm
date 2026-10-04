@@ -5,6 +5,54 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$GitHubHeaders = @{
+    'Cache-Control' = 'no-cache'
+    'Pragma' = 'no-cache'
+    'User-Agent' = 'ULTRON-Updater'
+}
+
+function Invoke-GitHubRestWithRetry {
+    param(
+        [Parameter(Mandatory=$true)][string]$Uri,
+        [int]$Attempts = 4
+    )
+    $last = $null
+    for ($i = 1; $i -le $Attempts; $i++) {
+        try {
+            return Invoke-RestMethod -UseBasicParsing -Headers $GitHubHeaders -Uri $Uri
+        } catch {
+            $last = $_
+            if ($i -lt $Attempts) { Start-Sleep -Seconds $i }
+        }
+    }
+    throw $last
+}
+
+function Invoke-GitHubDownloadWithRetry {
+    param(
+        [Parameter(Mandatory=$true)][string[]]$Uris,
+        [Parameter(Mandatory=$true)][string]$OutFile,
+        [int]$AttemptsPerUri = 3
+    )
+    $errors = @()
+    foreach ($uri in $Uris) {
+        for ($i = 1; $i -le $AttemptsPerUri; $i++) {
+            try {
+                Invoke-WebRequest -UseBasicParsing -Headers $GitHubHeaders -Uri $uri -OutFile $OutFile
+                if ((Test-Path -LiteralPath $OutFile) -and (Get-Item -LiteralPath $OutFile).Length -gt 0) {
+                    return $uri
+                }
+                throw 'download produced an empty file'
+            } catch {
+                $errors += "$uri attempt $i: $($_.Exception.Message)"
+                if ($i -lt $AttemptsPerUri) { Start-Sleep -Seconds $i }
+            }
+        }
+    }
+    throw ('GitHub download failed after retries: ' + ($errors -join ' | '))
+}
 
 function Test-SafeUltronRoot {
     param([string]$Candidate)
@@ -80,14 +128,16 @@ if (Test-Path -LiteralPath $connectorPath) {
 }
 
 Write-Host '[2/7] Resolving and downloading the exact GitHub main commit...'
-$branch = Invoke-RestMethod -Uri $BranchApi -Headers @{ 'Cache-Control'='no-cache'; 'Pragma'='no-cache' }
+$branch = Invoke-GitHubRestWithRetry -Uri $BranchApi
 $HeadSha = [string]$branch.commit.sha
 if ([string]::IsNullOrWhiteSpace($HeadSha) -or $HeadSha.Length -lt 7) {
     throw 'Could not resolve the current GitHub main commit SHA.'
 }
 Write-Host "      GitHub main: $HeadSha"
-$RepoZip = "https://github.com/rileyman211/AI-Agent-Farm/archive/$HeadSha.zip"
-Invoke-WebRequest -Uri $RepoZip -OutFile $ZipPath -UseBasicParsing -Headers @{ 'Cache-Control'='no-cache'; 'Pragma'='no-cache' }
+$RepoZipPrimary = "https://github.com/rileyman211/AI-Agent-Farm/archive/$HeadSha.zip"
+$RepoZipFallback = "https://api.github.com/repos/rileyman211/AI-Agent-Farm/zipball/$HeadSha"
+$DownloadedFrom = Invoke-GitHubDownloadWithRetry -Uris @($RepoZipPrimary, $RepoZipFallback) -OutFile $ZipPath
+Write-Host "      Repository archive source: $DownloadedFrom"
 Expand-Archive -Path $ZipPath -DestinationPath $ExtractPath -Force
 
 $Source = Get-ChildItem -LiteralPath $ExtractPath -Directory | Select-Object -First 1 -ExpandProperty FullName
