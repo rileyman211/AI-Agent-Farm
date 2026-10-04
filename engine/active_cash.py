@@ -281,6 +281,8 @@ class ActiveCashEngine:
         row['score'] = self._score(row, offer)
         row['offer_label'] = offer.get('label', row['offer_id'])
         row['workflow_pack_id'] = offer.get('workflow_pack_id')
+        row['checkout_url'] = str(offer.get('checkout_url') or '')
+        row['checkout_provider'] = str(offer.get('checkout_provider') or '')
         row['payment_amount'] = float(row.get('payment_amount') or 0)
         row['expected_value'] = float(row.get('expected_value') or 0)
         row['cash_truth'] = 'OPERATOR_REPORTED_PAYMENT' if row['payment_amount'] > 0 else 'NO_PAYMENT_RECORDED'
