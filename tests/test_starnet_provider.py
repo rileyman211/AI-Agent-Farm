@@ -4,7 +4,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from engine.providers import StarNetProvider
+from engine.providers import ProviderResult, StarNetProvider
 
 KEY = '0123456789abcdef0123456789abcdef'
 
@@ -213,6 +213,67 @@ class StarNetProviderTests(unittest.TestCase):
         self.assertEqual(call['body']['model'], 'ORACLE')
         self.assertTrue(call['session'].startswith('ultron-native-123-oracle'))
 
+
+    def test_interrupted_async_run_gets_one_safe_sync_retry(self):
+        env = {
+            'STARNET_BASE_URL': 'http://127.0.0.1:8787',
+            'STARNET_API_KEY': KEY,
+            'STARNET_MODEL': 'starnet-agent',
+            'STARNET_AGENT_ORACLE': 'ORACLE',
+            'STARNET_ASYNC_RUNS': '1',
+            'STARNET_RETRY_INTERRUPTED': '1',
+        }
+        events = []
+        with patch.dict('os.environ', env, clear=False):
+            provider = StarNetProvider()
+            recovered = ProviderResult(
+                text=json.dumps({'summary': 'recovered', 'writes': []}),
+                input_tokens=7,
+                output_tokens=5,
+                metadata={'provider': 'starnet', 'model': 'ORACLE', 'transport': 'chat_completions'},
+            )
+            with patch.object(
+                provider,
+                '_async_completion',
+                side_effect=RuntimeError('StarNet run ended interrupted: local harness reset'),
+            ) as async_call, patch.object(
+                provider,
+                '_sync_completion',
+                return_value=recovered,
+            ) as sync_call:
+                result = provider.generate(
+                    'Return structured JSON.',
+                    context={'agent_id': 'oracle', 'mission_id': 'recover-123', 'event_sink': events.append},
+                )
+        self.assertEqual(async_call.call_count, 1)
+        self.assertEqual(sync_call.call_count, 1)
+        self.assertTrue(result.metadata['recovered_from_async_failure'])
+        self.assertIn('interrupted', result.metadata['async_failure'])
+        self.assertEqual(result.metadata['transport'], 'chat_completions')
+        self.assertIn('ultron.provider.retry', [e.get('event') for e in events])
+
+    def test_interrupted_async_run_does_not_retry_after_user_cancel(self):
+        env = {
+            'STARNET_BASE_URL': 'http://127.0.0.1:8787',
+            'STARNET_API_KEY': KEY,
+            'STARNET_MODEL': 'starnet-agent',
+            'STARNET_AGENT_ORACLE': 'ORACLE',
+            'STARNET_ASYNC_RUNS': '1',
+            'STARNET_RETRY_INTERRUPTED': '1',
+        }
+        with patch.dict('os.environ', env, clear=False):
+            provider = StarNetProvider()
+            with patch.object(
+                provider,
+                '_async_completion',
+                side_effect=RuntimeError('StarNet run ended interrupted: cancelled'),
+            ), patch.object(provider, '_sync_completion') as sync_call:
+                with self.assertRaises(RuntimeError):
+                    provider.generate(
+                        'Return structured JSON.',
+                        context={'agent_id': 'oracle', 'mission_id': 'cancel-123', 'cancel_check': lambda: True},
+                    )
+        sync_call.assert_not_called()
 
     def test_commander_agent_context_routes_to_vector_instead_of_generic_openrouter_fallback(self):
         env = {
