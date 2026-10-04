@@ -18,6 +18,11 @@ Last reset: 2026-10-04
 
 ## WHEN ULTRON FINDS A REAL OPPORTUNITY
 
+- [ ] **Upwork: submit the prepared $250 B2B Prospect Researcher proposal if the listing is still open.**
+  - Prepared pack: `active_cash/proposals/forgeform_b2b_prospect_researcher.md`
+  - User-only portion: sign in to Upwork, review any live screening questions/Connects cost, and approve/submit through Upwork.
+  - Do not move the buyer off-platform unless Upwork rules and the buyer explicitly allow it.
+
 - [ ] **Approve or reject the specific proposal/application/outreach action.**
   - ULTRON should prepare the buyer research, proof sample, scope, price, and draft first.
   - For marketplace/job-board opportunities, apply through the platform unless its rules allow another route.
