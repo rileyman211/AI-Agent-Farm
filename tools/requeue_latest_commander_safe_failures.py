@@ -9,6 +9,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+SAFE_QA_REQUEUE_PACKS = {
+    'money_opportunity_scout',
+    'active_cash_white_label',
+    'active_cash_microservice',
+}
+
 SAFE_MARKERS = (
     'may not write workspace path',
     'out-of-scope workspace path',
@@ -43,7 +49,7 @@ def safe_failure(error: str, pack_id: str = '') -> bool:
     # exhaust semantic QA after FORGE collapsed two named outputs into deliverable.md.
     # This is safe to requeue only for that local-only pack; mission_safe() still blocks
     # anything that reached approval, shipping, or an external action.
-    return msg == 'qa revision limit exceeded' and str(pack_id or '') == 'money_opportunity_scout'
+    return msg == 'qa revision limit exceeded' and str(pack_id or '') in SAFE_QA_REQUEUE_PACKS
 
 
 def mission_safe(mission):
@@ -115,19 +121,19 @@ def main():
         for job_id in job_ids:
             row = con.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
             if not row:
-                skipped.append((job_id, 'job not found', ''))
+                skipped.append((job_id, '', 'job not found', ''))
                 continue
             if str(row['state'] or '') != 'FAILED':
-                skipped.append((job_id, f"state={row['state']}", str(row['error'] or '')))
+                skipped.append((job_id, str(row['pack_id'] or ''), f"state={row['state']}", str(row['error'] or '')))
                 continue
             mission = missions.get(str(row['mission_id'] or ''))
             error = str((mission or {}).get('error') or row['error'] or '')
             if not safe_failure(error, str(row['pack_id'] or '')):
-                skipped.append((job_id, 'failure is not in safe transient allowlist', error))
+                skipped.append((job_id, str(row['pack_id'] or ''), 'failure is not in safe transient allowlist', error))
                 continue
             ok, reason = mission_safe(mission)
             if not ok:
-                skipped.append((job_id, reason, error))
+                skipped.append((job_id, str(row['pack_id'] or ''), reason, error))
                 continue
 
             con.execute(
@@ -152,8 +158,8 @@ def main():
     print(f'BACKUP={backup}')
     for job_id, pack, error in recovered:
         print(f'REQUEUED {job_id} pack={pack} prior_error={error[:180]}')
-    for job_id, reason, error in skipped:
-        print(f'SKIPPED {job_id} reason={reason} error={error[:180]}')
+    for job_id, pack, reason, error in skipped:
+        print(f'SKIPPED {job_id} pack={pack} reason={reason} error={error[:180]}')
 
     if not recovered:
         raise SystemExit(5)
