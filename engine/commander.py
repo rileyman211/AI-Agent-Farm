@@ -119,8 +119,38 @@ class CommanderBatchRouter:
             'build once', 'digital product factory', 'traffic flywheel',
             'affiliate flywheel', 'compounding traffic', 'recurring paid',
         ))
+        urgent_cash_mode = any(k in p for k in (
+            'make money tonight', 'money tonight', 'cash tonight', 'earn tonight',
+            'get paid tonight', 'tonight cash', 'paid tonight', 'revenue tonight',
+        )) or (
+            ('tonight' in p or 'next 24 hours' in p)
+            and any(k in p for k in ('money', 'cash', 'paid', 'revenue', 'earn'))
+        )
         jobs = []
-        if mode == 'live_money' and passive_mode:
+        if mode == 'live_money' and urgent_cash_mode:
+            jobs.append({
+                'pack_id': 'active_cash_buyer_scout',
+                'priority': 100,
+                'params': {
+                    'query': 'TONIGHT CASH SPRINT: current public buyer requests, freelance/job posts, agency overflow/capacity requests, creator/consultant help requests, and small-business requests from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that have a public professional application/contact path and request a fast-turn digital deliverable ULTRON can complete tonight: lead research/qualification, presentation or document cleanup, landing-page/copy work, website/marketing audit, simple promotional graphics, sales collateral, structured research, content/copy, or similar knowledge work. Rank for fastest credible path to a paid engagement, not long hiring cycles.',
+                    'buyer_types': 'buyers with an explicit current need and a public professional application/contact path; small agencies, consultants, creators, online businesses, small-business owners, and current job/freelance posters',
+                    'quantity': '8',
+                    'auto_prepare_count': '4',
+                },
+                'reason': 'TONIGHT CASH SPRINT: find buyers already asking for work and prepare the strongest fast-turn responses first.',
+            })
+            jobs.append({
+                'pack_id': 'money_opportunity_scout',
+                'priority': 94,
+                'params': {
+                    'goal': 'Maximize the realistic chance of collecting at least $30 tonight or as soon as possible by acting on current buyer demand and direct fast-turn digital work; do not let slower passive-income projects displace immediate buyer opportunities',
+                    'assets': 'ULTRON fast-turn research/copy/presentation/document/lead-generation production, existing live Stripe checkout capability when a buyer relationship legitimately reaches payment, direct digital fulfillment, and public buyer-intent research',
+                    'budget': '$0 upfront preferred; do not spend without Commander approval',
+                    'horizon': 'Tonight first; next 24 hours second',
+                },
+                'reason': 'Find only supplemental immediate-cash paths that can plausibly convert faster than content, affiliate, or product traffic plays.',
+            })
+        elif mode == 'live_money' and passive_mode:
             jobs.append({
                 'pack_id': 'money_opportunity_scout',
                 'priority': 100,
