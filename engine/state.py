@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -46,9 +49,30 @@ class StateStore:
     def _save_unlocked(self, state: Optional[Dict[str, Any]] = None) -> None:
         state = state if state is not None else self.state
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        tmp = self.path.with_name(
+            f".{self.path.name}.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex}.tmp"
+        )
+        payload = json.dumps(state, indent=2)
+        tmp.write_text(payload, encoding="utf-8")
+        last_error: Optional[OSError] = None
+        try:
+            for attempt in range(8):
+                try:
+                    os.replace(tmp, self.path)
+                    return
+                except OSError as exc:
+                    last_error = exc
+                    if getattr(exc, "winerror", None) not in {5, 32} and not isinstance(exc, PermissionError):
+                        raise
+                    time.sleep(0.025 * (attempt + 1))
+            if last_error is not None:
+                raise last_error
+        finally:
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except OSError:
+                pass
 
     def save(self) -> None:
         with self.lock:
