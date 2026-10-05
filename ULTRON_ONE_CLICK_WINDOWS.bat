@@ -1,38 +1,52 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title ULTRON v0.50.1 One-Click Windows Setup Hotfix
+title ULTRON v0.50.1 One-Click Windows Setup / Start
 
 echo ============================================================
-echo ULTRON v0.50.1 - ONE-CLICK WINDOWS SETUP HOTFIX / START
+echo ULTRON v0.50.1 - ONE-CLICK WINDOWS SETUP / START
 echo ============================================================
 echo.
-echo No folder paths or confirmation phrases are required.
-echo ULTRON will auto-detect the existing install, preserve state,
-echo validate the upgrade, roll back automatically on failure,
-echo and start the verified installation when complete.
+echo This launcher is self-contained in the repository ZIP.
+echo It validates the extracted ULTRON folder, creates local state
+echo storage when needed, and hands off to the supported starter.
 echo.
 
-call ULTRON_PYTHON_WINDOWS.bat
-if errorlevel 1 (
-  echo.
-  echo [FAILED] ULTRON could not obtain a working Python 3.10+ runtime.
-  echo Nothing was changed.
+if not exist "%~dp0runtime.py" (
+  echo [FAILED] runtime.py is missing from this folder.
+  echo Re-extract the complete ULTRON ZIP and run this file from its root.
   pause
-  exit /b 1
+  exit /b 2
 )
 
-%PYTHON_CMD% upgrade_ultron_windows.py --auto
+if not exist "%~dp0ULTRON_START_WINDOWS.bat" (
+  echo [FAILED] ULTRON_START_WINDOWS.bat is missing from this folder.
+  echo Re-extract the complete ULTRON ZIP.
+  pause
+  exit /b 3
+)
+
+if not exist "%~dp0data" (
+  echo [SETUP] Creating local ULTRON state folder...
+  mkdir "%~dp0data"
+  if errorlevel 1 (
+    echo [FAILED] Could not create the local data folder.
+    pause
+    exit /b 4
+  )
+)
+
+echo [OK] ULTRON source tree is complete.
+echo [START] Handing off to the supported local starter...
+echo.
+call "%~dp0ULTRON_START_WINDOWS.bat"
 set "EXITCODE=%ERRORLEVEL%"
+
 if not "%EXITCODE%"=="0" (
   echo.
-  echo [FAILED] One-click setup did not complete.
-  echo If an upgrade had started, ULTRON attempted automatic rollback.
+  echo [FAILED] ULTRON starter exited with code %EXITCODE%.
   pause
   exit /b %EXITCODE%
 )
 
-echo.
-echo [SUCCESS] ULTRON v0.50 is installed, validated, and starting now.
-timeout /t 3 /nobreak >nul
 exit /b 0
