@@ -2,24 +2,25 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last updated: 2026-10-04 22:40 ET
+Last updated: 2026-10-04 23:15 ET
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **$750 Social Media Manager & Content Creator — approve/submit the Upwork application while the listing remains low-competition.**
-  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
-  - Scope: 3-month pre-launch/launch campaign for a family-oriented matrimonial platform: 20 static/carousel posts, 10 short-form videos, captions/hashtags, scheduling/publishing, and consistent branding.
-  - Stronger cash opportunity than prior $150 targets, but only submit with truthful portfolio/work examples. ULTRON/ChatGPT prepares proposal, sample concepts, content calendar, and fulfillment plan; Riley approves submission and any Connects spend.
+- [ ] **$250 Toot Boost paid social-content test — approve/submit the Upwork application while it remains unusually low-competition.**
+  - Fresh buyer intent: posted about 3 hours before latest verification; less than 5 proposals and 0 interviews.
+  - Buyer wants TikTok, Instagram Reels, and Facebook creative for an indie iPhone game, using gameplay footage and measuring actual App Store downloads.
+  - This is a small paid test with stated potential for ongoing work.
+  - ULTRON/ChatGPT prepares concepts, scripts/storyboards, proposal, measurement plan, and fulfillment workflow. Riley approves the actual submission and any Connects spend.
+  - Do not claim portfolio results or experience that cannot be truthfully supported.
 
-- [ ] **$250 Toot Boost paid social-content test — approve/submit if the $750 opportunity cannot be supported truthfully.**
+- [ ] **$750 Social Media Manager & Content Creator — approve/submit if truthful portfolio evidence supports the broader 3-month scope.**
   - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
-  - Buyer supplies an indie iPhone game context and wants TikTok/Reels/Facebook creative plus testing for App Store downloads.
-  - ULTRON/ChatGPT prepares concepts, scripts/storyboards, measurement plan, proposal, and fulfillment workflow; Riley approves submission and any Connects spend.
+  - Scope: 20 static/carousel posts, 10 short-form videos, captions/hashtags, scheduling/publishing, and consistent branding.
+  - Higher ticket but broader scope and explicit portfolio/page-management examples requested.
 
-- [ ] **$150 Mivo Solutions B2B lead-generation project — approve/submit as the proof-first fallback.**
-  - Fresh Oct. 4 buyer intent; less than 5 proposals, 0 interviews, client viewed recently.
-  - Scope includes positioning, LinkedIn/email/content lead generation, website conversion improvements, tracking, and reporting.
-  - Do not claim historical lead-gen results that cannot be substantiated.
+- [ ] **$50 hairstylist social-video editing project — use as a lower-ticket fallback only with truthful Reels/TikTok editing examples.**
+  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
+  - Buyer supplies raw footage and needs hooks, pacing, captions, music, cuts/transitions, and platform formatting, with possible long-term work.
 
 - [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
@@ -33,15 +34,6 @@ Last updated: 2026-10-04 22:40 ET
 - [ ] **Approve Stripe checkout/payment-link configuration only for a real selected offer/product.**
   - Checkout availability is not a sale.
   - Sale, settlement, payout, bank arrival, and withdrawable cash remain separate facts.
-
-### Passive-income storefront gate — only after the Passive Launch Desk reaches STOREFRONT_SETUP_REQUIRED
-
-- [ ] Complete the **selected provider's** login/account setup only if that provider actually requires it.
-- [ ] Complete identity / tax / payout / payment-account setup only when the selected provider presents those requirements.
-- [ ] Review the hash-bound Product 1, Product 2, bundle, and lead-magnet listing packet, then perform the final external product creation/publish action.
-- [ ] Back in **PASSIVE LAUNCH**, use **REPORT MANUAL STOREFRONT LISTING** for each actually-live item with its public HTTPS URL and non-secret provider reference.
-  - ULTRON records this as `OPERATOR_REPORTED_UNVERIFIED`; it is not a verified publication, sale, payment, payout, or bank arrival.
-  - Do not add a manual "verified" claim. Provider/public observation and artifact identity stay separate in the truth ledger.
 
 ## AFTER A VERIFIED SALE / CLIENT WIN
 
