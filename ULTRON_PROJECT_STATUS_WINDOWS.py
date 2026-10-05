@@ -97,6 +97,7 @@ def summarize(snapshot: dict) -> dict:
         "passive_operator_required": passive.get("operator_required"),
         "passive_packages_ready": passive.get("packages_ready"),
         "passive_publication_verified": passive.get("external_publication_verified"),
+        "passive_progress": passive.get("progress") or {},
         "passive_failure": passive_failure,
         "automation_job_counts_recent_window": counts,
         "waiting_human_jobs": waiting_human[:5],
@@ -155,6 +156,15 @@ def main():
     print("passive_next_action:", s["passive_next_action"])
     print("passive_operator_required:", s["passive_operator_required"])
     print("passive_packages_ready:", s["passive_packages_ready"])
+    progress = s.get("passive_progress") or {}
+    print("passive_current_stage:", progress.get("current_stage_id"))
+    print("passive_current_stage_label:", progress.get("current_stage_label"))
+    print("passive_active_agent:", progress.get("active_agent"))
+    print("passive_stage_progress_percent:", progress.get("stage_progress_percent"))
+    print("passive_completed_stages:", json.dumps(progress.get("completed_stage_ids") or []))
+    print("passive_source_files:", f"{progress.get('source_files_ready', 0)}/{progress.get('source_files_total', 0)}")
+    print("passive_rendered_files:", f"{progress.get('rendered_files_ready', 0)}/{progress.get('rendered_files_total', 0)}")
+    print("passive_package_files:", f"{progress.get('packages_ready_count', 0)}/{progress.get('packages_total', 0)}")
     pf = s.get("passive_failure") or {}
     print("passive_mission_id:", pf.get("mission_id"))
     print("passive_mission_status:", pf.get("mission_status"))
