@@ -627,6 +627,75 @@ class WorkflowEngine:
 
 
     @staticmethod
+    def _normalize_passive_output_aliases(mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
+        """Compatibility bridge for small local models that emit file maps under summary/output.
+
+        The canonical schema remains writes=[{path,content}], but compact local models
+        sometimes return {"summary":{"output":{"file.md":"..."}}}. For the passive
+        factory only, convert a tightly allowlisted file map into canonical writes.
+        No arbitrary paths are accepted and existing canonical writes always win.
+        """
+        if str(mission.get('workflow_id') or '') != 'passive_income_factory':
+            return payload, 0
+        if not isinstance(payload, dict) or payload.get('writes'):
+            return payload, 0
+
+        candidates = []
+        direct = payload.get('output')
+        if isinstance(direct, dict):
+            candidates.append(direct)
+        summary = payload.get('summary')
+        if isinstance(summary, dict):
+            nested = summary.get('output')
+            if isinstance(nested, dict):
+                candidates.append(nested)
+            candidates.append(summary)
+
+        allowed = {
+            'research': {'intelligence/passive_niche_research.md'},
+            'strategy': {'plans/passive_catalog_strategy.md'},
+            'production': {
+                'output/product_1.md',
+                'output/product_1_quick_start.md',
+                'output/product_1_sales_page.md',
+                'output/product_2.md',
+                'output/product_2_quick_start.md',
+                'output/product_2_sales_page.md',
+                'output/lead_magnet.md',
+                'output/content_cluster.md',
+                'output/fulfillment_plan.md',
+                'output/storefront_bundle.md',
+            },
+        }.get(str(stage_id or ''), set())
+        if not allowed:
+            return payload, 0
+
+        normalized = []
+        seen = set()
+        for mapping in candidates:
+            for raw_path, content in mapping.items():
+                if not isinstance(content, str) or not content.strip():
+                    continue
+                path = str(raw_path or '').replace('\\', '/').lstrip('./')
+                if '/' not in path:
+                    if stage_id == 'production':
+                        path = f'output/{path}'
+                    elif stage_id == 'research':
+                        path = f'intelligence/{path}'
+                    elif stage_id == 'strategy':
+                        path = f'plans/{path}'
+                if path not in allowed or path in seen:
+                    continue
+                seen.add(path)
+                normalized.append({'path': path, 'content': content})
+
+        if normalized:
+            payload = dict(payload)
+            payload['writes'] = normalized
+        return payload, len(normalized)
+
+
+    @staticmethod
     def _fallback_web_search_actions(mission: Dict[str, Any]) -> list[Dict[str, Any]]:
         """Host-owned bounded research fallback for small local models.
 
@@ -662,11 +731,18 @@ class WorkflowEngine:
                     f'{buyer_types} recent partnership launch funding vendor need'.strip()[:500],
                 ]
         elif kind == 'passive_income_factory':
+            params = (mission.get('workflow_pack') or {}).get('params') or {}
+            audience_hint = ' '.join(str(params.get('audience_hint') or '').split())[:420]
+            goal = ' '.join(str(params.get('goal') or '').split())[:360]
+            product_constraints = ' '.join(str(params.get('product_constraints') or '').split())[:260]
+            seed = audience_hint or goal or 'B2B research and workflow buyers'
             queries = [
-                'small business digital templates workflow toolkit demand 2026',
-                'freelancer small business downloadable templates checklist toolkit',
-                'digital product templates small business operations productivity demand',
+                f'{seed} digital toolkit template checklist buyer demand alternatives pricing'.strip()[:500],
+                f'{seed} downloadable template workflow system purchase use case'.strip()[:500],
+                f'{seed} research checklist spreadsheet template sales prospecting operations'.strip()[:500],
             ]
+            if product_constraints and len(queries) < 3:
+                queries.append(f'{seed} {product_constraints}'.strip()[:500])
         elif kind == 'passive_distribution_prep':
             queries = [
                 'Gumroad pricing digital products',
@@ -795,6 +871,8 @@ class WorkflowEngine:
             step_rec['power_grant_id'] = active_power.get('id')
             result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id)
             step_rec['host_tool_results'] = host_tool_results
+            payload, passive_alias_writes = self._normalize_passive_output_aliases(mission, stage_id, payload)
+            step_rec['passive_output_alias_writes'] = passive_alias_writes
             result, payload, scope_repairs = self._repair_role_scoped_writes(
                 prompt, provider_context, mission, stage, agent_id, result, payload
             )
