@@ -2,25 +2,25 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last updated: 2026-10-04 23:15 ET
+Last updated: 2026-10-05 02:40 ET
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **$250 Toot Boost paid social-content test — approve/submit the Upwork application while it remains unusually low-competition.**
-  - Fresh buyer intent: posted about 3 hours before latest verification; less than 5 proposals and 0 interviews.
-  - Buyer wants TikTok, Instagram Reels, and Facebook creative for an indie iPhone game, using gameplay footage and measuring actual App Store downloads.
-  - This is a small paid test with stated potential for ongoing work.
-  - ULTRON/ChatGPT prepares concepts, scripts/storyboards, proposal, measurement plan, and fulfillment workflow. Riley approves the actual submission and any Connects spend.
-  - Do not claim portfolio results or experience that cannot be truthfully supported.
+- [ ] **$500 Logo + Print Design contract — review/approve the application while competition remains under 5 proposals.**
+  - Fresh buyer intent: posted Oct. 3 and surfaced as about 5 hours old in latest indexed activity; worldwide; less than 5 proposals, 0 interviews.
+  - Buyer wants a unique logo plus print materials/banner ads and describes the work as ongoing.
+  - ULTRON/ChatGPT can prepare a buyer-specific concept direction, proof sample, proposal, and fulfillment plan. Riley approves the marketplace submission and any Connects spend.
+  - Only submit with truthful relevant design examples; do not fabricate portfolio history.
 
-- [ ] **$750 Social Media Manager & Content Creator — approve/submit if truthful portfolio evidence supports the broader 3-month scope.**
-  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
-  - Scope: 20 static/carousel posts, 10 short-form videos, captions/hashtags, scheduling/publishing, and consistent branding.
-  - Higher ticket but broader scope and explicit portfolio/page-management examples requested.
+- [ ] **$3,000 Social Media Lead Generation Specialist — review/approve only if Riley can truthfully commit 4–6 hours/day including some evenings.**
+  - Fresh current buyer intent; U.S.-located freelancers only; less than 5 proposals, 0 interviews.
+  - Work is inbound Instagram/Facebook/TikTok DM setting using supplied scripts, appointment booking, follow-up, and CRM/sheet tracking.
+  - Client shows about $2K spent / 10 hires. Compensation description is performance-based despite the $3,000 fixed-price display, so terms must be reviewed before acceptance.
+  - Riley approves application, any Connects spend, and any eventual contract terms.
 
-- [ ] **$50 hairstylist social-video editing project — use as a lower-ticket fallback only with truthful Reels/TikTok editing examples.**
-  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
-  - Buyer supplies raw footage and needs hooks, pacing, captions, music, cuts/transitions, and platform formatting, with possible long-term work.
+- [ ] **$250 Toot Boost paid social-content test — keep as immediate fallback if still open at submission time.**
+  - Previously verified fresh Oct. 4 buyer intent with less than 5 proposals and 0 interviews.
+  - Riley approves the actual submission and any Connects spend after ULTRON/ChatGPT prepares the buyer-specific package.
 
 - [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
