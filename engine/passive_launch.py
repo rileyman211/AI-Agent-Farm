@@ -135,7 +135,7 @@ class PassiveLaunchDesk:
                 }
         return None
 
-    def snapshot(self, missions: List[Dict[str, Any]], automation_snapshot: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def snapshot(self, missions: List[Dict[str, Any]], automation_snapshot: Dict[str, Any] | None = None, publication_snapshot: Dict[str, Any] | None = None) -> Dict[str, Any]:
         passive = [m for m in (missions or []) if self._is_passive(m)]
         if not passive:
             return {
@@ -155,6 +155,7 @@ class PassiveLaunchDesk:
                 'publish_packet': None,
                 'publish_packet_url': None,
                 'content_followup': None,
+                'publication_ledger': {'publications': [], 'counts': {}, 'verified_bound_artifact_publications': 0},
             }
 
         mission = passive[0]
@@ -185,8 +186,24 @@ class PassiveLaunchDesk:
                 for rel in DISTRIBUTION_FILES
             ]
         publish_packet = self._load_json(str(distribution_mission.get('id') or ''), 'meta/passive_publish_packet.json') if distribution_mission else None
-        published = self._published_receipt(mission) or self._published_receipt(distribution_mission or {})
+        pub_snap = publication_snapshot or {}
+        publication_rows = [
+            x for x in (pub_snap.get('publications') or [])
+            if distribution_mission and str(x.get('distribution_mission_id') or '') == str(distribution_mission.get('id') or '')
+        ]
+        publication_counts = {}
+        for row in publication_rows:
+            key = str(row.get('state') or 'UNKNOWN')
+            publication_counts[key] = publication_counts.get(key, 0) + 1
+        publication_ledger = {
+            'publications': publication_rows,
+            'counts': publication_counts,
+            'verified_bound_artifact_publications': sum(bool(x.get('artifact_verified')) for x in publication_rows),
+            'truth_boundary': pub_snap.get('truth_boundary'),
+        }
+        published = self._published_receipt(mission) or self._published_receipt(distribution_mission or {}) or bool(publication_ledger.get('verified_bound_artifact_publications'))
 
+        reported_count = len(publication_rows)
         operator_required = False
         if status in {'QUEUED', 'RUNNING', 'PAUSED'}:
             state, next_action = 'BUILDING', 'LET_FARM_WORK'
@@ -206,6 +223,8 @@ class PassiveLaunchDesk:
             state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
         elif published:
             state, next_action = 'PUBLICATION_VERIFIED', 'MONITOR_VERIFIED_SALES_AND_CONTENT'
+        elif reported_count:
+            state, next_action, operator_required = 'PUBLICATION_REPORTED_UNVERIFIED', 'VERIFY_REPORTED_STOREFRONT_STATE', True
         elif publish_packet and str(publish_packet.get('status') or '') == 'READY_FOR_OPERATOR_SETUP':
             state, next_action, operator_required = 'STOREFRONT_SETUP_REQUIRED', 'COMPLETE_SELECTED_STOREFRONT_SETUP', True
         elif publish_packet and str(publish_packet.get('status') or '') == 'PROVIDER_REVIEW_REQUIRED':
@@ -254,6 +273,7 @@ class PassiveLaunchDesk:
             'distribution_files': distribution_files,
             'publish_packet': publish_packet,
             'publish_packet_url': (f'/runs/{distribution_mission.get("id")}/workspace/meta/passive_publish_packet.json' if distribution_mission and publish_packet else None),
+            'publication_ledger': publication_ledger,
             'content_followup': followup,
             'truth_boundary': (
                 'Local product files and mission state are host-observed. '
