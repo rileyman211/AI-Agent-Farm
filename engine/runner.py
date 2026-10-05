@@ -998,3 +998,656 @@ class WorkflowEngine:
                         else:
                             self._complete_locked(mission)
                             terminal = True
+                    else:
+                        mission['next_stage_id'] = next_id
+
+                mission['active_agent'] = None
+                mission['step_in_progress'] = False
+                self.artifacts.write_manifest(mission)
+                self.store.save()
+
+            if stage_id == 'qa':
+                qa = step_rec.get('qa', {})
+                self.store.event('WATCHDOG', f"QA decision: {qa.get('decision', 'UNKNOWN')} (semantic={qa.get('semantic_decision', 'UNKNOWN')})", mission_id, reasons=qa.get('reasons', []), host_checks=(qa.get('host_gate') or {}).get('checks', []))
+                if qa.get('decision') == 'REVISE' and not terminal:
+                    self.store.event('LOOP', f"returning physical workspace to FORGE for revision {mission['revision_count']}", mission_id)
+                elif qa.get('decision') == 'PASS' and mission.get('status') == 'AWAITING_APPROVAL':
+                    self.store.event('APPROVAL', 'WATCHDOG + host QA passed; Commander approval is now required before SHIPPING', mission_id)
+            else:
+                self.store.event(spec['name'], f"{stage['label'].lower()} complete / {len(tool_actions)} workspace write(s)", mission_id)
+            if terminal and mission.get('status') == 'COMPLETE':
+                self.store.event('OUTBOX', f"verified workspace bundle written: {mission.get('outbox_file')}", mission_id)
+            elif terminal and mission.get('status') == 'FAILED':
+                self.store.event('ERROR', mission.get('error', 'mission failed'), mission_id)
+            return {'terminal': terminal, 'mission': mission}
+        except Exception as exc:
+            self._fail(mission_id, exc)
+            return {'terminal': True, 'mission': self._mission(mission_id), 'error': str(exc)}
+
+    def _queue_memory_candidates(self, mission: Dict[str, Any], agent_id: str, stage_id: str, candidates) -> list:
+        if not self.permissions.allows(agent_id, 'propose_memory'):
+            return []
+        if not isinstance(candidates, list):
+            candidates = [candidates] if candidates else []
+        queued = []
+        for raw in candidates[:8]:
+            norm = self.memory.normalize_candidate(raw)
+            if not norm:
+                continue
+            row = {'agent_id': agent_id, 'stage_id': stage_id, 'candidate': {k: norm[k] for k in ('kind', 'text', 'tags', 'confidence')}}
+            fingerprint = norm['fingerprint']
+            if any((x.get('candidate') or {}).get('text') == norm['text'] and x.get('agent_id') == agent_id for x in mission.get('memory_candidates', [])):
+                continue
+            row['fingerprint'] = fingerprint
+            mission.setdefault('memory_candidates', []).append(row)
+            queued.append(row)
+        if queued:
+            with self.store.lock:
+                self.store.state['metrics']['memory_candidates'] += len(queued)
+                self.store.save()
+            self.store.event('MEMORY', f'{agent_id} proposed {len(queued)} durable memory candidate(s); held until approved shipment', mission['id'])
+        return queued
+
+    def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str):
+        """Bounded provider/tool loop with compact structured-output recovery.
+
+        No host action runs until ULTRON has a valid JSON action envelope and the token guards
+        pass. Malformed local-model output gets at most two compact repair attempts; the repair
+        prompt intentionally does not resend the full mission/workspace context, which can itself
+        overflow small local-model context windows.
+        """
+        current_prompt = prompt
+        total_in = total_out = 0
+        all_results = []
+        metadata = {}
+        final_result = None
+        final_payload = None
+        json_repairs = 0
+
+        def check_budget():
+            stage_total = total_in + total_out
+            stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+            budget = int(mission.get('token_budget', 0) or 0)
+            projected_mission = int(mission.get('tokens_used', 0) or 0) + stage_total
+            if stage_limit > 0 and stage_total > stage_limit:
+                raise RuntimeError(f'stage token limit exceeded before host tool execution ({stage_total}/{stage_limit})')
+            if budget > 0 and projected_mission > budget:
+                raise RuntimeError(f'mission token budget exceeded before host tool execution ({projected_mission}/{budget})')
+
+        try:
+            max_host_rounds = int(os.environ.get('ULTRON_HOST_TOOL_ROUNDS', '6') or 6)
+        except Exception:
+            max_host_rounds = 6
+        max_host_rounds = max(4, min(8, max_host_rounds))
+
+        for round_no in range(max_host_rounds):
+            ctx = dict(context)
+            grant = self.power.effective(agent_id, mission['id'])
+            ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
+            result = self.provider.generate(current_prompt, context=ctx)
+            total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
+            metadata = dict(result.metadata or {})
+            check_budget()
+
+            try:
+                payload = self._parse_agent_payload(result.text, agent_id)
+            except RuntimeError as parse_error:
+                repair_enabled = os.environ.get('ULTRON_JSON_REPAIR_RETRY', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+                try:
+                    max_repairs = int(os.environ.get('ULTRON_JSON_REPAIR_ATTEMPTS', '2') or 2)
+                except Exception:
+                    max_repairs = 2
+                max_repairs = max(1, min(2, max_repairs))
+                if not repair_enabled or self._cancel_check(mission['id'])():
+                    raise
+
+                last_parse_error = parse_error
+                invalid_text = str(result.text or '')
+                repaired_ok = False
+                for repair_no in range(1, max_repairs + 1):
+                    if self._cancel_check(mission['id'])():
+                        raise last_parse_error
+                    json_repairs += 1
+                    with self.store.lock:
+                        metrics = self.store.state.setdefault('metrics', {})
+                        metrics['structured_json_repairs'] = int(metrics.get('structured_json_repairs', 0)) + 1
+                        self.store.save()
+                    self.store.event(
+                        'RECOVERY',
+                        f'{agent_id} returned malformed JSON; requesting compact syntax repair {repair_no}/{max_repairs}',
+                        mission['id'],
+                        stage_id=stage.get('id'),
+                        output_chars=len(invalid_text),
+                    )
+
+                    # Do NOT append the full mission prompt here. On small local models the
+                    # original prompt + workspace + broken output can exceed context and make
+                    # the repair itself truncate. Repair only the already-produced envelope.
+                    # Missing/truncated facts must be shortened or omitted, never invented.
+                    keep_chars = 12000 if repair_no == 1 else 7000
+                    allowed_writes = list(self.permissions.agent(agent_id).get('write_paths') or [])
+                    schema_hint = (
+                        'For WATCHDOG use decision, reasons, instructions, inspected_paths, writes. '
+                        if agent_id == 'watchdog'
+                        else 'Use summary, writes, and only already-present optional fields such as research_sources or host_actions. '
+                    )
+                    repair_prompt = (
+                        'STRUCTURED OUTPUT REPAIR REQUIRED. Return exactly ONE compact valid JSON object and nothing else.\n'
+                        f'ROLE: {agent_id.upper()}\n'
+                        f'STAGE: {stage.get("id")} / {stage.get("label")}\n'
+                        f'ALLOWED WRITE PREFIXES: {json.dumps(allowed_writes)}\n'
+                        + schema_hint
+                        + 'Recover ONLY facts, paths, claims, URLs, tool requests, and content already present in the invalid response below. '
+                        + 'Do not invent text that was cut off. If a string or write was truncated, shorten it to the complete recoverable portion or omit that incomplete item. '
+                        + 'Preserve valid intended items when possible. Keep writes concise. Do not add external actions, approvals, sends, publications, payments, or accomplishments. '
+                        + 'No markdown fences. No commentary. Target under 7000 characters total.\n\n'
+                        + 'INVALID RESPONSE TO REPAIR:\n'
+                        + invalid_text[:keep_chars]
+                    )
+                    repair_ctx = dict(ctx)
+                    repair_ctx['json_repair_attempt'] = repair_no
+                    repair_ctx['compact_json_repair'] = True
+                    repaired = self.provider.generate(repair_prompt, context=repair_ctx)
+                    total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
+                    check_budget()
+                    try:
+                        payload = self._parse_agent_payload(repaired.text, agent_id)
+                    except RuntimeError as exc:
+                        last_parse_error = exc
+                        invalid_text = str(repaired.text or '')
+                        if repair_no >= max_repairs:
+                            raise
+                        continue
+
+                    metadata = {
+                        **metadata,
+                        **(repaired.metadata or {}),
+                        'json_repair_retry': True,
+                        'json_repair_reason': str(parse_error)[:800],
+                        'json_repair_compact': True,
+                    }
+                    result = repaired
+                    repaired_ok = True
+                    break
+
+                if not repaired_ok:
+                    raise last_parse_error
+
+            actions = payload.get('host_actions') or []
+            if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
+                # Small local models sometimes ignore the requested host_actions shape even
+                # after a correction prompt. Because the operator already enabled bounded
+                # read-only local web research, execute a deterministic host-owned search
+                # fallback once instead of burning every model round asking for the same tool call.
+                fallback_already_attempted = any(
+                    isinstance(row, dict) and row.get('host_fallback')
+                    for row in all_results
+                )
+                if not fallback_already_attempted:
+                    fallback_actions = self._fallback_web_search_actions(mission)
+                    fallback_results = self.host_tools.execute_many(agent_id, mission['id'], fallback_actions)
+                    for row in fallback_results:
+                        if isinstance(row, dict):
+                            row['host_fallback'] = True
+                    all_results.extend(fallback_results)
+                    with self.store.lock:
+                        self.store.state['metrics']['host_tool_requests'] += len(fallback_actions)
+                        for row in fallback_results:
+                            mission.setdefault('host_tool_audit', []).append(row)
+                            if row.get('ok'):
+                                self.store.state['metrics']['host_tool_execs'] += 1
+                            else:
+                                self.store.state['metrics']['host_tool_denials'] += 1
+                        self.store.save()
+                    for row in fallback_results:
+                        self.store.event(
+                            'HOSTTOOL',
+                            f"{agent_id} host-owned fallback {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}",
+                            mission['id'],
+                            tier=row.get('tier'),
+                            error=row.get('error'),
+                        )
+                    if self._has_successful_host_web_result(all_results):
+                        self.store.event(
+                            'RECOVERY',
+                            f'{agent_id} obtained host-observed web evidence through bounded deterministic fallback',
+                            mission['id'],
+                            stage_id=stage.get('id'),
+                        )
+                        current_prompt = (
+                            prompt
+                            + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n'
+                            + json.dumps(fallback_results, indent=2)
+                            + '\n\nReturn the FINAL action JSON now. Ground research_sources and conclusions only in these receipts or other actual evidence.'
+                        )
+                        continue
+                if round_no >= max_host_rounds - 1:
+                    raise RuntimeError('live scout ORACLE did not produce any successful host-observed web research evidence')
+                self.store.event(
+                    'RECOVERY',
+                    f'{agent_id} live scout attempted to finish without host web evidence; forcing bounded research tool round',
+                    mission['id'],
+                    stage_id=stage.get('id'),
+                )
+                current_prompt = (
+                    prompt
+                    + '\n\nLIVE RESEARCH TOOL ROUND REQUIRED. You have not yet supplied host-observed public web evidence. '
+                    + 'Do not finalize conclusions or writes yet. Return one valid JSON object with writes=[] and host_actions '
+                    + 'containing one or more bounded web.search requests needed to research this mission. Use concise targeted queries. '
+                    + 'After the host returns results, you will receive them and must ground research_sources and conclusions in those receipts.'
+                )
+                continue
+            if not actions:
+                final_result, final_payload = result, payload
+                break
+            if not isinstance(actions, list):
+                actions = [actions]
+            with self.store.lock:
+                self.store.state['metrics']['host_tool_requests'] += len(actions[:8])
+                self.store.save()
+            results = self.host_tools.execute_many(agent_id, mission['id'], actions)
+            all_results.extend(results)
+            with self.store.lock:
+                for row in results:
+                    mission.setdefault('host_tool_audit', []).append(row)
+                    if row.get('ok'):
+                        self.store.state['metrics']['host_tool_execs'] += 1
+                    else:
+                        self.store.state['metrics']['host_tool_denials'] += 1
+                self.store.save()
+            for row in results:
+                self.store.event('HOSTTOOL', f"{agent_id} {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
+            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(results, indent=2) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
+        else:
+            raise RuntimeError('host tool round limit exceeded')
+        if final_result is None:
+            raise RuntimeError('provider did not return a final action envelope')
+        combined = ProviderResult(
+            text=final_result.text,
+            input_tokens=total_in,
+            output_tokens=total_out,
+            metadata={
+                **metadata,
+                'host_tool_rounds': len(all_results) and min(max_host_rounds, round_no + 1) or 0,
+                'host_tool_results': all_results,
+                'json_repair_attempts': json_repairs,
+            },
+        )
+        return combined, final_payload, all_results
+
+    def _invalid_write_paths(self, agent_id: str, writes) -> list[str]:
+        if not isinstance(writes, list):
+            return ['<writes must be an array>']
+        bad = []
+        for item in writes[:12]:
+            if not isinstance(item, dict):
+                continue
+            rel = str(item.get('path') or '').strip().replace('\\', '/')
+            if rel and not self.permissions.path_allowed(agent_id, rel, mode='write'):
+                bad.append(rel)
+        return bad
+
+    def _repair_role_scoped_writes(
+        self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
+        stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+    ):
+        """One bounded correction pass for a model that chose another role's workspace path.
+
+        The host never rewrites or relocates the model's files itself. That would blur the
+        capability boundary. Instead, the model gets one explicit correction request and the
+        corrected envelope is validated again before any workspace mutation occurs.
+        """
+        bad = self._invalid_write_paths(agent_id, payload.get('writes', []))
+        if not bad:
+            return result, payload, 0
+        allowed = list(self.permissions.agent(agent_id).get('write_paths') or [])
+        correction = (
+            prompt
+            + "\n\nROLE-SCOPE WRITE REPAIR REQUIRED. The host rejected your previous action envelope BEFORE any file was written."
+            + "\nINVALID WRITE PATHS: " + json.dumps(bad)
+            + "\nALLOWED WRITE PREFIXES FOR THIS AGENT: " + json.dumps(allowed)
+            + "\nCURRENT STAGE INSTRUCTIONS: " + str(stage.get('instructions') or '')
+            + "\nPREVIOUS ACTION JSON: " + str(result.text)
+            + "\nReturn exactly one corrected JSON object now. Preserve the same evidence-backed work and research_sources, "
+              "but make every writes[].path comply with this agent's allowed prefixes and the current stage. "
+              "Do not request host_actions or external actions during this repair. No markdown or prose outside JSON."
+        )
+        repaired = self.provider.generate(correction, context=provider_context)
+        repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
+        if repaired_payload.get('host_actions'):
+            raise RuntimeError(f'{agent_id} role-scope repair attempted new host actions')
+        if repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
+            raise RuntimeError(f'{agent_id} role-scope repair attempted external actions')
+        bad_after = self._invalid_write_paths(agent_id, repaired_payload.get('writes', []))
+        if bad_after:
+            raise RuntimeError(
+                f"{agent_id} returned out-of-scope workspace path(s) after one repair attempt: "
+                + ', '.join(bad_after[:8])
+            )
+        # If the correction accidentally omitted already-grounded research attestations, retain
+        # the prior envelope's claims; EvidenceLedger still independently binds them to host receipts.
+        if not repaired_payload.get('research_sources') and payload.get('research_sources'):
+            repaired_payload['research_sources'] = payload.get('research_sources')
+        combined = ProviderResult(
+            text=repaired.text,
+            input_tokens=int(result.input_tokens or 0) + int(repaired.input_tokens or 0),
+            output_tokens=int(result.output_tokens or 0) + int(repaired.output_tokens or 0),
+            metadata={
+                **dict(result.metadata or {}),
+                **dict(repaired.metadata or {}),
+                'role_scope_write_repair_attempts': 1,
+                'role_scope_rejected_paths': bad[:8],
+            },
+        )
+        self.store.event(
+            'SCOPE_REPAIR',
+            f'{agent_id} corrected {len(bad)} out-of-scope write path(s) before workspace mutation',
+            mission.get('id'),
+            stage_id=stage.get('id'),
+            rejected_paths=bad[:8],
+        )
+        return combined, repaired_payload, 1
+
+    @staticmethod
+    def _required_stage_write_path(mission: Dict[str, Any], stage: Dict[str, Any]) -> str | None:
+        """Return the host-required physical output for workflows with strict stage contracts.
+
+        Small local models sometimes return a valid JSON envelope but omit the one file the
+        workflow stage explicitly requires. Keeping the contract in host code lets ULTRON
+        detect that omission deterministically and request one bounded correction before any
+        workspace mutation occurs.
+        """
+        workflow_id = str(mission.get('workflow_id') or '')
+        stage_id = str(stage.get('id') or '')
+        contracts = {
+            'active_cash_buyer_scout': {
+                'discover': 'intelligence/buyer_discovery.json',
+                'qualify': 'plans/buyer_qualification.json',
+                'verify': 'intelligence/buyer_verification.json',
+                'shortlist': 'output/buyer_shortlist.json',
+                'qa': 'qa/buyer_scout_report.md',
+            },
+            'price_marketing_scout': {
+                'discover': 'intelligence/candidate_research.json',
+                'screen': 'plans/prospect_screening.json',
+                'second_pass': 'intelligence/second_pass.json',
+                'shortlist': 'output/prospect_shortlist.json',
+                'qa': 'qa/prospect_scout_report.md',
+            },
+        }
+        return (contracts.get(workflow_id) or {}).get(stage_id)
+
+    def _repair_required_stage_write(
+        self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
+        stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+    ):
+        """One bounded correction pass when a strict workflow stage omitted its required file."""
+        required = self._required_stage_write_path(mission, stage)
+        if not required:
+            return result, payload, 0
+
+        writes = payload.get('writes', [])
+        if not isinstance(writes, list):
+            writes = []
+        matching = [
+            item for item in writes
+            if isinstance(item, dict)
+            and str(item.get('path') or '').strip() == required
+            and str(item.get('content') or '').strip()
+        ]
+        if matching:
+            return result, payload, 0
+
+        allowed = list(self.permissions.agent(agent_id).get('write_paths') or [])
+        correction = (
+            prompt
+            + "\n\nREQUIRED STAGE OUTPUT REPAIR. The host rejected your previous action envelope BEFORE any file was written."
+            + "\nTHIS STAGE MUST WRITE EXACTLY THIS REQUIRED PATH: " + required
+            + "\nALLOWED WRITE PREFIXES FOR THIS AGENT: " + json.dumps(allowed)
+            + "\nCURRENT STAGE INSTRUCTIONS: " + str(stage.get('instructions') or '')
+            + "\nPREVIOUS ACTION JSON: " + str(result.text)
+            + "\nReturn exactly one corrected JSON object now. Preserve the same evidence-backed work and all valid fields. "
+              "Include a non-empty writes[] item for the required path above, with the complete stage deliverable content. "
+              "Do not request host_actions, external_actions, or action_recipes during this repair. "
+              "Do not invent facts or sources. No markdown or prose outside JSON."
+        )
+        repaired = self.provider.generate(correction, context=provider_context)
+        repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
+
+        if repaired_payload.get('host_actions'):
+            raise RuntimeError(f'{agent_id} required-write repair attempted new host actions')
+        if repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
+            raise RuntimeError(f'{agent_id} required-write repair attempted external actions')
+
+        bad_after = self._invalid_write_paths(agent_id, repaired_payload.get('writes', []))
+        if bad_after:
+            raise RuntimeError(
+                f"{agent_id} required-write repair returned out-of-scope path(s): "
+                + ', '.join(bad_after[:8])
+            )
+
+        repaired_writes = repaired_payload.get('writes', [])
+        if not isinstance(repaired_writes, list):
+            repaired_writes = []
+        has_required = any(
+            isinstance(item, dict)
+            and str(item.get('path') or '').strip() == required
+            and str(item.get('content') or '').strip()
+            for item in repaired_writes
+        )
+        if not has_required:
+            raise RuntimeError(
+                f'{agent_id} omitted required stage output after one repair attempt: {required}'
+            )
+
+        if not repaired_payload.get('research_sources') and payload.get('research_sources'):
+            repaired_payload['research_sources'] = payload.get('research_sources')
+        if agent_id == 'watchdog':
+            for key in ('decision', 'reasons', 'instructions', 'inspected_paths'):
+                if key not in repaired_payload and key in payload:
+                    repaired_payload[key] = payload.get(key)
+
+        combined = ProviderResult(
+            text=repaired.text,
+            input_tokens=int(result.input_tokens or 0) + int(repaired.input_tokens or 0),
+            output_tokens=int(result.output_tokens or 0) + int(repaired.output_tokens or 0),
+            metadata={
+                **dict(result.metadata or {}),
+                **dict(repaired.metadata or {}),
+                'required_write_repair_attempts': 1,
+                'required_stage_path': required,
+            },
+        )
+        self.store.event(
+            'WRITE_REPAIR',
+            f'{agent_id} restored required stage output {required} before workspace mutation',
+            mission.get('id'),
+            stage_id=stage.get('id'),
+            required_path=required,
+        )
+        return combined, repaired_payload, 1
+
+    def _execute_writes(self, mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, writes) -> list:
+        actions = []
+        if not isinstance(writes, list):
+            raise RuntimeError('agent writes must be an array')
+        for item in writes[:12]:
+            if not isinstance(item, dict):
+                continue
+            rel = str(item.get('path') or '').strip()
+            if not rel:
+                continue
+            content = str(item.get('content') or '')
+            action = self.workspace.write_text(mission['id'], agent_id, rel, content)
+            action.update({'ts': utcnow(), 'agent_id': agent_id, 'stage_id': stage['id']})
+            actions.append(action)
+            with self.store.lock:
+                mission.setdefault('tool_audit', []).append(action)
+                self.store.state['metrics']['tool_writes'] += 1
+                self.store.save()
+            self.store.event('TOOL', f"{agent_id} wrote {rel}", mission['id'], path=rel, sha256=action['sha256'])
+        return actions
+
+    @staticmethod
+    def _next_stage_id(workflow: Dict[str, Any], stage_id: str) -> str:
+        ids = [s['id'] for s in workflow['stages']]
+        idx = ids.index(stage_id)
+        return 'complete' if idx + 1 >= len(ids) else ids[idx + 1]
+
+    def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str) -> str:
+        upstream = []
+        for step in mission.get('steps', [])[-6:]:
+            if step.get('output'):
+                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{step.get('output')}")
+        allowed = self.permissions.agent(agent_id)
+        memory_rows = self.memory.query(agent_id, f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}", limit=6)
+        memory_text = '\n'.join(f"- [{m.get('kind')}; confidence={m.get('confidence',0):.2f}] {m.get('text')}" for m in memory_rows) or '(no durable role memory matched)'
+        evidence_text = self.evidence.prompt_summary(mission.get('evidence_ledger'))
+        approval = mission.get('approval') or {}
+        approval_text = f"{approval.get('status','NOT_REQUESTED')} / scope={approval.get('scope','n/a')} / note={approval.get('note','')}"
+        provider_note = (
+            '\nPROVIDER MODE: StarNet native external-harness run. StarNet may expose tools according to the selected StarNet agent\'s own grants. '
+            'Use only read-only/research tools where the role contract permits; ULTRON does not authorize external mutation.'
+            if self.provider.name == 'starnet' else
+            ('\nPROVIDER MODE: direct local Ollama. Use ULTRON host_actions for public web research when available; the model itself has no browser. '
+             'Do not claim web access or current facts unless a successful web.search/web.fetch HOST TOOL RESULT supports them.'
+             if self.provider.name == 'ollama' else
+             f'\nPROVIDER MODE: {self.provider.name}. Do not claim tool access that this provider did not supply.')
+        )
+        return (
+            AGENT_PROMPTS[agent_id]
+            + f"\n\nMISSION TITLE: {mission['title']}"
+            + f"\nMISSION BRIEF: {mission['brief']}"
+            + f"\nWORKFLOW: {mission.get('workflow_name')}"
+            + f"\nCURRENT STAGE: {stage['label']}"
+            + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
+            + f"\nREVISION NUMBER: {mission.get('revision_count', 0)}"
+            + (f"\nQA REVISION INSTRUCTIONS: {mission.get('qa_feedback')}" if mission.get('qa_feedback') else '')
+            + f"\nREADABLE PATH PREFIXES: {allowed.get('read_paths', [])}"
+            + f"\nWRITABLE PATH PREFIXES: {allowed.get('write_paths', [])}"
+            + f"\nDELIVERY POLICY: {mission.get('delivery_policy', 'human_approved_shipping')} — artifact approval does NOT authorize external mutation. Preferred path: SHIPPING proposes host-defined action_recipes; raw external_actions are disabled unless the Commander explicitly enables legacy mode. A second approval is bound to the compiled exact action-plan hash."
+            + f"\nTOKEN BUDGET REMAINING BEFORE THIS STAGE: {mission.get('budget_remaining')}"
+            + f"\nCOMMANDER POWER TIER: {self.power.effective(agent_id, mission['id']).get('tier','NORMAL')}"
+            + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects. Available host tools may include fs.read, fs.list, fs.write, shell.exec, web.search, and web.fetch. web.search takes {tool:'web.search',query:'...',limit:8}; web.fetch takes {tool:'web.fetch',url:'https://...'}. Public-web tools are read-only, size/time bounded, and may be unavailable. ORACLE should use them for current public evidence when live research is required, then cite the returned URLs in its workspace output. The host may deny any request. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
+            + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
+            + provider_note
+            + "\nSTRUCTURED OUTPUT RELIABILITY: Return exactly one compact valid JSON object. No markdown fences or prose outside JSON. Keep summaries short, avoid unnecessary duplication, and keep each write focused so the response can finish cleanly before model/output limits."
+            + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
+            + "\n\nHOST EVIDENCE LEDGER (current mission):\n" + evidence_text
+            + "\n\nCOMMANDER APPROVAL STATE (host-controlled):\n" + approval_text
+            + "\n\nPHYSICAL WORKSPACE SNAPSHOT:\n" + workspace_snapshot
+            + "\n\nUPSTREAM RECORD:\n" + ('\n\n'.join(upstream) if upstream else '(none)')
+            + "\n\nThe ULTRON host, not you, performs workspace writes after validating your JSON action envelope. Do not claim a file was written unless you request it in writes."
+        )
+
+    @staticmethod
+    def _json_from_text(text: str) -> Dict[str, Any]:
+        """Parse the first complete JSON object without rewriting model meaning.
+
+        Local models sometimes prepend prose or append commentary. raw_decode lets ULTRON
+        accept a complete embedded object while still rejecting genuinely truncated JSON.
+        Truncated/invalid output is handled by one bounded model repair retry upstream.
+        """
+        candidate = str(text or '').strip().lstrip('\ufeff')
+        if '```' in candidate:
+            candidate = candidate.replace('```json', '').replace('```JSON', '').replace('```', '').strip()
+        if not candidate:
+            raise ValueError('agent output was empty')
+
+        try:
+            payload = json.loads(candidate)
+            if not isinstance(payload, dict):
+                raise ValueError('agent output must be a JSON object')
+            return payload
+        except Exception as whole_error:
+            decoder = json.JSONDecoder()
+            last_error = whole_error
+            for idx, ch in enumerate(candidate):
+                if ch != '{':
+                    continue
+                try:
+                    payload, _ = decoder.raw_decode(candidate[idx:])
+                except json.JSONDecodeError as exc:
+                    last_error = exc
+                    continue
+                if isinstance(payload, dict):
+                    return payload
+            raise last_error
+
+    def _parse_agent_payload(self, text: str, agent_id: str) -> Dict[str, Any]:
+        try:
+            payload = self._json_from_text(text)
+        except Exception as exc:
+            raise RuntimeError(f'{agent_id} returned invalid action JSON: {exc}') from exc
+        if agent_id != 'watchdog':
+            payload.setdefault('summary', '')
+            payload.setdefault('writes', [])
+        return payload
+
+    @staticmethod
+    def _parse_qa_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+        decision = str(payload.get('decision', 'REVISE')).upper()
+        if decision not in {'PASS', 'REVISE'}:
+            decision = 'REVISE'
+        reasons = payload.get('reasons', [])
+        if not isinstance(reasons, list):
+            reasons = [str(reasons)]
+        return {
+            'decision': decision,
+            'reasons': [str(x) for x in reasons][:8],
+            'instructions': str(payload.get('instructions', ''))[:1200],
+            'inspected_paths': [str(x) for x in (payload.get('inspected_paths', []) or [])][:20],
+        }
+
+    def _complete_locked(self, mission: Dict[str, Any]):
+        approval = mission.get('approval') or {}
+        if approval.get('status') != 'APPROVED':
+            raise RuntimeError('cannot complete mission without fresh Commander approval')
+        fresh = self._approval_snapshot(mission)
+        if not self._approval_snapshot_equal(approval.get('snapshot'), fresh):
+            approval['status'] = 'STALE'
+            mission['approval'] = approval
+            mission['status'] = 'AWAITING_APPROVAL'
+            self.store.state['metrics']['approval_stale'] += 1
+            raise RuntimeError('approved output snapshot changed before final shipping')
+        mission['workspace_files'] = self.workspace.list_files(mission['id'], include_preview=False)
+        filename = self.artifacts.ship(mission)
+        mission['outbox_file'] = filename
+        committed = self.memory.commit_candidates(mission['id'], mission.get('memory_candidates', []))
+        mission['memories_committed'] = committed
+        self.store.state['metrics']['memories_committed'] += len(committed)
+        mission['status'] = 'COMPLETE'
+        mission['next_stage_id'] = None
+        mission['completed_at'] = utcnow()
+        self.store.state['metrics']['completed'] += 1
+        self.power.expire_mission(mission['id'])
+
+    def _cancel_locked(self, mission: Dict[str, Any]):
+        mission['status'] = 'CANCELLED'
+        mission['completed_at'] = utcnow()
+        mission['active_agent'] = None
+        mission['step_in_progress'] = False
+        self.store.state['metrics']['cancelled'] += 1
+        self.power.expire_mission(mission['id'])
+        self.store.save()
+        self.store.event('CONTROL', 'mission cancelled', mission['id'])
+
+    def _fail(self, mission_id: str, exc: Exception):
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if mission and mission.get('status') not in {'FAILED', 'CANCELLED', 'COMPLETE'}:
+                mission['status'] = 'FAILED'
+                mission['error'] = str(exc)
+                mission['completed_at'] = utcnow()
+                mission['active_agent'] = None
+                mission['step_in_progress'] = False
+                self.store.state['metrics']['failed'] += 1
+                if 'token limit exceeded' in str(exc).lower() or 'token budget exceeded' in str(exc).lower():
+                    self.store.state['metrics']['budget_failures'] += 1
+                self.power.expire_mission(mission_id)
+                self.artifacts.write_manifest(mission)
+            for agent in self.store.state.get('agents', []):
+                if agent.get('mission_id') == mission_id:
+                    agent.update(status='ERROR', mission_id=None, step=None, provider_run_id=None)
+            self.store.save()
+        self.store.event('ERROR', f'mission failed: {exc}', mission_id)
