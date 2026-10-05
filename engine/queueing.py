@@ -76,6 +76,20 @@ class AutomationQueue:
         con.execute('PRAGMA synchronous=FULL')
         return con
 
+
+    def _live_distribution_context(self) -> Dict[str, Any]:
+        """Read the host-owned live distribution route, if one is configured."""
+        path = self.path.parent.parent / 'config' / 'live_distribution.json'
+        if not path.is_file():
+            return {}
+        try:
+            raw = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            return {}
+        if not isinstance(raw, dict) or not raw.get('enabled'):
+            return {}
+        return raw
+
     def _init_db(self):
         with self._connect() as con:
             con.executescript('''
@@ -476,12 +490,26 @@ class AutomationQueue:
                 mission['id'],
             )
             return None
+        live_distribution = self._live_distribution_context()
+        site = live_distribution.get('site') or {}
+        checkout = live_distribution.get('checkout') or {}
+        live_note = ''
+        if live_distribution:
+            live_note = (
+                ' An already-observed owned/direct route is configured at '
+                + str(site.get('sales_page_url') or site.get('url') or '')
+                + ' with live hosted checkout at '
+                + str(checkout.get('url') or '')
+                + '. Treat this as evidence of an available direct-sales destination, not evidence of sales. '
+                + 'Prefer this route when it fits the approved catalog unless current research shows a materially better zero/low-upfront option.'
+            )
         params = {
             'catalog_context': 'Approved two-product passive catalog from mission ' + str(mission['id'])[:8],
             'channel_constraints': (
                 'No Etsy. Do not use Price Marketing as the storefront. $0 upfront preferred. '
                 'Research current legitimate digital-product distribution options. Account creation, terms acceptance, '
                 'identity/tax/payment connection, spending, and external publication remain operator-only gates.'
+                + live_note
             ),
         }
         job = self.enqueue(
@@ -607,16 +635,26 @@ class AutomationQueue:
                 mission['id'],
             )
             return None
+        live_distribution = self._live_distribution_context()
+        site = live_distribution.get('site') or {}
+        checkout = live_distribution.get('checkout') or {}
+        cta_url = str(site.get('sales_page_url') or site.get('url') or '')
         params = {
             'topic': 'Execute the highest-value first buyer-intent content brief from the attached approved passive-income content cluster for the exact same audience and owned products.',
             'audience': 'Use the exact primary audience defined in attached passive_catalog_strategy.md. Do not substitute a different niche.',
             'content_id': f'PASSIVE-{mission["id"][:8].upper()}-01',
-            'cta_url': '',
+            'cta_url': cta_url,
             'evidence': (
-                'Attached files are approved local product/catalog context, not proof of publication, demand, affiliate approval, or sales. '
+                'Attached files are approved local product/catalog context, not proof of demand, affiliate approval, or sales. '
                 'Verify any external factual claims, prices, or affiliate terms from current public/official sources. '
-                'Use owned-product CTAs from the attached storefront copy where appropriate, but if no verified public destination exists, '
-                'leave the destination unresolved and mark HUMAN ACTION REQUIRED. Do not use Price Marketing as the publishing destination.'
+                + (
+                    'A live owned sales destination is configured at ' + cta_url
+                    + ' with hosted checkout ' + str(checkout.get('url') or '')
+                    + '. This proves only that a public destination/checkout exists; it does not prove a sale, settlement, payout, or bank arrival. '
+                    if cta_url else
+                    'No verified public destination is configured; leave the destination unresolved and mark HUMAN ACTION REQUIRED. '
+                )
+                + 'Do not use Price Marketing as the publishing destination.'
             ),
         }
         job = self.enqueue(
