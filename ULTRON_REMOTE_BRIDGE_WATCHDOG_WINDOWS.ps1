@@ -10,6 +10,8 @@ $TaskName = "ULTRON Remote Chat Bridge"
 $Root = $PSScriptRoot
 $DataDir = Join-Path $Root "data"
 $LogPath = Join-Path $DataDir "remote_bridge.log"
+$CliOutPath = Join-Path $DataDir "remote_bridge_cli_stdout.log"
+$CliErrPath = Join-Path $DataDir "remote_bridge_cli_stderr.log"
 $StatePath = Join-Path $DataDir "remote_bridge_state.json"
 $AuthPath = Join-Path $env:USERPROFILE ".desktop-commander-device\device.json"
 $MaxBridgeAgeHours = 0.25
@@ -19,6 +21,29 @@ function Write-BridgeLog([string]$Message) {
   $line = "$(Get-Date -Format o)  $Message"
   Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8
   Write-Host $Message
+}
+
+function Resolve-NodePath {
+  $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
+  if ($cmd -and (Test-Path -LiteralPath $cmd.Source)) { return $cmd.Source }
+  $candidates = @(
+    (Join-Path $env:ProgramFiles "nodejs\node.exe"),
+    (Join-Path $env:LOCALAPPDATA "Programs\nodejs\node.exe")
+  ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+  if ($candidates.Count -gt 0) { return [string]$candidates[0] }
+  return $null
+}
+
+function Resolve-CachedDesktopCommanderEntry {
+  $root = Join-Path $env:LOCALAPPDATA "npm-cache\_npx"
+  if (-not (Test-Path -LiteralPath $root)) { return $null }
+  try {
+    $matches = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter "index.js" -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -like "*\node_modules\@wonderwhy-er\desktop-commander\dist\index.js" } |
+      Sort-Object LastWriteTime -Descending)
+    if ($matches.Count -gt 0) { return [string]$matches[0].FullName }
+  } catch {}
+  return $null
 }
 
 function Resolve-NpxPath {
@@ -124,9 +149,15 @@ function Stop-BridgeProcesses([string]$Reason) {
 }
 
 function Recent-BridgeLogHasFatalSignal {
-  if (-not (Test-Path -LiteralPath $LogPath)) { return $false }
   try {
-    $tail = (Get-Content -LiteralPath $LogPath -Tail 120 -ErrorAction Stop) -join [Environment]::NewLine
+    $chunks = @()
+    foreach ($path in @($LogPath, $CliOutPath, $CliErrPath)) {
+      if (Test-Path -LiteralPath $path) {
+        $chunks += ((Get-Content -LiteralPath $path -Tail 120 -ErrorAction SilentlyContinue) -join [Environment]::NewLine)
+      }
+    }
+    if ($chunks.Count -eq 0) { return $false }
+    $tail = $chunks -join [Environment]::NewLine
     return [bool]($tail -match '(?i)(authorization.*(?:failed|expired|revoked)|device.*revoked|invalid.*token|fatal|unhandled|not reachable)')
   } catch {
     return $false
@@ -152,12 +183,14 @@ function Ensure-BridgeRunning {
     return 5
   }
 
+  $node = Resolve-NodePath
+  $entry = Resolve-CachedDesktopCommanderEntry
   $npx = Resolve-NpxPath
-  if (-not $npx) {
-    Write-BridgeLog "Desktop Commander Remote not started: npx.cmd could not be resolved from PATH or known Node.js locations."
+  if ((-not $node -or -not $entry) -and -not $npx) {
+    Write-BridgeLog "Desktop Commander Remote not started: neither cached Node CLI nor npx.cmd could be resolved."
     return 2
   }
-  Save-BridgeState $npx
+  if ($npx) { Save-BridgeState $npx }
 
   $existing = Get-BridgeProcesses
   if ($existing.Count -gt 0) {
@@ -175,12 +208,18 @@ function Ensure-BridgeRunning {
   }
 
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
-  $quotedNpx = '"' + $npx + '"'
-  $quotedLog = '"' + $LogPath + '"'
-  $cmd = "$quotedNpx -y @wonderwhy-er/desktop-commander@latest remote --debug >> $quotedLog 2>&1"
-
-  $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/d", "/c", $cmd -WindowStyle Hidden -PassThru
-  Write-BridgeLog "Requested Desktop Commander Remote start through $npx (wrapper PID $($proc.Id))."
+  if ($node -and $entry) {
+    $entryArg = '"' + $entry + '"'
+    $proc = Start-Process -FilePath $node -ArgumentList @($entryArg, "remote", "--debug") -WindowStyle Hidden -RedirectStandardOutput $CliOutPath -RedirectStandardError $CliErrPath -PassThru
+    Write-BridgeLog "Requested Desktop Commander Remote direct hidden start through cached CLI (PID $($proc.Id))."
+  } else {
+    $quotedNpx = '"' + $npx + '"'
+    $quotedLog = '"' + $CliOutPath + '"'
+    $quotedErr = '"' + $CliErrPath + '"'
+    $cmd = "$quotedNpx -y @wonderwhy-er/desktop-commander@latest remote --debug 1>>$quotedLog 2>>$quotedErr"
+    $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/d", "/c", $cmd -WindowStyle Hidden -PassThru
+    Write-BridgeLog "Requested Desktop Commander Remote npx fallback start (wrapper PID $($proc.Id))."
+  }
   for ($attempt = 1; $attempt -le 20; $attempt++) {
     Start-Sleep -Seconds 1
     $started = Get-BridgeProcesses
