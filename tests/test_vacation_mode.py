@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 import ULTRON_VACATION_MODE_WINDOWS as vacation
@@ -46,6 +47,32 @@ class VacationModeTests(unittest.TestCase):
         m = self.base_mission()
         m["created_at"] = (datetime.now(timezone.utc)-timedelta(days=2)).isoformat()
         self.assertFalse(vacation.eligible_for_local_autoapprove(m, datetime.now(timezone.utc)-timedelta(hours=1)))
+
+    def test_enqueue_if_idle_reuses_existing_open_job(self):
+        snap = {"jobs": [{"id":"j1","pack_id":"passive_income_factory","state":"RUNNING","priority":72}]}
+        with patch.object(vacation, "request_json", return_value=snap) as req:
+            row = vacation.enqueue_if_idle("token", "passive_income_factory", vacation.PASSIVE_PARAMS, 72)
+        self.assertEqual(row["id"], "j1")
+        self.assertTrue(row["vacation_reused_existing"])
+        self.assertEqual(req.call_count, 1)
+
+    def test_recurring_schedules_default_to_skip_open_work(self):
+        calls = []
+        def fake_request(path, **kwargs):
+            calls.append((path, kwargs))
+            return {"id":"s1"}
+        with patch.object(vacation, "request_json", side_effect=fake_request):
+            vacation.add_schedule(
+                "token",
+                name="VACATION: Passive",
+                pack_id="passive_income_factory",
+                params=vacation.PASSIVE_PARAMS,
+                interval_minutes=1440,
+                max_runs=7,
+                priority=72,
+            )
+        payload = calls[-1][1]["payload"]
+        self.assertEqual(payload["overlap_policy"], "SKIP_IF_OPEN")
 
     def test_vacation_defaults_keep_cash_ahead_of_passive(self):
         self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
