@@ -689,8 +689,9 @@ def start(root: Path):
     if existing.get("active") and hb and end and datetime.now(timezone.utc) < end and (datetime.now(timezone.utc)-hb) < timedelta(minutes=3):
         print("[OK] Vacation Mode is already active.")
         bridge_result = install_remote_bridge_task(root)
+        github_fallback = install_github_remote_control_task(root)
         print("Remote phone bridge watchdog:", "ON" if bridge_result.get("installed") else "WARNING - bridge watchdog unavailable")
-    print("GitHub fallback control:", "ON" if github_fallback.get("installed") else "WARNING - GitHub fallback task unavailable")
+        print("GitHub fallback control:", "ON" if github_fallback.get("installed") else "WARNING - GitHub fallback task unavailable")
         print("Status:", root / STATUS_REL)
         return 0
 
