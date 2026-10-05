@@ -32,5 +32,31 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         self.assertIn("Lemon Squeezy", joined)
 
 
+    def test_price_marketing_fallback_uses_area_and_categories_not_brand_title(self):
+        mission = {
+            "workflow_id": "price_marketing_scout",
+            "title": "Price Marketing Live Scout — St. Petersburg / Pinellas County, FL",
+            "brief": "Run the Price Marketing Master Local Prospect Finder.",
+            "workflow_pack": {
+                "pack_id": "price_marketing_scout",
+                "params": {
+                    "area": "St. Petersburg / Pinellas County, FL",
+                    "categories": "restaurants, salons/barbers, specialty retail, repair/service shops, contractors",
+                },
+            },
+        }
+        actions = WorkflowEngine._fallback_web_search_actions(mission)
+        self.assertEqual(len(actions), 3)
+        joined = " ".join(x["query"] for x in actions)
+        self.assertIn("St. Petersburg", joined)
+        self.assertIn("restaurants", joined)
+        self.assertIn("salons", joined)
+        self.assertIn("repair", joined)
+        self.assertNotIn("Price Marketing Live Scout", joined)
+        for action in actions:
+            self.assertEqual(action["tool"], "web.search")
+            self.assertLessEqual(action["limit"], 8)
+
+
 if __name__ == "__main__":
     unittest.main()
