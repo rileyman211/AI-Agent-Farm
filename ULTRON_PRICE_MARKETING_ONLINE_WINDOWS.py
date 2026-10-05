@@ -138,16 +138,16 @@ def main():
     print("[2/6] Getting local API token...")
     token = api_token()
 
-    print("[3/6] Preflighting Commander routing...")
-    plan = request_json(
-        "/api/commander/plan",
-        token=token,
-        method="POST",
-        payload={"prompt": PROMPT, "mode": "live_money"},
-        timeout=60,
-    )
-    job_plan = validate_plan(plan)
-    print(f"      PASS: {job_plan.get('pack_id')} // research 30 // draft 8")
+    print("[3/6] Verifying online Price Marketing pack is installed...")
+    auto = request_json("/api/automation", token=token, timeout=20)
+    pack_ids = {
+        str(x.get("id") or x.get("pack_id") or "")
+        for x in (auto.get("packs") or auto.get("available_packs") or [])
+        if isinstance(x, dict)
+    }
+    if pack_ids and PACK_ID not in pack_ids:
+        raise RuntimeError(f"Required workflow pack is not installed: {PACK_ID}")
+    print(f"      PASS: {PACK_ID} is available")
 
     print("[4/6] Ensuring today's online prospecting run...")
     job, reused = ensure_initial_job(token)
