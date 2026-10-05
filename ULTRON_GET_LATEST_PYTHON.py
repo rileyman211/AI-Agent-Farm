@@ -190,8 +190,32 @@ def safe_requeue(root: Path):
         print(f"      [WARN] Safe Commander recovery exited with code {proc.returncode}. Update remains valid.")
 
 def validate(root: Path):
-    run([sys.executable, "-m", "py_compile", "engine/commander.py", "engine/runner.py", "runtime.py"], root)
-    run([sys.executable, "-m", "unittest", "tests.test_commander_batch", "-v"], root)
+    run(
+        [
+            sys.executable, "-m", "py_compile",
+            "engine/commander.py",
+            "engine/runner.py",
+            "engine/state.py",
+            "engine/hosttools.py",
+            "engine/queueing.py",
+            "runtime.py",
+            "ULTRON_VACATION_MODE_WINDOWS.py",
+            "ULTRON_CHAT_CONTROL_WINDOWS.py",
+            "ULTRON_GET_LATEST_PYTHON.py",
+        ],
+        root,
+    )
+    run(
+        [
+            sys.executable, "-m", "unittest",
+            "tests.test_commander_batch",
+            "tests.test_vacation_mode",
+            "tests.test_runner_web_research_fallback",
+            "tests.test_windows_get_latest_bootstrap",
+            "-v",
+        ],
+        root,
+    )
     verify_frontend(root)
     node = shutil.which("node")
     if node:
