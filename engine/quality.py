@@ -366,7 +366,7 @@ class QualityGate:
             strategy_text = str((by_path.get('plans/distribution_strategy.md') or {}).get('preview') or '')
             launch_text = str((by_path.get('output/primary_storefront_launch.md') or {}).get('preview') or '')
             import re as _re
-            _marker = _re.compile(r'(?im)^\\s*PRIMARY_PROVIDER\\s*:\\s*(gumroad|payhip|lemon_squeezy|ko_fi|other)\\s*$')
+            _marker = _re.compile(r'(?im)^\s*PRIMARY_PROVIDER\s*:\s*(gumroad|payhip|lemon_squeezy|ko_fi|other)\s*$')
             _sm = _marker.search(strategy_text)
             _lm = _marker.search(launch_text)
             _provider_ok = bool(_sm and _lm and _sm.group(1) == _lm.group(1))
