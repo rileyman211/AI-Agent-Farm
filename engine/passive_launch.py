@@ -33,6 +33,17 @@ RENDERED_FILES = (
     'output/lead_magnet.pdf',
 )
 
+DISTRIBUTION_FILES = (
+    'output/distribution_channel_matrix.md',
+    'output/primary_storefront_launch.md',
+    'output/product_1_listing.md',
+    'output/product_2_listing.md',
+    'output/bundle_listing.md',
+    'output/lead_magnet_capture.md',
+    'output/payment_fulfillment_map.md',
+    'output/publish_checklist.md',
+)
+
 
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -64,6 +75,29 @@ class PassiveLaunchDesk:
             'size': path.stat().st_size if exists else 0,
             'sha256': _sha256(path) if exists else None,
             'url': f'/runs/{mission_id}/workspace/{rel}' if exists else None,
+        }
+
+    @staticmethod
+    def _mission_summary(mission: Dict[str, Any] | None) -> Dict[str, Any] | None:
+        if not mission:
+            return None
+        shipped = any(
+            str(step.get('agent_id') or '').lower() == 'shipper'
+            and str(step.get('status') or '').upper() == 'COMPLETE'
+            for step in (mission.get('steps') or [])
+        )
+        return {
+            'id': mission.get('id'),
+            'title': mission.get('title'),
+            'workflow_id': mission.get('workflow_id'),
+            'status': str(mission.get('status') or 'UNKNOWN').upper(),
+            'approval_status': str((mission.get('approval') or {}).get('status') or 'NOT_REQUESTED').upper(),
+            'host_qa': (mission.get('host_quality') or {}).get('decision'),
+            'revision_count': int(mission.get('revision_count') or 0),
+            'max_revisions': int(mission.get('max_revisions') or 0),
+            'error': mission.get('error'),
+            'shipped': shipped,
+            'outbox_file': mission.get('outbox_file'),
         }
 
     @staticmethod
@@ -105,6 +139,8 @@ class PassiveLaunchDesk:
                 'packages': [],
                 'supporting_files': [],
                 'distribution_followup': None,
+                'distribution_mission': None,
+                'distribution_files': [],
                 'content_followup': None,
             }
 
@@ -127,6 +163,14 @@ class PassiveLaunchDesk:
         jobs = (automation_snapshot or {}).get('jobs') or []
         distribution = self._followup(mission_id, jobs, 'distribution')
         followup = self._followup(mission_id, jobs, 'content')
+        distribution_mission = next((m for m in (missions or []) if distribution and str(m.get('id') or '') == str(distribution.get('mission_id') or '')), None)
+        distribution_details = self._mission_summary(distribution_mission)
+        distribution_files = []
+        if distribution_mission:
+            distribution_files = [
+                self._artifact(str(distribution_mission.get('id') or ''), Path(rel).name, rel, 'distribution_output')
+                for rel in DISTRIBUTION_FILES
+            ]
         published = self._published_receipt(mission)
 
         operator_required = False
@@ -142,6 +186,8 @@ class PassiveLaunchDesk:
             state, next_action, operator_required = 'FAILED', 'REVIEW_FAILURE', True
         elif status == 'CANCELLED':
             state, next_action, operator_required = 'CANCELLED', 'RUN_NEW_PASSIVE_FACTORY', True
+        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution_details and str(distribution_details.get('status') or '') == 'AWAITING_APPROVAL':
+            state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and str(distribution.get('state') or '') == 'WAITING_HUMAN':
             state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and followup:
@@ -182,6 +228,8 @@ class PassiveLaunchDesk:
             'rendered_files': rendered,
             'supporting_files': sources,
             'distribution_followup': distribution,
+            'distribution_mission': distribution_details,
+            'distribution_files': distribution_files,
             'content_followup': followup,
             'truth_boundary': (
                 'Local product files and mission state are host-observed. '
