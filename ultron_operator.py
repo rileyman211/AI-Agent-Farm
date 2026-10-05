@@ -225,7 +225,7 @@ def backup(out=None, *, data_dir=None, skip_empty=False):
         if skip_empty:
             return {'version': VERSION, 'ok': True, 'skipped': True, 'files': [], 'path': str(out)}
         source.mkdir(parents=True, exist_ok=True)
-    files = [p for p in sorted(source.rglob('*')) if p.is_file()]
+    files = [p for p in sorted(source.rglob('*')) if _backup_candidate(p)]
     if skip_empty and not files:
         return {'version': VERSION, 'ok': True, 'skipped': True, 'files': [], 'path': str(out)}
     if out.exists():
@@ -236,7 +236,10 @@ def backup(out=None, *, data_dir=None, skip_empty=False):
         rel = src.relative_to(source).as_posix()
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        if src.suffix.lower() == '.sqlite3':
+            _snapshot_sqlite(src, dest)
+        else:
+            shutil.copy2(src, dest)
         manifest_files.append({'path': rel, 'size': dest.stat().st_size, 'sha256': _sha(dest)})
     manifest = {'schema': 3, 'version': VERSION, 'created_at': _now(), 'source': str(source),
                 'files': manifest_files,
