@@ -12,7 +12,7 @@ $DataDir = Join-Path $Root "data"
 $LogPath = Join-Path $DataDir "remote_bridge.log"
 $StatePath = Join-Path $DataDir "remote_bridge_state.json"
 $AuthPath = Join-Path $env:USERPROFILE ".desktop-commander-device\device.json"
-$MaxBridgeAgeHours = 6
+$MaxBridgeAgeHours = 0.25
 
 function Write-BridgeLog([string]$Message) {
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
@@ -63,7 +63,19 @@ function Get-KeepAwakeProcesses {
 }
 
 function Start-KeepAwake {
-  if ((Get-KeepAwakeProcesses).Count -gt 0) { return }
+  $existing = @(Get-KeepAwakeProcesses)
+  if ($existing.Count -gt 0) {
+    if ($existing.Count -gt 1) {
+      $keep = $existing | Sort-Object ProcessId | Select-Object -First 1
+      foreach ($row in $existing) {
+        if ([int]$row.ProcessId -ne [int]$keep.ProcessId) {
+          try { Stop-Process -Id ([int]$row.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
+        }
+      }
+      Write-BridgeLog "Pruned duplicate no-sleep keepers; retained PID $($keep.ProcessId)."
+    }
+    return
+  }
   $args = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -KeepAwake'
   Start-Process -FilePath "powershell.exe" -ArgumentList $args -WindowStyle Hidden
   Write-BridgeLog "Started Windows no-sleep keeper for persistent remote control."
@@ -154,7 +166,7 @@ function Ensure-BridgeRunning {
       Stop-BridgeProcesses "recent bridge log contains an authentication/channel fatal signal"
       $existing = @()
     } elseif ($oldestHours -ge $MaxBridgeAgeHours) {
-      Stop-BridgeProcesses "proactive $MaxBridgeAgeHours-hour bridge refresh to clear stale remote sessions"
+      Stop-BridgeProcesses "proactive 15-minute bridge refresh to clear stale remote sessions"
       $existing = @()
     } else {
       Write-BridgeLog "Desktop Commander Remote already running (PID $($existing[0].ProcessId), age $([math]::Round($oldestHours,2))h)."
@@ -169,15 +181,16 @@ function Ensure-BridgeRunning {
 
   $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/d", "/c", $cmd -WindowStyle Hidden -PassThru
   Write-BridgeLog "Requested Desktop Commander Remote start through $npx (wrapper PID $($proc.Id))."
-  Start-Sleep -Seconds 6
-
-  $started = Get-BridgeProcesses
-  if ($started.Count -gt 0) {
-    Write-BridgeLog "Desktop Commander Remote process observed (PID $($started[0].ProcessId)). Debug logging enabled."
-    return 0
+  for ($attempt = 1; $attempt -le 20; $attempt++) {
+    Start-Sleep -Seconds 1
+    $started = Get-BridgeProcesses
+    if ($started.Count -gt 0) {
+      Write-BridgeLog "Desktop Commander Remote process observed (PID $($started[0].ProcessId)) after $attempt second(s). Debug logging enabled."
+      return 0
+    }
   }
 
-  Write-BridgeLog "Desktop Commander Remote start was requested but no matching process was observed."
+  Write-BridgeLog "Desktop Commander Remote start was requested but no matching process was observed after 20 seconds."
   return 3
 }
 
