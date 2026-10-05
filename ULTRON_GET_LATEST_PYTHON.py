@@ -198,16 +198,43 @@ def validate(root: Path):
         run([node, "--check", "frontend/app.js"], root)
 
 def start_ultron(root: Path):
-    launcher = root / "ULTRON_LIVE_WINDOWS.bat"
-    if not launcher.is_file():
-        launcher = root / "ULTRON_START_WINDOWS.bat"
-    if not launcher.is_file():
+    ps1 = root / "launch_local_ollama_farm_windows.ps1"
+    bat = root / "ULTRON_LIVE_WINDOWS.bat"
+    fallback = root / "ULTRON_START_WINDOWS.bat"
+    if not ps1.is_file() and not bat.is_file() and not fallback.is_file():
         raise RuntimeError("no ULTRON launcher found after update")
-    subprocess.Popen(
-        ["cmd.exe", "/c", "start", "", str(launcher)],
-        cwd=str(root),
-        creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
-    )
+
+    log = root / "data" / "updater_runtime_start.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    handle = log.open("a", encoding="utf-8")
+    flags = 0
+    if os.name == "nt":
+        flags = (
+            getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    try:
+        if ps1.is_file():
+            cmd = [
+                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", str(ps1),
+            ]
+        elif bat.is_file():
+            cmd = ["cmd.exe", "/d", "/c", str(bat)]
+        else:
+            cmd = ["cmd.exe", "/d", "/c", str(fallback)]
+        subprocess.Popen(
+            cmd,
+            cwd=str(root),
+            stdin=subprocess.DEVNULL,
+            stdout=handle,
+            stderr=subprocess.STDOUT,
+            creationflags=flags,
+            close_fds=True,
+        )
+    finally:
+        handle.close()
 
 def main():
     ap = argparse.ArgumentParser()

@@ -90,6 +90,26 @@ def health_ok() -> bool:
         return False
 
 
+def live_runtime_health() -> dict:
+    try:
+        return request_json("/api/health", timeout=4)
+    except Exception:
+        return {}
+
+
+def live_runtime_ok() -> bool:
+    health = live_runtime_health()
+    model = str(health.get("model") or "").lower()
+    return (
+        bool(health.get("ok"))
+        and str(health.get("mode") or "").lower() == "ollama"
+        and str(health.get("provider_bridge") or "").lower() == "ollama"
+        and bool(health.get("local_web_research"))
+        and bool(health.get("live_research"))
+        and (model == "qwen3:8b" or model.startswith("qwen3:8b"))
+    )
+
+
 def log(root: Path, message: str):
     path = root / LOG_REL
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,24 +120,84 @@ def log(root: Path, message: str):
 
 
 def start_runtime(root: Path):
-    if health_ok():
+    if live_runtime_ok():
         return
-    launcher = root / "ULTRON_LIVE_WINDOWS.bat"
-    if not launcher.is_file():
-        launcher = root / "ULTRON_START_WINDOWS.bat"
-    if not launcher.is_file():
-        raise RuntimeError("ULTRON launcher not found")
-    subprocess.Popen(
-        ["cmd.exe", "/c", "start", "", str(launcher)],
-        cwd=str(root),
-        creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
-    )
-    deadline = time.time() + 90
+
+    # A healthy simulation/StarNet/stale runtime is not sufficient for unattended
+    # money work. Stop only the local 8765 listener, then launch the explicit
+    # direct-Ollama + public-web runtime with ExecutionPolicy Bypass.
+    if os.name == "nt":
+        try:
+            probe = subprocess.run(
+                [
+                    "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                    "-Command",
+                    "Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | "
+                    "ForEach-Object { if ($_.OwningProcess -gt 0) { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }",
+                ],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+        except Exception:
+            pass
+
+    ps1 = root / "launch_local_ollama_farm_windows.ps1"
+    bat = root / "ULTRON_LIVE_WINDOWS.bat"
+    if not ps1.is_file() and not bat.is_file():
+        raise RuntimeError("ULTRON live Ollama launcher not found")
+
+    log_path = root / "data" / "vacation_runtime.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_handle = log_path.open("a", encoding="utf-8")
+    creationflags = 0
+    if os.name == "nt":
+        creationflags = (
+            getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+
+    try:
+        if ps1.is_file():
+            subprocess.Popen(
+                [
+                    "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                    "-File", str(ps1),
+                ],
+                cwd=str(root),
+                stdin=subprocess.DEVNULL,
+                stdout=log_handle,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+                close_fds=True,
+            )
+        else:
+            subprocess.Popen(
+                ["cmd.exe", "/d", "/c", str(bat)],
+                cwd=str(root),
+                stdin=subprocess.DEVNULL,
+                stdout=log_handle,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+                close_fds=True,
+            )
+    finally:
+        log_handle.close()
+
+    deadline = time.time() + 120
+    last = {}
     while time.time() < deadline:
-        if health_ok():
+        last = live_runtime_health()
+        if live_runtime_ok():
             return
         time.sleep(2)
-    raise RuntimeError("ULTRON did not become healthy on 127.0.0.1:8765")
+    raise RuntimeError(
+        "ULTRON did not become vacation-ready on 127.0.0.1:8765 "
+        f"(health={json.dumps(last, sort_keys=True)[:700]}). "
+        f"See {log_path}"
+    )
 
 
 def token() -> str:
@@ -125,6 +205,39 @@ def token() -> str:
     if not value:
         raise RuntimeError("ULTRON bootstrap returned no API token")
     return value
+
+
+def public_research_smoke(root: Path) -> dict:
+    """Verify the same bounded read-only search broker used by local Ollama missions."""
+    prior = os.environ.get("ULTRON_LOCAL_WEB_RESEARCH")
+    os.environ["ULTRON_LOCAL_WEB_RESEARCH"] = "1"
+    try:
+        from engine.hosttools import HostToolBroker
+        from engine.power import PowerBroker
+        broker = HostToolBroker(root, root / "runs", PowerBroker(root / "data" / "power_grants.json"))
+        result = broker.execute(
+            "oracle",
+            "vacation-preflight",
+            {
+                "tool": "web.search",
+                "query": "remote freelance lead research presentation content editing jobs",
+                "limit": 3,
+            },
+        )
+        rows = result.get("results") or []
+        if not result.get("ok") or not any(str(x.get("url") or "").strip() for x in rows if isinstance(x, dict)):
+            raise RuntimeError("bounded host web.search returned no usable public result")
+        return {
+            "ok": True,
+            "source": result.get("source"),
+            "result_count": len(rows),
+            "sample_url": str((rows[0] or {}).get("url") or "")[:500] if rows else "",
+        }
+    finally:
+        if prior is None:
+            os.environ.pop("ULTRON_LOCAL_WEB_RESEARCH", None)
+        else:
+            os.environ["ULTRON_LOCAL_WEB_RESEARCH"] = prior
 
 
 def read_marker(root: Path) -> dict:
@@ -371,18 +484,57 @@ def install_watchdog_task(root: Path):
     bat = root / "ULTRON_VACATION_WATCHDOG_WINDOWS.bat"
     if not bat.is_file():
         return {"installed": False, "reason": "watchdog_bat_missing"}
+
+    escaped_bat = str(bat).replace("'", "''")
+    ps = (
+        "$ErrorActionPreference='Stop';"
+        f"$name='{WATCHDOG_TASK_NAME}';"
+        f"$bat='{escaped_bat}';"
+        "$action=New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/d /c ""'+$bat+'""');"
+        "$triggers=@("
+        "(New-ScheduledTaskTrigger -AtLogOn),"
+        "(New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) "
+        "-RepetitionInterval (New-TimeSpan -Minutes 5) "
+        "-RepetitionDuration (New-TimeSpan -Days 3650))"
+        ");"
+        "$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun "
+        "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew;"
+        "Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null"
+    )
+    try:
+        proc = subprocess.run(
+            [
+                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-Command", ps,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=35,
+        )
+        if proc.returncode == 0:
+            return {
+                "installed": True,
+                "mode": "wake_logon_5m",
+                "returncode": 0,
+                "stdout": (proc.stdout or "")[-1000:],
+                "stderr": (proc.stderr or "")[-1000:],
+            }
+    except Exception as exc:
+        proc = None
+
     command = [
         "schtasks.exe", "/Create", "/F",
         "/SC", "MINUTE", "/MO", "5",
         "/TN", WATCHDOG_TASK_NAME,
         "/TR", f'"{bat}"',
     ]
-    proc = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    fallback = subprocess.run(command, capture_output=True, text=True, timeout=30)
     return {
-        "installed": proc.returncode == 0,
-        "returncode": proc.returncode,
-        "stdout": (proc.stdout or "")[-1000:],
-        "stderr": (proc.stderr or "")[-1000:],
+        "installed": fallback.returncode == 0,
+        "mode": "five_minute_fallback",
+        "returncode": fallback.returncode,
+        "stdout": (fallback.stdout or "")[-1000:],
+        "stderr": (fallback.stderr or "")[-1000:],
     }
 
 
@@ -477,8 +629,7 @@ def daemon(root: Path):
                 marker["end_reason"] = "seven_day_window_complete"
                 write_marker(root, marker)
                 remove_watchdog_task()
-                remove_remote_bridge_task(root)
-                log(root, "Vacation Mode seven-day window completed; schedules paused; watchdog tasks removed")
+                log(root, "Vacation Mode seven-day window completed; schedules paused; vacation watchdog removed; remote bridge watchdog retained")
                 break
             try:
                 if not health_ok():
@@ -519,17 +670,31 @@ def start(root: Path):
         print("Status:", root / STATUS_REL)
         return 0
 
-    print("[1/7] Starting/checking ULTRON...")
+    print("[1/8] Starting/checking vacation-ready ULTRON...")
     start_runtime(root)
+    health = live_runtime_health()
+    if not live_runtime_ok():
+        raise RuntimeError(f"Vacation Mode refuses to arm on non-live runtime: {health}")
+
+    print("[2/8] Verifying bounded public-web research...")
+    research_smoke = public_research_smoke(root)
+    print(
+        "      live runtime:",
+        f"{health.get('mode')} / {health.get('model')} / web={health.get('live_research')}",
+    )
+    print(
+        "      research smoke:",
+        f"{research_smoke.get('source')} / {research_smoke.get('result_count')} result(s)",
+    )
     api_token = token()
 
-    print("[2/7] Pausing any prior Vacation schedules...")
+    print("[3/8] Pausing any prior Vacation schedules...")
     pause_prior_vacation_schedules(api_token)
 
     started = datetime.now(timezone.utc)
     end_at = started + timedelta(days=DAYS)
 
-    print("[3/7] Queuing initial cash/passive work...")
+    print("[4/8] Queuing initial cash/passive work...")
     initial_jobs = [
         enqueue_if_idle(api_token, "active_cash_buyer_scout", BUYER_PARAMS, 100),
         enqueue_if_idle(api_token, "money_opportunity_scout", MONEY_PARAMS, 92),
@@ -539,7 +704,7 @@ def start(root: Path):
         if row.get("vacation_reused_existing"):
             log(root, f"Vacation Mode reused open {row.get('pack_id')} job {str(row.get('id') or '')[:8]} instead of duplicating it")
 
-    print("[4/7] Creating seven-day recurring schedules...")
+    print("[5/8] Creating seven-day recurring schedules...")
     schedules = [
         add_schedule(api_token, name="VACATION: Buyer Scout 12h", pack_id="active_cash_buyer_scout", params=BUYER_PARAMS, interval_minutes=720, max_runs=14, priority=100),
         add_schedule(api_token, name="VACATION: Money Scout 24h", pack_id="money_opportunity_scout", params=MONEY_PARAMS, interval_minutes=1440, max_runs=7, priority=92),
@@ -558,17 +723,19 @@ def start(root: Path):
         "autoapproved_missions": [],
         "autoapproved_count": 0,
         "runtime_healthy": True,
+        "runtime_health": health,
+        "research_smoke": research_smoke,
     }
     write_marker(root, marker)
 
-    print("[5/7] Writing initial Vacation status...")
+    print("[6/8] Writing initial Vacation status...")
     state = request_json("/api/state", token=api_token)
     automation = request_json("/api/automation", token=api_token)
     active_cash = request_json("/api/active-cash", token=api_token)
     passive_publication = request_json("/api/passive-publication", token=api_token)
     render_status(root, marker, automation, state, active_cash, passive_publication)
 
-    print("[6/7] Starting detached keep-awake/recovery watchdog...")
+    print("[7/8] Starting detached keep-awake/recovery watchdog...")
     creationflags = 0
     if os.name == "nt":
         creationflags = (
@@ -592,7 +759,7 @@ def start(root: Path):
     marker["remote_bridge_task"] = bridge_result
     write_marker(root, marker)
 
-    print("[7/7] Vacation Mode armed.")
+    print("[8/8] Vacation Mode armed.")
     print()
     print("Buyer Scout: every 12 hours // priority 100 // up to 8 found + 8 prepared")
     print("Money Scout: every 24 hours // priority 92")
@@ -615,8 +782,7 @@ def stop(root: Path):
         marker["end_reason"] = "operator_stop"
         write_marker(root, marker)
     remove_watchdog_task()
-    remove_remote_bridge_task(root)
-    print("[OK] Vacation Mode stopped; Vacation schedules paused; watchdog tasks removed.")
+    print("[OK] Vacation Mode stopped; Vacation schedules paused; vacation watchdog removed; remote bridge watchdog retained.")
     return 0
 
 

@@ -30,6 +30,15 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('requeue_latest_commander_safe_failures.py', text)
         self.assertIn('Commander default prompt verified: NON-PRICE / NON-ETSY.', text)
 
+    def test_python_updater_relaunches_live_runtime_headlessly(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_PYTHON.py').read_text(encoding='utf-8')
+        self.assertIn('launch_local_ollama_farm_windows.ps1', text)
+        self.assertIn('ExecutionPolicy', text)
+        self.assertIn('subprocess.DEVNULL', text)
+        self.assertIn('DETACHED_PROCESS', text)
+        self.assertIn('updater_runtime_start.log', text)
+        self.assertNotIn('["cmd.exe", "/c", "start", "", str(launcher)]', text)
+
     def test_full_update_retries_branch_and_archive_downloads(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.ps1').read_text(encoding='utf-8')
         self.assertIn('Invoke-GitHubRestWithRetry', text)

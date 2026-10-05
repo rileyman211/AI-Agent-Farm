@@ -60,13 +60,31 @@ function Ensure-BridgeRunning {
 }
 
 function Install-BridgeTask {
-  $taskCommand = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
+  $taskArgs = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
+
+  # Prefer the ScheduledTasks API so the bridge can recover at logon, every
+  # five minutes, after missed runs, and can wake the PC when Windows permits it.
+  try {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $taskArgs
+    $triggers = @(
+      (New-ScheduledTaskTrigger -AtLogOn),
+      (New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650))
+    )
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null
+    Write-BridgeLog "Installed resilient Desktop Commander Remote watchdog task: $TaskName (logon + 5m + WakeToRun)"
+    return (Ensure-BridgeRunning)
+  } catch {
+    Write-BridgeLog ("ScheduledTasks API registration failed; using schtasks fallback: " + $_.Exception.Message)
+  }
+
+  $taskCommand = 'powershell.exe ' + $taskArgs
   & schtasks.exe /Create /F /SC MINUTE /MO 5 /TN $TaskName /TR $taskCommand | Out-Null
   if ($LASTEXITCODE -ne 0) {
     Write-BridgeLog "Failed to create Desktop Commander Remote watchdog task (exit $LASTEXITCODE)."
     return 4
   }
-  Write-BridgeLog "Installed Desktop Commander Remote watchdog task: $TaskName"
+  Write-BridgeLog "Installed Desktop Commander Remote watchdog task using 5-minute fallback: $TaskName"
   return (Ensure-BridgeRunning)
 }
 
