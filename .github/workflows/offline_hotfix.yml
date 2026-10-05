@@ -20,6 +20,8 @@ on:
       - 'config/active_cash_apply_queue.json'
       - 'active_cash/CURRENT_TARGETS.md'
       - 'active_cash/APPLY_NOW.html'
+      - 'tools/build_application_samples.py'
+      - 'tools/build_apply_now_dashboard.py'
       - 'active_cash/proposals/**'
       - 'tools/requeue_latest_commander_safe_failures.py'
   workflow_dispatch:
@@ -31,7 +33,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build offline patch
         run: |
-          mkdir -p patch/frontend patch/engine patch/config/workflows patch/tools patch/active_cash/proposals
+          python tools/build_application_samples.py
+          python tools/build_apply_now_dashboard.py
+          mkdir -p patch/frontend patch/engine patch/config/workflows patch/tools patch/active_cash/proposals patch/active_cash/samples
           cp frontend/app.js patch/frontend/app.js
           cp engine/commander.py patch/engine/commander.py
           cp engine/runner.py patch/engine/runner.py
@@ -50,7 +54,10 @@ jobs:
           cp active_cash/CURRENT_TARGETS.md patch/active_cash/CURRENT_TARGETS.md
           cp active_cash/APPLY_NOW.html patch/active_cash/APPLY_NOW.html
           cp active_cash/proposals/*.md patch/active_cash/proposals/
+          cp active_cash/samples/*.pdf patch/active_cash/samples/
           cp tools/requeue_latest_commander_safe_failures.py patch/tools/requeue_latest_commander_safe_failures.py
+          cp tools/build_application_samples.py patch/tools/build_application_samples.py
+          cp tools/build_apply_now_dashboard.py patch/tools/build_apply_now_dashboard.py
           cat > patch/APPLY_OFFLINE_HOTFIX_WINDOWS.bat <<'BAT'
           @echo off
           setlocal EnableExtensions
