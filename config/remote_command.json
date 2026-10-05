@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "command_id": "bootstrap-status-20261005",
+  "action": "status",
+  "prompt": "",
+  "issued_at": "2026-10-05T16:13:00Z",
+  "note": "Safe GitHub fallback command channel. ULTRON only executes allowlisted local actions; external send/publish/spend/payment/account gates remain locked."
+}
