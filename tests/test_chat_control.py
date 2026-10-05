@@ -18,6 +18,9 @@ class ChatControlTests(unittest.TestCase):
         self.assertEqual(control.parse_command("vacation on")["action"], "vacation_start")
         self.assertEqual(control.parse_command("vacation off")["action"], "vacation_stop")
         self.assertEqual(control.parse_command("vacation status")["action"], "vacation_status")
+        self.assertEqual(control.parse_command("overnight")["action"], "vacation_start")
+        self.assertEqual(control.parse_command("overnight off")["action"], "vacation_stop")
+        self.assertEqual(control.parse_command("overnight status")["action"], "vacation_status")
 
     def test_commander_prompt_preserved(self):
         parsed = control.parse_command("commander Focus on fast-turn research buyers")
