@@ -208,7 +208,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Find supplemental current-demand cash paths without distracting from the buyer-intent scout.',
             })
-        if not exclusions['price_marketing'] and any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
+        if (not online_price_mode) and not exclusions['price_marketing'] and any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
             jobs.append({
                 'pack_id': 'price_marketing_scout',
                 'priority': 90,
