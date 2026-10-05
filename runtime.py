@@ -797,7 +797,7 @@ class Handler(SimpleHTTPRequestHandler):
                 sched = automation.add_schedule(
                     str(data.get('name') or data.get('pack_id') or 'Automation schedule'), str(data.get('pack_id') or ''), data.get('params') or {},
                     kind=str(data.get('kind') or 'interval'), interval_minutes=data.get('interval_minutes'), run_at=data.get('run_at'),
-                    enabled=bool(data.get('enabled', True)), max_runs=data.get('max_runs'), overlap_policy=str(data.get('overlap_policy') or 'SKIP_IF_OPEN'),
+                    enabled=bool(data.get('enabled', True)), max_runs=data.get('max_runs'), priority=int(data.get('priority') or 50), overlap_policy=str(data.get('overlap_policy') or 'SKIP_IF_OPEN'),
                 )
                 return self.json_response(sched, 201)
             except Exception as exc:
