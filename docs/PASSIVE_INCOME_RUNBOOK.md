@@ -121,3 +121,64 @@ Everything else—research, drafting, product creation, PDF/ZIP packaging, QA, s
 - bank arrival ≠ unrestricted/final cash
 - content draft ≠ published content
 - affiliate research ≠ affiliate approval
+
+
+## Stage 4 — Host publish packet
+
+After the approved distribution-prep mission completes local SHIPPING, ULTRON automatically creates:
+
+`meta/passive_publish_packet.json`
+
+The host packet:
+
+- records the normalized selected provider;
+- binds Product 1, Product 2, the bundle and lead magnet to their reviewed listing copy;
+- binds each delivery package by SHA-256;
+- lists only genuine operator-only blockers;
+- defines the external receipt fields required before publication could ever be called verified.
+
+A publish packet is not publication.
+
+## Human Gate 3 — External storefront setup / publish
+
+Use the selected provider account to complete only the provider-required external steps, such as login/account setup, terms, identity/tax/payout setup, product creation and the final publish action.
+
+ULTRON currently keeps product creation/publication manual-gated because the researched storefront APIs do not provide a trustworthy universal product-creation path that can preserve the exact approved artifact/receipt chain.
+
+When a product page is actually live, return to **PASSIVE LAUNCH** and use **REPORT MANUAL STOREFRONT LISTING**.
+
+Supply:
+
+- which product was published;
+- the public HTTPS product/listing URL;
+- a non-secret provider listing/product reference;
+- a short factual description of what you observed.
+
+ULTRON records this as:
+
+`OPERATOR_REPORTED_UNVERIFIED`
+
+The report is automatically bound to the provider, publish-packet hash, listing-copy hash and delivery ZIP hash.
+
+It still does not count as independently verified publication.
+
+## Publication verification states
+
+A provider/public observation that only proves the product page is LIVE/PUBLISHED is recorded as:
+
+`PROVIDER_LIVE_OBSERVED_ARTIFACT_UNVERIFIED`
+
+This intentionally does **not** prove that the exact approved buyer ZIP bytes are what the storefront will deliver. Most storefront APIs do not expose downloadable-file hashes.
+
+Only evidence that satisfies the host receipt contract and proves the bound artifact may advance the system to a verified-bound-artifact publication state.
+
+Until then:
+
+- a reported URL is not verified publication;
+- a live provider status is not proof of delivered file identity;
+- either state is not a sale;
+- a sale is not successful payment;
+- payment is not settlement;
+- settlement is not payout;
+- payout is not bank arrival;
+- bank arrival is not unrestricted/final cash.
