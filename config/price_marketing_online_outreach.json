@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy_name": "Price Marketing Online Prospecting + Gmail Draft Queue",
   "mode": "ONLINE_FIRST",
   "market": "St. Petersburg / Pinellas County, FL",
@@ -8,11 +8,12 @@
     "display_name": "Riley Price",
     "company": "Price Marketing",
     "website": "https://rileyfinnprice.wixsite.com/price-marketing",
-    "phone": "727-337-8964"
+    "phone": "727-337-8964",
+    "hihello": "https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0"
   },
   "daily_targets": {
     "research_candidates": 30,
-    "verified_strong_leads": 10,
+    "verified_strong_leads": 8,
     "gmail_drafts_ready": 8,
     "max_initial_sends_after_operator_approval": 10
   },
@@ -76,8 +77,11 @@
       "Riley/Price Marketing signature"
     ],
     "asset_attachment_policy": {
-      "cold_email_default": "attach one proofed owner-facing teaser or one customer-facing concept, not a large multi-file bundle",
-      "full_pack": "prepare locally and send only after interest or operator approval",
+      "cold_email_default": "Attach proofed Asset A + Asset B because the approved email says 'a couple marketing pieces'. Keep Asset C internal.",
+      "asset_a_required": true,
+      "asset_b_required": true,
+      "asset_c_internal_only": true,
+      "full_pack": "Only send Asset C or additional material when Riley explicitly chooses to.",
       "must_pass_qa": true
     },
     "follow_up_days_after_observed_send": [
@@ -94,7 +98,21 @@
       "do_not_contact",
       "hard_bounce",
       "explicit_decline"
-    ]
+    ],
+    "email_template": {
+      "name": "Riley preferred couple-marketing-pieces template",
+      "body": "Hey, this is Riley with Price Marketing. I put together a couple marketing pieces for {business_name} and wanted to share them with you.\\n\\n{optional_one_sentence_specific_observation}\\n\\nI've attached them here so you can take a look. If you like the direction, reply here and we can talk about putting something together for your business.\\n\\nWebsite: https://rileyfinnprice.wixsite.com/price-marketing\\n\\nSave my contact: https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0\\n\\nRiley Price\\nPrice Marketing\\n727-337-8964",
+      "optional_observation_rule": "At most one short source-backed sentence. Omit it if it sounds forced.",
+      "tone": [
+        "personal",
+        "short",
+        "human",
+        "low-pressure",
+        "not AI-like"
+      ],
+      "subject_pattern": "A couple ideas for {business_name}",
+      "no_price_in_first_email": true
+    }
   },
   "gmail_handoff": {
     "local_runtime_behavior": "ULTRON prepares deterministic Gmail draft requests; ChatGPT/Gmail connector performs external Gmail actions.",
@@ -110,10 +128,13 @@
       "body": "plain text or markdown",
       "source_url": "public source proving contact path",
       "attachment_paths": [
-        "local proofed asset paths"
+        "proofed Asset A PDF",
+        "proofed Asset B PDF"
       ],
       "fit_reason": "one sentence",
-      "follow_up_number": "0, 1, or 2"
+      "follow_up_number": "0, 1, or 2",
+      "asset_c_path": "internal-only Asset C PDF",
+      "asset_source_manifest": "source manifest or manifest reference"
     }
   },
   "dedupe": {
@@ -137,5 +158,36 @@
     "overnight": "research, qualify, build assets, and prepare drafts only",
     "daytime": "operator may approve a batch for Gmail send"
   },
-  "truth_boundary": "A draft is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence."
+  "truth_boundary": "A draft is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence.",
+  "master_prompt_dependencies": {
+    "prospect_finder": "docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md",
+    "asset_production": "docs/source_prompts/CURRENT_MASTER_3_ASSET_PRODUCTION.md",
+    "preferred_email": "docs/PRICE_MARKETING_PREFERRED_EMAIL_TEMPLATE.md"
+  },
+  "pipeline": [
+    "find candidate from fresh public research",
+    "apply current Master Local Prospect Finder",
+    "mandatory false-positive and second research pass",
+    "verify public professional contact path",
+    "collect/record visual asset sources",
+    "create exactly Asset A + Asset B + Asset C using current 3-asset master",
+    "render and inspect all three assets and A|B|C contact sheet",
+    "create email from Riley's preferred template",
+    "attach proofed Asset A + Asset B; keep Asset C internal",
+    "queue Gmail draft payload",
+    "operator reviews/approves send batch",
+    "after observed send only, follow up on day 3 then day 7"
+  ],
+  "asset_pipeline": {
+    "exactly_three_assets_per_selected_prospect": true,
+    "source_manifest_required": true,
+    "source_manifest_file": "intelligence/asset_source_manifest.json",
+    "final_asset_names": [
+      "Business_Name_Asset_A_Sales_Growth_Plan.pdf",
+      "Business_Name_Asset_B_Customer_Media.pdf",
+      "Business_Name_Asset_C_Personalized_Pitch.pdf"
+    ],
+    "contact_sheet_required": true,
+    "contact_sheet_internal_only": true
+  }
 }
