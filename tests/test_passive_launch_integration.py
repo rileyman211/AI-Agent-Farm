@@ -14,7 +14,7 @@ class PassiveLaunchIntegrationTests(unittest.TestCase):
         self.assertIn("'/api/passive-launch'", runtime)
         self.assertIn('function passiveView()', app)
         self.assertIn('passive:passiveView', app)
-        self.assertIn('PASSIVE LAUNCH', config)
+        self.assertIn('PASSIVE LAUNCH', config)\n        self.assertIn('HOST PUBLISH PACKET', app)\n        self.assertIn('passive_publish_packet.json', runtime if 'passive_publish_packet.json' in runtime else (ROOT / 'engine' / 'passive_launch.py').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':
