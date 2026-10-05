@@ -745,9 +745,9 @@ class WorkflowEngine:
                 queries.append(f'{seed} {product_constraints}'.strip()[:500])
         elif kind == 'passive_distribution_prep':
             queries = [
-                'Gumroad pricing digital products',
-                'Payhip pricing digital downloads',
-                'Lemon Squeezy pricing digital products Ko-fi shop fees',
+                'Stripe Payment Links pricing Wix digital products delivery official',
+                'Payhip pricing digital downloads Ko-fi shop fees official',
+                'Gumroad pricing digital products Lemon Squeezy pricing official',
             ]
         elif kind == 'price_marketing_scout':
             params = (mission.get('workflow_pack') or {}).get('params') or {}
