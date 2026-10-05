@@ -11,7 +11,7 @@ class VacationModeTests(unittest.TestCase):
             "id": "m1",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "status": "AWAITING_APPROVAL",
-            "workflow_pack": {"pack_id": "passive_income_factory"},
+            "workflow_pack": {"pack_id": "active_cash_microservice"},
             "host_quality": {"decision": "PASS"},
             "delivery_recipe_id": None,
             "external_action_plan": None,
@@ -49,9 +49,9 @@ class VacationModeTests(unittest.TestCase):
         self.assertFalse(vacation.eligible_for_local_autoapprove(m, datetime.now(timezone.utc)-timedelta(hours=1)))
 
     def test_enqueue_if_idle_reuses_existing_open_job(self):
-        snap = {"jobs": [{"id":"j1","pack_id":"passive_income_factory","state":"RUNNING","priority":72}]}
+        snap = {"jobs": [{"id":"j1","pack_id":"active_cash_buyer_scout","state":"RUNNING","priority":100}]}
         with patch.object(vacation, "request_json", return_value=snap) as req:
-            row = vacation.enqueue_if_idle("token", "passive_income_factory", vacation.PASSIVE_PARAMS, 72)
+            row = vacation.enqueue_if_idle("token", "active_cash_buyer_scout", vacation.BUYER_PARAMS, 100)
         self.assertEqual(row["id"], "j1")
         self.assertTrue(row["vacation_reused_existing"])
         self.assertEqual(req.call_count, 1)
@@ -64,12 +64,12 @@ class VacationModeTests(unittest.TestCase):
         with patch.object(vacation, "request_json", side_effect=fake_request):
             vacation.add_schedule(
                 "token",
-                name="VACATION: Passive",
-                pack_id="passive_income_factory",
-                params=vacation.PASSIVE_PARAMS,
-                interval_minutes=1440,
-                max_runs=7,
-                priority=72,
+                name="VACATION: Life-Science Buyer Scout",
+                pack_id="active_cash_buyer_scout",
+                params=vacation.BUYER_PARAMS,
+                interval_minutes=720,
+                max_runs=14,
+                priority=100,
             )
         payload = calls[-1][1]["payload"]
         self.assertEqual(payload["overlap_policy"], "SKIP_IF_OPEN")
@@ -104,8 +104,9 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("New-TimeSpan -Minutes 2", text)
         self.assertIn("WakeToRun", text)
         self.assertIn("RestartCount 5", text)
-        self.assertIn("MaxBridgeAgeHours = 0.25", text)
-        self.assertIn("proactive 15-minute bridge refresh", text)
+        self.assertNotIn("proactive 15-minute bridge refresh", text)
+        self.assertNotIn("Recent-BridgeLogHasFatalSignal", text)
+        self.assertIn("No restart needed.", text)
         self.assertIn("attempt -le 20", text)
         self.assertIn("Pruned duplicate no-sleep keepers", text)
         self.assertIn("Resolve-CachedDesktopCommanderEntry", text)
@@ -168,11 +169,16 @@ class VacationModeTests(unittest.TestCase):
         remove_vac.assert_called_once()
         remove_bridge.assert_not_called()
 
-    def test_vacation_defaults_keep_cash_ahead_of_passive(self):
-        self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
-        self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "8")
-        self.assertIn("Exclude Price Marketing and Etsy", vacation.BUYER_PARAMS["query"])
-        self.assertIn("No Etsy", vacation.PASSIVE_PARAMS["distribution_constraints"])
+    def test_vacation_defaults_are_life_science_only(self):
+        self.assertEqual(vacation.BUYER_PARAMS["quantity"], "30")
+        self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "15")
+        self.assertIn("LIFE-SCIENCE ONLY", vacation.BUYER_PARAMS["query"])
+        self.assertIn("Exclude Etsy", vacation.BUYER_PARAMS["query"])
+        self.assertIn("Upwork", vacation.BUYER_PARAMS["query"])
+        import inspect
+        start_source = inspect.getsource(vacation.start)
+        self.assertNotIn('"money_opportunity_scout"', start_source)
+        self.assertNotIn('"passive_income_factory"', start_source)
 
 
 if __name__ == "__main__":
