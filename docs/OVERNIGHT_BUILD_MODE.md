@@ -1,93 +1,113 @@
-# ULTRON Overnight Build Mode
+# ULTRON Overnight / Vacation Mode
 
-Use this mode when it is too late to contact buyers but you want the farm producing useful inventory.
+Use this mode when the operator is away but wants ULTRON to continue doing useful local work.
 
-## Rule
-No outreach, sending, invoicing, charging, publishing, marketplace account actions, or spending.
-Everything stops at the existing Commander approval / local package boundary.
+## Safety boundary
 
-## Run these lanes in this order
+ULTRON may research, plan, draft, build, package, QA, retry transient local/provider failures, and continue QA-passed local-only missions.
 
-### 1. Price Marketing Live Scout
-Pack: `price_marketing_scout`
+ULTRON must **not** autonomously:
+- send outreach or applications;
+- publish externally;
+- accept marketplace/workplace terms;
+- create or connect external accounts;
+- spend money;
+- charge a buyer;
+- move money;
+- complete identity/tax/payout setup;
+- claim a sale, payment, payout, bank arrival, or publication without observed evidence.
 
-Area: Pinellas County, FL
-Quantity: 20
-Categories: restaurants, contractors, salons, automotive, local services
-Auto-build top sales packs: 5
+Those remain operator gates.
 
-Purpose:
-- fresh prospect research
-- second-pass false-positive screening
-- top five sales packs prepared for tomorrow
-- no contacting businesses
+## Current unattended money lanes
 
-### 2. Active Cash Autonomous Buyer Scout
-Pack: `active_cash_buyer_scout`
+### 1. Active Cash Buyer Scout — priority 100
 
-Search mission:
-small agencies, freelancers, creators, consultants and online businesses with a visible near-term need for outsourced research, copy, content, sales collateral, presentation cleanup, document cleanup, or other fast-turn knowledge work
-
-Buyer types:
-small agencies, freelancers, consultants, creators, online businesses
-
-Quantity: 20
-Auto-prepare top verified buyers: 3
+Runs initially, then every 12 hours while Vacation Mode is active.
 
 Purpose:
-- find evidence-backed buyers
-- prepare local proof/sales packages
-- no outreach or marketplace acceptance
+- find current public buyer/job/freelance/agency-overflow demand;
+- require a real professional contact/application path;
+- favor fast-turn digital work ULTRON can fulfill;
+- prepare verified opportunities locally;
+- never submit/apply/send without approval.
 
-### 3. Content + Affiliate Pilot
-Pack: `content_affiliate_pilot`
+Current batch target: up to 8 found + 8 prepared.
 
-Topic:
-How local restaurants can make direct ordering easier for customers
+### 2. Money Opportunity Scout — priority 92
 
-Audience:
-Local restaurant and service-business owners
-
-Content ID:
-PM-C002
-
-CTA URL:
-https://rileyfinnprice.wixsite.com/price-marketing
-
-Evidence:
-No approved affiliate accounts supplied. Do not use affiliate links. Use official/current sources where live research is available and route the CTA to the Price Marketing audit.
+Runs initially, then every 24 hours.
 
 Purpose:
-- one source-backed guide
-- two social posts
-- tracking plan
-- publishing checklist
-- stays local until review
+- find additional realistic zero/low-upfront income paths;
+- prioritize actual buyer demand before speculative ideas;
+- compare active cash, direct digital products, reusable products, content/distribution and other evidence-backed routes;
+- exclude Price Marketing and Etsy unless the operator explicitly switches those back on.
 
-### 4. Digital Product Pilot
-Pack: `digital_product_pilot`
+### 3. Passive Income Factory — priority 72
 
-Product name:
-Restaurant Direct-Order & Catering Marketing Kit
-
-Research notes:
-Build a buyer-ready restaurant/catering template pack focused on direct ordering, office lunch, catering, QR/CTA promotion and social media. Treat demand as unvalidated unless supported by current research. Do not publish to Etsy or any marketplace.
+Runs initially, then every 24 hours.
 
 Purpose:
-- five coordinated editable designs
-- PDF samples
-- buyer instructions
-- license
-- listing draft
-- validated buyer ZIP
-- no marketplace publishing
+- research one evidence-backed audience/problem;
+- build Product 1 + Product 2 + lead magnet;
+- build the content/traffic cluster;
+- render customer PDFs/ZIPs;
+- run host QA;
+- after safe local approval, auto-queue storefront/distribution preparation and content follow-up;
+- stop at external provider/account/publish/payment gates.
 
-## Morning review
-When these jobs reach Commander approval, review them rather than blindly approving:
-1. verify prospect facts and exclusions;
-2. check the top five Price Marketing packs;
-3. check the top three Active Cash proof packages;
-4. read the content guide and two social drafts;
-5. inspect the digital product buyer ZIP and previews.
+## Duplicate suppression
 
-Only after review should any outreach, publication, payment request, or external delivery be authorized.
+Vacation Mode does not intentionally stack another copy of a lane when an earlier job for that pack is still open.
+
+Recurring schedules use `SKIP_IF_OPEN`.
+
+On startup, existing open Buyer Scout / Money Scout / Passive Factory jobs are reused rather than duplicated.
+
+## Local auto-continue
+
+Only allowlisted, QA-PASS, local-only missions created during the current Vacation window may auto-continue through the local SHIPPING step.
+
+Anything with an external action plan, delivery recipe, external receipt, or external-action approval state is excluded from local auto-approval.
+
+## Keep-awake and recovery
+
+Vacation Mode:
+- suppresses Windows sleep while its watchdog is alive;
+- installs a 5-minute ULTRON Vacation watchdog task;
+- restarts the local ULTRON runtime if its health check fails;
+- relies on the queue's bounded transient retry/recovery logic;
+- stops and pauses Vacation schedules automatically at the end of the seven-day window.
+
+## Phone / ChatGPT control
+
+Vacation Mode also installs a 5-minute **ULTRON Remote Chat Bridge** watchdog when Desktop Commander Remote prerequisites are available.
+
+The bridge:
+- starts Desktop Commander Remote if it is not already running;
+- avoids launching a duplicate bridge when one is observed;
+- lets ChatGPT read/control ULTRON from the operator's phone through the authorized Desktop Commander connection;
+- is removed as a scheduled watchdog when Vacation Mode ends;
+- does not weaken ULTRON's external-action gates.
+
+Useful phone commands through the safe chat-control surface:
+
+- `check ultron`
+- `status`
+- `approvals` / `what needs me`
+- `logs`
+- `buyer scout`
+- `money scout`
+- `passive`
+- `vacation status`
+- `commander <instruction>`
+
+Arbitrary shell execution is not exposed through ULTRON's chat-control command parser.
+
+## Truth hierarchy
+
+1. Current GitHub `main` + green CI = code truth.
+2. Local ULTRON runtime/status files = local execution truth.
+3. Provider/public receipts = external publication/payment truth.
+4. Prepared drafts/packages are not sales or cash.
