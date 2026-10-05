@@ -502,10 +502,10 @@ class EngineTests(unittest.TestCase):
         ]
         self.workspace.write_text(
             mission['id'], 'vector', 'plans/distribution_strategy.md',
-            'Primary storefront: evidence-backed test channel. Fallback: another current channel.'
+            'PRIMARY_PROVIDER: payhip\nPrimary storefront: evidence-backed test channel. Fallback: another current channel.'
         )
         for rel in required:
-            body = 'PROVENANCE: test\n# Distribution output\n' + ('useful storefront detail\n' * 60)
+            body = 'PROVENANCE: test\n# Distribution output\n' + ('useful storefront detail\n' * 60)\n            if rel.endswith('primary_storefront_launch.md'):\n                body += '\nPRIMARY_PROVIDER: payhip\n'
             if rel.endswith('payment_fulfillment_map.md'):
                 body += '\ncheckout payment settlement payout bank arrival customer delivery\n'
             if rel.endswith('publish_checklist.md'):
@@ -518,7 +518,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(report['decision'], 'PASS')
         self.assertNotIn('passive_distribution_required_outputs', report['hard_failures'])
         self.assertNotIn('passive_distribution_payment_truth_chain', report['hard_failures'])
-        self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])
+        self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])\n        self.assertNotIn('passive_distribution_provider_marker', report['hard_failures'])
 
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
