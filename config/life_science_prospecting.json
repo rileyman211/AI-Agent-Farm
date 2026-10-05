@@ -1,0 +1,55 @@
+[Reading 51 lines from start (total: 51 lines, 0 remaining)]
+
+{
+  "version": 1,
+  "mode": "LIFE_SCIENCE_ONLY",
+  "target_accounts": [
+    "biotech",
+    "pharma",
+    "CRO",
+    "PBM",
+    "payer",
+    "specialty pharmacy",
+    "GPO",
+    "health system",
+    "life-science services"
+  ],
+  "priority_functions": [
+    "Market Access",
+    "Pricing & Contracting",
+    "Commercial Operations",
+    "Market Access Operations",
+    "Rebate/Chargeback/Gross-to-Net",
+    "Pharmacy/Payer Strategy",
+    "Clinical Development",
+    "Business Development",
+    "Vendor Management"
+  ],
+  "priority_seniority": [
+    "Director",
+    "Senior Director",
+    "VP",
+    "SVP",
+    "Head",
+    "C-suite"
+  ],
+  "deliverables": [
+    "30-account/decision-maker prospect list with source URLs",
+    "evidence-backed account dossier",
+    "role and trigger verification",
+    "personalized first-touch email draft",
+    "follow-up draft",
+    "CSV/Sheet-ready structured output"
+  ],
+  "exclusions": [
+    "Etsy",
+    "digital products",
+    "Price Marketing local prospecting",
+    "Upwork",
+    "Fiverr",
+    "generic freelance marketplaces"
+  ],
+  "approval_gate": "Human approval is required before external outreach or commercial commitment."
+}
+
+[executed on device: Rileys (f381c7c3-3bd1-4990-976c-5d6dd6f7d001)]
