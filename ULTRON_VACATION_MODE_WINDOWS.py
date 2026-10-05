@@ -259,10 +259,15 @@ def prevent_sleep(enable: bool):
         pass
 
 
-def render_status(root: Path, marker: dict, automation: dict, state: dict, active_cash: dict | None = None):
+def render_status(root: Path, marker: dict, automation: dict, state: dict, active_cash: dict | None = None, passive_publication: dict | None = None):
     counts = automation.get("counts") or {}
     active_cash = active_cash or {}
     cash_summary = active_cash.get("summary") or {}
+    passive_publication = passive_publication or {}
+    passive_counts = passive_publication.get("counts") or {}
+    provider_live = int(passive_counts.get("PROVIDER_LIVE_OBSERVED_ARTIFACT_UNVERIFIED") or 0)
+    reported_listings = int(passive_counts.get("OPERATOR_REPORTED_UNVERIFIED") or 0)
+    verified_publications = int(passive_publication.get("verified_bound_artifact_publications") or 0)
     schedules = [x for x in automation.get("schedules") or [] if str(x.get("name") or "").startswith("VACATION:")]
     jobs = automation.get("jobs") or []
     recent = jobs[:30]
@@ -298,6 +303,8 @@ small,.muted{{color:#82a889}}.warn{{color:#ffd36b}}.bad{{color:#ff8f8f}}
 <div class="card"><div class="num">{esc(counts.get('QUEUED',0))}</div>Queued</div>
 <div class="card"><div class="num">{esc(counts.get('WAITING_HUMAN',0))}</div>Waiting human</div>
 <div class="card"><div class="num">{esc(marker.get('autoapproved_count',0))}</div>Local auto-approved</div>
+<div class="card"><div class="num">{provider_live}</div>Provider-live listings<br><small>artifact identity unverified</small></div>
+<div class="card"><div class="num">{verified_publications}</div>Hash-bound publications<br><small>strongest publication proof</small></div>
 <div class="card"><div class="num">${float(cash_summary.get('payment_reported_total') or 0):.2f}</div>Recorded paid total<br><small>not payout/bank arrival</small></div>
 <div class="card"><div class="num">{len(waiting_external)}</div><span class="warn">External gates locked</span></div>
 </div>
@@ -395,11 +402,12 @@ def daemon(root: Path):
                 state = request_json("/api/state", token=api_token, timeout=15)
                 automation = request_json("/api/automation", token=api_token, timeout=15)
                 active_cash = request_json("/api/active-cash", token=api_token, timeout=15)
+                passive_publication = request_json("/api/passive-publication", token=api_token, timeout=15)
                 marker["heartbeat_at"] = utcnow()
                 marker["runtime_healthy"] = True
                 marker["last_error"] = ""
                 autoapprove_local(api_token, state, marker, root)
-                render_status(root, marker, automation, state, active_cash)
+                render_status(root, marker, automation, state, active_cash, passive_publication)
                 write_marker(root, marker)
             except Exception as exc:
                 marker["heartbeat_at"] = utcnow()
@@ -466,7 +474,8 @@ def start(root: Path):
     state = request_json("/api/state", token=api_token)
     automation = request_json("/api/automation", token=api_token)
     active_cash = request_json("/api/active-cash", token=api_token)
-    render_status(root, marker, automation, state, active_cash)
+    passive_publication = request_json("/api/passive-publication", token=api_token)
+    render_status(root, marker, automation, state, active_cash, passive_publication)
 
     print("[6/7] Starting detached keep-awake/recovery watchdog...")
     creationflags = 0
