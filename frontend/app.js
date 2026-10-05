@@ -112,6 +112,7 @@ function passiveView(){
   const m=d.mission||{};
   const packs=d.packages||[];
   const support=d.supporting_files||[];
+  const distribution=d.distribution_followup||null;
   const follow=d.content_followup||null;
   const packageCards=packs.map(x=>`<div class="runCard"><div class="runCardTop"><strong>${esc(x.label)}</strong><span class="status ${x.exists?'idle':'error'}">${x.exists?'READY':'MISSING'}</span></div><p>${esc(x.kind)} // ${x.exists?humanSize(x.size):'not materialized'}</p>${x.url?`<a class="terminalBtn" href="${esc(x.url)}" target="_blank">OPEN / SAVE PACKAGE</a>`:''}</div>`).join('');
   const supportRows=support.filter(x=>x.exists).map(x=>`<div class="fileRow"><div><a href="${esc(x.url)}" target="_blank">${esc(x.label)}</a><small> ${humanSize(x.size)}</small></div><small>${esc(String(x.sha256||'').slice(0,12))}</small></div>`).join('')||'<p class="code">SOURCE OUTPUTS NOT READY YET.</p>';
@@ -121,12 +122,13 @@ function passiveView(){
   }else if(m.status==='AWAITING_ACTION_APPROVAL'){
     gate=`<div class="approvalPanel externalGate"><strong>EXTERNAL ACTION GATE</strong><span>Review the exact destination/action in RECIPE BAY before execution.</span><div class="controlRow"><button data-goto="actions">OPEN EXACT ACTION PLAN</button></div></div>`;
   }
+  const distributionText=distribution?`${distribution.pack_id||''} // ${distribution.state||''} // ${shortId(distribution.mission_id||distribution.id||'')}`:'not queued yet';
   const followText=follow?`${follow.pack_id||''} // ${follow.state||''} // ${shortId(follow.mission_id||follow.id||'')}`:'not queued yet';
   return hero('PASSIVE LAUNCH DESK','latest two-product factory package, QA state, approval gate, and content-flywheel handoff')
     +metrics()
     +`<div class="metricRow"><div class="metric"><span>FACTORY STATE</span><strong>${esc(d.state||'UNKNOWN')}</strong></div><div class="metric"><span>HOST QA</span><strong class="${d.qa_pass?'ok':'warn'}">${d.qa_pass?'PASS':'NOT PASS'}</strong></div><div class="metric"><span>PACKAGES</span><strong class="${d.packages_ready?'ok':'warn'}">${d.packages_ready?'4 / 4':'INCOMPLETE'}</strong></div><div class="metric"><span>PUBLISHED</span><strong class="${d.external_publication_verified?'ok':'warn'}">${d.external_publication_verified?'VERIFIED':'NO RECEIPT'}</strong></div></div>`
     +gate
-    +`<div class="consoleGrid"><div class="terminal"><h3>NEXT ACTION</h3><p class="code">${esc(d.next_action||'REVIEW_STATE')}\nMISSION: ${shortId(m.id||'')}\nSTATUS: ${esc(m.status||'')}\nAPPROVAL: ${esc(m.approval_status||'')}\nSHIPPED: ${m.shipped?'YES':'NO'}\nCONTENT FOLLOW-UP: ${esc(followText)}</p><div class="buttonRow"><button data-goto="workspace">OPEN WORKSPACE</button><button data-goto="outbox">OPEN OUTBOX</button><button data-goto="commander">OPEN COMMANDER</button></div></div><div class="terminal"><h3>TRUTH BOUNDARY</h3><p class="code">${esc(d.truth_boundary||'')}</p></div></div>`
+    +`<div class="consoleGrid"><div class="terminal"><h3>NEXT ACTION</h3><p class="code">${esc(d.next_action||'REVIEW_STATE')}\nMISSION: ${shortId(m.id||'')}\nSTATUS: ${esc(m.status||'')}\nAPPROVAL: ${esc(m.approval_status||'')}\nSHIPPED: ${m.shipped?'YES':'NO'}\nDISTRIBUTION PREP: ${esc(distributionText)}\nCONTENT FOLLOW-UP: ${esc(followText)}</p><div class="buttonRow"><button data-goto="workspace">OPEN WORKSPACE</button><button data-goto="outbox">OPEN OUTBOX</button><button data-goto="commander">OPEN COMMANDER</button></div></div><div class="terminal"><h3>TRUTH BOUNDARY</h3><p class="code">${esc(d.truth_boundary||'')}</p></div></div>`
     +`<h3>SELLABLE / DELIVERY PACKAGES</h3><div class="productGrid">${packageCards||'<p class="code">PACKAGES NOT READY.</p>'}</div>`
     +`<div class="terminal"><h3>BUYER / STOREFRONT SOURCE FILES</h3>${supportRows}</div>`;
 }
