@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from .sqlite_utils import connect
 
 
-PROVIDERS = {'gumroad', 'payhip', 'lemon_squeezy', 'ko_fi', 'other'}
+PROVIDERS = {'direct_stripe_wix', 'gumroad', 'payhip', 'lemon_squeezy', 'ko_fi', 'other'}
 PRODUCT_KEYS = {'product_1', 'product_2', 'bundle', 'lead_magnet'}
 
 
