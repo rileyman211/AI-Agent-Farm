@@ -16,7 +16,8 @@
       "proposal_file": "active_cash/proposals/director_treatment_fast_turnaround.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: posted about 3 hours earlier, 15–20 proposals, 0 interviewing, hire ASAP, client $28K spent.",
       "why": "Freshest strong fit; buyer explicitly says hire ASAP and work is a bounded polish pass on an existing deck.",
-      "human_gate": "Sign in, verify still open, review Connects/screening, attach only truthful samples, approve and submit."
+      "human_gate": "Sign in, verify still open, review Connects/screening, attach only truthful samples, approve and submit.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 2,
@@ -30,7 +31,8 @@
       "proposal_file": "active_cash/proposals/pr_agency_sales_deck.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 15–20 proposals, 1 interviewing, established client with $232K spent and 261 hires.",
       "why": "Established buyer, ongoing project, budget explicitly flexible, strong chance of repeat work.",
-      "human_gate": "Confirm slide count and whether both PowerPoint and Google Slides masters are required before final bid."
+      "human_gate": "Confirm slide count and whether both PowerPoint and Google Slides masters are required before final bid.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 3,
@@ -44,7 +46,8 @@
       "proposal_file": "active_cash/proposals/meta_ads_lead_research.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 20–50 proposals, 0 interviewing, client viewed about 10 hours earlier.",
       "why": "Excellent ULTRON-assisted fit; structured research/verification is less subjective than design work.",
-      "human_gate": "Confirm requested lead count and any paid-data-tool expectations before accepting fixed scope."
+      "human_gate": "Confirm requested lead count and any paid-data-tool expectations before accepting fixed scope.",
+      "sample_file": "active_cash/samples/lead_research_qa_demo.pdf"
     },
     {
       "rank": 4,
@@ -58,7 +61,8 @@
       "proposal_file": "active_cash/proposals/powerpoint_150_two_day.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: posted about 3 hours earlier, 15–20 proposals, 1 interviewing.",
       "why": "Fresh, bounded redesign/polish task with content already prepared.",
-      "human_gate": "Verify still open, review Connects, submit."
+      "human_gate": "Verify still open, review Connects, submit.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 5,
@@ -72,7 +76,8 @@
       "proposal_file": "active_cash/proposals/forgeform_b2b_prospect_researcher.md",
       "current_check": "ULTRON prepared this from a public listing. Current public web search did not surface the listing again, so re-verification is required before spending Connects.",
       "why": "Strongest ULTRON-native fit: research, qualification, deduplication and structured lead-list production; explicitly no outreach.",
-      "human_gate": "VERIFY FIRST in Upwork. If open, confirm target criteria/list size and submit."
+      "human_gate": "VERIFY FIRST in Upwork. If open, confirm target criteria/list size and submit.",
+      "sample_file": "active_cash/samples/lead_research_qa_demo.pdf"
     },
     {
       "rank": 6,
@@ -86,7 +91,8 @@
       "proposal_file": "active_cash/proposals/it_marketing_content_editor_qa.md",
       "current_check": "ULTRON prepared this from a public listing. Current public web search did not surface the listing again, so re-verification is required before spending Connects.",
       "why": "Very strong workflow fit for editorial QA and recurring work; low production setup if listing remains open.",
-      "human_gate": "VERIFY FIRST in Upwork. If open, answer screening truthfully and submit at $25/hour."
+      "human_gate": "VERIFY FIRST in Upwork. If open, answer screening truthfully and submit at $25/hour.",
+      "sample_file": "active_cash/samples/content_qa_demo.pdf"
     },
     {
       "rank": 7,
@@ -100,7 +106,8 @@
       "proposal_file": "active_cash/proposals/investor_deck_48_hour.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 15–20 proposals, 1 interviewing, client viewed about 7 hours earlier.",
       "why": "Urgent, existing deck, straightforward polish scope.",
-      "human_gate": "Verify still open and submit."
+      "human_gate": "Verify still open and submit.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 8,
@@ -114,7 +121,8 @@
       "proposal_file": "active_cash/proposals/esk_powerpoint_improvement.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 20–50 proposals and 5 interviewing; deadline still upcoming.",
       "why": "Highest fixed budget but meaningfully more competitive and expects strong professional presentation quality.",
-      "human_gate": "Apply if truthful portfolio/sample positioning is strong enough."
+      "human_gate": "Apply if truthful portfolio/sample positioning is strong enough.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 9,
@@ -128,7 +136,8 @@
       "proposal_file": "active_cash/proposals/school_principal_presentation.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 20–50 proposals and 3 interviewing.",
       "why": "Clear scope but already has multiple interviews and is more subjective.",
-      "human_gate": "Apply only after higher-ranked opportunities."
+      "human_gate": "Apply only after higher-ranked opportunities.",
+      "sample_file": "active_cash/samples/presentation_polish_demo.pdf"
     },
     {
       "rank": 10,
@@ -142,7 +151,8 @@
       "proposal_file": "active_cash/proposals/saas_contact_research.md",
       "current_check": "Verified in public Upwork result on 2026-10-04: 15–20 proposals, 0 interviewing, ongoing project, client $2.7K spent.",
       "why": "Current need and ongoing potential, but initial economics are weak.",
-      "human_gate": "Check Connects and requested quantity; skip if cost/time is irrational."
+      "human_gate": "Check Connects and requested quantity; skip if cost/time is irrational.",
+      "sample_file": "active_cash/samples/lead_research_qa_demo.pdf"
     }
   ],
   "truth_boundary": "Prepared/verified listings are not applications, interviews, contracts, completed work, payments, payouts, or bank arrivals."
