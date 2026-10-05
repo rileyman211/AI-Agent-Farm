@@ -247,8 +247,7 @@ class WorkflowEngine:
             'recovery_required': False, 'host_tool_audit': [], 'power_history': [],
             'delivery_recipe_id': delivery_recipe_id, 'external_recipe_plan': None,
             'workflow_pack': dict(workflow_pack or {}), 'queue_job_id': queue_job_id,
-            'external_action_plan': None, 'external_action_approval': {'status': 'NOT_REQUESTED'}, 'external_action_receipts': [],
-        }
+            'external_action_plan': None, 'external_action_approval': {'status': 'NOT_REQUESTED'}, 'external_action_receipts': [],        }
         self.workspace.root(mission['id'])
         staged = self.workspace.stage_inputs(mission['id'], inputs or [])
         ingestion = self.workspace.ingest_inputs(mission['id'], staged)
@@ -497,8 +496,7 @@ class WorkflowEngine:
             if not mission:
                 raise KeyError(mission_id)
             if mission.get('status') not in {'AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
-                raise RuntimeError('mission is not awaiting external-action approval/review')
-            prior_status = mission.get('status')
+                raise RuntimeError('mission is not awaiting external-action approval/review')            prior_status = mission.get('status')
             mission['external_action_approval'] = {'status': 'REJECTED' if prior_status == 'AWAITING_ACTION_APPROVAL' else 'REVIEW_ACKNOWLEDGED_NO_RETRY', 'rejected_at': utcnow(), 'rejected_by': 'Commander/local-user', 'note': str(note or '')[:1200], 'plan_hash': (mission.get('external_action_plan') or {}).get('plan_hash')}
             self.workspace.runtime_write_json(mission_id, 'meta/external_action_approval.json', mission['external_action_approval'])
             self.store.state['metrics']['external_action_rejections'] += 1
@@ -734,15 +732,12 @@ class WorkflowEngine:
             params = (mission.get('workflow_pack') or {}).get('params') or {}
             audience_hint = ' '.join(str(params.get('audience_hint') or '').split())[:420]
             goal = ' '.join(str(params.get('goal') or '').split())[:360]
-            product_constraints = ' '.join(str(params.get('product_constraints') or '').split())[:260]
             seed = audience_hint or goal or 'B2B research and workflow buyers'
             queries = [
                 f'{seed} digital toolkit template checklist buyer demand alternatives pricing'.strip()[:500],
                 f'{seed} downloadable template workflow system purchase use case'.strip()[:500],
                 f'{seed} research checklist spreadsheet template sales prospecting operations'.strip()[:500],
             ]
-            if product_constraints and len(queries) < 3:
-                queries.append(f'{seed} {product_constraints}'.strip()[:500])
         elif kind == 'passive_distribution_prep':
             queries = [
                 'Stripe Payment Links pricing Wix digital products delivery official',
@@ -823,8 +818,7 @@ class WorkflowEngine:
                         approval['stale_at'] = utcnow()
                         mission['approval'] = approval
                         self.store.state['metrics']['approval_stale'] += 1
-                    mission['status'] = 'AWAITING_APPROVAL'
-                    mission['step_in_progress'] = False
+                    mission['status'] = 'AWAITING_APPROVAL'                    mission['step_in_progress'] = False
                     mission['active_agent'] = None
                     self.store.save()
                     self.store.event('APPROVAL', 'approval snapshot is missing or stale; SHIPPING is blocked until re-approved', mission_id)
