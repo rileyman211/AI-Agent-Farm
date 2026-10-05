@@ -1,5 +1,5 @@
 {
-  "version": 22,
+  "version": 23,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -655,6 +655,35 @@
           "label": "Distribution constraints",
           "required": false,
           "default": "Non-Price-Marketing owned channels or legitimate third-party channels when verified; no Etsy; $0 upfront preferred; external account/publish actions remain gated",
+          "max_length": 1800
+        }
+      ]
+    },
+    {
+      "id": "passive_distribution_prep",
+      "label": "Passive Distribution — Storefront Launch Prep",
+      "description": "Research current non-Etsy storefront options for an approved passive catalog and build a publish-ready listing/fulfillment package; no account creation or publishing.",
+      "enabled": true,
+      "workflow_id": "passive_distribution_prep",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 110000,
+      "stage_token_limit": 34000,
+      "title_template": "Passive Distribution Prep — {catalog_context}",
+      "brief_template": "APPROVED PASSIVE CATALOG DISTRIBUTION PREP.\\nCATALOG CONTEXT: {catalog_context}\\nCHANNEL CONSTRAINTS: {channel_constraints}\\n\\nUse the attached approved passive catalog files as product truth. Research current legitimate non-Etsy distribution/storefront options and prepare the best primary route plus a fallback. Prefer zero/low upfront cost and native digital fulfillment. Produce the exact workflow outputs and stop at the existing human artifact approval gate. Do not create accounts, accept terms, connect payment accounts, publish listings, spend, charge buyers, or claim sales/payouts.",
+      "parameters": [
+        {
+          "name": "catalog_context",
+          "label": "Catalog context",
+          "required": true,
+          "default": "Approved two-product passive catalog; use attached strategy/storefront/fulfillment files",
+          "max_length": 1000
+        },
+        {
+          "name": "channel_constraints",
+          "label": "Channel constraints",
+          "required": false,
+          "default": "No Etsy; non-Price-Marketing; $0 upfront preferred; legitimate digital-product delivery; operator approval required for account/publish/payment actions",
           "max_length": 1800
         }
       ]
