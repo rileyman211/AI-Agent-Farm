@@ -78,7 +78,8 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
     def test_one_click_uses_self_contained_supported_starter(self):
         text = (ROOT / 'ULTRON_ONE_CLICK_WINDOWS.bat').read_text(encoding='utf-8')
         self.assertIn('v0.50.1', text)
-        self.assertIn('ULTRON_START_WINDOWS.bat', text)
+        self.assertIn('ULTRON_LIVE_WINDOWS.bat', text)
+        self.assertIn('External send/publish/account/spend/payment actions remain gated', text)
         self.assertIn('self-contained in the repository ZIP', text)
         self.assertNotIn('upgrade_ultron_windows.py --auto', text)
         self.assertNotIn('--full-tests', text)
