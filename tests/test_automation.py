@@ -197,6 +197,8 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(self.q._failure_kind('StarNet run ended interrupted: reset'), 'PROVIDER_INTERRUPTED')
         self.assertEqual(self.q._failure_kind('oracle may not write workspace path output/foo.md'), 'ROLE_SCOPE')
         self.assertEqual(self.q._failure_kind('Ollama unavailable at http://127.0.0.1'), 'PROVIDER_CONNECTIVITY')
+        self.assertTrue(self.q._retryable_transient_error('[WinError 10054] An existing connection was forcibly closed by the remote host'))
+        self.assertEqual(self.q._failure_kind('[WinError 10054] An existing connection was forcibly closed by the remote host'), 'PROVIDER_CONNECTIVITY')
         self.assertEqual(self.q._failure_kind('live scout ORACLE did not produce host web evidence'), 'WEB_RESEARCH')
         self.assertEqual(self.q._failure_kind('HTTP 401 unauthorized'), 'AUTH')
         self.assertEqual(self.q._failure_kind('mission token budget exceeded'), 'BUDGET')
