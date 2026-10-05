@@ -21,6 +21,7 @@ class ProjectStatusTests(unittest.TestCase):
                 "operator_required": True,
                 "packages_ready": False,
                 "external_publication_verified": False,
+                "progress":{"current_stage_id":"production","current_stage_label":"BUILD TWO-PRODUCT FLYWHEEL","active_agent":"forge","stage_progress_percent":63,"completed_stage_ids":["research","research_qa","strategy","scope_qa"],"source_files_ready":5,"source_files_total":10,"rendered_files_ready":0,"rendered_files_total":5,"packages_ready_count":0,"packages_total":4},
                 "mission":{"id":"m1","status":"FAILED","error":"web research failed","host_qa":"FAIL","revision_count":2,"max_revisions":2},
             }},
             "operator_queue": {"ok": True, "data": {
@@ -34,6 +35,8 @@ class ProjectStatusTests(unittest.TestCase):
         self.assertEqual(s["automation_job_counts_recent_window"], {"FAILED": 1, "RUNNING": 2, "WAITING_HUMAN": 1})
         self.assertFalse(s["passive_packages_ready"])
         self.assertFalse(s["passive_publication_verified"])
+        self.assertEqual(s["passive_progress"]["current_stage_id"], "production")
+        self.assertEqual(s["passive_progress"]["stage_progress_percent"], 63)
         self.assertEqual(s["passive_failure"]["mission_error"], "web research failed")
         self.assertEqual(s["passive_failure"]["latest_job"]["failure_kind"], "WEB_RESEARCH")
         self.assertEqual(s["passive_failure"]["latest_job"]["recovery_state"], "RETRY_ELIGIBLE")
