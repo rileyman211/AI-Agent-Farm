@@ -112,13 +112,14 @@ def build_lead_research_sample(path: Path):
     story = []
     _header(story, "Lead Research QA Sample", "A fictional example showing the structure, verification fields, and QA discipline used for prospect research.")
     story.append(Paragraph("Sample schema", s["h1"]))
+    body_cell = ParagraphStyle("leadcell", parent=s["small"], fontSize=7.6, leading=9.2, textColor=SLATE)
     rows = [
-        ["Company", "Decision-maker", "Evidence", "Contact", "Confidence"],
-        ["Northstar Analytics (fictional)", "VP Growth", "Official leadership page + active campaign note", "Public business email if available", "High"],
-        ["HarborOps (fictional)", "Founder", "Official team page + product site", "Public professional profile", "High"],
-        ["CedarStack (fictional)", "Head of Marketing", "Role found; campaign evidence incomplete", "No contact added until verified", "Medium"],
+        [Paragraph("<b>Company</b>", s["white"]), Paragraph("<b>Decision-maker</b>", s["white"]), Paragraph("<b>Evidence</b>", s["white"]), Paragraph("<b>Contact</b>", s["white"]), Paragraph("<b>Confidence</b>", s["white"])],
+        [Paragraph("Northstar Analytics (fictional)", body_cell), Paragraph("VP Growth", body_cell), Paragraph("Official leadership page + active campaign note", body_cell), Paragraph("Public business email if available", body_cell), Paragraph("High", body_cell)],
+        [Paragraph("HarborOps (fictional)", body_cell), Paragraph("Founder", body_cell), Paragraph("Official team page + product site", body_cell), Paragraph("Public professional profile", body_cell), Paragraph("High", body_cell)],
+        [Paragraph("CedarStack (fictional)", body_cell), Paragraph("Head of Marketing", body_cell), Paragraph("Role found; campaign evidence incomplete", body_cell), Paragraph("No contact added until verified", body_cell), Paragraph("Medium", body_cell)],
     ]
-    t = Table(rows, colWidths=[1.42*inch,1.25*inch,2.25*inch,1.6*inch,0.85*inch], repeatRows=1)
+    t = Table(rows, colWidths=[1.48*inch,1.18*inch,2.12*inch,1.72*inch,0.88*inch], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,0),NAVY),("TEXTCOLOR",(0,0),(-1,0),WHITE),
         ("GRID",(0,0),(-1,-1),0.35,colors.HexColor("#CBD5E1")),
