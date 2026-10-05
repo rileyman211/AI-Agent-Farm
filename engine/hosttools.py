@@ -167,6 +167,11 @@ class HostToolBroker:
                 # Public-search HTML endpoints occasionally return a challenge/empty page.
                 # Try a bounded fallback rather than treating an empty parser result as evidence.
                 backends = [
+                    # Brave currently returns stable, direct public result URLs for the
+                    # local-business searches ULTRON relies on. DuckDuckGo frequently
+                    # presents a bot challenge and Bing can misread "St Petersburg" as
+                    # "ST" (STMicroelectronics), so keep those as bounded fallbacks.
+                    ('brave-html', 'https://search.brave.com/search?q=' + quote_plus(query) + '&source=web'),
                     ('duckduckgo-html', 'https://html.duckduckgo.com/html/?q=' + quote_plus(query)),
                     ('bing-html', 'https://www.bing.com/search?q=' + quote_plus(query)),
                 ]
@@ -180,7 +185,14 @@ class HostToolBroker:
                             data = data[:self.max_web_bytes]
                         page = data.decode('utf-8', 'replace')
                         rows = []
-                        if backend == 'duckduckgo-html':
+                        if backend == 'brave-html':
+                            matches = re.finditer(
+                                r'<div[^>]+class="[^"]*snippet[^"]*"[^>]+data-type="web"[^>]*>.*?'
+                                r'<a[^>]+href="([^"]+)"[^>]*>.*?'
+                                r'<div[^>]+class="[^"]*(?:search-snippet-title|snippet-title)[^"]*"[^>]*>(.*?)</div>',
+                                page, re.I | re.S,
+                            )
+                        elif backend == 'duckduckgo-html':
                             matches = re.finditer(
                                 r'<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
                                 page, re.I | re.S,
