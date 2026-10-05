@@ -135,3 +135,5 @@ document.addEventListener('click',e=>{{const b=e.target.closest('[data-copy]');i
 
 if __name__ == "__main__":
     print(build().relative_to(ROOT))
+
+# Offline artifact rebuild marker: current green head
