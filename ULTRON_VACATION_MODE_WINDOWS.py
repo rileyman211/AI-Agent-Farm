@@ -23,36 +23,33 @@ WATCHDOG_TASK_NAME = "ULTRON Vacation Watchdog"
 SAFE_LOCAL_AUTO_APPROVE = {
     "active_cash_buyer_scout",
     "active_cash_microservice",
-    "active_cash_white_label",
-    "money_opportunity_scout",
-    "passive_income_factory",
-    "passive_distribution_prep",
-    "content_affiliate_pilot",
 }
 BUYER_PARAMS = {
     "query": (
-        "VACATION MODE: current public buyer requests, freelance/job posts, agency overflow/capacity requests, "
-        "creator/consultant help requests, and online-business requests. Prefer the last 72 hours; normally reject "
-        "anything older than 14 days unless still explicitly open. Require a real public professional application/contact "
-        "path and a fast-turn digital deliverable ULTRON can fulfill: lead research/qualification, presentations/documents, "
-        "copy/content, landing-page or sales copy, audits, simple promotional graphics, sales collateral, research packs, "
-        "or similar knowledge work. Exclude Price Marketing and Etsy. Prepare every verified opportunity in this batch."
+        "LIFE-SCIENCE ONLY: find current public evidence for biotech, pharmaceutical, CRO, PBM, payer, "
+        "specialty-pharmacy, GPO, health-system, and life-science-services organizations that may need "
+        "market-access, pricing/contracting, commercial operations, rebate/chargeback/gross-to-net, "
+        "pharmacy/payer strategy, clinical-development support, vendor research, or B2B research. "
+        "Identify Director, Senior Director, VP, SVP, Head, or C-suite decision-makers. Require a source-backed "
+        "company trigger/need signal plus public professional evidence for the person's role. Prefer signals from "
+        "the last 90 days. Exclude Etsy, Price Marketing local prospecting, Upwork, Fiverr, generic freelance "
+        "marketplaces, and generic job-board hunting. Prepare source-backed dossiers and personalized outreach drafts."
     ),
-    "buyer_types": "job posters, small agencies, consultants, creators, online businesses, and current freelance buyers",
-    "quantity": "8",
-    "auto_prepare_count": "8",
+    "buyer_types": "biotech, pharma, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers",
+    "quantity": "30",
+    "auto_prepare_count": "15",
 }
 MONEY_PARAMS = {
-    "goal": "Find the strongest realistic zero/low-upfront paths to collected revenue while Vacation Mode runs; current buyer demand first, passive/direct digital second; exclude Price Marketing and Etsy",
-    "assets": "ULTRON local research/production, current Active Cash queue, live Stripe payment links, direct digital product capability, passive product factory, content production",
+    "goal": "Life-science B2B revenue only: identify organizations and decision-makers with evidence-backed needs that fit research, prospect intelligence, market-access/commercial support, or related knowledge-work deliverables",
+    "assets": "ULTRON research/production, source-backed prospect dossiers, personalized outreach drafts, approved email workflow, live Stripe only after a legitimate buyer agrees",
     "budget": "$0 upfront preferred; never spend without explicit operator approval",
-    "horizon": "Next 24 hours, refreshed daily during a seven-day unattended run",
+    "horizon": "Current opportunities and near-term commercial triggers; exclude Etsy, Price Marketing, Upwork, Fiverr, and generic freelance marketplaces",
 }
 PASSIVE_PARAMS = {
-    "goal": "Build one evidence-backed reusable two-product catalog and traffic flywheel with a realistic path to repeat sales while the operator is away",
-    "audience_hint": "Choose the strongest current evidence-backed buyer niche; avoid duplicating a prior catalog when a meaningfully better niche/problem is available",
-    "product_constraints": "Digital-only, reusable, low support burden, no inventory, no paid ads required, differentiated from generic free AI output, exclude Price Marketing services and Etsy",
-    "distribution_constraints": "No Etsy; do not use Price Marketing as storefront; $0 upfront preferred; prepare owned/direct or legitimate third-party distribution locally; account creation, terms, identity/tax/payment connection, spending, publishing, and charging remain externally gated",
+    "goal": "Life-science authority and prospecting support only: create reusable research briefs, account-intelligence assets, or educational content that strengthens the life-science B2B pipeline",
+    "audience_hint": "Biotech, pharma, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, and life-science-services decision-makers",
+    "product_constraints": "No Etsy, no generic digital-product marketplace work, no Price Marketing local-business work, no Upwork/Fiverr prospecting",
+    "distribution_constraints": "Keep outputs local or draft-only unless the operator explicitly approves an external publish/send action",
 }
 
 
@@ -220,7 +217,7 @@ def public_research_smoke(root: Path) -> dict:
             "vacation-preflight",
             {
                 "tool": "web.search",
-                "query": "remote freelance lead research presentation content editing jobs",
+                "query": "biotech pharma CRO market access pricing contracting commercial operations decision maker",
                 "limit": 3,
             },
         )
@@ -722,8 +719,6 @@ def start(root: Path):
     print("[4/8] Queuing initial cash/passive work...")
     initial_jobs = [
         enqueue_if_idle(api_token, "active_cash_buyer_scout", BUYER_PARAMS, 100),
-        enqueue_if_idle(api_token, "money_opportunity_scout", MONEY_PARAMS, 92),
-        enqueue_if_idle(api_token, "passive_income_factory", PASSIVE_PARAMS, 72),
     ]
     for row in initial_jobs:
         if row.get("vacation_reused_existing"):
@@ -731,9 +726,7 @@ def start(root: Path):
 
     print("[5/8] Creating seven-day recurring schedules...")
     schedules = [
-        add_schedule(api_token, name="VACATION: Buyer Scout 12h", pack_id="active_cash_buyer_scout", params=BUYER_PARAMS, interval_minutes=720, max_runs=14, priority=100),
-        add_schedule(api_token, name="VACATION: Money Scout 24h", pack_id="money_opportunity_scout", params=MONEY_PARAMS, interval_minutes=1440, max_runs=7, priority=92),
-        add_schedule(api_token, name="VACATION: Passive Factory 24h", pack_id="passive_income_factory", params=PASSIVE_PARAMS, interval_minutes=1440, max_runs=7, priority=72),
+        add_schedule(api_token, name="VACATION: Life-Science Buyer Scout 12h", pack_id="active_cash_buyer_scout", params=BUYER_PARAMS, interval_minutes=720, max_runs=14, priority=100),
     ]
 
     marker = {
@@ -788,9 +781,7 @@ def start(root: Path):
 
     print("[8/8] Vacation Mode armed.")
     print()
-    print("Buyer Scout: every 12 hours // priority 100 // up to 8 found + 8 prepared")
-    print("Money Scout: every 24 hours // priority 92")
-    print("Passive Factory: every 24 hours // priority 72")
+    print("Life-Science Buyer Scout: every 12 hours // priority 100 // up to 30 found + 15 prepared")
     print("Local-only QA-passed review gates: AUTO-CONTINUE")
     print("External send/publish/account/spend/payment gates: LOCKED")
     print("Watchdog scheduled-task backup:", "ON" if task_result.get("installed") else "WARNING - task creation failed")
