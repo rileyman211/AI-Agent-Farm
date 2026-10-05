@@ -78,7 +78,9 @@ public static class UltronExecutionState {
     public static extern uint SetThreadExecutionState(uint esFlags);
 }
 '@
-  $flags = [uint32]0x80000000 -bor [uint32]0x00000001
+  $continuous = [uint32]::Parse("80000000", [Globalization.NumberStyles]::HexNumber)
+  $systemRequired = [uint32]1
+  $flags = $continuous -bor $systemRequired
   while ($true) {
     [void][UltronExecutionState]::SetThreadExecutionState($flags)
     Start-Sleep -Seconds 45
