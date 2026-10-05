@@ -753,7 +753,8 @@ class WorkflowEngine:
         self.store.event(spec['name'], f"{stage['label'].lower()} started", mission_id, stage_id=stage_id, attempt=attempt)
 
         try:
-            snapshot = self.workspace.snapshot(mission_id, agent_id)
+            snapshot_limit = 60 if mission.get('workflow_id') == 'price_marketing_revenue' else 24
+            snapshot = self.workspace.snapshot(mission_id, agent_id, max_files=snapshot_limit)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
             prompt = self._build_prompt(agent_id, mission, stage, snapshot)
             if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} and not self._live_research_capable():
