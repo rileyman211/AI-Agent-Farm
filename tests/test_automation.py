@@ -259,6 +259,81 @@ class AutomationTests(unittest.TestCase):
         follow2=[x for x in snap2['jobs'] if x['idempotency_key']==f'passive-content-followup:{m["id"]}']
         self.assertEqual(len(follow2),1)
 
+    def test_passive_distribution_completion_builds_and_recovers_publish_packet(self):
+        factory_job=self.q.enqueue('passive_income_factory', {
+            'goal':'build catalog',
+            'audience_hint':'choose evidence-backed niche',
+            'product_constraints':'digital reusable',
+            'distribution_constraints':'Non-Price-Marketing, no Etsy',
+        })
+        self.q.tick()
+        fjob=self.q.get_job(factory_job['id'])
+        factory=next(x for x in self.store.state['missions'] if x['id']==fjob['mission_id'])
+        froot=self.engine.workspace.root(factory['id'])
+        (froot/'output').mkdir(parents=True,exist_ok=True)
+        for name in ('PRODUCT_1_DOWNLOAD.zip','PRODUCT_2_DOWNLOAD.zip','LEAD_MAGNET_DOWNLOAD.zip'):
+            (froot/'output'/name).write_bytes((name+' buyer payload').encode())
+        factory['status']='COMPLETE'
+        factory['approval']={'status':'APPROVED'}
+        factory['host_quality']={'decision':'PASS'}
+        factory['steps']=[{'agent_id':'shipper','status':'COMPLETE'}]
+        self.store.save()
+
+        dist=self.q.enqueue(
+            'passive_distribution_prep',
+            {
+                'catalog_context':'approved catalog',
+                'channel_constraints':'Non-Price-Marketing, no Etsy',
+            },
+            [],
+            priority=90,
+            idempotency_key=f'passive-distribution-followup:{factory["id"]}',
+        )
+        self.q.tick()
+        djob=self.q.get_job(dist['id'])
+        distribution=next(x for x in self.store.state['missions'] if x['id']==djob['mission_id'])
+        droot=self.engine.workspace.root(distribution['id'])
+        (droot/'plans').mkdir(parents=True,exist_ok=True)
+        (droot/'output').mkdir(parents=True,exist_ok=True)
+        (droot/'plans'/'distribution_strategy.md').write_text(
+            'PRIMARY_PROVIDER: payhip\nPROVENANCE: test\n',
+            encoding='utf-8',
+        )
+        outputs = [
+            'distribution_channel_matrix.md','primary_storefront_launch.md',
+            'product_1_listing.md','product_2_listing.md','bundle_listing.md',
+            'lead_magnet_capture.md','payment_fulfillment_map.md','publish_checklist.md',
+        ]
+        for name in outputs:
+            body='PROVENANCE: test\nstorefront material\n'
+            if name=='primary_storefront_launch.md':
+                body+='PRIMARY_PROVIDER: payhip\n'
+            (droot/'output'/name).write_text(body,encoding='utf-8')
+        distribution['status']='COMPLETE'
+        distribution['approval']={'status':'APPROVED'}
+        distribution['host_quality']={'decision':'PASS'}
+        distribution['steps']=[{'agent_id':'shipper','status':'COMPLETE'}]
+        self.store.save()
+
+        self.q._reconcile_jobs()
+        packet_path=droot/'meta'/'passive_publish_packet.json'
+        self.assertTrue(packet_path.is_file())
+        packet=json.loads(packet_path.read_text(encoding='utf-8'))
+        self.assertEqual(packet['status'],'READY_FOR_OPERATOR_SETUP')
+        self.assertEqual(packet['provider']['id'],'payhip')
+        self.assertEqual(distribution['passive_publish_packet']['packet_hash'],packet['packet_hash'])
+        self.assertEqual(self.q.get_job(dist['id'])['state'],'COMPLETE')
+
+        packet_path.unlink()
+        distribution.pop('passive_publish_packet',None)
+        self.store.save()
+        self.q.stop()
+        q2=AutomationQueue(self.base/'automation.sqlite3', self.packs, self.engine, self.store, max_concurrency=1, tick_seconds=.05)
+        self.assertTrue(packet_path.is_file())
+        recovered=json.loads(packet_path.read_text(encoding='utf-8'))
+        self.assertEqual(recovered['packet_hash'],packet['packet_hash'])
+        q2.stop()
+
     def test_passive_followup_requires_approval_and_shipping(self):
         j=self.q.enqueue('passive_income_factory', {
             'goal':'build catalog','audience_hint':'niche',
