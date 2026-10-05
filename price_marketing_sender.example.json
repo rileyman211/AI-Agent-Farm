@@ -1,0 +1,17 @@
+{
+  "connectors": [
+    {
+      "id": "price_marketing_email",
+      "kind": "smtp_email",
+      "enabled": false,
+      "host": "smtp.gmail.com",
+      "port": 587,
+      "security": "starttls",
+      "from_address": "Pricemarketing727@gmail.com",
+      "username_env": "PRICE_MARKETING_SMTP_USERNAME",
+      "password_env": "PRICE_MARKETING_SMTP_PASSWORD",
+      "require_username": true,
+      "recipient_aliases": {}
+    }
+  ]
+}
