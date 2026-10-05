@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .packs import WorkflowPackRegistry
+from .passive_publish import PassivePublishPacketBuilder
 from .state import utcnow
 
 OPEN_JOB_STATES = {'QUEUED', 'STARTING', 'RUNNING', 'WAITING_HUMAN', 'PAUSED'}
@@ -60,6 +61,7 @@ class AutomationQueue:
         self.max_concurrency = max(1, min(8, int(max_concurrency or 1)))
         self.tick_seconds = max(0.2, float(tick_seconds))
         self.transient_retries = max(0, min(3, int(os.environ.get('ULTRON_TRANSIENT_JOB_RETRIES', '1') or 1)))
+        self.passive_publish = PassivePublishPacketBuilder()
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
@@ -196,9 +198,14 @@ class AutomationQueue:
             completed_passive = con.execute(
                 "SELECT mission_id FROM jobs WHERE pack_id='passive_income_factory' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
             ).fetchall()
+            completed_distribution = con.execute(
+                "SELECT mission_id FROM jobs WHERE pack_id='passive_distribution_prep' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
+            ).fetchall()
         for row in completed_passive:
             self._queue_passive_distribution_followup(row['mission_id'])
             self._queue_passive_content_followup(row['mission_id'])
+        for row in completed_distribution:
+            self._ensure_passive_publish_packet(row['mission_id'])
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -490,6 +497,70 @@ class AutomationQueue:
         )
         return job
 
+    def _ensure_passive_publish_packet(self, distribution_mission_id: str | None):
+        """Build the host-owned storefront publish handoff after approved distribution SHIPPING."""
+        mission = self._mission(distribution_mission_id)
+        if not mission or str(mission.get('status') or '') != 'COMPLETE':
+            return None
+        if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'passive_distribution_prep':
+            return None
+        if str((mission.get('approval') or {}).get('status') or '') != 'APPROVED':
+            return None
+        shipped = any(
+            str(step.get('agent_id') or '').lower() == 'shipper'
+            and str(step.get('status') or '').upper() == 'COMPLETE'
+            for step in (mission.get('steps') or [])
+        )
+        if not shipped:
+            return None
+
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM jobs WHERE pack_id='passive_distribution_prep' AND mission_id=? ORDER BY updated_at DESC LIMIT 1",
+                (distribution_mission_id,),
+            ).fetchone()
+        if not row:
+            return None
+        idem = str(row['idempotency_key'] or '')
+        prefix = 'passive-distribution-followup:'
+        if not idem.startswith(prefix):
+            return None
+        factory_mission_id = idem[len(prefix):].strip()
+        factory = self._mission(factory_mission_id)
+        if not factory:
+            return None
+
+        workspace = getattr(self.engine, 'workspace', None)
+        if workspace is None or not hasattr(workspace, 'root'):
+            return None
+        factory_root = workspace.root(factory_mission_id)
+        distribution_root = workspace.root(distribution_mission_id)
+        packet = self.passive_publish.build(factory, mission, factory_root, distribution_root)
+        old_hash = str((mission.get('passive_publish_packet') or {}).get('packet_hash') or '')
+        self.passive_publish.write(packet, distribution_root)
+
+        with self.store.lock:
+            current = self._mission(distribution_mission_id)
+            if current is not None:
+                current['passive_publish_packet'] = {
+                    'status': packet.get('status'),
+                    'packet_hash': packet.get('packet_hash'),
+                    'provider': packet.get('provider'),
+                    'path': 'meta/passive_publish_packet.json',
+                    'factory_mission_id': factory_mission_id,
+                }
+                self.store.save()
+
+        if old_hash != str(packet.get('packet_hash') or ''):
+            self.store.event(
+                'PASSIVE_PUBLISH_PACKET',
+                f"host publish packet {str(packet.get('status') or 'UNKNOWN')} for {(packet.get('provider') or {}).get('label') or 'unresolved provider'}",
+                distribution_mission_id,
+                factory_mission_id=factory_mission_id,
+                packet_hash=packet.get('packet_hash'),
+            )
+        return packet
+
     def _queue_passive_content_followup(self, mission_id: str | None):
         """After an approved+shipped passive factory, queue one same-audience local content job.
 
@@ -563,6 +634,7 @@ class AutomationQueue:
 
     def _reconcile_jobs(self):
         passive_followups = []
+        distribution_packets = []
         with self._connect() as con:
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED')").fetchall()
             for row in rows:
@@ -572,12 +644,21 @@ class AutomationQueue:
                     and mission is not None
                     and str(mission.get('status') or '') == 'COMPLETE'
                 )
+                should_packet = (
+                    str(row['pack_id'] or '') == 'passive_distribution_prep'
+                    and mission is not None
+                    and str(mission.get('status') or '') == 'COMPLETE'
+                )
                 self._reconcile_row(con, row)
                 if should_follow:
                     passive_followups.append(str(row['mission_id'] or ''))
+                if should_packet:
+                    distribution_packets.append(str(row['mission_id'] or ''))
         for mission_id in passive_followups:
             self._queue_passive_distribution_followup(mission_id)
             self._queue_passive_content_followup(mission_id)
+        for mission_id in distribution_packets:
+            self._ensure_passive_publish_packet(mission_id)
 
     def _sched_event(self, kind, schedule_id, job_id, message, con=None):
         owns = con is None
