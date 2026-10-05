@@ -133,37 +133,6 @@ function Get-ProcessAgeHours($ProcessRow) {
   }
 }
 
-function Stop-BridgeProcesses([string]$Reason) {
-  $rows = Get-BridgeProcesses
-  foreach ($row in $rows) {
-    try {
-      & taskkill.exe /PID ([int]$row.ProcessId) /T /F *> $null
-    } catch {
-      try { Stop-Process -Id ([int]$row.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
-    }
-  }
-  if ($rows.Count -gt 0) {
-    Write-BridgeLog "Restarting Desktop Commander Remote: $Reason"
-    Start-Sleep -Seconds 2
-  }
-}
-
-function Recent-BridgeLogHasFatalSignal {
-  try {
-    $chunks = @()
-    foreach ($path in @($CliOutPath, $CliErrPath)) {
-      if (Test-Path -LiteralPath $path) {
-        $chunks += ((Get-Content -LiteralPath $path -Tail 120 -ErrorAction SilentlyContinue) -join [Environment]::NewLine)
-      }
-    }
-    if ($chunks.Count -eq 0) { return $false }
-    $tail = $chunks -join [Environment]::NewLine
-    return [bool]($tail -match '(?i)(authorization.*(?:failed|expired|revoked)|device.*revoked|invalid.*token|fatal|unhandled|not reachable)')
-  } catch {
-    return $false
-  }
-}
-
 function Get-BridgeProcesses {
   try {
     return @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
