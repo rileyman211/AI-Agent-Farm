@@ -25,6 +25,7 @@ from engine.packs import WorkflowPackRegistry
 from engine.queueing import AutomationQueue, QueueError
 from engine.commander import CommanderBatchRouter, CommanderBatchError
 from engine.revenue import PriceMarketingRevenueOS, RevenueError
+from engine.price_marketing_outreach import PriceMarketingOutreachQueue, PriceMarketingOutreachError
 from engine.readiness import RevenueLaunchDoctor, ReadinessError
 from engine.conversion import ClientConversionOS, ConversionError
 from engine.marketplace import DigitalMarketplaceDesk, MarketplaceError
@@ -114,6 +115,13 @@ client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery
 automation.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)
+price_marketing_outreach = PriceMarketingOutreachQueue(
+    DATA / 'price_marketing_online_outreach.sqlite3',
+    CONFIG / 'price_marketing_online_outreach.json',
+    revenue,
+    RUNS,
+    store,
+)
 launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store, host_tools=host_tools)
 conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', revenue, automation, store, ROOT)
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
@@ -387,7 +395,14 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/digital-marketplace':
             return self.json_response(marketplace.snapshot())
         if parsed.path == '/api/revenue':
-            return self.json_response(revenue.snapshot(store.state.get('missions', [])))
+            missions = store.state.get('missions', [])
+            price_marketing_outreach.reconcile(missions)
+            payload = revenue.snapshot(missions)
+            payload['online_outreach'] = price_marketing_outreach.snapshot()
+            return self.json_response(payload)
+        if parsed.path == '/api/price-marketing-outreach':
+            price_marketing_outreach.reconcile(store.state.get('missions', []))
+            return self.json_response(price_marketing_outreach.snapshot())
         if parsed.path == '/api/conversion':
             return self.json_response(conversion.snapshot())
         if parsed.path == '/api/actions':
@@ -534,6 +549,12 @@ class Handler(SimpleHTTPRequestHandler):
                 ), 201)
             except (BuyerScoutError, ValueError) as exc:
                 return self.json_response({'error': str(exc)}, 400)
+        if parsed.path == '/api/price-marketing-outreach/draft-created':
+            try:return self.json_response(price_marketing_outreach.record_draft_created(data),200)
+            except (PriceMarketingOutreachError,RevenueError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/price-marketing-outreach/send-observed':
+            try:return self.json_response(price_marketing_outreach.record_send_observed(data),200)
+            except (PriceMarketingOutreachError,RevenueError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/cash-closer/sent':
             try:return self.json_response(cash_closer.report_sent(data),200)
             except (CashCloserError,ActiveCashError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
