@@ -104,7 +104,7 @@ class PriceMarketingRevenueOS:
     def _ensure_columns(self, con):
         existing = {r['name'] for r in con.execute('PRAGMA table_info(prospects)').fetchall()}
         cols = {
-            'address': 'TEXT', 'website_url': 'TEXT', 'public_email': 'TEXT', 'business_status': 'TEXT',
+            'address': 'TEXT', 'website_url': 'TEXT', 'public_email': 'TEXT', 'public_email_source_url': 'TEXT', 'business_status': 'TEXT',
             'lead_classification': 'TEXT', 'marketing_need_score': 'REAL', 'first_project': 'TEXT',
             'spec_asset': 'TEXT', 'pitch_angle': 'TEXT', 'route_group': 'TEXT',
             'verified_strengths_json': "TEXT NOT NULL DEFAULT '[]'", 'verified_gaps_json': "TEXT NOT NULL DEFAULT '[]'",
@@ -601,9 +601,10 @@ class PriceMarketingRevenueOS:
         q['unknowns'] = []
         with self._connect() as con:
             con.execute('''UPDATE prospects SET qualification_json=?, crm_stage=CASE WHEN crm_stage IN ('NEW','QUALIFIED','NOT_A_FIT','NEEDS_ATTENTION') THEN 'QUALIFIED' ELSE crm_stage END,
-                           address=?, website_url=?, public_email=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
+                           address=?, website_url=?, public_email=?, public_email_source_url=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
                            verified_strengths_json=?, verified_gaps_json=?, scout_sources_json=?, second_pass_json=?, source_scout_mission_id=?, scout_fingerprint=?, scout_policy_hash=?, updated_at=? WHERE id=?''',
                         (json.dumps(q), address, str(contact.get('website') or candidate.get('website_url') or '')[:500] or None, str(contact.get('email') or '')[:240] or None,
+                         str(contact.get('email_source_url') or contact.get('contact_source_url') or contact.get('source_url') or '')[:2000] or None,
                          str(candidate.get('status') or '')[:80], candidate.get('classification'), float(candidate.get('marketing_need_score') or 0),
                          str(candidate.get('best_first_project') or '')[:1000], str(candidate.get('spec_asset') or '')[:1000], str(candidate.get('pitch_angle') or '')[:2000],
                          str(candidate.get('route_group') or '')[:180], json.dumps(candidate.get('verified_strengths') or []), json.dumps(candidate.get('verified_marketing_gaps') or []),
