@@ -1,19 +1,23 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title ULTRON v0.50 Live StarNet Launch
+title ULTRON v0.50 Direct Local Revenue Farm
 
 echo ============================================================
-echo ULTRON v0.50 - LIVE STARNET / REVENUE FARM START
+echo ULTRON v0.50 - DIRECT LOCAL OLLAMA / REVENUE FARM START
 echo ============================================================
 echo.
+echo Worker inference: local Ollama qwen3:1.7b
+echo Research: bounded read-only public web tools
+echo StarNet: bypassed for unattended worker inference
+echo.
 
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0launch_price_marketing_farm_windows.ps1"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0launch_local_ollama_farm_windows.ps1"
 set "EXITCODE=%ERRORLEVEL%"
 
 if not "%EXITCODE%"=="0" (
   echo.
-  echo [BLOCKED] Live launcher exited with code %EXITCODE%.
+  echo [BLOCKED] Direct-local launcher exited with code %EXITCODE%.
   echo The error should be visible above.
   echo.
   pause
