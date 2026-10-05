@@ -670,7 +670,8 @@ class QualityGate:
         }
         self.workspace.runtime_write_json(mission_id, 'meta/lineage.json', lineage)
         self.workspace.runtime_write_json(mission_id, 'meta/quality_report.json', report)
-        return report)
+        return report
+)
             _sm = _marker.search(strategy_text)
             _lm = _marker.search(launch_text)
             _provider_ok = bool(_sm and _lm and _sm.group(1) == _lm.group(1))
