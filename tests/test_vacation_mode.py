@@ -85,6 +85,59 @@ class VacationModeTests(unittest.TestCase):
         self.assertFalse(result["installed"])
         self.assertEqual(result["reason"], "not_windows")
 
+    def test_vacation_requires_live_ollama_8b_web_runtime(self):
+        good = {
+            "ok": True,
+            "mode": "ollama",
+            "provider_bridge": "ollama",
+            "model": "qwen3:8b",
+            "local_web_research": True,
+            "live_research": True,
+        }
+        with patch.object(vacation, "live_runtime_health", return_value=good):
+            self.assertTrue(vacation.live_runtime_ok())
+
+        for key, value in (
+            ("mode", "simulation"),
+            ("provider_bridge", "simulation"),
+            ("model", "qwen3:1.7b"),
+            ("local_web_research", False),
+            ("live_research", False),
+        ):
+            bad = dict(good)
+            bad[key] = value
+            with self.subTest(key=key), patch.object(vacation, "live_runtime_health", return_value=bad):
+                self.assertFalse(vacation.live_runtime_ok())
+
+    def test_vacation_start_refuses_to_arm_when_research_smoke_fails(self):
+        root = vacation.Path(".")
+        live = {
+            "ok": True,
+            "mode": "ollama",
+            "provider_bridge": "ollama",
+            "model": "qwen3:8b",
+            "local_web_research": True,
+            "live_research": True,
+        }
+        with patch.object(vacation, "read_marker", return_value={}), \
+             patch.object(vacation, "start_runtime"), \
+             patch.object(vacation, "live_runtime_health", return_value=live), \
+             patch.object(vacation, "live_runtime_ok", return_value=True), \
+             patch.object(vacation, "public_research_smoke", side_effect=RuntimeError("search blocked")), \
+             patch.object(vacation, "pause_prior_vacation_schedules") as pause:
+            with self.assertRaisesRegex(RuntimeError, "search blocked"):
+                vacation.start(root)
+        pause.assert_not_called()
+
+    def test_remote_bridge_watchdog_is_retained_when_vacation_stops(self):
+        root = vacation.Path(".")
+        with patch.object(vacation, "read_marker", return_value={}), \
+             patch.object(vacation, "remove_watchdog_task") as remove_vac, \
+             patch.object(vacation, "remove_remote_bridge_task") as remove_bridge:
+            vacation.stop(root)
+        remove_vac.assert_called_once()
+        remove_bridge.assert_not_called()
+
     def test_vacation_defaults_keep_cash_ahead_of_passive(self):
         self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
         self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "8")
