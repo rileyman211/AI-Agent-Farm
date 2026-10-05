@@ -97,6 +97,20 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(jobs2[0]['idempotency_key'], idem)
         q2.stop()
 
+    def test_scheduled_fire_preserves_priority(self):
+        sched=self.q.add_schedule(
+            'priority interval','verified_production',
+            {'subject':'Priority','instructions':'Keep scheduled priority.'},
+            kind='interval', interval_minutes=1, priority=87, overlap_policy='QUEUE_ANYWAY'
+        )
+        self.assertEqual(sched['priority'],87)
+        with self.q._connect() as con:
+            con.execute('UPDATE schedules SET next_run_at=? WHERE id=?', ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(), sched['id']))
+        self.q._fire_due_schedules()
+        jobs=[j for j in self.q.snapshot()['jobs'] if j['schedule_id']==sched['id']]
+        self.assertEqual(len(jobs),1)
+        self.assertEqual(jobs[0]['priority'],87)
+
     def test_overlap_policy_skips_new_fire_while_prior_job_open(self):
         sched=self.q.add_schedule('interval','verified_production', {'subject':'Recurring','instructions':'Recurring task.'}, kind='interval', interval_minutes=1)
         first=self.q.enqueue('verified_production', {'subject':'Recurring','instructions':'Recurring task.'}, schedule_id=sched['id'], scheduled_for=utcnow(), idempotency_key='manual-overlap')
