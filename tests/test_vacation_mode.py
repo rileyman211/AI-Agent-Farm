@@ -108,6 +108,11 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("proactive 15-minute bridge refresh", text)
         self.assertIn("attempt -le 20", text)
         self.assertIn("Pruned duplicate no-sleep keepers", text)
+        self.assertIn("Resolve-CachedDesktopCommanderEntry", text)
+        self.assertIn("Resolve-NodePath", text)
+        self.assertIn("direct hidden start through cached CLI", text)
+        self.assertIn("remote_bridge_cli_stdout.log", text)
+        self.assertIn("remote_bridge_cli_stderr.log", text)
         self.assertIn(".desktop-commander-device", text)
 
     def test_vacation_requires_live_ollama_8b_web_runtime(self):
