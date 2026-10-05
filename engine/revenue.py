@@ -434,6 +434,32 @@ class PriceMarketingRevenueOS:
             note_bits.append(f"STARTING PACKAGE RECOMMENDATION: {package.get('name')} - ${package.get('price')}")
         if q.get('reasons'):
             note_bits.append('QUALIFICATION REASONS: ' + '; '.join(q.get('reasons') or []))
+        if p.get('verified_strengths'):
+            note_bits.append('SCOUT VERIFIED STRENGTHS: ' + '; '.join(str(x) for x in p.get('verified_strengths') or []))
+        if p.get('verified_gaps'):
+            note_bits.append('SCOUT VERIFIED GAPS: ' + '; '.join(str(x) for x in p.get('verified_gaps') or []))
+        if p.get('first_project'):
+            note_bits.append('SCOUT FIRST PROJECT: ' + str(p.get('first_project')))
+        if p.get('spec_asset'):
+            note_bits.append('SCOUT SPEC ASSET: ' + str(p.get('spec_asset')))
+        if p.get('pitch_angle'):
+            note_bits.append('SCOUT PITCH ANGLE: ' + str(p.get('pitch_angle')))
+        if p.get('website_url'):
+            note_bits.append('VERIFIED WEBSITE: ' + str(p.get('website_url')))
+        if p.get('public_email'):
+            note_bits.append('VERIFIED PUBLIC BUSINESS EMAIL: ' + str(p.get('public_email')))
+        if p.get('public_email_source_url'):
+            note_bits.append('PUBLIC EMAIL SOURCE URL: ' + str(p.get('public_email_source_url')))
+        source_rows = p.get('scout_sources') or p.get('source_urls') or []
+        source_urls = []
+        for row in source_rows:
+            if isinstance(row, dict) and row.get('url'):
+                source_urls.append(str(row.get('url')))
+            elif isinstance(row, str):
+                source_urls.append(row)
+        if source_urls:
+            note_bits.append('SCOUT SOURCE URLS: ' + ' | '.join(source_urls[:12]))
+        notes_for_pack = '\n\n'.join(x for x in note_bits if x)[:7900]
         params = {
             'business_name': p['business_name'], 'category': p.get('category') or 'unknown', 'city': p.get('city') or 'Pinellas County, FL',
             'website_status': p.get('website_status') or 'unknown', 'logo_status': p.get('logo_status') or 'unknown', 'google_presence': p.get('google_presence') or 'unknown',
@@ -441,7 +467,7 @@ class PriceMarketingRevenueOS:
             'rating': 'unknown' if p.get('rating') is None else str(p['rating']),
             'current_photos': p.get('current_photos') or 'unknown',
             'average_ticket': 'unknown' if p.get('average_ticket') is None else str(p['average_ticket']),
-            'notes': '\n\n'.join(x for x in note_bits if x),
+            'notes': notes_for_pack,
         }
         job = self.automation.enqueue('price_marketing_prospect', params, inputs or [], priority=int(priority))
         with self._connect() as con:
