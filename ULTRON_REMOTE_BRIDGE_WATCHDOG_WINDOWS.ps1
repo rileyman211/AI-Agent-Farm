@@ -1,7 +1,8 @@
 param(
   [switch]$Install,
   [switch]$Remove,
-  [switch]$Ensure
+  [switch]$Ensure,
+  [switch]$KeepAwake
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,12 +10,113 @@ $TaskName = "ULTRON Remote Chat Bridge"
 $Root = $PSScriptRoot
 $DataDir = Join-Path $Root "data"
 $LogPath = Join-Path $DataDir "remote_bridge.log"
+$StatePath = Join-Path $DataDir "remote_bridge_state.json"
+$AuthPath = Join-Path $env:USERPROFILE ".desktop-commander-device\device.json"
+$MaxBridgeAgeHours = 6
 
 function Write-BridgeLog([string]$Message) {
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
   $line = "$(Get-Date -Format o)  $Message"
   Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8
   Write-Host $Message
+}
+
+function Resolve-NpxPath {
+  $cmd = Get-Command npx.cmd -ErrorAction SilentlyContinue
+  if ($cmd -and (Test-Path -LiteralPath $cmd.Source)) { return $cmd.Source }
+  $programFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+  $candidates = @(
+    (Join-Path $env:ProgramFiles "nodejs\npx.cmd"),
+    $(if ($programFilesX86) { Join-Path $programFilesX86 "nodejs\npx.cmd" } else { $null }),
+    (Join-Path $env:LOCALAPPDATA "Programs\nodejs\npx.cmd"),
+    (Join-Path $env:APPDATA "npm\npx.cmd")
+  ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+  if ($candidates.Count -gt 0) { return [string]$candidates[0] }
+  if (Test-Path -LiteralPath $StatePath) {
+    try {
+      $state = Get-Content -LiteralPath $StatePath -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($state.npx_path -and (Test-Path -LiteralPath ([string]$state.npx_path))) { return [string]$state.npx_path }
+    } catch {}
+  }
+  return $null
+}
+
+function Save-BridgeState([string]$NpxPath) {
+  New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+  @{
+    version = 2
+    npx_path = $NpxPath
+    updated_at = (Get-Date).ToString("o")
+  } | ConvertTo-Json | Set-Content -LiteralPath $StatePath -Encoding UTF8
+}
+
+function Get-KeepAwakeProcesses {
+  try {
+    $scriptName = [regex]::Escape([System.IO.Path]::GetFileName($PSCommandPath))
+    return @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+      $cmd = [string]$_.CommandLine
+      $cmd -match $scriptName -and $cmd -match '(^|\s)-KeepAwake(\s|$)'
+    })
+  } catch {
+    return @()
+  }
+}
+
+function Start-KeepAwake {
+  if ((Get-KeepAwakeProcesses).Count -gt 0) { return }
+  $args = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -KeepAwake'
+  Start-Process -FilePath "powershell.exe" -ArgumentList $args -WindowStyle Hidden
+  Write-BridgeLog "Started Windows no-sleep keeper for persistent remote control."
+}
+
+function Run-KeepAwake {
+  Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class UltronExecutionState {
+    [DllImport("kernel32.dll")]
+    public static extern uint SetThreadExecutionState(uint esFlags);
+}
+'@
+  $flags = [uint32]0x80000000 -bor [uint32]0x00000001
+  while ($true) {
+    [void][UltronExecutionState]::SetThreadExecutionState($flags)
+    Start-Sleep -Seconds 45
+  }
+}
+
+function Get-ProcessAgeHours($ProcessRow) {
+  try {
+    $p = Get-Process -Id ([int]$ProcessRow.ProcessId) -ErrorAction Stop
+    return ((Get-Date) - $p.StartTime).TotalHours
+  } catch {
+    return 0
+  }
+}
+
+function Stop-BridgeProcesses([string]$Reason) {
+  $rows = Get-BridgeProcesses
+  foreach ($row in $rows) {
+    try {
+      & taskkill.exe /PID ([int]$row.ProcessId) /T /F *> $null
+    } catch {
+      try { Stop-Process -Id ([int]$row.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
+    }
+  }
+  if ($rows.Count -gt 0) {
+    Write-BridgeLog "Restarting Desktop Commander Remote: $Reason"
+    Start-Sleep -Seconds 2
+  }
+}
+
+function Recent-BridgeLogHasFatalSignal {
+  if (-not (Test-Path -LiteralPath $LogPath)) { return $false }
+  try {
+    $tail = (Get-Content -LiteralPath $LogPath -Tail 120 -ErrorAction Stop) -join [Environment]::NewLine
+    return [bool]($tail -match '(?i)(authorization.*(?:failed|expired|revoked)|device.*revoked|invalid.*token|fatal|unhandled|not reachable)')
+  } catch {
+    return $false
+  }
 }
 
 function Get-BridgeProcesses {
@@ -29,37 +131,58 @@ function Get-BridgeProcesses {
 }
 
 function Ensure-BridgeRunning {
-  $existing = Get-BridgeProcesses
-  if ($existing.Count -gt 0) {
-    Write-BridgeLog "Desktop Commander Remote already running (PID $($existing[0].ProcessId))."
-    return 0
+  Start-KeepAwake
+
+  if (-not (Test-Path -LiteralPath $AuthPath)) {
+    Write-BridgeLog "Desktop Commander saved device session is missing: $AuthPath. Manual device authorization is required once."
+    return 5
   }
 
-  $npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
+  $npx = Resolve-NpxPath
   if (-not $npx) {
-    Write-BridgeLog "Desktop Commander Remote not started: npx.cmd is unavailable."
+    Write-BridgeLog "Desktop Commander Remote not started: npx.cmd could not be resolved from PATH or known Node.js locations."
     return 2
+  }
+  Save-BridgeState $npx
+
+  $existing = Get-BridgeProcesses
+  if ($existing.Count -gt 0) {
+    $oldestHours = ($existing | ForEach-Object { Get-ProcessAgeHours $_ } | Measure-Object -Maximum).Maximum
+    if (Recent-BridgeLogHasFatalSignal) {
+      Stop-BridgeProcesses "recent bridge log contains an authentication/channel fatal signal"
+      $existing = @()
+    } elseif ($oldestHours -ge $MaxBridgeAgeHours) {
+      Stop-BridgeProcesses "proactive $MaxBridgeAgeHours-hour bridge refresh to clear stale remote sessions"
+      $existing = @()
+    } else {
+      Write-BridgeLog "Desktop Commander Remote already running (PID $($existing[0].ProcessId), age $([math]::Round($oldestHours,2))h)."
+      return 0
+    }
   }
 
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
-  $quotedNpx = '"' + $npx.Source + '"'
+  $quotedNpx = '"' + $npx + '"'
   $quotedLog = '"' + $LogPath + '"'
-  $cmd = "$quotedNpx -y @wonderwhy-er/desktop-commander@latest remote >> $quotedLog 2>&1"
+  $cmd = "$quotedNpx -y @wonderwhy-er/desktop-commander@latest remote --debug >> $quotedLog 2>&1"
 
-  Start-Process -FilePath "cmd.exe" -ArgumentList "/d", "/c", $cmd -WindowStyle Hidden
-  Start-Sleep -Seconds 3
+  $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/d", "/c", $cmd -WindowStyle Hidden -PassThru
+  Write-BridgeLog "Requested Desktop Commander Remote start through $npx (wrapper PID $($proc.Id))."
+  Start-Sleep -Seconds 6
 
   $started = Get-BridgeProcesses
   if ($started.Count -gt 0) {
-    Write-BridgeLog "Desktop Commander Remote started (PID $($started[0].ProcessId))."
+    Write-BridgeLog "Desktop Commander Remote process observed (PID $($started[0].ProcessId)). Debug logging enabled."
     return 0
   }
 
-  Write-BridgeLog "Desktop Commander Remote start was requested but no matching process was observed yet."
+  Write-BridgeLog "Desktop Commander Remote start was requested but no matching process was observed."
   return 3
 }
 
 function Install-BridgeTask {
+  $npx = Resolve-NpxPath
+  if ($npx) { Save-BridgeState $npx }
+  Start-KeepAwake
   $taskArgs = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
 
   # Prefer the ScheduledTasks API so the bridge can recover at logon, every
@@ -68,33 +191,40 @@ function Install-BridgeTask {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $taskArgs
     $triggers = @(
       (New-ScheduledTaskTrigger -AtLogOn),
-      (New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650))
+      (New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration (New-TimeSpan -Days 3650))
     )
-    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null
-    Write-BridgeLog "Installed resilient Desktop Commander Remote watchdog task: $TaskName (logon + 5m + WakeToRun)"
+    Write-BridgeLog "Installed resilient Desktop Commander watchdog: logon + 2m checks + WakeToRun + failure restart."
     return (Ensure-BridgeRunning)
   } catch {
     Write-BridgeLog ("ScheduledTasks API registration failed; using schtasks fallback: " + $_.Exception.Message)
   }
 
   $taskCommand = 'powershell.exe ' + $taskArgs
-  & schtasks.exe /Create /F /SC MINUTE /MO 5 /TN $TaskName /TR $taskCommand | Out-Null
+  & schtasks.exe /Create /F /SC MINUTE /MO 2 /TN $TaskName /TR $taskCommand | Out-Null
   if ($LASTEXITCODE -ne 0) {
     Write-BridgeLog "Failed to create Desktop Commander Remote watchdog task (exit $LASTEXITCODE)."
     return 4
   }
-  Write-BridgeLog "Installed Desktop Commander Remote watchdog task using 5-minute fallback: $TaskName"
+  Write-BridgeLog "Installed Desktop Commander watchdog using 2-minute fallback: $TaskName"
   return (Ensure-BridgeRunning)
 }
 
 function Remove-BridgeTask {
   & schtasks.exe /Delete /F /TN $TaskName *> $null
-  Write-BridgeLog "Removed Desktop Commander Remote watchdog task if present. Existing bridge process was left running."
+  foreach ($row in (Get-KeepAwakeProcesses)) {
+    try { Stop-Process -Id ([int]$row.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
+  }
+  Write-BridgeLog "Removed Desktop Commander watchdog task and persistent no-sleep keeper. Existing bridge process was left running."
   return 0
 }
 
 try {
+  if ($KeepAwake) {
+    Run-KeepAwake
+    exit 0
+  }
   if ($Remove) {
     exit (Remove-BridgeTask)
   }
