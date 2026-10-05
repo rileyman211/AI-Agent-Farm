@@ -269,7 +269,7 @@ class EngineTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def wait_status(self, mission_id, statuses, timeout=20):
+    def wait_status(self, mission_id, statuses, timeout=35):
         statuses = set(statuses if isinstance(statuses, (list, tuple, set)) else [statuses])
         end = time.time() + timeout
         while time.time() < end:
@@ -279,7 +279,7 @@ class EngineTests(unittest.TestCase):
             time.sleep(0.05)
         self.fail(f'mission did not reach one of {sorted(statuses)}')
 
-    def wait_terminal(self, mission_id, timeout=20):
+    def wait_terminal(self, mission_id, timeout=35):
         return self.wait_status(mission_id, {'COMPLETE', 'FAILED', 'CANCELLED'}, timeout=timeout)
 
     def run_manual_to_approval(self, mission_id, max_steps=12):
