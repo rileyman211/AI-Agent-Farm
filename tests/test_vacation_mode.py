@@ -104,7 +104,10 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("New-TimeSpan -Minutes 2", text)
         self.assertIn("WakeToRun", text)
         self.assertIn("RestartCount 5", text)
-        self.assertIn("MaxBridgeAgeHours = 6", text)
+        self.assertIn("MaxBridgeAgeHours = 0.25", text)
+        self.assertIn("proactive 15-minute bridge refresh", text)
+        self.assertIn("attempt -le 20", text)
+        self.assertIn("Pruned duplicate no-sleep keepers", text)
         self.assertIn(".desktop-commander-device", text)
 
     def test_vacation_requires_live_ollama_8b_web_runtime(self):
