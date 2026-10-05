@@ -75,10 +75,12 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('Move-Item -LiteralPath', text)
         self.assertIn('ULTRON_GET_LATEST_WINDOWS', text)
 
-    def test_one_click_no_longer_forces_full_regression_on_live_install(self):
+    def test_one_click_uses_self_contained_supported_starter(self):
         text = (ROOT / 'ULTRON_ONE_CLICK_WINDOWS.bat').read_text(encoding='utf-8')
         self.assertIn('v0.50.1', text)
-        self.assertIn('upgrade_ultron_windows.py --auto', text)
+        self.assertIn('ULTRON_START_WINDOWS.bat', text)
+        self.assertIn('self-contained in the repository ZIP', text)
+        self.assertNotIn('upgrade_ultron_windows.py --auto', text)
         self.assertNotIn('--full-tests', text)
 
     def test_get_latest_auto_runs_safe_commander_recovery(self):
