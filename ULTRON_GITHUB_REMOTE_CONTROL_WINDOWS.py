@@ -25,6 +25,7 @@ SAFE_ACTIONS = {
     "vacation off",
     "vacation status",
     "start",
+    "commander",
 }
 
 
@@ -61,21 +62,30 @@ def fetch_command() -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def normalized_command(payload: dict) -> tuple[str, str]:
+def normalized_command(payload: dict) -> tuple[str, str, str]:
     command_id = str(payload.get("command_id") or "").strip()
     action = str(payload.get("action") or "").strip().lower()
+    prompt = " ".join(str(payload.get("prompt") or "").split()).strip()
     if not command_id:
         raise ValueError("remote command is missing command_id")
     if action not in SAFE_ACTIONS:
         raise ValueError(f"remote action is not allowlisted: {action!r}")
-    return command_id, action
+    if action == "commander":
+        if not prompt:
+            raise ValueError("commander remote command requires a prompt")
+        if len(prompt) > 1200:
+            raise ValueError("commander prompt exceeds 1200 characters")
+    else:
+        prompt = ""
+    return command_id, action, prompt
 
 
-def execute(action: str) -> tuple[int, str]:
+def execute(action: str, prompt: str = "") -> tuple[int, str]:
     if not CONTROL.is_file():
         raise RuntimeError(f"chat control script missing: {CONTROL}")
+    command = action if action != "commander" else f"commander {prompt}"
     proc = subprocess.run(
-        [sys.executable, str(CONTROL), action, "--json"],
+        [sys.executable, str(CONTROL), command, "--json"],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -89,7 +99,7 @@ def run_once() -> int:
     state = read_state()
     try:
         payload = fetch_command()
-        command_id, action = normalized_command(payload)
+        command_id, action, prompt = normalized_command(payload)
     except Exception as exc:
         state["last_poll_at"] = now()
         state["last_poll_error"] = str(exc)[:1000]
@@ -100,6 +110,7 @@ def run_once() -> int:
     state["last_poll_at"] = now()
     state["last_seen_command_id"] = command_id
     state["last_seen_action"] = action
+    state["last_seen_prompt"] = prompt
 
     if command_id == str(state.get("last_completed_command_id") or ""):
         write_state(state)
@@ -112,7 +123,7 @@ def run_once() -> int:
     log(f"executing command_id={command_id} action={action}")
 
     try:
-        code, output = execute(action)
+        code, output = execute(action, prompt)
         state = read_state()
         state["last_completed_command_id"] = command_id
         state["last_completed_action"] = action
