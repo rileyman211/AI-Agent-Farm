@@ -118,5 +118,14 @@ class PriceMarketingOnlineOutreachTests(unittest.TestCase):
         self.assertIn('Asset C stays internal', brief)
 
 
+    def test_windows_launcher_uses_live_revenue_scout_not_generic_pack(self):
+        launcher = (ROOT / 'ULTRON_PRICE_MARKETING_ONLINE_WINDOWS.py').read_text(encoding='utf-8')
+        self.assertIn('PACK_ID = "price_marketing_scout"', launcher)
+        self.assertIn('"/api/revenue/scout"', launcher)
+        self.assertIn('"/api/revenue/scout/schedule"', launcher)
+        self.assertIn('pause_legacy_online_schedule', launcher)
+        self.assertNotIn('PACK_ID = "price_marketing_online_outreach"', launcher)
+
+
 if __name__ == '__main__':
     unittest.main()
