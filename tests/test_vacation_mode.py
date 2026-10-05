@@ -37,6 +37,11 @@ class VacationModeTests(unittest.TestCase):
         m["workflow_pack"]["pack_id"] = "price_marketing_prospect"
         self.assertFalse(vacation.eligible_for_local_autoapprove(m, datetime.now(timezone.utc)-timedelta(minutes=1)))
 
+    def test_missing_created_at_never_autoapproves(self):
+        m = self.base_mission()
+        m.pop("created_at", None)
+        self.assertFalse(vacation.eligible_for_local_autoapprove(m, datetime.now(timezone.utc)-timedelta(minutes=1)))
+
     def test_old_mission_before_vacation_never_autoapproves(self):
         m = self.base_mission()
         m["created_at"] = (datetime.now(timezone.utc)-timedelta(days=2)).isoformat()
