@@ -2,25 +2,24 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last updated: 2026-10-04
+Last updated: 2026-10-04 22:35 ET
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **$150 PowerPoint redesign — approve and submit the prepared Upwork application while the listing is still open.**
-  - Fresh buyer intent: posted about 3 hours before the latest check; buyer wants an already-designed presentation polished and delivered within 2–3 days.
-  - Scope is concrete and fast-turn: improve an existing deck rather than build one from scratch.
-  - ULTRON/ChatGPT can handle proposal drafting, design plan, QA checklist, and the actual redesign after the buyer supplies the deck.
-  - Riley must approve the external application submission and any Upwork Connects spend.
-  - Do not claim prior PowerPoint work or credentials that cannot be truthfully supported.
+- [ ] **$750 Social Media Manager & Content Creator — approve/submit the Upwork application while the listing remains low-competition.**
+  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
+  - Scope: 3-month pre-launch/launch campaign for a family-oriented matrimonial platform: 20 static/carousel posts, 10 short-form videos, captions/hashtags, scheduling/publishing, and consistent branding.
+  - Stronger cash opportunity than prior $150 targets, but only submit with truthful portfolio/work examples. ULTRON/ChatGPT prepares proposal, sample concepts, content calendar, and fulfillment plan; Riley approves submission and any Connects spend.
 
-- [ ] **$150 book-launch social campaign — approve submission if the PowerPoint listing closes or becomes materially more competitive.**
-  - Fresh buyer intent: 2 reels/week before launch, 3 posts/week, 3–5 stories/week, launch-day content, plus follow-up posts.
-  - Buyer was active about 1 hour before the latest check.
-  - ULTRON/ChatGPT can prepare the content system and fulfillment plan; Riley approves the actual application/send.
+- [ ] **$250 Toot Boost paid social-content test — approve/submit if the $750 opportunity cannot be supported truthfully.**
+  - Fresh Oct. 4 buyer intent; less than 5 proposals and 0 interviews at latest verification.
+  - Buyer supplies an indie iPhone game context and wants TikTok/Reels/Facebook creative plus testing for App Store downloads.
+  - ULTRON/ChatGPT prepares concepts, scripts/storyboards, measurement plan, proposal, and fulfillment workflow; Riley approves submission and any Connects spend.
 
-- [ ] **$300 CapCut + AI short-form application — pursue only if 3–5 truthful comparable short-form samples can be supplied.**
-  - Do not fabricate a portfolio.
-  - Riley must provide/confirm truthful sample links and approve submission/Connects spend.
+- [ ] **$150 Mivo Solutions B2B lead-generation project — approve/submit as the proof-first fallback.**
+  - Fresh Oct. 4 buyer intent; less than 5 proposals, 0 interviews, client viewed recently.
+  - Scope includes positioning, LinkedIn/email/content lead generation, website conversion improvements, tracking, and reporting.
+  - Do not claim historical lead-gen results that cannot be substantiated.
 
 - [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
@@ -29,7 +28,7 @@ Last updated: 2026-10-04
 ## EXTERNAL MONEY / DISTRIBUTION GATES
 
 - [ ] **Approve a specific publish/listing/account action only after ULTRON has prepared and QA-checked it.**
-  - Publishing, marketplace enrollment, affiliate enrollment, account creation, external sends, and spending remain operator-owned gates.
+  - Publishing, marketplace enrollment, account creation, external sends, job acceptance, invoicing, charging, and spending remain operator-owned gates.
 
 - [ ] **Approve Stripe checkout/payment-link configuration only for a real selected offer/product.**
   - Checkout availability is not a sale.
