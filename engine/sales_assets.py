@@ -218,14 +218,14 @@ class SalesAssetRenderer:
             ]))
             return [table]
 
-        hero = self._cropped_image(media_paths[0], cache, name='b_hero', width_px=1600, height_px=650)
-        flow = [RLImage(str(hero), width=6.80 * inch, height=2.76 * inch), Spacer(1, 4)]
+        hero = self._cropped_image(media_paths[0], cache, name='b_hero', width_px=1600, height_px=790)
+        flow = [RLImage(str(hero), width=6.80 * inch, height=3.35 * inch), Spacer(1, 4)]
         supports = media_paths[1:4]
         if supports:
             cells = []
             for idx, path in enumerate(supports):
-                crop = self._cropped_image(path, cache, name=f'b_support_{idx}', width_px=650, height_px=370)
-                cells.append(RLImage(str(crop), width=2.12 * inch, height=1.20 * inch))
+                crop = self._cropped_image(path, cache, name=f'b_support_{idx}', width_px=650, height_px=440)
+                cells.append(RLImage(str(crop), width=2.12 * inch, height=1.43 * inch))
             table = Table([cells], colWidths=[2.20 * inch] * len(cells), hAlign='LEFT')
             table.setStyle(TableStyle([
                 ('LEFTPADDING', (0, 0), (-1, -1), 0),
@@ -242,7 +242,7 @@ class SalesAssetRenderer:
         is_media = kicker == 'ASSET B'
         compact = kicker in {'ASSET A', 'ASSET C'}
         first_h2 = next((ln.strip()[3:].strip() for ln in text.splitlines() if ln.strip().startswith('## ')), '')
-        display_brand = first_h2 if is_media and first_h2 else brand.get('name', 'Price Marketing')
+        display_brand = first_h2 if kicker in {'ASSET A', 'ASSET B'} and first_h2 else brand.get('name', 'Price Marketing')
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle(
             'PMTitle', parent=styles['Title'], fontName='Helvetica-Bold',
@@ -330,4 +330,4 @@ class SalesAssetRenderer:
                 story.append(Paragraph(_clean(line), body))
         # Current master requires one-page assets. FORGE is instructed to keep copy concise;
         # KeepInFrame is only a deterministic last-resort guard against a spill to page two.
-        doc.build([KeepInFrame(doc.width, doc.height, story, mode='shrink')])
+        doc.build([KeepInFrame(max(1, doc.width - 12), max(1, doc.height - 12), story, mode='shrink')])
