@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "enabled": true,
+  "destination_type": "owned_site_plus_hosted_checkout",
+  "site": {
+    "name": "Passive Income Hub",
+    "url": "https://rileyfinnprice.wixsite.com/passive-income-hub",
+    "sales_page_url": "https://rileyfinnprice.wixsite.com/passive-income-hub/post/corporate-lunch-catering-marketing-kit",
+    "platform": "wix",
+    "plan": "free"
+  },
+  "checkout": {
+    "provider": "stripe_payment_link",
+    "url": "https://buy.stripe.com/6oU5kEcSE6sxatt4m54F203",
+    "mode": "live",
+    "product_name": "Corporate Lunch & Catering Marketing Kit",
+    "price_usd": 19
+  },
+  "fulfillment": {
+    "mode": "post_payment_redirect",
+    "url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/digital_products/corporate_lunch_listing/BUYER_DOWNLOAD",
+    "security_note": "Temporary public-repository delivery path. It is functional but not access-controlled; replace with private/signed fulfillment before scaling."
+  },
+  "external_truth": {
+    "published_sales_page_observed": true,
+    "live_checkout_created": true,
+    "sale_observed": false,
+    "payout_observed": false,
+    "bank_arrival_observed": false
+  },
+  "constraints": [
+    "Do not use Etsy.",
+    "Do not use Price Marketing as the public storefront brand.",
+    "Treat this Wix + Stripe route as an already-observed live direct-sales destination.",
+    "New products/listings still require exact external publish authorization unless separately pre-authorized.",
+    "Never infer a sale, settlement, payout, or bank arrival from a live checkout link."
+  ]
+}
