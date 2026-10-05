@@ -796,6 +796,41 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(any(s['agent_id'] == 'shipper' for s in mission['steps']))
         self.assertIsNone(mission['outbox_file'])
 
+    def test_auto_worker_rechecks_state_after_terminal_gate_result(self):
+        mission = self.engine.create_mission('gate handoff race', 'Exercise worker handoff.', 'core_handoff', 'manual')
+        mid = mission['id']
+        with self.store.lock:
+            current = next(m for m in self.store.state['missions'] if m['id'] == mid)
+            current['run_mode'] = 'auto'
+            current['status'] = 'RUNNING'
+            current['recovery_required'] = False
+            self.store.save()
+
+        original_step = self.engine.step
+        calls = []
+
+        def fake_step(mission_id):
+            calls.append(mission_id)
+            if len(calls) == 1:
+                # Simulate a terminal result produced at an approval gate, followed by
+                # approval changing durable state back to RUNNING before _auto_loop
+                # gets a chance to exit.
+                return {'terminal': True, 'mission': self.engine._mission(mission_id)}
+            with self.store.lock:
+                m = self.engine._mission(mission_id)
+                m['status'] = 'COMPLETE'
+                m['completed_at'] = utcnow()
+                self.store.save()
+            return {'terminal': True, 'mission': self.engine._mission(mission_id)}
+
+        self.engine.step = fake_step
+        try:
+            self.engine._auto_loop(mid)
+        finally:
+            self.engine.step = original_step
+        self.assertEqual(calls, [mid, mid])
+        self.assertEqual(self.engine._mission(mid)['status'], 'COMPLETE')
+
     def test_memory_is_committed_only_after_approved_shipping_and_retrievable(self):
         mission = self.engine.create_mission('memory mission', 'Preserve good evidence and QA habits.', 'core_handoff', 'auto')
         mission = self.wait_status(mission['id'], 'AWAITING_APPROVAL')
