@@ -571,6 +571,29 @@ def install_remote_bridge_task(root: Path):
     }
 
 
+def install_github_remote_control_task(root: Path):
+    if os.name != "nt":
+        return {"installed": False, "reason": "not_windows"}
+    script = root / "ULTRON_GITHUB_REMOTE_CONTROL_INSTALL_WINDOWS.ps1"
+    if not script.is_file():
+        return {"installed": False, "reason": "github_remote_control_installer_missing"}
+    proc = subprocess.run(
+        [
+            "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+            "-File", str(script),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=45,
+    )
+    return {
+        "installed": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "stdout": (proc.stdout or "")[-1500:],
+        "stderr": (proc.stderr or "")[-1500:],
+    }
+
+
 def remove_remote_bridge_task(root: Path):
     if os.name != "nt":
         return
@@ -667,6 +690,7 @@ def start(root: Path):
         print("[OK] Vacation Mode is already active.")
         bridge_result = install_remote_bridge_task(root)
         print("Remote phone bridge watchdog:", "ON" if bridge_result.get("installed") else "WARNING - bridge watchdog unavailable")
+    print("GitHub fallback control:", "ON" if github_fallback.get("installed") else "WARNING - GitHub fallback task unavailable")
         print("Status:", root / STATUS_REL)
         return 0
 
@@ -755,8 +779,10 @@ def start(root: Path):
     marker["daemon_pid"] = int(proc.pid)
     task_result = install_watchdog_task(root)
     bridge_result = install_remote_bridge_task(root)
+    github_fallback = install_github_remote_control_task(root)
     marker["watchdog_task"] = task_result
     marker["remote_bridge_task"] = bridge_result
+    marker["github_remote_control_task"] = github_fallback
     write_marker(root, marker)
 
     print("[8/8] Vacation Mode armed.")
