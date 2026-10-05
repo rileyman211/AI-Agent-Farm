@@ -505,7 +505,9 @@ class EngineTests(unittest.TestCase):
             'PRIMARY_PROVIDER: payhip\nPrimary storefront: evidence-backed test channel. Fallback: another current channel.'
         )
         for rel in required:
-            body = 'PROVENANCE: test\n# Distribution output\n' + ('useful storefront detail\n' * 60)\n            if rel.endswith('primary_storefront_launch.md'):\n                body += '\nPRIMARY_PROVIDER: payhip\n'
+            body = 'PROVENANCE: test\n# Distribution output\n' + ('useful storefront detail\n' * 60)
+            if rel.endswith('primary_storefront_launch.md'):
+                body += '\nPRIMARY_PROVIDER: payhip\n'
             if rel.endswith('payment_fulfillment_map.md'):
                 body += '\ncheckout payment settlement payout bank arrival customer delivery\n'
             if rel.endswith('publish_checklist.md'):
