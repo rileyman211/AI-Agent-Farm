@@ -274,6 +274,8 @@ class ActiveCashEngine:
         return self._public(dict(row))
 
     def _score(self, row: dict, offer: dict) -> int:
+        if not bool(offer.get('enabled', True)):
+            return -1000
         if row.get('status') in FINAL_STATES:
             return -1000
         score = int(offer.get('cash_priority', 0) or 0)
@@ -286,8 +288,9 @@ class ActiveCashEngine:
         return score
 
     def _public(self, row: dict):
-        offer = self._offer_map().get(row['offer_id'], {'label': row['offer_id']})
+        offer = self._offer_map().get(row['offer_id'], {'label': row['offer_id'], 'enabled': False})
         row['score'] = self._score(row, offer)
+        row['offer_enabled'] = bool(offer.get('enabled', True))
         row['offer_label'] = offer.get('label', row['offer_id'])
         row['workflow_pack_id'] = offer.get('workflow_pack_id')
         row['checkout_url'] = str(offer.get('checkout_url') or '')
@@ -303,9 +306,9 @@ class ActiveCashEngine:
         with closing(self.db()) as c:
             rows = [dict(x) for x in c.execute('SELECT * FROM active_cash_opportunities ORDER BY updated_at DESC,id DESC')]
         items = [self._public(x) for x in rows]
-        ranked = sorted((x for x in items if x['status'] in OPEN_STATES), key=lambda x: (-x['score'], x['id']))
+        ranked = sorted((x for x in items if x['status'] in OPEN_STATES and x.get('offer_enabled')), key=lambda x: (-x['score'], x['id']))
         paid = sum(float(x.get('payment_amount') or 0) for x in items if x.get('payment_amount'))
-        non_pm_offers = [x for x in offers if not x.get('price_marketing_acquisition')]
+        non_pm_offers = [x for x in offers if bool(x.get('enabled', True)) and not x.get('price_marketing_acquisition')]
         actions = []
         for item in ranked[:5]:
             actions.append({
