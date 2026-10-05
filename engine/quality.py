@@ -316,6 +316,30 @@ class QualityGate:
                 'core passive-income outputs are substantive' if not substantive else '; '.join(substantive),
             )
 
+            unsupported_claims = []
+            risky_claim_patterns = [
+                re.compile(r'\b(?:users?|customers?|freelancers?)\s+(?:using\s+[^\n]{0,80}\s+)?report\b', re.I),
+                re.compile(r'\btop\s+\d{1,3}\s*%\b', re.I),
+                re.compile(r'\b\d{1,3}\s*%\s+(?:faster|slower|more|less|higher|lower|better|improvement|increase|decrease|accuracy|retention|satisfaction)\b', re.I),
+                re.compile(r'\b(?:reduce|reducing|save|saving|increase|improve|boost)\w*\s+[^\n]{0,70}\bby\s+\d{1,3}\s*%\b', re.I),
+            ]
+            for rel in (
+                'output/product_1.md', 'output/product_1_sales_page.md',
+                'output/product_2.md', 'output/product_2_sales_page.md',
+                'output/storefront_bundle.md',
+            ):
+                preview = str((by_path.get(rel) or {}).get('preview') or '')
+                for pat in risky_claim_patterns:
+                    if pat.search(preview):
+                        unsupported_claims.append(rel)
+                        break
+            self._check(
+                checks, 'passive_income_factory_no_unverified_performance_claims', not unsupported_claims,
+                'passive-income customer copy contains no unverified quantified result/testimonial claims'
+                if not unsupported_claims else
+                'remove unverified quantified results/testimonial-style claims from: ' + ', '.join(sorted(set(unsupported_claims))),
+            )
+
             binary_required = [
                 'output/product_1.pdf', 'output/product_1_quick_start.pdf',
                 'output/product_2.pdf', 'output/product_2_quick_start.pdf',
