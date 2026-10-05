@@ -2,7 +2,7 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last updated: 2026-10-04 22:35 ET
+Last updated: 2026-10-04 22:40 ET
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
@@ -33,6 +33,15 @@ Last updated: 2026-10-04 22:35 ET
 - [ ] **Approve Stripe checkout/payment-link configuration only for a real selected offer/product.**
   - Checkout availability is not a sale.
   - Sale, settlement, payout, bank arrival, and withdrawable cash remain separate facts.
+
+### Passive-income storefront gate — only after the Passive Launch Desk reaches STOREFRONT_SETUP_REQUIRED
+
+- [ ] Complete the **selected provider's** login/account setup only if that provider actually requires it.
+- [ ] Complete identity / tax / payout / payment-account setup only when the selected provider presents those requirements.
+- [ ] Review the hash-bound Product 1, Product 2, bundle, and lead-magnet listing packet, then perform the final external product creation/publish action.
+- [ ] Back in **PASSIVE LAUNCH**, use **REPORT MANUAL STOREFRONT LISTING** for each actually-live item with its public HTTPS URL and non-secret provider reference.
+  - ULTRON records this as `OPERATOR_REPORTED_UNVERIFIED`; it is not a verified publication, sale, payment, payout, or bank arrival.
+  - Do not add a manual "verified" claim. Provider/public observation and artifact identity stay separate in the truth ledger.
 
 ## AFTER A VERIFIED SALE / CLIENT WIN
 
