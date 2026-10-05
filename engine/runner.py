@@ -660,10 +660,20 @@ class WorkflowEngine:
                 'Lemon Squeezy pricing digital products Ko-fi shop fees',
             ]
         elif kind == 'price_marketing_scout':
+            params = (mission.get('workflow_pack') or {}).get('params') or {}
+            area = ' '.join(str(params.get('area') or 'St. Petersburg, FL').split())[:140]
+            categories = ' '.join(str(params.get('categories') or 'restaurants, salons/barbers, specialty retail, repair/service shops, contractors').split())[:260]
+            # Never seed local prospect discovery from the mission title (for example
+            # "Price Marketing Live Scout") because generic search engines can over-weight
+            # the word "Price" and return unrelated price-comparison sites. Ground every
+            # fallback query in the actual market + requested business categories.
             queries = [
-                f'{title} {brief}'.strip()[:420],
-                'local business website reviews marketing opportunity',
+                f'{area} independent restaurants local business official website contact',
+                f'{area} independent salons barbers specialty retail local business official website contact',
+                f'{area} independent repair service shops contractors local business official website contact',
             ]
+            if categories and categories.lower() not in ' '.join(queries).lower():
+                queries[-1] = f'{area} {categories} independent local business official website contact'[:500]
         elif pack_id == 'money_opportunity_scout':
             queries = [
                 'remote freelance immediate hire research presentation content editing',
