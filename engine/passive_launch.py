@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Any, Dict, Iterable, List
+
+
+SOURCE_FILES = (
+    'output/product_1.md',
+    'output/product_1_quick_start.md',
+    'output/product_1_sales_page.md',
+    'output/product_2.md',
+    'output/product_2_quick_start.md',
+    'output/product_2_sales_page.md',
+    'output/lead_magnet.md',
+    'output/content_cluster.md',
+    'output/fulfillment_plan.md',
+    'output/storefront_bundle.md',
+)
+
+PACKAGE_FILES = (
+    ('PRODUCT 1', 'output/PRODUCT_1_DOWNLOAD.zip', 'customer_download'),
+    ('PRODUCT 2', 'output/PRODUCT_2_DOWNLOAD.zip', 'customer_download'),
+    ('LEAD MAGNET', 'output/LEAD_MAGNET_DOWNLOAD.zip', 'lead_magnet'),
+    ('SELLER LAUNCH BUNDLE', 'output/PASSIVE_SELLER_LAUNCH.zip', 'seller_bundle'),
+)
+
+RENDERED_FILES = (
+    'output/product_1.pdf',
+    'output/product_1_quick_start.pdf',
+    'output/product_2.pdf',
+    'output/product_2_quick_start.pdf',
+    'output/lead_magnet.pdf',
+)
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class PassiveLaunchDesk:
+    """Read-only truth surface for the latest passive-income factory mission."""
+
+    def __init__(self, runs_dir: Path):
+        self.runs_dir = Path(runs_dir)
+
+    @staticmethod
+    def _is_passive(mission: Dict[str, Any]) -> bool:
+        pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
+        return pack_id == 'passive_income_factory' or str(mission.get('workflow_id') or '') == 'passive_income_factory'
+
+    def _artifact(self, mission_id: str, label: str, rel: str, kind: str) -> Dict[str, Any]:
+        path = self.runs_dir / mission_id / 'workspace' / rel
+        exists = path.is_file() and not path.is_symlink()
+        return {
+            'label': label,
+            'kind': kind,
+            'path': rel,
+            'exists': exists,
+            'size': path.stat().st_size if exists else 0,
+            'sha256': _sha256(path) if exists else None,
+            'url': f'/runs/{mission_id}/workspace/{rel}' if exists else None,
+        }
+
+    @staticmethod
+    def _published_receipt(mission: Dict[str, Any]) -> bool:
+        for receipt in mission.get('external_action_receipts') or []:
+            if str(receipt.get('status') or '').upper() != 'SUCCEEDED':
+                continue
+            kind = str(receipt.get('kind') or receipt.get('action_kind') or '').lower()
+            if 'publish' in kind or 'listing' in kind:
+                return True
+        return False
+
+    @staticmethod
+    def _followup(mission_id: str, jobs: Iterable[Dict[str, Any]]) -> Dict[str, Any] | None:
+        key = f'passive-content-followup:{mission_id}'
+        for job in jobs or []:
+            if str(job.get('idempotency_key') or '') == key:
+                return {
+                    'id': job.get('id'),
+                    'state': job.get('state'),
+                    'mission_id': job.get('mission_id'),
+                    'pack_id': job.get('pack_id'),
+                    'error': job.get('error'),
+                }
+        return None
+
+    def snapshot(self, missions: List[Dict[str, Any]], automation_snapshot: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        passive = [m for m in (missions or []) if self._is_passive(m)]
+        if not passive:
+            return {
+                'version': 1,
+                'available': False,
+                'state': 'NOT_STARTED',
+                'next_action': 'RUN_PASSIVE_COMMANDER',
+                'operator_required': True,
+                'packages_ready': False,
+                'external_publication_verified': False,
+                'truth_boundary': 'No passive factory mission exists yet. No product, publication, sale, payment, payout, or revenue is being claimed.',
+                'packages': [],
+                'supporting_files': [],
+                'content_followup': None,
+            }
+
+        mission = passive[0]
+        mission_id = str(mission.get('id') or '')
+        packages = [self._artifact(mission_id, label, rel, kind) for label, rel, kind in PACKAGE_FILES]
+        rendered = [self._artifact(mission_id, Path(rel).stem.replace('_', ' ').upper(), rel, 'rendered_pdf') for rel in RENDERED_FILES]
+        sources = [self._artifact(mission_id, Path(rel).name, rel, 'source') for rel in SOURCE_FILES]
+        packages_ready = all(x['exists'] for x in packages)
+        rendered_ready = all(x['exists'] for x in rendered)
+        sources_ready = all(x['exists'] for x in sources)
+        qa_pass = str((mission.get('host_quality') or {}).get('decision') or '').upper() == 'PASS'
+        approval = str((mission.get('approval') or {}).get('status') or 'NOT_REQUESTED').upper()
+        shipped = any(
+            str(step.get('agent_id') or '').lower() == 'shipper'
+            and str(step.get('status') or '').upper() == 'COMPLETE'
+            for step in (mission.get('steps') or [])
+        )
+        status = str(mission.get('status') or 'UNKNOWN').upper()
+        jobs = (automation_snapshot or {}).get('jobs') or []
+        followup = self._followup(mission_id, jobs)
+        published = self._published_receipt(mission)
+
+        operator_required = False
+        if status in {'QUEUED', 'RUNNING', 'PAUSED'}:
+            state, next_action = 'BUILDING', 'LET_FARM_WORK'
+        elif status == 'AWAITING_APPROVAL':
+            state, next_action, operator_required = 'READY_FOR_REVIEW', 'REVIEW_AND_APPROVE_PACKAGE', True
+        elif status == 'AWAITING_ACTION_APPROVAL':
+            state, next_action, operator_required = 'EXTERNAL_ACTION_REVIEW', 'REVIEW_EXACT_EXTERNAL_ACTION', True
+        elif status == 'ACTION_REVIEW':
+            state, next_action, operator_required = 'EXTERNAL_ACTION_UNCERTAIN', 'RECONCILE_EXTERNAL_ACTION', True
+        elif status == 'FAILED':
+            state, next_action, operator_required = 'FAILED', 'REVIEW_FAILURE', True
+        elif status == 'CANCELLED':
+            state, next_action, operator_required = 'CANCELLED', 'RUN_NEW_PASSIVE_FACTORY', True
+        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and followup:
+            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'CONTENT_FLYWHEEL_QUEUED'
+        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped:
+            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'WAIT_FOR_CONTENT_HANDOFF'
+        elif status == 'COMPLETE':
+            state, next_action = 'LOCAL_COMPLETE', 'REVIEW_LOCAL_RESULT'
+        else:
+            state, next_action = status, 'REVIEW_STATE'
+
+        return {
+            'version': 1,
+            'available': True,
+            'state': state,
+            'next_action': next_action,
+            'operator_required': operator_required,
+            'mission': {
+                'id': mission_id,
+                'title': mission.get('title'),
+                'status': status,
+                'created_at': mission.get('created_at'),
+                'completed_at': mission.get('completed_at'),
+                'approval_status': approval,
+                'host_qa': (mission.get('host_quality') or {}).get('decision'),
+                'revision_count': int(mission.get('revision_count') or 0),
+                'max_revisions': int(mission.get('max_revisions') or 0),
+                'outbox_file': mission.get('outbox_file'),
+                'error': mission.get('error'),
+                'shipped': shipped,
+            },
+            'sources_ready': sources_ready,
+            'rendered_ready': rendered_ready,
+            'packages_ready': packages_ready,
+            'qa_pass': qa_pass,
+            'external_publication_verified': published,
+            'packages': packages,
+            'rendered_files': rendered,
+            'supporting_files': sources,
+            'content_followup': followup,
+            'truth_boundary': (
+                'Local product files and mission state are host-observed. '
+                + ('A successful publish/listing receipt is recorded. ' if published else 'No successful external publication/listing receipt is recorded. ')
+                + 'A local package is not a sale; a sale is not settlement, payout, bank arrival, or withdrawable cash.'
+            ),
+        }
