@@ -19,8 +19,8 @@ if not exist "%~dp0runtime.py" (
   exit /b 2
 )
 
-if not exist "%~dp0ULTRON_START_WINDOWS.bat" (
-  echo [FAILED] ULTRON_START_WINDOWS.bat is missing from this folder.
+if not exist "%~dp0ULTRON_LIVE_WINDOWS.bat" (
+  echo [FAILED] ULTRON_LIVE_WINDOWS.bat is missing from this folder.
   echo Re-extract the complete ULTRON ZIP.
   pause
   exit /b 3
@@ -37,9 +37,10 @@ if not exist "%~dp0data" (
 )
 
 echo [OK] ULTRON source tree is complete.
-echo [START] Handing off to the supported local starter...
+echo [START] Handing off to the LIVE StarNet revenue-farm launcher...
+echo [SAFETY] External send/publish/account/spend/payment actions remain gated.
 echo.
-call "%~dp0ULTRON_START_WINDOWS.bat"
+call "%~dp0ULTRON_LIVE_WINDOWS.bat"
 set "EXITCODE=%ERRORLEVEL%"
 
 if not "%EXITCODE%"=="0" (
