@@ -31,6 +31,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install PDF build dependency
+        run: python -m pip install "reportlab>=4.2,<5"
       - name: Build offline patch
         run: |
           python tools/build_application_samples.py
