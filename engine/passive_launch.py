@@ -77,8 +77,8 @@ class PassiveLaunchDesk:
         return False
 
     @staticmethod
-    def _followup(mission_id: str, jobs: Iterable[Dict[str, Any]]) -> Dict[str, Any] | None:
-        key = f'passive-content-followup:{mission_id}'
+    def _followup(mission_id: str, jobs: Iterable[Dict[str, Any]], kind: str = 'content') -> Dict[str, Any] | None:
+        key = f'passive-{kind}-followup:{mission_id}'
         for job in jobs or []:
             if str(job.get('idempotency_key') or '') == key:
                 return {
@@ -104,6 +104,7 @@ class PassiveLaunchDesk:
                 'truth_boundary': 'No passive factory mission exists yet. No product, publication, sale, payment, payout, or revenue is being claimed.',
                 'packages': [],
                 'supporting_files': [],
+                'distribution_followup': None,
                 'content_followup': None,
             }
 
@@ -124,7 +125,8 @@ class PassiveLaunchDesk:
         )
         status = str(mission.get('status') or 'UNKNOWN').upper()
         jobs = (automation_snapshot or {}).get('jobs') or []
-        followup = self._followup(mission_id, jobs)
+        distribution = self._followup(mission_id, jobs, 'distribution')
+        followup = self._followup(mission_id, jobs, 'content')
         published = self._published_receipt(mission)
 
         operator_required = False
@@ -140,10 +142,12 @@ class PassiveLaunchDesk:
             state, next_action, operator_required = 'FAILED', 'REVIEW_FAILURE', True
         elif status == 'CANCELLED':
             state, next_action, operator_required = 'CANCELLED', 'RUN_NEW_PASSIVE_FACTORY', True
-        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and followup:
-            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'CONTENT_FLYWHEEL_QUEUED'
+        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and str(distribution.get('state') or '') == 'WAITING_HUMAN':
+            state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
+        elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and followup:
+            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'DISTRIBUTION_AND_CONTENT_QUEUED'
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped:
-            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'WAIT_FOR_CONTENT_HANDOFF'
+            state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'WAIT_FOR_PASSIVE_HANDOFFS'
         elif status == 'COMPLETE':
             state, next_action = 'LOCAL_COMPLETE', 'REVIEW_LOCAL_RESULT'
         else:
@@ -177,6 +181,7 @@ class PassiveLaunchDesk:
             'packages': packages,
             'rendered_files': rendered,
             'supporting_files': sources,
+            'distribution_followup': distribution,
             'content_followup': followup,
             'truth_boundary': (
                 'Local product files and mission state are host-observed. '
