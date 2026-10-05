@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "policy_name": "Price Marketing Online Prospecting + Gmail Draft Queue",
+  "mode": "ONLINE_FIRST",
+  "market": "St. Petersburg / Pinellas County, FL",
+  "sender": {
+    "account": "rileyfinprice@gmail.com",
+    "display_name": "Riley Price",
+    "company": "Price Marketing",
+    "website": "https://rileyfinnprice.wixsite.com/price-marketing",
+    "phone": "727-337-8964"
+  },
+  "daily_targets": {
+    "research_candidates": 30,
+    "verified_strong_leads": 10,
+    "gmail_drafts_ready": 8,
+    "max_initial_sends_after_operator_approval": 10
+  },
+  "qualification": {
+    "require_established_business": true,
+    "require_verified_sellable_gap": true,
+    "second_pass_required": true,
+    "skip_polished_full_package": true,
+    "skip_if_no_public_professional_contact_path": true,
+    "unknown_is_not_a_weakness": true,
+    "prioritize": [
+      "weak or missing owned website",
+      "weak booking/order/quote path",
+      "weak local-search conversion",
+      "outdated or inconsistent branding",
+      "strong underlying business with weak customer-facing conversion"
+    ],
+    "explicit_deprioritize": [
+      "businesses with strong website + branding + Google presence + social presence + review footprint and no clear opening",
+      "chains/franchises/corporate-controlled marketing",
+      "inactive or closed businesses",
+      "businesses already contacted or visited unless a follow-up is due"
+    ]
+  },
+  "contact_discovery": {
+    "public_professional_only": true,
+    "allowed": [
+      "official website email",
+      "official website contact form",
+      "Google Business Profile website/contact destination",
+      "public business social profile contact button",
+      "public owner/manager business email only when independently verified"
+    ],
+    "forbidden": [
+      "private/personal emails",
+      "guessed email patterns",
+      "scraped home addresses",
+      "unverified owner/manager identity",
+      "bypassing a platform contact path"
+    ],
+    "email_validation": {
+      "require_syntax_valid": true,
+      "require_source_url": true,
+      "require_domain_match_or_explicit_business_source": true,
+      "hard_bounce_suppression": true
+    }
+  },
+  "outreach": {
+    "channel_priority": [
+      "public business email",
+      "official contact form",
+      "public business social contact"
+    ],
+    "initial_email_max_words": 135,
+    "style": "short, specific, human, low-pressure, no fake familiarity, no inflated ROI claims",
+    "required_elements": [
+      "business-specific observation backed by a source",
+      "one concrete opportunity",
+      "Price Marketing website link",
+      "simple reply CTA",
+      "Riley/Price Marketing signature"
+    ],
+    "asset_attachment_policy": {
+      "cold_email_default": "attach one proofed owner-facing teaser or one customer-facing concept, not a large multi-file bundle",
+      "full_pack": "prepare locally and send only after interest or operator approval",
+      "must_pass_qa": true
+    },
+    "follow_up_days_after_observed_send": [
+      3,
+      7
+    ],
+    "stop_after_followups": 2,
+    "suppression_stages": [
+      "CLIENT",
+      "NOT_A_FIT"
+    ],
+    "suppression_events": [
+      "unsubscribe",
+      "do_not_contact",
+      "hard_bounce",
+      "explicit_decline"
+    ]
+  },
+  "gmail_handoff": {
+    "local_runtime_behavior": "ULTRON prepares deterministic Gmail draft requests; ChatGPT/Gmail connector performs external Gmail actions.",
+    "auto_create_drafts_when_connector_available": true,
+    "auto_send": false,
+    "send_requires_operator_batch_approval": true,
+    "payload_file": "output/online_outreach_queue.json",
+    "payload_schema": {
+      "prospect_id": "string",
+      "business_name": "string",
+      "to": "public verified business email",
+      "subject": "string",
+      "body": "plain text or markdown",
+      "source_url": "public source proving contact path",
+      "attachment_paths": [
+        "local proofed asset paths"
+      ],
+      "fit_reason": "one sentence",
+      "follow_up_number": "0, 1, or 2"
+    }
+  },
+  "dedupe": {
+    "keys": [
+      "scout_fingerprint",
+      "normalized business name + location",
+      "public email"
+    ],
+    "exclude_crm_stages": [
+      "CONTACTED",
+      "INTERESTED",
+      "FOLLOW_UP",
+      "CLIENT",
+      "NOT_A_FIT"
+    ],
+    "allow_due_followup": true
+  },
+  "run_cadence": {
+    "research_interval_hours": 24,
+    "target_draft_window_local": "09:30-15:30 America/New_York",
+    "overnight": "research, qualify, build assets, and prepare drafts only",
+    "daytime": "operator may approve a batch for Gmail send"
+  },
+  "truth_boundary": "A draft is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence."
+}

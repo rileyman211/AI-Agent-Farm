@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "local_businesses": {
     "overnight_mode": "PREPARE_ONLY",
     "allowed_actions": [
@@ -16,7 +16,28 @@
       "submit_contact_form"
     ],
     "send_rule": "Requires explicit operator approval during daytime.",
-    "identity_rule": "Never label a contact as owner/manager/decision-maker unless independently verified."
+    "identity_rule": "Never label a contact as owner/manager/decision-maker unless independently verified.",
+    "online_outreach": {
+      "draft_creation": "ALLOWED",
+      "send_window_local": "09:30-16:30 America/New_York",
+      "max_initial_sends_per_approved_batch": 10,
+      "max_followup_sends_per_approved_batch": 10,
+      "auto_send": false,
+      "batch_approval_required": true,
+      "follow_up_days_after_observed_send": [
+        3,
+        7
+      ],
+      "stop_after_followups": 2,
+      "suppress_on": [
+        "explicit_decline",
+        "unsubscribe",
+        "do_not_contact",
+        "hard_bounce",
+        "client",
+        "not_a_fit"
+      ]
+    }
   },
   "jobs_and_gigs": {
     "overnight_mode": "ACTIVE",

@@ -16,6 +16,7 @@ SAFE_BUILD_PACKS = {
     'verified_production',
     'price_marketing_scout',
     'price_marketing_prospect',
+    'price_marketing_online_outreach',
     'digital_product_pilot',
     'passive_income_factory',
     'content_affiliate_pilot',
@@ -128,8 +129,27 @@ class CommanderBatchRouter:
             and any(k in p for k in ('money', 'cash', 'paid', 'revenue', 'earn'))
         )
         urgent_live_money = mode == 'live_money' and urgent_cash_mode
+        online_price_mode = (not exclusions['price_marketing']) and any(k in p for k in (
+            'price marketing online', 'online prospect', 'online prospects',
+            'email prospect', 'email prospects', 'emailing prospects',
+            'cold email', 'cold outreach', 'find businesses and email',
+            'find business and email', 'automate prospecting',
+        ))
         jobs = []
-        if urgent_live_money:
+        if online_price_mode:
+            jobs.append({
+                'pack_id': 'price_marketing_online_outreach',
+                'priority': 100,
+                'params': {
+                    'area': 'St. Petersburg / Pinellas County, FL',
+                    'quantity': '30',
+                    'draft_count': '8',
+                    'categories': 'restaurants, salons/barbers, specialty retail, repair/service shops, contractors',
+                    'notes': 'Skip polished businesses and any business already contacted unless a follow-up is due. Require a verified public professional contact path.',
+                },
+                'reason': 'Shift Price Marketing toward repeatable online prospect discovery, proofed personalized assets, and Gmail-ready outreach drafts.',
+            })
+        elif urgent_live_money:
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,

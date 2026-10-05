@@ -1,5 +1,5 @@
 {
-  "version": 23,
+  "version": 24,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -280,6 +280,56 @@
           "name": "focus",
           "default": "Screen verified leads and prepare a small daily sales worklist",
           "max_length": 2000
+        }
+      ]
+    },
+    {
+      "id": "price_marketing_online_outreach",
+      "label": "Price Marketing Online Outreach",
+      "description": "Research high-fit local businesses, require a verified public professional contact path, create proofed outreach assets and short personalized Gmail-ready drafts, then stop for operator batch approval before sending.",
+      "enabled": true,
+      "workflow_id": "price_client_acquisition",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 125000,
+      "stage_token_limit": 36000,
+      "title_template": "Price Marketing Online Outreach — {area}",
+      "brief_template": "PRICE MARKETING ONLINE OUTREACH MODE\n\nAREA: {area}\nRESEARCH UP TO: {quantity} businesses\nPREPARE UP TO: {draft_count} Gmail-ready prospects\nCATEGORY FOCUS: {categories}\nEXTRA NOTES / EXCLUSIONS:\n{notes}\n\nRead config/price_marketing_online_outreach.json and the existing Price Marketing prospect-finder policy.\n\nORACLE:\n- Research current public web evidence. Prefer established local businesses with a real sellable customer-facing marketing gap.\n- A usable PUBLIC PROFESSIONAL contact path is required for the final outreach queue.\n- Allowed contact paths: official business email, official contact form, Google Business Profile website/contact destination, public business social contact button, or a named owner/manager BUSINESS email only when role and identity are independently verified.\n- Never guess email patterns or use private/personal contact data.\n- Reject chains, closed/inactive businesses, businesses already contacted unless a follow-up is due, and businesses polished across website + branding + Google + social/reviews with no specific opening.\n- Unknown is not a weakness. Run the mandatory adversarial second pass on every preliminary strong lead.\n\nVECTOR:\n- Rank by: verified need, established ability to pay, specificity of first project, public contact quality, and how clearly Price Marketing can show value.\n- Prefer one concrete first project over a vague marketing overhaul.\n- Deduplicate against the Price Marketing CRM and suppress CLIENT, NOT_A_FIT, explicit declines, do-not-contact and hard-bounce records.\n\nFORGE:\n- For each selected prospect, create a short personalized cold email (70-135 words), one strong subject line, one specific source-backed observation, one concrete opportunity, the Price Marketing website link, and an easy reply CTA.\n- Default cold-email attachment is ONE proofed owner-facing teaser OR ONE customer-facing concept. Keep the full A/B/C pack local unless interest or operator approval justifies sending more.\n- Use Riley Price / Price Marketing / 727-337-8964 / rileyfinprice@gmail.com / https://rileyfinnprice.wixsite.com/price-marketing.\n- Create output/online_outreach_queue.json. Each queue row must include prospect_id or deterministic fingerprint, business_name, verified public recipient/contact path, subject, body, source_url proving the contact path, fit_reason, attachment_paths, and follow_up_number=0.\n- Create output/online_outreach_review.md summarizing the best prospects, why they fit, what was skipped, and any contact uncertainty.\n\nWATCHDOG:\n- Verify every recipient/contact path against a public source.\n- Verify business name, current status, website, contact identity, facts used in the email, and every attachment.\n- Reject any draft with guessed contact data, fake familiarity, inflated ROI claims, unverifiable owner claims, or an obviously polished/low-fit business.\n- Render/inspect any PDFs used as attachments.\n- Stop at the existing human approval gate. Do NOT send email, submit forms, DM, invoice, charge, or claim contact/reply/revenue.\n\nFOLLOW-UP POLICY:\n- Follow-ups may only be created after an observed send.\n- First follow-up: day 3. Second/final: day 7. Stop after two follow-ups or immediately on decline/unsubscribe/bounce.\n",
+      "parameters": [
+        {
+          "name": "area",
+          "label": "Area",
+          "required": true,
+          "default": "St. Petersburg / Pinellas County, FL",
+          "max_length": 180
+        },
+        {
+          "name": "quantity",
+          "label": "Businesses to research",
+          "required": true,
+          "default": "30",
+          "max_length": 3
+        },
+        {
+          "name": "draft_count",
+          "label": "Best Gmail-ready drafts",
+          "required": true,
+          "default": "8",
+          "max_length": 2
+        },
+        {
+          "name": "categories",
+          "label": "Category focus",
+          "required": false,
+          "default": "restaurants, salons/barbers, specialty retail, repair/service shops, contractors",
+          "max_length": 700
+        },
+        {
+          "name": "notes",
+          "label": "Notes / exclusions",
+          "required": false,
+          "default": "Skip businesses already known to be polished or already contacted unless follow-up is due.",
+          "max_length": 3000
         }
       ]
     },
