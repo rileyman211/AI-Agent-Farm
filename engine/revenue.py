@@ -485,7 +485,10 @@ class PriceMarketingRevenueOS:
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or self.scout_policy.config.get('default_quantity', 30))))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
         outreach_mode = str(outreach_mode or 'field_or_online').strip()[:40]
-        require_public_contact = bool(require_public_contact)
+        if isinstance(require_public_contact, str):
+            require_public_contact = require_public_contact.strip().lower() in {'1','true','yes','on'}
+        else:
+            require_public_contact = bool(require_public_contact)
         params = {
             'area': area,
             'quantity': str(quantity),
@@ -513,7 +516,8 @@ class PriceMarketingRevenueOS:
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or 30)))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
         interval_hours = max(1, min(24 * 30, int(interval_hours or 24)))
-        params = {'area': area, 'quantity': str(quantity), 'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600], 'auto_prepare_count': str(auto_prepare_count), 'outreach_mode': str(outreach_mode or 'field_or_online')[:40], 'require_public_contact': 'true' if bool(require_public_contact) else 'false'}
+        require_contact = (require_public_contact.strip().lower() in {'1','true','yes','on'}) if isinstance(require_public_contact, str) else bool(require_public_contact)
+        params = {'area': area, 'quantity': str(quantity), 'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600], 'auto_prepare_count': str(auto_prepare_count), 'outreach_mode': str(outreach_mode or 'field_or_online')[:40], 'require_public_contact': 'true' if require_contact else 'false'}
         sched = self.automation.add_schedule(
             f'Price Marketing Live Scout — {area}', 'price_marketing_scout', params,
             kind='interval', interval_minutes=interval_hours * 60, enabled=True,
