@@ -1348,6 +1348,125 @@ class WorkflowEngine:
         )
         return combined, repaired_payload, 1
 
+    @staticmethod
+    def _required_stage_write_path(mission: Dict[str, Any], stage: Dict[str, Any]) -> str | None:
+        """Return the host-required physical output for workflows with strict stage contracts.
+
+        Small local models sometimes return a valid JSON envelope but omit the one file the
+        workflow stage explicitly requires. Keeping the contract in host code lets ULTRON
+        detect that omission deterministically and request one bounded correction before any
+        workspace mutation occurs.
+        """
+        workflow_id = str(mission.get('workflow_id') or '')
+        stage_id = str(stage.get('id') or '')
+        contracts = {
+            'active_cash_buyer_scout': {
+                'discover': 'intelligence/buyer_discovery.json',
+                'qualify': 'plans/buyer_qualification.json',
+                'verify': 'intelligence/buyer_verification.json',
+                'shortlist': 'output/buyer_shortlist.json',
+                'qa': 'qa/buyer_scout_report.md',
+            },
+            'price_marketing_scout': {
+                'discover': 'intelligence/candidate_research.json',
+                'screen': 'plans/prospect_screening.json',
+                'second_pass': 'intelligence/second_pass.json',
+                'shortlist': 'output/prospect_shortlist.json',
+                'qa': 'qa/prospect_scout_report.md',
+            },
+        }
+        return (contracts.get(workflow_id) or {}).get(stage_id)
+
+    def _repair_required_stage_write(
+        self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
+        stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+    ):
+        """One bounded correction pass when a strict workflow stage omitted its required file."""
+        required = self._required_stage_write_path(mission, stage)
+        if not required:
+            return result, payload, 0
+
+        writes = payload.get('writes', [])
+        if not isinstance(writes, list):
+            writes = []
+        matching = [
+            item for item in writes
+            if isinstance(item, dict)
+            and str(item.get('path') or '').strip() == required
+            and str(item.get('content') or '').strip()
+        ]
+        if matching:
+            return result, payload, 0
+
+        allowed = list(self.permissions.agent(agent_id).get('write_paths') or [])
+        correction = (
+            prompt
+            + "\n\nREQUIRED STAGE OUTPUT REPAIR. The host rejected your previous action envelope BEFORE any file was written."
+            + "\nTHIS STAGE MUST WRITE EXACTLY THIS REQUIRED PATH: " + required
+            + "\nALLOWED WRITE PREFIXES FOR THIS AGENT: " + json.dumps(allowed)
+            + "\nCURRENT STAGE INSTRUCTIONS: " + str(stage.get('instructions') or '')
+            + "\nPREVIOUS ACTION JSON: " + str(result.text)
+            + "\nReturn exactly one corrected JSON object now. Preserve the same evidence-backed work and all valid fields. "
+              "Include a non-empty writes[] item for the required path above, with the complete stage deliverable content. "
+              "Do not request host_actions, external_actions, or action_recipes during this repair. "
+              "Do not invent facts or sources. No markdown or prose outside JSON."
+        )
+        repaired = self.provider.generate(correction, context=provider_context)
+        repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
+
+        if repaired_payload.get('host_actions'):
+            raise RuntimeError(f'{agent_id} required-write repair attempted new host actions')
+        if repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
+            raise RuntimeError(f'{agent_id} required-write repair attempted external actions')
+
+        bad_after = self._invalid_write_paths(agent_id, repaired_payload.get('writes', []))
+        if bad_after:
+            raise RuntimeError(
+                f"{agent_id} required-write repair returned out-of-scope path(s): "
+                + ', '.join(bad_after[:8])
+            )
+
+        repaired_writes = repaired_payload.get('writes', [])
+        if not isinstance(repaired_writes, list):
+            repaired_writes = []
+        has_required = any(
+            isinstance(item, dict)
+            and str(item.get('path') or '').strip() == required
+            and str(item.get('content') or '').strip()
+            for item in repaired_writes
+        )
+        if not has_required:
+            raise RuntimeError(
+                f'{agent_id} omitted required stage output after one repair attempt: {required}'
+            )
+
+        if not repaired_payload.get('research_sources') and payload.get('research_sources'):
+            repaired_payload['research_sources'] = payload.get('research_sources')
+        if agent_id == 'watchdog':
+            for key in ('decision', 'reasons', 'instructions', 'inspected_paths'):
+                if key not in repaired_payload and key in payload:
+                    repaired_payload[key] = payload.get(key)
+
+        combined = ProviderResult(
+            text=repaired.text,
+            input_tokens=int(result.input_tokens or 0) + int(repaired.input_tokens or 0),
+            output_tokens=int(result.output_tokens or 0) + int(repaired.output_tokens or 0),
+            metadata={
+                **dict(result.metadata or {}),
+                **dict(repaired.metadata or {}),
+                'required_write_repair_attempts': 1,
+                'required_stage_path': required,
+            },
+        )
+        self.store.event(
+            'WRITE_REPAIR',
+            f'{agent_id} restored required stage output {required} before workspace mutation',
+            mission.get('id'),
+            stage_id=stage.get('id'),
+            required_path=required,
+        )
+        return combined, repaired_payload, 1
+
     def _execute_writes(self, mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, writes) -> list:
         actions = []
         if not isinstance(writes, list):
