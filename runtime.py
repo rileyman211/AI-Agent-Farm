@@ -122,6 +122,7 @@ price_marketing_outreach = PriceMarketingOutreachQueue(
     RUNS,
     store,
 )
+price_marketing_outreach.start(lambda: list(store.state.get('missions', [])), interval_seconds=15)
 launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store, host_tools=host_tools)
 conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', revenue, automation, store, ROOT)
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
