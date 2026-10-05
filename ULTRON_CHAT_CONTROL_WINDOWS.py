@@ -109,6 +109,8 @@ def parse_command(raw: str):
         return {"action": "help"}
     if low in {"status", "health", "check", "check ultron"}:
         return {"action": "status"}
+    if low in {"approvals", "what needs me", "needs me", "human gates", "gates"}:
+        return {"action": "approvals"}
     if low in {"logs", "log", "recent logs"}:
         return {"action": "logs"}
     if low in {"buyer scout", "scout buyers", "buyers", "cash scout"}:
@@ -132,7 +134,7 @@ def parse_command(raw: str):
                 raise ValueError("Commander prompt is empty")
             return {"action": "commander", "prompt": prompt}
     raise ValueError(
-        "Unsupported remote command. Use help, status, logs, buyer scout, money scout, passive, "
+        "Unsupported remote command. Use help, status, approvals, logs, buyer scout, money scout, passive, "
         "vacation on/off/status, start, or commander <prompt>."
     )
 
@@ -155,6 +157,7 @@ def execute(parsed: dict):
             "ok": True,
             "commands": [
                 "status",
+                "approvals",
                 "logs",
                 "buyer scout",
                 "money scout",
@@ -179,6 +182,15 @@ def execute(parsed: dict):
         state = request_json("/api/state", token=api_token)
         auto = request_json("/api/automation", token=api_token)
         active = request_json("/api/active-cash", token=api_token)
+        passive = request_json("/api/passive-launch", token=api_token)
+        operator = request_json("/api/operator-queue", token=api_token)
+        marker = ROOT / "data" / "vacation_mode.json"
+        vacation = {}
+        if marker.is_file():
+            try:
+                vacation = json.loads(marker.read_text(encoding="utf-8"))
+            except Exception as exc:
+                vacation = {"read_error": str(exc)}
         return {
             "ok": True,
             "runtime_healthy": health_ok(),
@@ -186,6 +198,41 @@ def execute(parsed: dict):
             "recent_jobs": [compact_job(x) for x in (auto.get("jobs") or [])[:10]],
             "mission_count": len(state.get("missions") or []),
             "active_cash_summary": active.get("summary") or {},
+            "passive": {
+                "state": passive.get("state"),
+                "next_action": passive.get("next_action"),
+                "operator_required": passive.get("operator_required"),
+                "packages_ready": passive.get("packages_ready"),
+                "progress": passive.get("progress") or {},
+            },
+            "operator_next_action": operator.get("next_operator_action"),
+            "operator_task_count": len(operator.get("tasks") or []),
+            "vacation": {
+                "active": vacation.get("active"),
+                "heartbeat_at": vacation.get("heartbeat_at"),
+                "runtime_healthy": vacation.get("runtime_healthy"),
+                "last_error": vacation.get("last_error"),
+                "end_at": vacation.get("end_at"),
+            },
+        }
+
+    if action == "approvals":
+        auto = request_json("/api/automation", token=api_token)
+        operator = request_json("/api/operator-queue", token=api_token)
+        passive = request_json("/api/passive-launch", token=api_token)
+        waiting = [
+            compact_job(x) for x in (auto.get("jobs") or [])
+            if str(x.get("state") or "") == "WAITING_HUMAN"
+        ][:10]
+        return {
+            "ok": True,
+            "operator_next_action": operator.get("next_operator_action"),
+            "tasks": (operator.get("tasks") or [])[:10],
+            "waiting_human_jobs": waiting,
+            "passive_state": passive.get("state"),
+            "passive_next_action": passive.get("next_action"),
+            "passive_operator_required": passive.get("operator_required"),
+            "safety": "This view reports gates only; it does not auto-approve external actions.",
         }
 
     if action == "logs":
