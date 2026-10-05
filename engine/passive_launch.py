@@ -45,6 +45,28 @@ DISTRIBUTION_FILES = (
     'output/publish_checklist.md',
 )
 
+PASSIVE_STAGE_ORDER = (
+    'research',
+    'research_qa',
+    'strategy',
+    'scope_qa',
+    'production',
+    'qa',
+    'ship',
+)
+
+PASSIVE_STAGE_LABELS = {
+    'research': 'NICHE + DEMAND RESEARCH',
+    'research_qa': 'NICHE RESEARCH QA',
+    'strategy': 'AUDIENCE + PRODUCT LADDER',
+    'scope_qa': 'CATALOG STRATEGY QA',
+    'production': 'BUILD TWO-PRODUCT FLYWHEEL',
+    'qa': 'PASSIVE FACTORY OUTPUT QA',
+    'ship': 'HUMAN-APPROVED PASSIVE INCOME PACKAGE',
+    'approval': 'HUMAN PRODUCT PACKAGE APPROVAL',
+}
+
+
 
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -112,6 +134,79 @@ class PassiveLaunchDesk:
         }
 
     @staticmethod
+    def _passive_progress(mission: Dict[str, Any], sources: List[Dict[str, Any]], rendered: List[Dict[str, Any]], packages: List[Dict[str, Any]]) -> Dict[str, Any]:
+        steps = mission.get('steps') or []
+        completed = []
+        running_step = None
+        for step in steps:
+            stage_id = str(step.get('stage_id') or '')
+            status = str(step.get('status') or '').upper()
+            if stage_id in PASSIVE_STAGE_ORDER and status == 'COMPLETE' and stage_id not in completed:
+                completed.append(stage_id)
+            if status == 'RUNNING':
+                running_step = {
+                    'stage_id': stage_id or None,
+                    'label': step.get('label'),
+                    'agent_id': step.get('agent_id'),
+                    'status': status,
+                    'attempt': step.get('attempt'),
+                    'started_at': step.get('started_at'),
+                }
+
+        status = str(mission.get('status') or '').upper()
+        next_stage = str(mission.get('next_stage_id') or '')
+        approval = str((mission.get('approval') or {}).get('status') or '').upper()
+        if running_step:
+            current_stage = running_step.get('stage_id') or next_stage or None
+            current_label = running_step.get('label') or PASSIVE_STAGE_LABELS.get(current_stage)
+            active_agent = running_step.get('agent_id') or mission.get('active_agent')
+        elif status == 'AWAITING_APPROVAL':
+            current_stage = 'approval'
+            current_label = PASSIVE_STAGE_LABELS['approval']
+            active_agent = None
+        else:
+            current_stage = next_stage or None
+            current_label = PASSIVE_STAGE_LABELS.get(current_stage, current_stage)
+            active_agent = mission.get('active_agent')
+
+        # Progress is intentionally bounded and stage-based, not a time estimate.
+        # Approval and SHIPPING are not counted complete until actually observed.
+        total = len(PASSIVE_STAGE_ORDER)
+        completed_count = len([x for x in PASSIVE_STAGE_ORDER if x in completed])
+        percent = int(round(100 * completed_count / total)) if total else 0
+        if status == 'COMPLETE':
+            percent = 100
+        elif status == 'AWAITING_APPROVAL' and 'qa' in completed:
+            percent = max(percent, 86)
+        elif current_stage == 'production':
+            built = sum(1 for x in sources if x.get('exists'))
+            percent = max(percent, min(70, 57 + int(round((built / max(1, len(sources))) * 13))))
+        elif current_stage == 'qa':
+            percent = max(percent, 71)
+        elif current_stage == 'ship':
+            percent = max(percent, 90)
+
+        return {
+            'current_stage_id': current_stage,
+            'current_stage_label': current_label,
+            'active_agent': active_agent,
+            'next_stage_id': next_stage or None,
+            'completed_stage_ids': completed,
+            'completed_stage_count': completed_count,
+            'total_stage_count': total,
+            'stage_progress_percent': max(0, min(100, percent)),
+            'source_files_ready': sum(1 for x in sources if x.get('exists')),
+            'source_files_total': len(sources),
+            'rendered_files_ready': sum(1 for x in rendered if x.get('exists')),
+            'rendered_files_total': len(rendered),
+            'packages_ready_count': sum(1 for x in packages if x.get('exists')),
+            'packages_total': len(packages),
+            'approval_status': approval or 'NOT_REQUESTED',
+            'running_step': running_step,
+            'truth_boundary': 'Progress is derived from observed stage completion and physical local artifacts; it is not a time-to-completion estimate.',
+        }
+
+    @staticmethod
     def _published_receipt(mission: Dict[str, Any]) -> bool:
         for receipt in mission.get('external_action_receipts') or []:
             if str(receipt.get('status') or '').upper() != 'SUCCEEDED':
@@ -148,6 +243,7 @@ class PassiveLaunchDesk:
                 'external_publication_verified': False,
                 'truth_boundary': 'No passive factory mission exists yet. No product, publication, sale, payment, payout, or revenue is being claimed.',
                 'packages': [],
+                'progress': {'current_stage_id': None, 'current_stage_label': None, 'active_agent': None, 'completed_stage_ids': [], 'completed_stage_count': 0, 'total_stage_count': len(PASSIVE_STAGE_ORDER), 'stage_progress_percent': 0, 'source_files_ready': 0, 'source_files_total': len(SOURCE_FILES), 'rendered_files_ready': 0, 'rendered_files_total': len(RENDERED_FILES), 'packages_ready_count': 0, 'packages_total': len(PACKAGE_FILES), 'approval_status': 'NOT_REQUESTED'},
                 'supporting_files': [],
                 'distribution_followup': None,
                 'distribution_mission': None,
@@ -164,6 +260,7 @@ class PassiveLaunchDesk:
         rendered = [self._artifact(mission_id, Path(rel).stem.replace('_', ' ').upper(), rel, 'rendered_pdf') for rel in RENDERED_FILES]
         sources = [self._artifact(mission_id, Path(rel).name, rel, 'source') for rel in SOURCE_FILES]
         packages_ready = all(x['exists'] for x in packages)
+        progress = self._passive_progress(mission, sources, rendered, packages)
         rendered_ready = all(x['exists'] for x in rendered)
         sources_ready = all(x['exists'] for x in sources)
         qa_pass = str((mission.get('host_quality') or {}).get('decision') or '').upper() == 'PASS'
@@ -264,6 +361,7 @@ class PassiveLaunchDesk:
             'rendered_ready': rendered_ready,
             'packages_ready': packages_ready,
             'qa_pass': qa_pass,
+            'progress': progress,
             'external_publication_verified': published,
             'packages': packages,
             'rendered_files': rendered,
