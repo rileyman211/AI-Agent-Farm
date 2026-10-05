@@ -178,17 +178,17 @@ class QualityGate:
                         'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else 'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b))
 
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'price_marketing_online_outreach':
-            required = ['output/online_outreach_queue.json', 'output/online_outreach_review.md']
+            required = ['output/online_outreach_queue.json', 'output/online_outreach_review.md', 'output/media_manifest.json']
             missing = [rel for rel in required if rel not in by_path]
             self._check(
                 checks, 'price_online_required_outputs', not missing,
-                'online outreach queue and review file exist' if not missing else
+                'online outreach queue, review file, and media manifest exist' if not missing else
                 'missing online outreach output(s): ' + ', '.join(missing),
             )
             uncovered = [rel for rel in required if rel not in inspected]
             self._check(
                 checks, 'price_online_watchdog_core_coverage', not uncovered,
-                'WATCHDOG inspected the online outreach queue and review file' if not uncovered else
+                'WATCHDOG inspected the online outreach queue, review file, and media manifest' if not uncovered else
                 'WATCHDOG did not inspect: ' + ', '.join(uncovered),
             )
             queue_ok = False
