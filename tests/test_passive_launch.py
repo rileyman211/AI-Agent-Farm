@@ -58,6 +58,21 @@ class PassiveLaunchDeskTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('PROVENANCE: test\nstorefront prep', encoding='utf-8')
 
+    def materialize_publish_packet(self, status='READY_FOR_OPERATOR_SETUP'):
+        root = self.runs / 'm-dist' / 'workspace' / 'meta'
+        root.mkdir(parents=True, exist_ok=True)
+        payload = {
+            'status': status,
+            'provider': {'id': 'payhip', 'label': 'Payhip', 'verified_marker_match': True},
+            'packet_hash': 'a' * 64,
+            'operator_blockers': [{'id':'provider_account_access','status':'HUMAN_ACTION_REQUIRED','description':'Login/create account'}],
+            'catalog_actions': [],
+            'receipt_contract': {'required_for_verified_publication':['provider','public_url_or_provider_receipt_reference'],'publication_rule':'receipt required'},
+            'truth_boundary': 'local packet only',
+        }
+        import json
+        (root / 'passive_publish_packet.json').write_text(json.dumps(payload), encoding='utf-8')
+
     def test_not_started_is_truth_bounded(self):
         snap = self.desk.snapshot([], {'jobs': []})
         self.assertFalse(snap['available'])
@@ -95,6 +110,27 @@ class PassiveLaunchDeskTests(unittest.TestCase):
         self.assertEqual(snap['distribution_mission']['status'], 'AWAITING_APPROVAL')
         self.assertEqual(len(snap['distribution_files']), 8)
         self.assertTrue(all(x['exists'] for x in snap['distribution_files']))
+
+    def test_completed_distribution_surfaces_operator_storefront_setup(self):
+        self.materialize()
+        self.materialize_distribution()
+        self.materialize_publish_packet()
+        passive = self.mission('COMPLETE')
+        passive['steps'] = [{'agent_id': 'shipper', 'status': 'COMPLETE'}]
+        dist = self.distribution_mission('COMPLETE')
+        dist['steps'] = [{'agent_id': 'shipper', 'status': 'COMPLETE'}]
+        jobs = [{
+            'id': 'j0', 'state': 'COMPLETE', 'mission_id': 'm-dist',
+            'pack_id': 'passive_distribution_prep',
+            'idempotency_key': 'passive-distribution-followup:m-passive', 'error': None,
+        }]
+        snap = self.desk.snapshot([dist, passive], {'jobs': jobs})
+        self.assertEqual(snap['state'], 'STOREFRONT_SETUP_REQUIRED')
+        self.assertEqual(snap['next_action'], 'COMPLETE_SELECTED_STOREFRONT_SETUP')
+        self.assertTrue(snap['operator_required'])
+        self.assertEqual(snap['publish_packet']['provider']['id'], 'payhip')
+        self.assertTrue(snap['publish_packet_url'].endswith('/meta/passive_publish_packet.json'))
+        self.assertFalse(snap['external_publication_verified'])
 
     def test_complete_approved_shipping_reports_content_handoff(self):
         self.materialize()
