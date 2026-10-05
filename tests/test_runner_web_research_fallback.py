@@ -4,20 +4,46 @@ from engine.runner import WorkflowEngine
 
 
 class RunnerWebResearchFallbackTests(unittest.TestCase):
-    def test_buyer_scout_fallback_is_bounded_read_only_search(self):
+    def test_buyer_scout_fallback_is_life_science_bounded_read_only_search(self):
         mission = {
             "workflow_id": "active_cash_buyer_scout",
-            "title": "Buyer Scout",
-            "brief": "Find current public buyer demand.",
-            "workflow_pack": {"pack_id": "active_cash_buyer_scout"},
+            "title": "Life-Science B2B Prospect Scout",
+            "brief": "Find current public life-science business triggers.",
+            "workflow_pack": {
+                "pack_id": "active_cash_buyer_scout",
+                "params": {
+                    "query": "life-science biotech pharma CRO market access pricing contracting",
+                    "buyer_types": "biotech pharma CRO payer PBM",
+                },
+            },
         }
         actions = WorkflowEngine._fallback_web_search_actions(mission)
         self.assertGreaterEqual(len(actions), 1)
         self.assertLessEqual(len(actions), 3)
+        joined = " ".join(x["query"] for x in actions).lower()
+        self.assertIn("biotech", joined)
+        self.assertIn("pharma", joined)
+        self.assertNotIn("upwork", joined)
+        self.assertNotIn("freelance", joined)
         for action in actions:
             self.assertEqual(action["tool"], "web.search")
             self.assertTrue(action["query"])
             self.assertLessEqual(action["limit"], 8)
+
+    def test_buyer_scout_required_stage_files_are_explicit(self):
+        mission = {"workflow_id": "active_cash_buyer_scout"}
+        expected = {
+            "discover": "intelligence/buyer_discovery.json",
+            "qualify": "plans/buyer_qualification.json",
+            "verify": "intelligence/buyer_verification.json",
+            "shortlist": "output/buyer_shortlist.json",
+            "qa": "qa/buyer_scout_report.md",
+        }
+        for stage_id, path in expected.items():
+            self.assertEqual(
+                WorkflowEngine._required_stage_write_path(mission, {"id": stage_id}),
+                path,
+            )
 
     def test_distribution_fallback_checks_named_provider_routes(self):
         mission = {
