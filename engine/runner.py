@@ -609,7 +609,7 @@ class WorkflowEngine:
             return False
         workflow_id = str(mission.get('workflow_id') or '')
         pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
-        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
+        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id in {'money_opportunity_scout', 'price_marketing_online_outreach', 'price_marketing_prospect'}
 
     @staticmethod
     def _has_successful_host_web_result(results) -> bool:
@@ -663,6 +663,12 @@ class WorkflowEngine:
             queries = [
                 f'{title} {brief}'.strip()[:420],
                 'local business website reviews marketing opportunity',
+            ]
+        elif pack_id in {'price_marketing_prospect', 'price_marketing_online_outreach'} or kind == 'price_marketing_revenue':
+            queries = [
+                f'{title} official website Google Business Profile'.strip()[:420],
+                f'{title} menu services photos contact'.strip()[:420],
+                f'{title} owner operator business'.strip()[:420],
             ]
         elif pack_id == 'money_opportunity_scout':
             queries = [
@@ -861,7 +867,11 @@ class WorkflowEngine:
                 raise RuntimeError(f"SHIPPING did not propose the Commander-selected delivery recipe {mission.get('delivery_recipe_id')}")
             tool_actions = self._execute_writes(mission, stage, agent_id, payload.get('writes', []))
             if mission.get('workflow_id') == 'price_marketing_revenue' and agent_id == 'forge':
-                rendered = self.sales_renderer.render(self.workspace.root(mission_id))
+                pack_params = ((mission.get('workflow_pack') or {}).get('params') or {})
+                rendered = self.sales_renderer.render(
+                    self.workspace.root(mission_id),
+                    business_name=str(pack_params.get('business_name') or mission.get('title') or 'Prospect'),
+                )
                 if rendered:
                     render_rec = {'version': 1, 'mission_id': mission_id, 'stage_id': stage_id, 'attempt': attempt, 'rendered': rendered, 'ts': utcnow()}
                     self.workspace.runtime_write_json(mission_id, 'meta/sales_asset_render.json', render_rec)
