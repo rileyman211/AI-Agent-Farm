@@ -10,11 +10,14 @@ class PassiveLaunchIntegrationTests(unittest.TestCase):
         runtime = (ROOT / 'runtime.py').read_text(encoding='utf-8')
         app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
         config = (ROOT / 'frontend' / 'config.js').read_text(encoding='utf-8')
+        passive = (ROOT / 'engine' / 'passive_launch.py').read_text(encoding='utf-8')
         self.assertIn('PassiveLaunchDesk', runtime)
         self.assertIn("'/api/passive-launch'", runtime)
         self.assertIn('function passiveView()', app)
         self.assertIn('passive:passiveView', app)
-        self.assertIn('PASSIVE LAUNCH', config)\n        self.assertIn('HOST PUBLISH PACKET', app)\n        self.assertIn('passive_publish_packet.json', runtime if 'passive_publish_packet.json' in runtime else (ROOT / 'engine' / 'passive_launch.py').read_text(encoding='utf-8'))
+        self.assertIn('PASSIVE LAUNCH', config)
+        self.assertIn('HOST PUBLISH PACKET', app)
+        self.assertIn('passive_publish_packet.json', passive)
 
 
 if __name__ == '__main__':
