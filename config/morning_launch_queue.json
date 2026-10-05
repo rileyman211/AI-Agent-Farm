@@ -1,51 +1,94 @@
 {
-  "version": 1,
-  "purpose": "Preload the highest-probability daytime follow-ups into ACTIVE CASH without sending outreach automatically.",
+  "version": 2,
+  "purpose": "Tonight Cash startup queue: current public non-Price, non-Etsy online buyer demand. Restarting ULTRON imports these as Active Cash opportunities and queues local buyer-specific prep. Nothing is submitted automatically.",
+  "refreshed_at": "2026-10-04",
   "opportunities": [
     {
-      "name": "Super Buffet",
-      "offer_id": "same_day_promo_pack",
-      "channel": "email",
-      "warmth": "warm",
-      "expected_value": 49,
-      "source_url": "https://restaurantguru.com/Super-Buffet-StPete-Saint-Petersburg-Florida",
-      "contact_reference": "Mondrey40@gmail.com",
-      "note": "Warm local follow-up from prior in-person prospecting. The saved email is a general lead contact only; owner/manager identity is unverified. Prepare daytime follow-up materials only. Do not send overnight.",
-      "observed_send_reference": "gmail:1a105badb2a17f50",
-      "observed_send_thread": "1a1058fe92ae95cc",
-      "observed_send_at_utc": "2026-10-04T07:05:56.400Z"
+      "name": "Commercial Director Treatment — Fast Turnaround",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 50,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/Presentation-Designer-Needed-for-Commercial-Director-Treatment-Fast-Turnaround_~022106839441384142077/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 4, 2026; client says hire ASAP. Existing treatment is about 75% designed and needs final polish to typography, layout, image treatment, pacing, and cohesion. 4–6 hours expected; $50 fixed. Prepare a concise proposal centered on fast turnaround and polishing an existing deck, not redesigning from scratch."
     },
     {
-      "name": "Slizzy McGee's",
-      "offer_id": "same_day_promo_pack",
-      "channel": "direct",
-      "warmth": "warm",
-      "expected_value": 49,
-      "source_url": "https://www.restaurantji.com/fl/st.-petersburg/slizzy-mcgees-/",
-      "contact_reference": "+1 727-289-3118",
-      "note": "Warm local follow-up. Marketing materials were previously shared. Lead with a simple event/night promo angle using the $49 Same-Day Promo Pack. No automatic call, DM, or send. Prepare overnight if useful, but do not send local-business outreach outside the daytime send window."
+      "name": "Designing PowerPoint Slides — 2–3 Day Delivery",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 150,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/Designing-PowerPoint-slides_~022106838836821357821/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 4, 2026; $150 fixed. Presentation already exists and is designed; client wants stronger visual design within 2–3 days. Prepare a proposal focused on improving an existing deck efficiently and keeping content intact."
     },
     {
-      "name": "Crystal Nails",
-      "offer_id": "quick_marketing_audit",
-      "channel": "direct",
-      "warmth": "warm",
-      "expected_value": 35,
-      "source_url": "",
-      "contact_reference": "+1 727-528-2774",
-      "note": "Warm local follow-up after an earlier visit where the owner/decision-maker was not available. Lead with the $35 Quick Marketing Audit. No automatic call, DM, or send. Prepare overnight if useful, but do not send local-business outreach outside the daytime send window."
+      "name": "PowerPoint Presentation Improvement — ESK",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 350,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/Powerpoint-Presentation-Improvement_~022105715253947281427/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 1, 2026; $350 fixed. Nine-page construction/renewables client presentation; content is ready. Needs company-brand consistency, layout/typography improvements, project photos, org chart/delivery diagrams, editable PPT + PDF, two revision rounds. First draft requested Oct 6; final Oct 8."
+    },
+    {
+      "name": "Lead Research for Meta Ads",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 200,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/Lead-Research-for-Meta-Ads_~022105750327355104932/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 1, 2026; $200 fixed. Research companies running Meta ads, identify decision-maker, offer, website, email, phone, and organize in shared Google Sheet. Accuracy emphasized. Prepare a proposal around structured research, verification, and clean source-tracked output."
+    },
+    {
+      "name": "PowerPoint Investor Deck Design — 48 Hour",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 50,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/PowerPoint-Investor-Deck-Design_~022106008078108052505/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 2, 2026; $50 fixed. Existing investor deck needs visual polish, layout refinement, stronger visuals, and professional presentation quality within 48 hours. Prepare a fast, scope-specific proposal."
+    },
+    {
+      "name": "New Sales PowerPoint for PR Agency",
+      "offer_id": "white_label_fulfillment",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 150,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/New-sales-Powerpoint-for-agency_~022106156869632305731/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 2, 2026. Budget shown as $5 placeholder and listing explicitly says bid freely. Established PR agency wants a custom PowerPoint/Google Slides proposal deck for technology clients, clean modern Silicon Valley style. Client has substantial Upwork spend and ongoing work potential. Suggested quote should be presented as a proposal, not as observed budget."
+    },
+    {
+      "name": "School Principal Finalist Presentation",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 50,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/Presentation-Designer-for-School-Principal-Visit_~022105578846304024681/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 1, 2026; $50 fixed. Seven-slide finalist presentation for an international-school principal visit. Needs warm, authentic, modern visual storytelling using personal photos and minimal text. Prepare a tailored response focused on narrative clarity and visual polish."
+    },
+    {
+      "name": "B2B Lead Generation & Contact Research — SaaS",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 10,
+      "source_url": "https://www.upwork.com/freelance-jobs/apply/B2B-Lead-Generation-Contact-Research_~022106380117478208765/",
+      "contact_reference": "Upwork application",
+      "note": "Posted Oct 3, 2026; $10 fixed, ongoing project. SaaS client needs decision-maker research, validated contact details, and a clean spreadsheet. Low initial budget but current buyer intent and ongoing potential. Prepare only if Connects/application friction is acceptable."
     }
   ],
-  "truth_boundary": "These are local preparation seeds only. Seeding does not prove buyer interest, outreach, reply, agreement, payment, or fulfillment.",
+  "truth_boundary": "Public listing found does not equal application, interview, contract, completed work, payment, payout, or bank arrival. Upwork submission remains a human/platform gate.",
   "send_policy": {
-    "local_business_outreach": {
-      "overnight": "PREPARE_ONLY",
-      "daytime": "HUMAN_APPROVED_SEND_ONLY",
-      "notes": "Never infer that a generic contact email belongs to an owner or manager. Treat decision-maker identity as unknown unless verified."
-    },
     "job_and_gig_outreach": {
       "overnight": "ALLOWED_WITH_OPERATOR_APPROVAL",
-      "notes": "Job applications, freelance-gig applications, creator work, and similar non-local-business opportunities may be sent overnight after explicit operator approval."
+      "notes": "Prepare proposals automatically. Riley must sign in, verify listing remains open, review Connects/screening questions, and approve/submit through Upwork."
     }
   }
 }
