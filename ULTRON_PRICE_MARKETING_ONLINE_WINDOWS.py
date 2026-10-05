@@ -10,14 +10,15 @@ from pathlib import Path
 
 BASE = "http://127.0.0.1:8765"
 SCHEDULE_NAME = "PRICE ONLINE: Daily Prospect + Gmail Draft Queue"
-PACK_ID = "price_marketing_online_outreach"
+PACK_ID = "price_marketing_scout"
 PROMPT = """PRICE MARKETING ONLINE MODE. Every day, find up to 30 established local businesses in St. Petersburg / Pinellas County with real verified customer-facing marketing gaps and a public professional email/contact path. Skip polished businesses, chains, businesses already contacted, and anything with uncertain contact identity. Run the mandatory second-pass verification. Prepare up to 8 best prospects for online outreach: one proofed teaser/media asset, a 70-135 word personalized email, website link, source-backed contact path, and Gmail draft payload. Queue follow-ups for day 3 and day 7 only after an observed send. Research/build drafts automatically; never auto-send without my batch approval."""
 PARAMS = {
     "area": "St. Petersburg / Pinellas County, FL",
     "quantity": "30",
-    "draft_count": "8",
     "categories": "restaurants, salons/barbers, specialty retail, repair/service shops, contractors",
-    "notes": "Skip polished businesses and any business already contacted unless a follow-up is due. Require a verified public professional contact path. Research/build/draft automatically; never auto-send.",
+    "auto_prepare_count": "8",
+    "outreach_mode": "online_email",
+    "require_public_contact": "true",
 }
 
 
@@ -76,10 +77,16 @@ def validate_plan(plan: dict):
         ids = [str(x.get("pack_id") or "") for x in jobs]
         raise RuntimeError(f"Online Price Marketing preflight expected only {PACK_ID}; actual={ids}")
     params = jobs[0].get("params") or {}
-    if str(params.get("quantity")) != "30" or str(params.get("draft_count")) != "8":
+    if (
+        str(params.get("quantity")) != "30"
+        or str(params.get("auto_prepare_count")) != "8"
+        or str(params.get("outreach_mode")) != "online_email"
+        or str(params.get("require_public_contact")).lower() != "true"
+    ):
         raise RuntimeError(
-            "Online Price Marketing preflight lost its 30 research / 8 draft target: "
-            f"quantity={params.get('quantity')} draft_count={params.get('draft_count')}"
+            "Online Price Marketing preflight lost its 30 research / 8 master-pack target: "
+            f"quantity={params.get('quantity')} prepare={params.get('auto_prepare_count')} "
+            f"mode={params.get('outreach_mode')} contact={params.get('require_public_contact')}"
         )
     return jobs[0]
 
@@ -87,10 +94,37 @@ def validate_plan(plan: dict):
 OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 
 
+def row_params(row: dict) -> dict:
+    value = row.get("params")
+    if isinstance(value, dict):
+        return value
+    raw = row.get("params_json")
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def is_online_params(params: dict) -> bool:
+    return (
+        str(params.get("outreach_mode") or "") == "online_email"
+        and str(params.get("require_public_contact") or "").lower() == "true"
+        and str(params.get("quantity") or "") == "30"
+        and str(params.get("auto_prepare_count") or "") == "8"
+    )
+
+
 def ensure_initial_job(token: str):
     snap = request_json("/api/automation", token=token, timeout=15)
     for row in snap.get("jobs") or []:
-        if str(row.get("pack_id") or "") == PACK_ID and str(row.get("state") or "").upper() in OPEN_JOB_STATES:
+        if (
+            str(row.get("pack_id") or "") == PACK_ID
+            and str(row.get("state") or "").upper() in OPEN_JOB_STATES
+            and is_online_params(row_params(row))
+        ):
             return dict(row), True
     job = request_json(
         "/api/automation/enqueue",
@@ -105,8 +139,13 @@ def ensure_initial_job(token: str):
 def ensure_daily_schedule(token: str):
     snap = request_json("/api/automation", token=token, timeout=15)
     for row in snap.get("schedules") or []:
-        if str(row.get("name") or "") == SCHEDULE_NAME and bool(row.get("enabled")):
+        if str(row.get("name") or "") != SCHEDULE_NAME or not bool(row.get("enabled")):
+            continue
+        if str(row.get("pack_id") or "") == PACK_ID and is_online_params(row_params(row)):
             return dict(row), True
+        stale_id = str(row.get("id") or "")
+        if stale_id:
+            request_json(f"/api/automation/{stale_id}/pause", token=token, method="POST", payload={})
     schedule = request_json(
         "/api/automation/schedules",
         token=token,
@@ -147,7 +186,7 @@ def main():
         timeout=60,
     )
     job_plan = validate_plan(plan)
-    print(f"      PASS: {job_plan.get('pack_id')} // research 30 // draft 8")
+    print(f"      PASS: {job_plan.get('pack_id')} // research 30 // build top 8 A/B/C packs")
 
     print("[4/6] Ensuring today's online prospecting run...")
     job, reused = ensure_initial_job(token)
@@ -172,11 +211,11 @@ def main():
     print()
     print("[SUCCESS] Price Marketing Online Mode is armed.")
     print("  - Up to 30 businesses researched each run")
-    print("  - Best ~8 prepared as proofed, personalized outreach drafts")
+    print("  - Best ~8 automatically queued for latest-master Asset A + B + C production")
     print("  - Public professional contact paths only")
     print("  - Polished / already-contacted / low-fit businesses suppressed")
     print("  - Daily schedule skips overlap if the prior run is still open")
-    print("  - EMAIL SENDS ARE NOT AUTOMATIC: Riley batch approval remains required")
+    print("  - After proofed A/B/C exist, Riley-template Gmail payloads are prepared; EMAIL SENDS ARE NOT AUTOMATIC")
     print("  - Follow-ups are day 3 and day 7 only after an observed send")
 
 

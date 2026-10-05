@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -47,7 +47,7 @@
     {
       "id": "price_marketing_scout",
       "label": "Price Marketing Live Scout",
-      "description": "Live StarNet/DISH prospect discovery using the Master Local Prospect Finder, mandatory second-pass false-positive verification, CRM import, and optional automatic sales-pack preparation.",
+      "description": "Live prospect discovery using the current Master Local Prospect Finder, mandatory false-positive/second-pass verification, public contact verification when online mode is requested, CRM import, and automatic top-lead sales-pack preparation.",
       "enabled": true,
       "workflow_id": "price_marketing_scout",
       "run_mode": "auto",
@@ -55,7 +55,7 @@
       "token_budget": 160000,
       "stage_token_limit": 45000,
       "title_template": "Price Marketing Live Scout — {area}",
-      "brief_template": "Run the Price Marketing Master Local Prospect Finder for {area}. Requested quantity: up to {quantity}. Category focus: {categories}. After verified Strong Leads are imported, the host may automatically prepare sales packs for up to {auto_prepare_count} top leads. Use fresh public research. Quality is more important than quantity. UNKNOWN does not equal bad. 80 reviews is not automatically a lot in Pinellas. One meaningful verified gap = possibility. Multiple gaps or one major sellable gap = strong lead. Polished businesses with no clear opening = skip. Mandatory second research pass on every preliminary Strong Lead.",
+      "brief_template": "Run the CURRENT Price Marketing Master Local Prospect Finder for {area}.\nRequested quantity: up to {quantity}.\nCategory focus: {categories}.\nOUTREACH MODE: {outreach_mode}.\nREQUIRE PUBLIC PROFESSIONAL CONTACT FOR ONLINE-READY LEADS: {require_public_contact}.\nAfter verified Strong Leads are imported, the host may automatically prepare sales packs for up to {auto_prepare_count} top leads.\n\nCANONICAL CURRENT RULES: docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md\nUse fresh public research. Quality is more important than quantity. UNKNOWN / NOT VERIFIED never counts as a weakness. Roughly 80 reviews is not automatically strong in Pinellas. One meaningful verified gap = Possibility. Multiple gaps or one major sellable gap with an obvious first project = Strong Lead. Polished businesses with no meaningful opening = Skip. Prefer GOOD BUSINESS + MARKETING GAP rather than simply bad businesses.\n\nFor every candidate preserve exact verified business name/location/category/status, official website, Google profile facts, verified strengths, verified marketing gaps, why Price Marketing fits, one specific first project, exact spec asset to show, concise pitch angle, /10 need score, classification, public contact information, and source URLs.\n\nFor every preliminary Strong Lead, run the mandatory adversarial second pass specifically looking for a newer/alternate official site, hidden ordering/booking, professional branding, professional photography, agency-managed social, larger review footprint, current menu/services, and recent marketing improvements. Actively try to disprove the lead.\n\nWhen require_public_contact is true: a Strong Lead may still exist without email, but it must NOT be labeled online-ready unless a public professional contact route is verified. Never guess email patterns or use personal/private contact data. contact_information should include email/contact route plus email_source_url/contact_source_url when available.\n\nWrite the required structured scout files. Do not pad the list.",
       "parameters": [
         {
           "name": "area",
@@ -84,21 +84,35 @@
           "required": true,
           "default": "5",
           "max_length": 2
+        },
+        {
+          "name": "outreach_mode",
+          "label": "Outreach mode",
+          "required": false,
+          "default": "field_or_online",
+          "max_length": 40
+        },
+        {
+          "name": "require_public_contact",
+          "label": "Require public professional contact",
+          "required": false,
+          "default": "false",
+          "max_length": 8
         }
       ]
     },
     {
       "id": "price_marketing_prospect",
       "label": "Price Marketing Prospect Revenue Pack",
-      "description": "Research one local prospect, audit real gaps, recommend an offer, produce Asset A/B/C + walk-in/follow-up materials, then stop for Commander review.",
+      "description": "Research one verified local prospect and build the current master-standard A/B/C asset system, source manifest, preferred Riley email draft, walk-in script, and proofed host-rendered PDFs.",
       "enabled": true,
       "workflow_id": "price_marketing_revenue",
       "run_mode": "auto",
       "delivery_recipe_id": null,
-      "token_budget": 110000,
-      "stage_token_limit": 36000,
+      "token_budget": 150000,
+      "stage_token_limit": 45000,
       "title_template": "{business_name} — Price Marketing prospect pack",
-      "brief_template": "PRICE MARKETING PROSPECT\n\nBUSINESS: {business_name}\nCATEGORY: {category}\nCITY / AREA: {city}\nKNOWN WEBSITE STATUS: {website_status}\nKNOWN LOGO STATUS: {logo_status}\nKNOWN GOOGLE PRESENCE: {google_presence}\nKNOWN REVIEW COUNT: {review_count}\nKNOWN RATING: {rating}\nKNOWN CURRENT PHOTOS: {current_photos}\nAVERAGE TICKET (optional, supplied estimate): {average_ticket}\nNOTES / OBSERVATIONS:\n{notes}\n\nUse the host Price Marketing configuration and supplied/source-backed evidence. Unknown means unknown. Produce a credible sales pack, not exaggerated claims. Stop for Commander approval before local SHIPPING.",
+      "brief_template": "PRICE MARKETING PROSPECT — CURRENT MASTER PRODUCTION STANDARD\n\nBUSINESS: {business_name}\nCATEGORY: {category}\nCITY / AREA: {city}\nKNOWN WEBSITE STATUS: {website_status}\nKNOWN LOGO STATUS: {logo_status}\nKNOWN GOOGLE PRESENCE: {google_presence}\nKNOWN REVIEW COUNT: {review_count}\nKNOWN RATING: {rating}\nKNOWN CURRENT PHOTOS: {current_photos}\nAVERAGE TICKET (optional, supplied estimate): {average_ticket}\nNOTES / OBSERVATIONS:\n{notes}\n\nCANONICAL CURRENT PROSPECT RULES: docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md\nCANONICAL CURRENT ASSET RULES: docs/source_prompts/CURRENT_MASTER_3_ASSET_PRODUCTION.md\nPREFERRED EMAIL: docs/PRICE_MARKETING_PREFERRED_EMAIL_TEMPLATE.md\n\nRESEARCH / ORACLE:\nVerify current business facts from actual evidence. Unknown remains unknown. Find and record usable visual source material before design. Create intelligence/asset_source_manifest.json with business_name and source rows containing source_url, source_type, asset_kind, description, official_business_source, local_path_if_downloaded, and usage_note. Prefer official business logo/product/service/storefront media when usable for this private prospect-specific concept. When local public-web host tools are available, use web.media and web.fetch_image for suitable public business media. Never represent generated/supporting concept imagery as observed storefront, employee, menu, review, sign, logo, price, or product fact.\n\nFORGE — EXACTLY THREE DIFFERENT ASSETS:\n1) output/asset_a_service_sheet.md = ASSET A / Sales Growth Plan. It sells Price Marketing to the owner. Upper ~40-50% should be conceived as visual business presentation. Include short headline, strongest existing feature, plain-language why-this-matters, exactly 3 growth opportunities, visible illustrative math with supportable assumptions + disclaimer, four-week 30-day action plan, and 5-7 concrete Price Marketing deliverables. Never inflate math.\n2) output/asset_b_media_concept.md = ASSET B / Customer Media. It sells the BUSINESS to customers, not Price Marketing. Target ~65-85% visual composition. Choose the best business-specific campaign. Use one dominant hero, supporting media, short benefits, verified CTA/contact/order/booking information, functional truthful QR when appropriate. No ROI, package pricing, audit language, owner strategy, invented prices, or invented offers.\n3) output/asset_c_personalized_pitch.md = ASSET C / Internal Pitch Field Sheet. Deliberately simpler. Include verified overview, who to ask for or explicit not-publicly-verified language, estimated contact/visit window based on hours/category (never invented owner schedule), 15-30 second natural opener, 3-5 talking points, ~4 questions, objections/responses, and next step.\n\nAlso create output/walk_in_script.md and output/follow_up_draft.md.\nThe follow-up/email draft must use Riley's preferred human template:\n\"Hey, this is Riley with Price Marketing. I put together a couple marketing pieces for [Business] and wanted to share them with you... I've attached them here so you can take a look. If you like the direction, reply here and we can talk about putting something together for your business.\"\nThen include:\nWebsite: https://rileyfinnprice.wixsite.com/price-marketing\nSave my contact: https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0\nRiley Price / Price Marketing / 727-337-8964.\nKeep it short, personal, and not AI-like. One optional verified observation sentence maximum. Do not lead with pricing.\n\nHOST FINAL FILENAMES:\nBusiness_Name_Asset_A_Sales_Growth_Plan.pdf\nBusiness_Name_Asset_B_Customer_Media.pdf\nBusiness_Name_Asset_C_Personalized_Pitch.pdf\nHost-rendered PNGs/contact sheet are internal QA only.\n\nWATCHDOG:\nRun factual QA, math/QR QA, spacing/copy QA, mandatory human-design revision, copy-humanization pass, and A|B|C side-by-side test. A/B/C must be instantly distinguishable. B must look publishable by the prospect. C must help Riley immediately before contacting them. Reject obvious AI-looking media/copy, bad crops, generic templates, awkward line breaks, tiny copy, invented facts, or interchangeable A/B design. Stop for Commander approval before SHIPPING.",
       "parameters": [
         {
           "name": "business_name",
@@ -286,7 +300,7 @@
     {
       "id": "price_marketing_online_outreach",
       "label": "Price Marketing Online Outreach",
-      "description": "Research high-fit local businesses, require a verified public professional contact path, create proofed outreach assets and short personalized Gmail-ready drafts, then stop for operator batch approval before sending.",
+      "description": "Review/coordination pack for online outreach after scout + individual master-standard prospect packs have produced proofed A/B/C assets. It must not substitute generic assets for the current three-asset pipeline.",
       "enabled": true,
       "workflow_id": "price_client_acquisition",
       "run_mode": "auto",
@@ -294,7 +308,7 @@
       "token_budget": 125000,
       "stage_token_limit": 36000,
       "title_template": "Price Marketing Online Outreach — {area}",
-      "brief_template": "PRICE MARKETING ONLINE OUTREACH MODE\n\nAREA: {area}\nRESEARCH UP TO: {quantity} businesses\nPREPARE UP TO: {draft_count} Gmail-ready prospects\nCATEGORY FOCUS: {categories}\nEXTRA NOTES / EXCLUSIONS:\n{notes}\n\nRead config/price_marketing_online_outreach.json and the existing Price Marketing prospect-finder policy.\n\nORACLE:\n- Research current public web evidence. Prefer established local businesses with a real sellable customer-facing marketing gap.\n- A usable PUBLIC PROFESSIONAL contact path is required for the final outreach queue.\n- Allowed contact paths: official business email, official contact form, Google Business Profile website/contact destination, public business social contact button, or a named owner/manager BUSINESS email only when role and identity are independently verified.\n- Never guess email patterns or use private/personal contact data.\n- Reject chains, closed/inactive businesses, businesses already contacted unless a follow-up is due, and businesses polished across website + branding + Google + social/reviews with no specific opening.\n- Unknown is not a weakness. Run the mandatory adversarial second pass on every preliminary strong lead.\n\nVECTOR:\n- Rank by: verified need, established ability to pay, specificity of first project, public contact quality, and how clearly Price Marketing can show value.\n- Prefer one concrete first project over a vague marketing overhaul.\n- Deduplicate against the Price Marketing CRM and suppress CLIENT, NOT_A_FIT, explicit declines, do-not-contact and hard-bounce records.\n\nFORGE:\n- For each selected prospect, create a short personalized cold email (70-135 words), one strong subject line, one specific source-backed observation, one concrete opportunity, the Price Marketing website link, and an easy reply CTA.\n- Default cold-email attachment is ONE proofed owner-facing teaser OR ONE customer-facing concept. Keep the full A/B/C pack local unless interest or operator approval justifies sending more.\n- Use Riley Price / Price Marketing / 727-337-8964 / rileyfinprice@gmail.com / https://rileyfinnprice.wixsite.com/price-marketing.\n- Create output/online_outreach_queue.json. Each queue row must include prospect_id or deterministic fingerprint, business_name, verified public recipient/contact path, subject, body, source_url proving the contact path, fit_reason, attachment_paths, and follow_up_number=0.\n- Create output/online_outreach_review.md summarizing the best prospects, why they fit, what was skipped, and any contact uncertainty.\n\nWATCHDOG:\n- Verify every recipient/contact path against a public source.\n- Verify business name, current status, website, contact identity, facts used in the email, and every attachment.\n- Reject any draft with guessed contact data, fake familiarity, inflated ROI claims, unverifiable owner claims, or an obviously polished/low-fit business.\n- Render/inspect any PDFs used as attachments.\n- Stop at the existing human approval gate. Do NOT send email, submit forms, DM, invoice, charge, or claim contact/reply/revenue.\n\nFOLLOW-UP POLICY:\n- Follow-ups may only be created after an observed send.\n- First follow-up: day 3. Second/final: day 7. Stop after two follow-ups or immediately on decline/unsubscribe/bounce.\n",
+      "brief_template": "PRICE MARKETING ONLINE OUTREACH COORDINATION\n\nAREA: {area}\nRESEARCH TARGET: {quantity}\nGMAIL-READY TARGET: {draft_count}\nCATEGORY FOCUS: {categories}\nNOTES: {notes}\n\nCanonical standards:\n- docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md\n- docs/source_prompts/CURRENT_MASTER_3_ASSET_PRODUCTION.md\n- docs/PRICE_MARKETING_PREFERRED_EMAIL_TEMPLATE.md\n\nThis coordination job does NOT replace the dedicated Price Marketing scout + individual prospect-pack jobs. Only queue outreach for prospects whose current master-standard Asset A, Asset B, and Asset C exist and passed QA.\n\nFor each email-ready prospect:\n- require verified public professional contact + source URL\n- require proofed Asset A and Asset B attachment paths\n- keep Asset C internal\n- use Riley's preferred short email template with website + HiHello\n- create output/online_outreach_queue.json and output/online_outreach_review.md\n- never auto-send, submit a form, DM, call, invoice, charge, or claim a send/reply/sale\n\nA draft is not a send. Follow-ups only after an observed send: day 3, then day 7.",
       "parameters": [
         {
           "name": "area",

@@ -151,31 +151,195 @@ class QualityGate:
                 'output/asset_a_service_sheet.md', 'output/asset_b_media_concept.md',
                 'output/asset_c_personalized_pitch.md', 'output/walk_in_script.md', 'output/follow_up_draft.md',
             ]
+            source_manifest = 'intelligence/asset_source_manifest.json'
             missing_required = [rel for rel in required if rel not in by_path]
-            self._check(checks, 'price_marketing_required_outputs', not missing_required,
-                        'all five Price Marketing sales-pack files exist' if not missing_required else 'missing required Price Marketing outputs: ' + ', '.join(missing_required))
-            missing_prov = [rel for rel in required if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')]
-            self._check(checks, 'price_marketing_provenance', not missing_prov,
-                        'all Price Marketing outputs carry explicit provenance' if not missing_prov else 'missing provenance in: ' + ', '.join(missing_prov))
-            uncovered = [rel for rel in required if rel not in inspected]
-            self._check(checks, 'price_marketing_watchdog_coverage', not uncovered,
-                        'WATCHDOG explicitly inspected all five Price Marketing outputs' if not uncovered else 'WATCHDOG did not name every required Price Marketing output: ' + ', '.join(uncovered))
-            pdf_required = ['output/asset_a_service_sheet.pdf','output/asset_b_media_concept.pdf','output/asset_c_personalized_pitch.pdf']
-            png_required = ['output/asset_a_service_sheet.png','output/asset_b_media_concept.png','output/asset_c_personalized_pitch.png']
-            missing_pdf = [rel for rel in pdf_required if rel not in by_path or int(by_path[rel].get('size',0)) < 500]
-            missing_png = [rel for rel in png_required if rel not in by_path or int(by_path[rel].get('size',0)) < 1000]
-            self._check(checks, 'price_marketing_pdf_render', not missing_pdf,
-                        'host rendered all three separate Price Marketing asset PDFs' if not missing_pdf else 'missing/empty rendered sales PDFs: ' + ', '.join(missing_pdf))
-            self._check(checks, 'price_marketing_png_render', not missing_png,
-                        'host rendered all three separate 300-DPI Price Marketing asset PNGs' if not missing_png else 'missing/empty rendered sales PNGs: ' + ', '.join(missing_png))
-            rendered_uncovered = [rel for rel in (pdf_required + png_required) if rel not in inspected]
-            self._check(checks, 'price_marketing_rendered_watchdog_coverage', not rendered_uncovered,
-                        'WATCHDOG explicitly named all three PDFs and all three PNG render outputs' if not rendered_uncovered else 'WATCHDOG did not name every rendered sales file: ' + ', '.join(rendered_uncovered))
-            # Asset B is customer-facing advertising. Block obvious owner-sales leakage in the source copy.
+            self._check(
+                checks, 'price_marketing_required_outputs', not missing_required,
+                'all five Price Marketing sales-pack files exist' if not missing_required else
+                'missing required Price Marketing outputs: ' + ', '.join(missing_required),
+            )
+            self._check(
+                checks, 'price_marketing_asset_source_manifest', source_manifest in by_path,
+                'asset source manifest exists' if source_manifest in by_path else
+                'missing intelligence/asset_source_manifest.json required by the current master production standard',
+            )
+            manifest_ok = False
+            manifest_detail = 'asset source manifest was not parsed'
+            try:
+                import json as _json
+                manifest_path = self.workspace.root(mission_id) / source_manifest
+                if manifest_path.is_file() and manifest_path.stat().st_size <= 2_000_000:
+                    manifest = _json.loads(manifest_path.read_text(encoding='utf-8'))
+                    rows = manifest.get('sources') if isinstance(manifest, dict) else None
+                    manifest_ok = isinstance(manifest, dict) and isinstance(rows, list)
+                    manifest_detail = (
+                        f'asset source manifest is valid JSON with {len(rows)} source row(s)'
+                        if manifest_ok else
+                        'asset source manifest must be a JSON object with a sources array'
+                    )
+            except Exception as exc:
+                manifest_detail = f'asset source manifest invalid: {exc}'
+            self._check(checks, 'price_marketing_asset_source_manifest_contract', manifest_ok, manifest_detail)
+
+            missing_prov = [
+                rel for rel in required
+                if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')
+            ]
+            self._check(
+                checks, 'price_marketing_provenance', not missing_prov,
+                'all Price Marketing text outputs carry explicit provenance' if not missing_prov else
+                'missing provenance in: ' + ', '.join(missing_prov),
+            )
+            semantic_required = required + [source_manifest]
+            uncovered = [rel for rel in semantic_required if rel not in inspected]
+            self._check(
+                checks, 'price_marketing_watchdog_coverage', not uncovered,
+                'WATCHDOG explicitly inspected all Price Marketing source/text outputs' if not uncovered else
+                'WATCHDOG did not name every required Price Marketing file: ' + ', '.join(uncovered),
+            )
+
+            pdf_required = [
+                'output/asset_a_service_sheet.pdf',
+                'output/asset_b_media_concept.pdf',
+                'output/asset_c_personalized_pitch.pdf',
+            ]
+            png_required = [
+                'output/asset_a_service_sheet.png',
+                'output/asset_b_media_concept.png',
+                'output/asset_c_personalized_pitch.png',
+            ]
+            missing_pdf = [rel for rel in pdf_required if rel not in by_path or int(by_path[rel].get('size', 0)) < 500]
+            missing_png = [rel for rel in png_required if rel not in by_path or int(by_path[rel].get('size', 0)) < 1000]
+            self._check(
+                checks, 'price_marketing_pdf_render', not missing_pdf,
+                'host rendered all three separate Price Marketing asset PDFs' if not missing_pdf else
+                'missing/empty rendered sales PDFs: ' + ', '.join(missing_pdf),
+            )
+            self._check(
+                checks, 'price_marketing_png_render', not missing_png,
+                'host rendered all three separate 300-DPI Price Marketing asset PNGs' if not missing_png else
+                'missing/empty rendered sales PNGs: ' + ', '.join(missing_png),
+            )
+
+            named_suffixes = [
+                '_Asset_A_Sales_Growth_Plan.pdf',
+                '_Asset_B_Customer_Media.pdf',
+                '_Asset_C_Personalized_Pitch.pdf',
+            ]
+            named_pdfs = {}
+            for suffix in named_suffixes:
+                matches = [x for x in files if x['path'].startswith('output/') and x['path'].endswith(suffix)]
+                if matches:
+                    named_pdfs[suffix] = matches[0]
+            missing_named = [suffix for suffix in named_suffixes if suffix not in named_pdfs]
+            self._check(
+                checks, 'price_marketing_business_named_pdfs', not missing_named,
+                'all three business-named final PDFs exist' if not missing_named else
+                'missing business-named final PDF suffix(es): ' + ', '.join(missing_named),
+            )
+            contact_sheets = [
+                x for x in files
+                if x['path'].startswith('output/') and x['path'].endswith('_ABC_Contact_Sheet_QA.png')
+            ]
+            self._check(
+                checks, 'price_marketing_abc_contact_sheet', len(contact_sheets) == 1 and int(contact_sheets[0].get('size', 0)) > 1000,
+                'A|B|C internal QA contact sheet exists' if contact_sheets else
+                'missing internal A|B|C contact sheet required for the side-by-side final test',
+            )
+
+            pdf_errors = []
+            try:
+                import fitz as _fitz
+                root = self.workspace.root(mission_id)
+                for rel in pdf_required:
+                    p = root / rel
+                    if not p.is_file():
+                        continue
+                    with _fitz.open(p) as doc:
+                        if len(doc) != 1:
+                            pdf_errors.append(f'{rel} must be exactly one page; got {len(doc)}')
+                            continue
+                        pix = doc[0].get_pixmap(matrix=_fitz.Matrix(0.35, 0.35))
+                        if pix.width <= 0 or pix.height <= 0:
+                            pdf_errors.append(f'{rel} did not render')
+            except Exception as exc:
+                pdf_errors.append(str(exc))
+            self._check(
+                checks, 'price_marketing_one_page_render_contract', not pdf_errors,
+                'all three Price Marketing PDFs are one-page and renderable' if not pdf_errors else '; '.join(pdf_errors),
+            )
+
+            rendered_inspection_targets = pdf_required + png_required
+            if contact_sheets:
+                rendered_inspection_targets.append(contact_sheets[0]['path'])
+            rendered_uncovered = [rel for rel in rendered_inspection_targets if rel not in inspected]
+            self._check(
+                checks, 'price_marketing_rendered_watchdog_coverage', not rendered_uncovered,
+                'WATCHDOG explicitly named all rendered A/B/C assets and contact sheet' if not rendered_uncovered else
+                'WATCHDOG did not name every rendered QA file: ' + ', '.join(rendered_uncovered),
+            )
+
+            a_preview = str((by_path.get('output/asset_a_service_sheet.md') or {}).get('preview') or '').lower()
+            a_requirements = {
+                'illustrative': 'illustrative' in a_preview,
+                '30-day/week plan': ('30-day' in a_preview or ('week 1' in a_preview and 'week 4' in a_preview)),
+                'Price Marketing deliverables': ('price marketing' in a_preview and ('will build' in a_preview or 'deliverables' in a_preview)),
+                'growth opportunities': ('growth' in a_preview and ('opportunit' in a_preview or 'move' in a_preview)),
+            }
+            missing_a = [name for name, ok in a_requirements.items() if not ok]
+            self._check(
+                checks, 'price_marketing_asset_a_master_contract', not missing_a,
+                'Asset A contains the current-master owner-facing sections' if not missing_a else
+                'Asset A missing current-master element(s): ' + ', '.join(missing_a),
+            )
+
             b_preview = str((by_path.get('output/asset_b_media_concept.md') or {}).get('preview') or '').lower()
-            forbidden_b = [x for x in ('price marketing package','modeled revenue','roi analysis','30-day plan','owner growth proposal') if x in b_preview]
-            self._check(checks, 'price_marketing_asset_b_customer_facing', not forbidden_b,
-                        'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else 'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b))
+            forbidden_b = [
+                x for x in (
+                    'price marketing package', 'modeled revenue', 'roi analysis', '30-day plan',
+                    'owner growth proposal', 'marketing need score', 'package pricing',
+                ) if x in b_preview
+            ]
+            self._check(
+                checks, 'price_marketing_asset_b_customer_facing', not forbidden_b,
+                'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else
+                'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b),
+            )
+            b_has_cta = any(x in b_preview for x in ('call', 'book', 'order', 'visit', 'request', 'scan', 'schedule', 'contact'))
+            self._check(
+                checks, 'price_marketing_asset_b_customer_cta', b_has_cta,
+                'Asset B contains a customer-facing CTA' if b_has_cta else
+                'Asset B is missing a clear customer-facing CTA',
+            )
+
+            c_preview = str((by_path.get('output/asset_c_personalized_pitch.md') or {}).get('preview') or '').lower()
+            c_requirements = {
+                'decision-maker guidance': any(x in c_preview for x in ('decision-maker', 'decision maker', 'who to ask', 'owner/operator')),
+                'opening': any(x in c_preview for x in ('opening', 'opener', 'hey,', 'quick intro')),
+                'questions': 'question' in c_preview,
+                'objections': 'objection' in c_preview,
+            }
+            missing_c = [name for name, ok in c_requirements.items() if not ok]
+            self._check(
+                checks, 'price_marketing_asset_c_field_sheet_contract', not missing_c,
+                'Asset C contains decision-maker, opener, questions and objection handling' if not missing_c else
+                'Asset C missing field-sheet element(s): ' + ', '.join(missing_c),
+            )
+
+            followup = str((by_path.get('output/follow_up_draft.md') or {}).get('preview') or '')
+            email_requirements = {
+                'Riley intro': 'Hey, this is Riley with Price Marketing' in followup,
+                'reply close': 'If you like the direction, reply here' in followup,
+                'website': 'https://rileyfinnprice.wixsite.com/price-marketing' in followup,
+                'HiHello': 'https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0' in followup,
+                'phone': '727-337-8964' in followup,
+            }
+            missing_email = [name for name, ok in email_requirements.items() if not ok]
+            self._check(
+                checks, 'price_marketing_preferred_email_contract', not missing_email,
+                'follow-up draft matches Riley preferred email skeleton' if not missing_email else
+                'follow-up draft missing preferred-email element(s): ' + ', '.join(missing_email),
+            )
 
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_income_factory':
             required = [

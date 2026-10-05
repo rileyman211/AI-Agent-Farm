@@ -27,6 +27,8 @@ class FakePacks:
                     {'name':'quantity','required':True,'default':'20'},
                     {'name':'categories','required':False,'default':'restaurants'},
                     {'name':'auto_prepare_count','required':True,'default':'5'},
+                    {'name':'outreach_mode','required':False,'default':'field_or_online'},
+                    {'name':'require_public_contact','required':False,'default':'false'},
                 ],
             },
             {
@@ -292,6 +294,19 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('money_opportunity_scout', ids)
         self.assertIn('content_affiliate_pilot', ids)
         self.assertIn('digital_product_pilot', ids)
+
+    def test_online_price_marketing_mode_keeps_30_research_and_top_8_packs(self):
+        router=self.make()
+        plan=router.plan(
+            'Transition Price Marketing to online prospecting: find businesses and email prospects automatically, keep sends approval-gated.',
+            mode='live_money',
+        )
+        self.assertEqual([x['pack_id'] for x in plan['jobs']], ['price_marketing_scout'])
+        job=plan['jobs'][0]
+        self.assertEqual(job['params']['quantity'], '30')
+        self.assertEqual(job['params']['auto_prepare_count'], '8')
+        self.assertEqual(job['params']['outreach_mode'], 'online_email')
+        self.assertEqual(job['params']['require_public_contact'], 'true')
 
     def test_short_prompt_is_rejected(self):
         router=self.make()

@@ -1,11 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "policy_name": "Price Marketing Master Local Prospect Finder",
   "default_area": "Pinellas County, FL",
   "default_quantity": 30,
   "max_quantity": 50,
   "default_auto_prepare_count": 5,
   "source_prompts": [
+    {
+      "file": "docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md",
+      "role": "canonical_current_operating_transcription",
+      "source_name": "Price_Marketing_Master_Local_Prospect_Finder.pdf",
+      "source_modified_at": "2026-10-04"
+    },
     {
       "file": "docs/source_prompts/Price_Marketing_Master_Local_Prospect_Finder.pdf",
       "sha256": "6ccbef4d8ea0b20084cc7bc6133c269ab20d540b57e5dce483c3597b6f8f78bf"
@@ -20,40 +26,190 @@
     "strong": "Multiple meaningful gaps OR one major sellable gap with a clear first project and an established business is a strong lead.",
     "skip": "Polished website + branding + Google presence + reviews with no clear opening, chain/franchise, inactive/closed, weak evidence, or no clear first project is a skip.",
     "unknown": "Unknown / Not Verified never counts as a weakness.",
-    "reviews": "Do not use a rigid review-count cutoff. 80 reviews is not automatically a lot in Pinellas; evaluate reviews relative to category, age, competitors, location and volume."
+    "reviews": "Do not use a rigid review-count cutoff. 80 reviews is not automatically a lot in Pinellas; evaluate reviews relative to category, age, competitors, location and volume.",
+    "good_business_marketing_gap": "Prefer established businesses with something customers genuinely want plus a verified presentation/discovery/conversion/ordering/booking/contact gap; do not confuse poor marketing with a poor underlying business.",
+    "quality_over_quota": "If fewer businesses genuinely qualify than requested, return fewer good prospects instead of filling the list."
   },
   "priority_categories": [
-    "independent restaurant", "diner", "Caribbean restaurant", "Jamaican restaurant", "Cuban restaurant", "Mexican restaurant", "deli", "breakfast restaurant", "bakery", "bagel shop", "cafe", "takeout restaurant", "specialty food", "catering", "BBQ", "pizza", "family restaurant",
-    "independent auto repair", "mechanic", "tire shop", "body shop", "detailer", "transmission shop", "specialty automotive service",
-    "HVAC", "plumbing", "electrical", "roofing", "painting", "remodeling", "landscaping", "pressure washing", "flooring", "handyman",
-    "specialty retail", "local manufacturer", "food-product company", "tailor", "boutique", "independent service shop"
+    "independent restaurant",
+    "diner",
+    "Caribbean restaurant",
+    "Jamaican restaurant",
+    "Cuban restaurant",
+    "Mexican restaurant",
+    "deli",
+    "breakfast restaurant",
+    "bakery",
+    "bagel shop",
+    "cafe",
+    "takeout restaurant",
+    "specialty food",
+    "catering",
+    "BBQ",
+    "pizza",
+    "family restaurant",
+    "independent auto repair",
+    "mechanic",
+    "tire shop",
+    "body shop",
+    "detailer",
+    "transmission shop",
+    "specialty automotive service",
+    "HVAC",
+    "plumbing",
+    "electrical",
+    "roofing",
+    "painting",
+    "remodeling",
+    "landscaping",
+    "pressure washing",
+    "flooring",
+    "handyman",
+    "specialty retail",
+    "local manufacturer",
+    "food-product company",
+    "tailor",
+    "boutique",
+    "independent service shop"
   ],
   "scoring": {
-    "website_conversion": {"max": 2},
-    "branding_visual": {"max": 2},
-    "google_local_discovery": {"max": 2},
-    "reviews_reputation_visibility": {"max": 1},
-    "photography_media": {"max": 1},
-    "direct_revenue_opportunity": {"max": 2},
+    "website_conversion": {
+      "max": 2
+    },
+    "branding_visual": {
+      "max": 2
+    },
+    "google_local_discovery": {
+      "max": 2
+    },
+    "reviews_reputation_visibility": {
+      "max": 1
+    },
+    "photography_media": {
+      "max": 1
+    },
+    "direct_revenue_opportunity": {
+      "max": 2
+    },
     "total_max": 10,
     "strong_lead_min": 6,
     "possibility_min": 2
   },
   "required_candidate_fields": [
-    "business_name", "location", "category", "status", "website", "google_profile",
-    "verified_strengths", "verified_marketing_gaps", "why_price_marketing_fits",
-    "best_first_project", "spec_asset", "pitch_angle", "component_scores",
-    "marketing_need_score", "classification", "contact_information", "sources",
+    "business_name",
+    "location",
+    "category",
+    "status",
+    "website",
+    "google_profile",
+    "verified_strengths",
+    "verified_marketing_gaps",
+    "why_price_marketing_fits",
+    "best_first_project",
+    "spec_asset",
+    "pitch_angle",
+    "component_scores",
+    "marketing_need_score",
+    "classification",
+    "contact_information",
+    "sources",
     "second_pass"
   ],
   "required_second_pass": [
-    "search_for_other_official_website", "search_for_new_website", "check_hidden_ordering_booking",
-    "check_professional_branding", "check_agency_managed_social", "check_professional_photography",
-    "check_large_review_footprint", "check_current_menu_services", "check_recent_marketing_improvements",
+    "search_for_other_official_website",
+    "search_for_new_website",
+    "check_hidden_ordering_booking",
+    "check_professional_branding",
+    "check_agency_managed_social",
+    "check_professional_photography",
+    "check_large_review_footprint",
+    "check_current_menu_services",
+    "check_recent_marketing_improvements",
     "final_verdict"
   ],
   "privacy": {
     "public_professional_only": true,
-    "forbid": ["home addresses", "private phone numbers", "unrelated family information", "private schedules", "personal financial information", "sensitive personal details"]
-  }
+    "forbid": [
+      "home addresses",
+      "private phone numbers",
+      "unrelated family information",
+      "private schedules",
+      "personal financial information",
+      "sensitive personal details"
+    ]
+  },
+  "current_master": {
+    "title": "Price Marketing MASTER LOCAL PROSPECT FINDER",
+    "source_file": "Price_Marketing_Master_Local_Prospect_Finder.pdf",
+    "source_modified_at": "2026-10-04",
+    "canonical_rules": "docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md",
+    "pages": 20
+  },
+  "direct_revenue_priority": {
+    "restaurants": [
+      "direct ordering",
+      "pickup ordering",
+      "catering",
+      "office lunch",
+      "party trays",
+      "group orders",
+      "repeat-customer path",
+      "menu presentation",
+      "Google conversion path"
+    ],
+    "automotive": [
+      "appointment request",
+      "estimate request",
+      "diagnostic intake",
+      "after-hours lead capture",
+      "fleet inquiry",
+      "service landing pages"
+    ],
+    "contractors": [
+      "quote form",
+      "service pages",
+      "before/after media",
+      "service area clarity",
+      "lead capture",
+      "CTA"
+    ],
+    "retail_product": [
+      "ecommerce",
+      "product photography",
+      "wholesale page",
+      "retailer inquiry",
+      "gift bundles",
+      "product catalog"
+    ]
+  },
+  "public_contact_requirements": {
+    "required_for_online_outreach": true,
+    "allowed": [
+      "official business email",
+      "official website contact form",
+      "Google Business Profile website/contact destination",
+      "public business social contact path",
+      "verified owner/manager business email when role is independently verified"
+    ],
+    "forbidden": [
+      "guessed email patterns",
+      "private/personal emails",
+      "unverified owner/manager identity",
+      "home addresses",
+      "unrelated personal contact data"
+    ]
+  },
+  "final_quality_control": [
+    "confirm business exists and appears active",
+    "confirm exact business name and location",
+    "confirm official website",
+    "confirm current review count in context",
+    "check Google Business Profile",
+    "check ordering/booking/contact path",
+    "check relevant social media",
+    "remove duplicates",
+    "remove chains/franchises",
+    "remove polished false positives",
+    "remove any lead whose alleged weakness could not be verified"
+  ]
 }

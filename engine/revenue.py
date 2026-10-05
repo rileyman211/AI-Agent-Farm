@@ -100,11 +100,12 @@ class PriceMarketingRevenueOS:
             CREATE INDEX IF NOT EXISTS scout_runs_state ON scout_runs(state, updated_at DESC);
             ''')
             self._ensure_columns(con)
+            self._ensure_scout_columns(con)
 
     def _ensure_columns(self, con):
         existing = {r['name'] for r in con.execute('PRAGMA table_info(prospects)').fetchall()}
         cols = {
-            'address': 'TEXT', 'website_url': 'TEXT', 'public_email': 'TEXT', 'business_status': 'TEXT',
+            'address': 'TEXT', 'website_url': 'TEXT', 'public_email': 'TEXT', 'public_email_source_url': 'TEXT', 'business_status': 'TEXT',
             'lead_classification': 'TEXT', 'marketing_need_score': 'REAL', 'first_project': 'TEXT',
             'spec_asset': 'TEXT', 'pitch_angle': 'TEXT', 'route_group': 'TEXT',
             'verified_strengths_json': "TEXT NOT NULL DEFAULT '[]'", 'verified_gaps_json': "TEXT NOT NULL DEFAULT '[]'",
@@ -117,6 +118,17 @@ class PriceMarketingRevenueOS:
             if name not in existing:
                 con.execute(f'ALTER TABLE prospects ADD COLUMN {name} {ddl}')
         con.execute('CREATE INDEX IF NOT EXISTS prospects_scout_fingerprint ON prospects(scout_fingerprint)')
+
+    @staticmethod
+    def _ensure_scout_columns(con):
+        existing = {r['name'] for r in con.execute('PRAGMA table_info(scout_runs)').fetchall()}
+        cols = {
+            'outreach_mode': "TEXT NOT NULL DEFAULT 'field_or_online'",
+            'require_public_contact': 'INTEGER NOT NULL DEFAULT 0',
+        }
+        for name, ddl in cols.items():
+            if name not in existing:
+                con.execute(f'ALTER TABLE scout_runs ADD COLUMN {name} {ddl}')
 
     @staticmethod
     def _norm_status(value: Any, allowed: set[str]) -> str:
@@ -422,6 +434,32 @@ class PriceMarketingRevenueOS:
             note_bits.append(f"STARTING PACKAGE RECOMMENDATION: {package.get('name')} - ${package.get('price')}")
         if q.get('reasons'):
             note_bits.append('QUALIFICATION REASONS: ' + '; '.join(q.get('reasons') or []))
+        if p.get('verified_strengths'):
+            note_bits.append('SCOUT VERIFIED STRENGTHS: ' + '; '.join(str(x) for x in p.get('verified_strengths') or []))
+        if p.get('verified_gaps'):
+            note_bits.append('SCOUT VERIFIED GAPS: ' + '; '.join(str(x) for x in p.get('verified_gaps') or []))
+        if p.get('first_project'):
+            note_bits.append('SCOUT FIRST PROJECT: ' + str(p.get('first_project')))
+        if p.get('spec_asset'):
+            note_bits.append('SCOUT SPEC ASSET: ' + str(p.get('spec_asset')))
+        if p.get('pitch_angle'):
+            note_bits.append('SCOUT PITCH ANGLE: ' + str(p.get('pitch_angle')))
+        if p.get('website_url'):
+            note_bits.append('VERIFIED WEBSITE: ' + str(p.get('website_url')))
+        if p.get('public_email'):
+            note_bits.append('VERIFIED PUBLIC BUSINESS EMAIL: ' + str(p.get('public_email')))
+        if p.get('public_email_source_url'):
+            note_bits.append('PUBLIC EMAIL SOURCE URL: ' + str(p.get('public_email_source_url')))
+        source_rows = p.get('scout_sources') or p.get('source_urls') or []
+        source_urls = []
+        for row in source_rows:
+            if isinstance(row, dict) and row.get('url'):
+                source_urls.append(str(row.get('url')))
+            elif isinstance(row, str):
+                source_urls.append(row)
+        if source_urls:
+            note_bits.append('SCOUT SOURCE URLS: ' + ' | '.join(source_urls[:12]))
+        notes_for_pack = '\n\n'.join(x for x in note_bits if x)[:7900]
         params = {
             'business_name': p['business_name'], 'category': p.get('category') or 'unknown', 'city': p.get('city') or 'Pinellas County, FL',
             'website_status': p.get('website_status') or 'unknown', 'logo_status': p.get('logo_status') or 'unknown', 'google_presence': p.get('google_presence') or 'unknown',
@@ -429,7 +467,7 @@ class PriceMarketingRevenueOS:
             'rating': 'unknown' if p.get('rating') is None else str(p['rating']),
             'current_photos': p.get('current_photos') or 'unknown',
             'average_ticket': 'unknown' if p.get('average_ticket') is None else str(p['average_ticket']),
-            'notes': '\n\n'.join(x for x in note_bits if x),
+            'notes': notes_for_pack,
         }
         job = self.automation.enqueue('price_marketing_prospect', params, inputs or [], priority=int(priority))
         with self._connect() as con:
@@ -438,7 +476,7 @@ class PriceMarketingRevenueOS:
         self.store.event('REVENUE', f'{p["business_name"]} queued for Price Marketing revenue pack', prospect_id=prospect_id, job_id=job['id'])
         return {'prospect': self.get(prospect_id), 'job': job}
 
-    def start_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, priority: int = 90) -> Dict[str, Any]:
+    def start_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, priority: int = 90, outreach_mode: str = 'field_or_online', require_public_contact: bool = False) -> Dict[str, Any]:
         if not self.scout_policy:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
@@ -446,22 +484,30 @@ class PriceMarketingRevenueOS:
         area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or self.scout_policy.config.get('default_quantity', 30))))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
+        outreach_mode = str(outreach_mode or 'field_or_online').strip()[:40]
+        if isinstance(require_public_contact, str):
+            require_public_contact = require_public_contact.strip().lower() in {'1','true','yes','on'}
+        else:
+            require_public_contact = bool(require_public_contact)
         params = {
             'area': area,
             'quantity': str(quantity),
             'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600],
             'auto_prepare_count': str(auto_prepare_count),
+            'outreach_mode': outreach_mode,
+            'require_public_contact': 'true' if require_public_contact else 'false',
         }
         job = self.automation.enqueue('price_marketing_scout', params, [], priority=int(priority))
         sid = str(uuid.uuid4())
         now = utcnow()
         with self._connect() as con:
-            con.execute('''INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at)
-                           VALUES(?,?,?,?,?,'QUEUED',?,?)''', (sid, job['id'], area, quantity, auto_prepare_count, now, now))
+            con.execute('''INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,outreach_mode,require_public_contact,state,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,'QUEUED',?,?)''',
+                        (sid, job['id'], area, quantity, auto_prepare_count, outreach_mode, 1 if require_public_contact else 0, now, now))
         self.store.event('SCOUT', f'Price Marketing live scout queued for {area}', job_id=job['id'], scout_run_id=sid, requested_count=quantity)
         return self.get_scout_run(sid)
 
-    def schedule_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, interval_hours: int = 24, max_runs: int | None = None) -> Dict[str, Any]:
+    def schedule_scout(self, area: str, quantity: int = 30, categories: str = '', auto_prepare_count: int = 5, interval_hours: int = 24, max_runs: int | None = None, outreach_mode: str = 'field_or_online', require_public_contact: bool = False) -> Dict[str, Any]:
         if not self.scout_policy:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
@@ -470,7 +516,8 @@ class PriceMarketingRevenueOS:
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or 30)))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
         interval_hours = max(1, min(24 * 30, int(interval_hours or 24)))
-        params = {'area': area, 'quantity': str(quantity), 'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600], 'auto_prepare_count': str(auto_prepare_count)}
+        require_contact = (require_public_contact.strip().lower() in {'1','true','yes','on'}) if isinstance(require_public_contact, str) else bool(require_public_contact)
+        params = {'area': area, 'quantity': str(quantity), 'categories': str(categories or 'restaurants, automotive, contractors, local retail, local services')[:600], 'auto_prepare_count': str(auto_prepare_count), 'outreach_mode': str(outreach_mode or 'field_or_online')[:40], 'require_public_contact': 'true' if require_contact else 'false'}
         sched = self.automation.add_schedule(
             f'Price Marketing Live Scout — {area}', 'price_marketing_scout', params,
             kind='interval', interval_minutes=interval_hours * 60, enabled=True,
@@ -492,6 +539,8 @@ class PriceMarketingRevenueOS:
             d['counts'] = json.loads(d.pop('counts_json') or '{}')
         except Exception:
             d['counts'] = {}
+        d['require_public_contact'] = bool(d.get('require_public_contact'))
+        d['outreach_mode'] = str(d.get('outreach_mode') or 'field_or_online')
         return d
 
     def scout_runs(self, limit=100) -> List[Dict[str, Any]]:
@@ -523,10 +572,13 @@ class PriceMarketingRevenueOS:
                 auto = max(0, min(20, int(params.get('auto_prepare_count') or 0)))
             except Exception:
                 auto = 0
+            outreach_mode = str(params.get('outreach_mode') or 'field_or_online')[:40]
+            require_public_contact = str(params.get('require_public_contact') or '').strip().lower() in {'1','true','yes','on'}
             now = utcnow()
-            con.execute('''INSERT INTO scout_runs(id,job_id,mission_id,area,requested_count,auto_prepare_count,state,created_at,updated_at)
-                           VALUES(?,?,?,?,?,?,?,?,?)''',
-                        (str(uuid.uuid4()), job.get('id'), job.get('mission_id'), area, qty, auto, str(job.get('state') or 'QUEUED'), now, now))
+            con.execute('''INSERT INTO scout_runs(id,job_id,mission_id,area,requested_count,auto_prepare_count,outreach_mode,require_public_contact,state,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
+                        (str(uuid.uuid4()), job.get('id'), job.get('mission_id'), area, qty, auto, outreach_mode,
+                         1 if require_public_contact else 0, str(job.get('state') or 'QUEUED'), now, now))
 
     def _load_shortlist(self, mission_id: str) -> Dict[str, Any]:
         if not self.runs_dir or not self.scout_policy:
@@ -601,9 +653,10 @@ class PriceMarketingRevenueOS:
         q['unknowns'] = []
         with self._connect() as con:
             con.execute('''UPDATE prospects SET qualification_json=?, crm_stage=CASE WHEN crm_stage IN ('NEW','QUALIFIED','NOT_A_FIT','NEEDS_ATTENTION') THEN 'QUALIFIED' ELSE crm_stage END,
-                           address=?, website_url=?, public_email=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
+                           address=?, website_url=?, public_email=?, public_email_source_url=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
                            verified_strengths_json=?, verified_gaps_json=?, scout_sources_json=?, second_pass_json=?, source_scout_mission_id=?, scout_fingerprint=?, scout_policy_hash=?, updated_at=? WHERE id=?''',
                         (json.dumps(q), address, str(contact.get('website') or candidate.get('website_url') or '')[:500] or None, str(contact.get('email') or '')[:240] or None,
+                         str(contact.get('email_source_url') or contact.get('contact_source_url') or contact.get('source_url') or '')[:2000] or None,
                          str(candidate.get('status') or '')[:80], candidate.get('classification'), float(candidate.get('marketing_need_score') or 0),
                          str(candidate.get('best_first_project') or '')[:1000], str(candidate.get('spec_asset') or '')[:1000], str(candidate.get('pitch_angle') or '')[:2000],
                          str(candidate.get('route_group') or '')[:180], json.dumps(candidate.get('verified_strengths') or []), json.dumps(candidate.get('verified_marketing_gaps') or []),
@@ -635,7 +688,16 @@ class PriceMarketingRevenueOS:
             ranked = []
             for pid in imported_ids:
                 p = self.get(pid)
-                if p.get('scout_fingerprint') in strong_fps and not p.get('automation_job_id') and p.get('crm_stage') == 'QUALIFIED':
+                online_contact_ok = (
+                    not bool(scout_row.get('require_public_contact'))
+                    or (bool(p.get('public_email')) and bool(p.get('public_email_source_url')))
+                )
+                if (
+                    p.get('scout_fingerprint') in strong_fps
+                    and not p.get('automation_job_id')
+                    and p.get('crm_stage') == 'QUALIFIED'
+                    and online_contact_ok
+                ):
                     ranked.append(p)
             ranked.sort(key=lambda p: -float(p.get('marketing_need_score') or 0))
             for p in ranked[:limit]:
@@ -643,8 +705,12 @@ class PriceMarketingRevenueOS:
                     prepared.append(self.enqueue(p['id'], priority=80)['job']['id'])
                 except Exception as exc:
                     self.store.event('SCOUT', f"auto-prepare failed for {p.get('business_name')}: {exc}", mission_id, prospect_id=p['id'])
-        self.store.event('SCOUT', f"Imported {len(imported_ids)} verified prospect(s); auto-prepared {len(prepared)} sales pack(s)",
-                         mission_id, imported=len(imported_ids), prepared=len(prepared), counts=normalized.get('counts'))
+        self.store.event(
+            'SCOUT',
+            f"Imported {len(imported_ids)} verified prospect(s); auto-prepared {len(prepared)} sales pack(s)"
+            + (" with verified public email source" if scout_row.get('require_public_contact') else ""),
+            mission_id, imported=len(imported_ids), prepared=len(prepared), counts=normalized.get('counts'),
+        )
         return {'counts': normalized.get('counts'), 'imported_ids': imported_ids, 'prepared_job_ids': prepared}
 
     def _reconcile_scouts(self, automation_snapshot: Dict[str, Any], missions: List[Dict[str, Any]]):

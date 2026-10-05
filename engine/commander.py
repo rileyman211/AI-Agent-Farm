@@ -138,16 +138,17 @@ class CommanderBatchRouter:
         jobs = []
         if online_price_mode:
             jobs.append({
-                'pack_id': 'price_marketing_online_outreach',
+                'pack_id': 'price_marketing_scout',
                 'priority': 100,
                 'params': {
                     'area': 'St. Petersburg / Pinellas County, FL',
                     'quantity': '30',
-                    'draft_count': '8',
                     'categories': 'restaurants, salons/barbers, specialty retail, repair/service shops, contractors',
-                    'notes': 'Skip polished businesses and any business already contacted unless a follow-up is due. Require a verified public professional contact path.',
+                    'auto_prepare_count': '8',
+                    'outreach_mode': 'online_email',
+                    'require_public_contact': 'true',
                 },
-                'reason': 'Shift Price Marketing toward repeatable online prospect discovery, proofed personalized assets, and Gmail-ready outreach drafts.',
+                'reason': 'Run the latest Master Local Prospect Finder, then auto-build current master-standard A/B/C packs for the best verified online prospects. Host reconciliation prepares Riley-template Gmail payloads only after proofed assets exist.',
             })
         elif urgent_live_money:
             jobs.append({
@@ -207,7 +208,7 @@ class CommanderBatchRouter:
                 },
                 'reason': 'Find supplemental current-demand cash paths without distracting from the buyer-intent scout.',
             })
-        if not exclusions['price_marketing'] and any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
+        if (not online_price_mode) and not exclusions['price_marketing'] and any(k in p for k in ('prospect', 'price marketing', 'local business', 'tomorrow')):
             jobs.append({
                 'pack_id': 'price_marketing_scout',
                 'priority': 90,
@@ -364,16 +365,22 @@ class CommanderBatchRouter:
             # should not ask a small/local model to serialize dozens of researched records.
             if pack_id in {'price_marketing_scout', 'active_cash_buyer_scout'}:
                 params = dict(params)
+                online_price_scout = (
+                    pack_id == 'price_marketing_scout'
+                    and str(params.get('outreach_mode') or '').strip().lower() == 'online_email'
+                )
+                max_scout_quantity = 30 if online_price_scout else 8
+                max_prepare = 8
                 try:
-                    requested_quantity = int(params.get('quantity') or 8)
+                    requested_quantity = int(params.get('quantity') or (30 if online_price_scout else 8))
                 except Exception:
-                    requested_quantity = 8
-                params['quantity'] = str(max(1, min(8, requested_quantity)))
+                    requested_quantity = 30 if online_price_scout else 8
+                params['quantity'] = str(max(1, min(max_scout_quantity, requested_quantity)))
                 try:
                     requested_prepare = int(params.get('auto_prepare_count') or 0)
                 except Exception:
                     requested_prepare = 0
-                params['auto_prepare_count'] = str(max(0, min(int(params['quantity']), requested_prepare)))
+                params['auto_prepare_count'] = str(max(0, min(max_prepare, int(params['quantity']), requested_prepare)))
             compiled = self.packs.compile(pack_id, params)
             priority = max(0, min(100, int(item.get('priority') or 50)))
             validated.append({

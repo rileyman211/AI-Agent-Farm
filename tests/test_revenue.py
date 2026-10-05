@@ -151,8 +151,18 @@ class RevenueEngineTests(unittest.TestCase):
         for f in required:
             text=(root/'output'/f).read_text()
             self.assertIn('PROVENANCE:',text)
+        self.assertTrue((root/'intelligence'/'asset_source_manifest.json').is_file())
         for f in ['asset_a_service_sheet.pdf','asset_b_media_concept.pdf','asset_c_personalized_pitch.pdf']:
             self.assertGreater((root/'output'/f).stat().st_size,500)
+        named=list((root/'output').glob('*_Asset_A_Sales_Growth_Plan.pdf'))
+        self.assertEqual(len(named),1)
+        self.assertEqual(len(list((root/'output').glob('*_Asset_B_Customer_Media.pdf'))),1)
+        self.assertEqual(len(list((root/'output').glob('*_Asset_C_Personalized_Pitch.pdf'))),1)
+        self.assertEqual(len(list((root/'output').glob('*_ABC_Contact_Sheet_QA.png'))),1)
+        follow=(root/'output'/'follow_up_draft.md').read_text()
+        self.assertIn('Hey, this is Riley with Price Marketing',follow)
+        self.assertIn('https://rileyfinnprice.wixsite.com/price-marketing',follow)
+        self.assertIn('https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0',follow)
         import fitz
         for f in ['asset_a_service_sheet.png','asset_b_media_concept.png','asset_c_personalized_pitch.png']:
             png=root/'output'/f

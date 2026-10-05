@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+from io import BytesIO
 import ipaddress
 import os
 import re
@@ -11,8 +12,10 @@ import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, Iterable
-from urllib.parse import parse_qs, quote_plus, unquote, urlparse
+from urllib.parse import parse_qs, quote_plus, unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
+
+from PIL import Image
 
 from .power import PowerBroker, PowerError
 from .state import utcnow
@@ -53,6 +56,35 @@ class _TextExtractor(HTMLParser):
             text = ' '.join(str(data).split())
             if text:
                 self.parts.append(text)
+
+
+
+class _MediaExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = []
+
+    def handle_starttag(self, tag, attrs):
+        if str(tag).lower() != 'img':
+            return
+        data = {str(k).lower(): str(v or '') for k, v in attrs}
+        candidates = [
+            data.get('src'), data.get('data-src'), data.get('data-lazy-src'),
+            data.get('data-original'),
+        ]
+        srcset = data.get('srcset') or data.get('data-srcset') or ''
+        if srcset:
+            for item in srcset.split(','):
+                part = item.strip().split(' ', 1)[0].strip()
+                if part:
+                    candidates.append(part)
+        src = next((x for x in candidates if str(x or '').strip()), '')
+        if src:
+            self.images.append({
+                'src': src,
+                'alt': data.get('alt', '')[:300],
+                'title': data.get('title', '')[:300],
+            })
 
 
 def _public_http_url(raw: str) -> str:
@@ -151,12 +183,12 @@ class HostToolBroker:
 
         # Public read-only research is a separate hard-bounded capability. It is allowed at
         # NORMAL power only when the operator explicitly launched local web research mode.
-        if tool in {'web.search', 'web.fetch'}:
+        if tool in {'web.search', 'web.fetch', 'web.media', 'web.fetch_image'}:
             if not self.web_enabled:
                 raise HostToolError('local public-web research is disabled')
             headers = {
                 'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-LocalResearch/0.50; +http://127.0.0.1)',
-                'Accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.2',
+                'Accept': ('image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.2' if tool == 'web.fetch_image' else 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.2'),
             }
             if tool == 'web.search':
                 query = str(action.get('query') or '').strip()[:500]
@@ -211,15 +243,82 @@ class HostToolBroker:
 
             url = _public_http_url(action.get('url'))
             req = Request(url, method='GET', headers=headers)
+            image_cap = max(self.max_web_bytes, min(int(os.environ.get('ULTRON_WEB_IMAGE_MAX_BYTES', '6000000') or 6000000), 10_000_000))
+            cap = image_cap if tool == 'web.fetch_image' else self.max_web_bytes
             with urlopen(req, timeout=self.web_timeout) as resp:
                 final_url = _public_http_url(resp.geturl())
                 ctype = str(resp.headers.get('Content-Type') or '').lower()
-                data = resp.read(self.max_web_bytes + 1)
-            truncated = len(data) > self.max_web_bytes
-            data = data[:self.max_web_bytes]
+                data = resp.read(cap + 1)
+            truncated = len(data) > cap
+            data = data[:cap]
+
+            if tool == 'web.fetch_image':
+                if truncated:
+                    raise HostToolError('web.fetch_image exceeded bounded image size limit')
+                if ctype and not ctype.startswith('image/'):
+                    raise HostToolError(f'web.fetch_image refuses non-image content type: {ctype[:120]}')
+                try:
+                    probe = Image.open(BytesIO(data))
+                    fmt = str(probe.format or '').upper()
+                    width, height = probe.size
+                    probe.verify()
+                except Exception as exc:
+                    raise HostToolError(f'web.fetch_image could not verify image bytes: {exc}') from exc
+                if fmt not in {'JPEG', 'PNG', 'WEBP'}:
+                    raise HostToolError(f'web.fetch_image unsupported image format: {fmt or "unknown"}')
+                if width < 120 or height < 120:
+                    raise HostToolError('web.fetch_image refuses tiny image assets')
+                requested_name = re.sub(r'[^A-Za-z0-9._-]+', '_', str(action.get('name') or '')).strip('._')
+                ext = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}[fmt]
+                if requested_name:
+                    if not requested_name.lower().endswith(ext):
+                        requested_name += ext
+                else:
+                    requested_name = hashlib.sha256(data).hexdigest()[:16] + ext
+                media_dir = self._workspace_root(mission_id) / 'media'
+                media_dir.mkdir(parents=True, exist_ok=True)
+                dest = (media_dir / requested_name).resolve()
+                if not self._inside(dest, self._workspace_root(mission_id)):
+                    raise HostToolError('web.fetch_image destination escaped mission workspace')
+                dest.write_bytes(data)
+                return {
+                    **base, 'ok': True, 'url': final_url, 'content_type': ctype,
+                    'path': f'workspace:media/{dest.name}', 'size': len(data),
+                    'width': width, 'height': height, 'format': fmt,
+                    'sha256': hashlib.sha256(data).hexdigest(),
+                }
+
             if not any(x in ctype for x in ('text/', 'html', 'json', 'xml')) and ctype:
-                raise HostToolError(f'web.fetch refuses non-text content type: {ctype[:120]}')
+                raise HostToolError(f'{tool} refuses non-text content type: {ctype[:120]}')
             raw = data.decode('utf-8', 'replace')
+
+            if tool == 'web.media':
+                if not ('html' in ctype or '<html' in raw[:1000].lower()):
+                    raise HostToolError('web.media requires an HTML page')
+                parser = _MediaExtractor()
+                parser.feed(raw)
+                limit = max(1, min(int(action.get('limit') or 12), 30))
+                rows = []
+                for item in parser.images:
+                    try:
+                        asset_url = _public_http_url(urljoin(final_url, item.get('src') or ''))
+                    except Exception:
+                        continue
+                    if any(x.get('url') == asset_url for x in rows):
+                        continue
+                    rows.append({
+                        'url': asset_url,
+                        'alt': item.get('alt') or '',
+                        'title': item.get('title') or '',
+                    })
+                    if len(rows) >= limit:
+                        break
+                return {
+                    **base, 'ok': True, 'url': final_url, 'content_type': ctype,
+                    'images': rows, 'image_count': len(rows),
+                    'sha256': hashlib.sha256(data).hexdigest(),
+                }
+
             if 'html' in ctype or '<html' in raw[:1000].lower():
                 parser = _TextExtractor()
                 parser.feed(raw)
