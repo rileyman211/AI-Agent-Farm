@@ -113,14 +113,20 @@ function passiveView(){
   const packs=d.packages||[];
   const support=d.supporting_files||[];
   const distribution=d.distribution_followup||null;
+  const distMission=d.distribution_mission||null;
+  const distFiles=d.distribution_files||[];
   const follow=d.content_followup||null;
   const packageCards=packs.map(x=>`<div class="runCard"><div class="runCardTop"><strong>${esc(x.label)}</strong><span class="status ${x.exists?'idle':'error'}">${x.exists?'READY':'MISSING'}</span></div><p>${esc(x.kind)} // ${x.exists?humanSize(x.size):'not materialized'}</p>${x.url?`<a class="terminalBtn" href="${esc(x.url)}" target="_blank">OPEN / SAVE PACKAGE</a>`:''}</div>`).join('');
   const supportRows=support.filter(x=>x.exists).map(x=>`<div class="fileRow"><div><a href="${esc(x.url)}" target="_blank">${esc(x.label)}</a><small> ${humanSize(x.size)}</small></div><small>${esc(String(x.sha256||'').slice(0,12))}</small></div>`).join('')||'<p class="code">SOURCE OUTPUTS NOT READY YET.</p>';
+  const distRows=distFiles.length?distFiles.map(x=>`<div class="fileRow"><div>${x.url?`<a href="${esc(x.url)}" target="_blank">${esc(x.label)}</a>`:`<span>${esc(x.label)}</span>`}<small> ${x.exists?humanSize(x.size):'missing'}</small></div><small>${x.exists?esc(String(x.sha256||'').slice(0,12)):'NOT READY'}</small></div>`).join(''):'<p class="code">STOREFRONT PREP HAS NOT MATERIALIZED OUTPUTS YET.</p>';
   let gate='';
   if(m.status==='AWAITING_APPROVAL'){
     gate=`<div class="approvalPanel"><strong>YOUR GATE — REVIEW LOCAL PRODUCT PACKAGE</strong><span>Host QA passed. Approval authorizes local SHIPPING/package completion only; it does not publish, charge a buyer, or claim a sale.</span><div class="controlRow"><button data-mission-action="approve" data-mid="${esc(m.id)}">APPROVE → LOCAL SHIPPING</button><button class="dangerBtn" data-mission-action="reject" data-mid="${esc(m.id)}">REQUEST CHANGES</button></div></div>`;
   }else if(m.status==='AWAITING_ACTION_APPROVAL'){
     gate=`<div class="approvalPanel externalGate"><strong>EXTERNAL ACTION GATE</strong><span>Review the exact destination/action in RECIPE BAY before execution.</span><div class="controlRow"><button data-goto="actions">OPEN EXACT ACTION PLAN</button></div></div>`;
+  }
+  if(distMission&&distMission.status==='AWAITING_APPROVAL'){
+    gate+=`<div class="approvalPanel"><strong>YOUR GATE — REVIEW STOREFRONT LAUNCH PACK</strong><span>Review the selected current storefront route, fees/constraints, Product 1 + Product 2 + bundle listing copy, payment/fulfillment truth map, and publish checklist. Approval completes this local prep package only; it does not create an account or publish anything.</span><div class="controlRow"><button data-mission-action="approve" data-mid="${esc(distMission.id)}">APPROVE STOREFRONT PREP → LOCAL SHIPPING</button><button class="dangerBtn" data-mission-action="reject" data-mid="${esc(distMission.id)}">REQUEST DISTRIBUTION CHANGES</button></div></div>`;
   }
   const distributionText=distribution?`${distribution.pack_id||''} // ${distribution.state||''} // ${shortId(distribution.mission_id||distribution.id||'')}`:'not queued yet';
   const followText=follow?`${follow.pack_id||''} // ${follow.state||''} // ${shortId(follow.mission_id||follow.id||'')}`:'not queued yet';
@@ -130,7 +136,8 @@ function passiveView(){
     +gate
     +`<div class="consoleGrid"><div class="terminal"><h3>NEXT ACTION</h3><p class="code">${esc(d.next_action||'REVIEW_STATE')}\nMISSION: ${shortId(m.id||'')}\nSTATUS: ${esc(m.status||'')}\nAPPROVAL: ${esc(m.approval_status||'')}\nSHIPPED: ${m.shipped?'YES':'NO'}\nDISTRIBUTION PREP: ${esc(distributionText)}\nCONTENT FOLLOW-UP: ${esc(followText)}</p><div class="buttonRow"><button data-goto="workspace">OPEN WORKSPACE</button><button data-goto="outbox">OPEN OUTBOX</button><button data-goto="commander">OPEN COMMANDER</button></div></div><div class="terminal"><h3>TRUTH BOUNDARY</h3><p class="code">${esc(d.truth_boundary||'')}</p></div></div>`
     +`<h3>SELLABLE / DELIVERY PACKAGES</h3><div class="productGrid">${packageCards||'<p class="code">PACKAGES NOT READY.</p>'}</div>`
-    +`<div class="terminal"><h3>BUYER / STOREFRONT SOURCE FILES</h3>${supportRows}</div>`;
+    +`<div class="terminal"><h3>BUYER / STOREFRONT SOURCE FILES</h3>${supportRows}</div>`
+    +`<div class="terminal"><h3>STOREFRONT / DISTRIBUTION PREP</h3>${distMission?`<div class="notice ${distMission.host_qa==='PASS'?'success':'warn'}">MISSION ${shortId(distMission.id||'')} // ${esc(distMission.status||'')} // QA ${esc(distMission.host_qa||'NOT READY')} // APPROVAL ${esc(distMission.approval_status||'NOT REQUESTED')}</div>`:'<div class="notice">Distribution prep will appear automatically after approved local SHIPPING.</div>'}${distRows}</div>`;
 }
 
 function missionView(){
