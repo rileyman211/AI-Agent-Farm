@@ -14,6 +14,10 @@ on:
       - 'ULTRON_TONIGHT_CASH_WINDOWS.bat'
       - 'config/workflow_packs.json'
       - 'config/workflows/**'
+      - 'config/morning_launch_queue.json'
+      - 'config/deferred_local_followups.json'
+      - 'active_cash/CURRENT_TARGETS.md'
+      - 'active_cash/proposals/**'
       - 'tools/requeue_latest_commander_safe_failures.py'
   workflow_dispatch:
 
@@ -24,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build offline patch
         run: |
-          mkdir -p patch/frontend patch/engine patch/config/workflows patch/tools
+          mkdir -p patch/frontend patch/engine patch/config/workflows patch/tools patch/active_cash/proposals
           cp frontend/app.js patch/frontend/app.js
           cp engine/commander.py patch/engine/commander.py
           cp engine/runner.py patch/engine/runner.py
@@ -36,6 +40,10 @@ jobs:
           cp config/workflow_packs.json patch/config/workflow_packs.json
           cp config/workflows/content_affiliate_pilot.json patch/config/workflows/content_affiliate_pilot.json
           cp config/workflows/direct_digital_product.json patch/config/workflows/direct_digital_product.json
+          cp config/morning_launch_queue.json patch/config/morning_launch_queue.json
+          cp config/deferred_local_followups.json patch/config/deferred_local_followups.json
+          cp active_cash/CURRENT_TARGETS.md patch/active_cash/CURRENT_TARGETS.md
+          cp active_cash/proposals/*.md patch/active_cash/proposals/
           cp tools/requeue_latest_commander_safe_failures.py patch/tools/requeue_latest_commander_safe_failures.py
           cat > patch/APPLY_OFFLINE_HOTFIX_WINDOWS.bat <<'BAT'
           @echo off
@@ -63,6 +71,7 @@ jobs:
           xcopy /E /I /Y "%~dp0engine" "%ROOT%\engine" >nul
           xcopy /E /I /Y "%~dp0config" "%ROOT%\config" >nul
           xcopy /E /I /Y "%~dp0tools" "%ROOT%\tools" >nul
+          xcopy /E /I /Y "%~dp0active_cash" "%ROOT%\active_cash" >nul
           copy /y "%~dp0runtime.py" "%ROOT%\runtime.py" >nul
           copy /y "%~dp0ULTRON_TONIGHT_CASH_WINDOWS.py" "%ROOT%\ULTRON_TONIGHT_CASH_WINDOWS.py" >nul
           copy /y "%~dp0ULTRON_TONIGHT_CASH_WINDOWS.bat" "%ROOT%\ULTRON_TONIGHT_CASH_WINDOWS.bat" >nul
