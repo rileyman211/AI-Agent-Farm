@@ -675,6 +675,8 @@ class Handler(SimpleHTTPRequestHandler):
                     auto_prepare_count=int(data.get('auto_prepare_count') or 3),
                     interval_hours=int(data.get('interval_hours') or 24),
                     max_runs=int(data.get('max_runs') or 0) or None,
+                    outreach_mode=str(data.get('outreach_mode') or 'field_or_online'),
+                    require_public_contact=str(data.get('require_public_contact') or '').strip().lower() in {'1','true','yes','on'},
                 )
                 return self.json_response(result, 201)
             except Exception as exc:
@@ -728,6 +730,8 @@ class Handler(SimpleHTTPRequestHandler):
                     categories=str(data.get('categories') or ''),
                     auto_prepare_count=int(data.get('auto_prepare_count') or 5),
                     priority=int(data.get('priority') or 90),
+                    outreach_mode=str(data.get('outreach_mode') or 'field_or_online'),
+                    require_public_contact=str(data.get('require_public_contact') or '').strip().lower() in {'1','true','yes','on'},
                 )
                 return self.json_response(result, 201)
             except Exception as exc:
