@@ -115,12 +115,8 @@ def parse_command(raw: str):
         return {"action": "approvals"}
     if low in {"logs", "log", "recent logs"}:
         return {"action": "logs"}
-    if low in {"buyer scout", "scout buyers", "buyers", "cash scout"}:
+    if low in {"buyer scout", "scout buyers", "buyers", "cash scout", "money scout", "scout money", "money", "passive", "passive factory", "build products"}:
         return {"action": "buyer_scout"}
-    if low in {"money scout", "scout money", "money"}:
-        return {"action": "money_scout"}
-    if low in {"passive", "passive factory", "build products"}:
-        return {"action": "passive"}
     if low in {"vacation on", "vacation start", "start vacation", "vacation mode", "overnight on", "overnight start", "start overnight", "overnight"}:
         return {"action": "vacation_start"}
     if low in {"vacation off", "vacation stop", "stop vacation", "overnight off", "overnight stop", "stop overnight"}:
@@ -161,9 +157,7 @@ def execute(parsed: dict):
                 "status",
                 "approvals",
                 "logs",
-                "buyer scout",
-                "money scout",
-                "passive",
+                "buyer scout / money / passive (all route to life-science prospecting)",
                 "vacation on / overnight on",
                 "vacation off / overnight off",
                 "vacation status / overnight status",
