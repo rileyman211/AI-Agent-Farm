@@ -56,7 +56,9 @@ class PriceMarketingOnlineOutreachTests(unittest.TestCase):
         self.assertIn('Hey, this is Riley with Price Marketing', body)
         self.assertIn('https://rileyfinnprice.wixsite.com/price-marketing', body)
         self.assertIn('https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0', body)
-        self.assertEqual(cfg['outreach']['asset_attachment_policy']['cold_email_default'].count('Asset'), 2)
+        attachment = cfg['outreach']['asset_attachment_policy']['cold_email_default']
+        self.assertIn('Asset A + Asset B', attachment)
+        self.assertIn('Asset C internal', attachment)
 
     def test_prospect_pack_compiles_with_current_master_contract(self):
         packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
