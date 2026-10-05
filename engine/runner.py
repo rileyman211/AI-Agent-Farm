@@ -314,7 +314,24 @@ class WorkflowEngine:
                         return
                 result = self.step(mission_id)
                 if result.get('terminal'):
-                    return
+                    # A gate can be approved from another thread in the tiny window after
+                    # step() returns terminal but before this worker exits. Re-read durable
+                    # mission state before stopping so an approved QA -> SHIPPING handoff
+                    # cannot be stranded merely because the prior worker is still alive.
+                    with self.store.lock:
+                        current = self._mission(mission_id)
+                        continue_after_gate = bool(
+                            current
+                            and current.get('status') not in {
+                                'COMPLETE', 'FAILED', 'CANCELLED',
+                                'AWAITING_APPROVAL', 'AWAITING_ACTION_APPROVAL', 'ACTION_REVIEW',
+                            }
+                            and current.get('run_mode') == 'auto'
+                            and not current.get('recovery_required')
+                            and not current.get('cancel_requested')
+                        )
+                    if not continue_after_gate:
+                        return
                 time.sleep(0.25)
         except Exception as exc:
             self._fail(mission_id, exc)
