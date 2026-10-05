@@ -8,7 +8,7 @@ const nav=document.getElementById('nav'), workspaceEl=document.getElementById('w
 const agentList=document.getElementById('agentList'), missionQueue=document.getElementById('missionQueue'), runtimeBadge=document.getElementById('runtimeBadge');
 let state={missions:[],events:[],agents:cfg.agents,metrics:{}};
 let commanderDraft=sessionStorage.getItem('ultronCommanderDraft');
-let apiToken='', runtimeOnline=false, outboxFiles=[], workflows=[], eventStream=null, commanderData={mode:'build_only',provider:'unknown',runs:[],safe_packs:[]}, workspaceData={files:[],tool_audit:[],host_tool_audit:[]}, triggerStatus={}, providerStatus={}, memoryData={stats:{},memories:[]}, evidenceData={ledger:{}}, floorData={}, powerData={tiers:{},hardlines:[],grants:[],effective:{},audit:[]}, connectorData={connectors:[],ledger_counts:{}}, recipeData={recipes:[],raw_external_actions_enabled:false}, actionData={recipe_plan:null,plan:null,approval:null,receipts:[],ledger:{actions:[]}}, packData={packs:[]}, automationData={jobs:[],schedules:[],events:[],counts:{},max_concurrency:1,active:false}, revenueData={brand:{},packages:[],prospects:[],counts:{},review_inbox:[],events:[]}, conversionData={cases:[],counts:{},events:[],cash_collected_recorded:0,signed_unpaid_value:0}, readinessData={checks:[],ready_to_probe:false,ready_to_arm:false,web_probe:null,scout_schedules:[]}, farmControlData={lanes:[],priority_queue:[],checkpoint_catalog:[],global_dependencies:[],summary:{}}, activeCashData={offers:[],opportunities:[],ranked_open:[],recommended_actions:[],summary:{}}, buyerScoutData={runs:[],schedules:[],imports:[],summary:{},live_available:false}, cashCloserData={cases:[],ready_for_review:[],followups_due:[],replies:[],summary:{}}, outreachBridgeData={handoffs:[],ready:[],gmail_drafts:[],sent:[],replied:[],summary:{}}, connectorWorkData={work:[],queued:[],leased:[],failed:[],completed:[],summary:{}}, paymentRouterData={cases:[],ready:[],requests:[],paid:[],summary:{}}, paymentConnectorData={handoffs:[],ready:[],created:[],summary:{}};
+let apiToken='', runtimeOnline=false, outboxFiles=[], workflows=[], eventStream=null, passiveLaunchData={available:false,packages:[],supporting_files:[]}, commanderData={mode:'build_only',provider:'unknown',runs:[],safe_packs:[]}, workspaceData={files:[],tool_audit:[],host_tool_audit:[]}, triggerStatus={}, providerStatus={}, memoryData={stats:{},memories:[]}, evidenceData={ledger:{}}, floorData={}, powerData={tiers:{},hardlines:[],grants:[],effective:{},audit:[]}, connectorData={connectors:[],ledger_counts:{}}, recipeData={recipes:[],raw_external_actions_enabled:false}, actionData={recipe_plan:null,plan:null,approval:null,receipts:[],ledger:{actions:[]}}, packData={packs:[]}, automationData={jobs:[],schedules:[],events:[],counts:{},max_concurrency:1,active:false}, revenueData={brand:{},packages:[],prospects:[],counts:{},review_inbox:[],events:[]}, conversionData={cases:[],counts:{},events:[],cash_collected_recorded:0,signed_unpaid_value:0}, readinessData={checks:[],ready_to_probe:false,ready_to_arm:false,web_probe:null,scout_schedules:[]}, farmControlData={lanes:[],priority_queue:[],checkpoint_catalog:[],global_dependencies:[],summary:{}}, activeCashData={offers:[],opportunities:[],ranked_open:[],recommended_actions:[],summary:{}}, buyerScoutData={runs:[],schedules:[],imports:[],summary:{},live_available:false}, cashCloserData={cases:[],ready_for_review:[],followups_due:[],replies:[],summary:{}}, outreachBridgeData={handoffs:[],ready:[],gmail_drafts:[],sent:[],replied:[],summary:{}}, connectorWorkData={work:[],queued:[],leased:[],failed:[],completed:[],summary:{}}, paymentRouterData={cases:[],ready:[],requests:[],paid:[],summary:{}}, paymentConnectorData={handoffs:[],ready:[],created:[],summary:{}};
 const requestedView=new URLSearchParams(location.search).get('view');
 let activeView=base.modules.some(m=>m.id===requestedView)?requestedView:'commander';
 
@@ -51,6 +51,7 @@ async function refreshState({rerender=true}={}){
     try{packData=await api('/api/packs')}catch{packData={packs:[]}}
     try{automationData=await api('/api/automation')}catch{automationData={jobs:[],schedules:[],events:[],counts:{},max_concurrency:1,active:false}}
     try{commanderData=await api('/api/commander')}catch{commanderData={mode:'build_only',provider:'unknown',runs:[],safe_packs:[]}}
+    try{passiveLaunchData=await api('/api/passive-launch')}catch{passiveLaunchData={available:false,packages:[],supporting_files:[]}}
     try{revenueData=await api('/api/revenue')}catch{revenueData={brand:{},packages:[],prospects:[],counts:{},review_inbox:[],events:[]}}
     try{conversionData=await api('/api/conversion')}catch{conversionData={cases:[],counts:{},events:[],cash_collected_recorded:0,signed_unpaid_value:0}}
     try{readinessData=await api('/api/readiness')}catch{readinessData={checks:[],ready_to_probe:false,ready_to_arm:false,web_probe:null,scout_schedules:[]}}
@@ -100,6 +101,36 @@ function missionControls(m){
   if(m.status==='ACTION_REVIEW')return `<div class="approvalPanel externalGate"><strong>EXTERNAL ACTION NEEDS REVIEW</strong><span>A connector failed or entered an uncertain state. ULTRON will not automatically replay it. Reconcile the destination manually, then acknowledge no retry to preserve receipts and finish the local bundle.</span><div class="controlRow"><button class="dangerBtn" data-mission-action="action-reject" data-mid="${m.id}">ACKNOWLEDGE / NO RETRY → LOCAL OUTBOX</button></div></div>`;
   const manual=m.run_mode==='manual';return `<div class="controlRow">${manual?`<button data-mission-action="step" data-mid="${m.id}">STEP NEXT STAGE</button><button data-mission-action="resume" data-mid="${m.id}">RESUME AUTO</button>`:`<button data-mission-action="pause" data-mid="${m.id}">PAUSE / STEP MODE</button>`}<button class="dangerBtn" data-mission-action="cancel" data-mid="${m.id}">CANCEL</button></div>`
 }
+function passiveView(){
+  const d=passiveLaunchData||{};
+  if(!d.available){
+    return hero('PASSIVE LAUNCH DESK','product package + approval + distribution readiness in one truth-bounded view')
+      +metrics()
+      +'<div class="notice">NO PASSIVE FACTORY RUN YET — no product, publication, sale, or revenue is being claimed.</div>'
+      +'<div class="terminal"><h3>NEXT ACTION</h3><p class="code">RUN_PASSIVE_COMMANDER</p><button data-goto="commander">OPEN PASSIVE INCOME COMMANDER</button></div>';
+  }
+  const m=d.mission||{};
+  const packs=d.packages||[];
+  const support=d.supporting_files||[];
+  const follow=d.content_followup||null;
+  const packageCards=packs.map(x=>`<div class="runCard"><div class="runCardTop"><strong>${esc(x.label)}</strong><span class="status ${x.exists?'idle':'error'}">${x.exists?'READY':'MISSING'}</span></div><p>${esc(x.kind)} // ${x.exists?humanSize(x.size):'not materialized'}</p>${x.url?`<a class="terminalBtn" href="${esc(x.url)}" target="_blank">OPEN / SAVE PACKAGE</a>`:''}</div>`).join('');
+  const supportRows=support.filter(x=>x.exists).map(x=>`<div class="fileRow"><div><a href="${esc(x.url)}" target="_blank">${esc(x.label)}</a><small> ${humanSize(x.size)}</small></div><small>${esc(String(x.sha256||'').slice(0,12))}</small></div>`).join('')||'<p class="code">SOURCE OUTPUTS NOT READY YET.</p>';
+  let gate='';
+  if(m.status==='AWAITING_APPROVAL'){
+    gate=`<div class="approvalPanel"><strong>YOUR GATE — REVIEW LOCAL PRODUCT PACKAGE</strong><span>Host QA passed. Approval authorizes local SHIPPING/package completion only; it does not publish, charge a buyer, or claim a sale.</span><div class="controlRow"><button data-mission-action="approve" data-mid="${esc(m.id)}">APPROVE → LOCAL SHIPPING</button><button class="dangerBtn" data-mission-action="reject" data-mid="${esc(m.id)}">REQUEST CHANGES</button></div></div>`;
+  }else if(m.status==='AWAITING_ACTION_APPROVAL'){
+    gate=`<div class="approvalPanel externalGate"><strong>EXTERNAL ACTION GATE</strong><span>Review the exact destination/action in RECIPE BAY before execution.</span><div class="controlRow"><button data-goto="actions">OPEN EXACT ACTION PLAN</button></div></div>`;
+  }
+  const followText=follow?`${follow.pack_id||''} // ${follow.state||''} // ${shortId(follow.mission_id||follow.id||'')}`:'not queued yet';
+  return hero('PASSIVE LAUNCH DESK','latest two-product factory package, QA state, approval gate, and content-flywheel handoff')
+    +metrics()
+    +`<div class="metricRow"><div class="metric"><span>FACTORY STATE</span><strong>${esc(d.state||'UNKNOWN')}</strong></div><div class="metric"><span>HOST QA</span><strong class="${d.qa_pass?'ok':'warn'}">${d.qa_pass?'PASS':'NOT PASS'}</strong></div><div class="metric"><span>PACKAGES</span><strong class="${d.packages_ready?'ok':'warn'}">${d.packages_ready?'4 / 4':'INCOMPLETE'}</strong></div><div class="metric"><span>PUBLISHED</span><strong class="${d.external_publication_verified?'ok':'warn'}">${d.external_publication_verified?'VERIFIED':'NO RECEIPT'}</strong></div></div>`
+    +gate
+    +`<div class="consoleGrid"><div class="terminal"><h3>NEXT ACTION</h3><p class="code">${esc(d.next_action||'REVIEW_STATE')}\nMISSION: ${shortId(m.id||'')}\nSTATUS: ${esc(m.status||'')}\nAPPROVAL: ${esc(m.approval_status||'')}\nSHIPPED: ${m.shipped?'YES':'NO'}\nCONTENT FOLLOW-UP: ${esc(followText)}</p><div class="buttonRow"><button data-goto="workspace">OPEN WORKSPACE</button><button data-goto="outbox">OPEN OUTBOX</button><button data-goto="commander">OPEN COMMANDER</button></div></div><div class="terminal"><h3>TRUTH BOUNDARY</h3><p class="code">${esc(d.truth_boundary||'')}</p></div></div>`
+    +`<h3>SELLABLE / DELIVERY PACKAGES</h3><div class="productGrid">${packageCards||'<p class="code">PACKAGES NOT READY.</p>'}</div>`
+    +`<div class="terminal"><h3>BUYER / STOREFRONT SOURCE FILES</h3>${supportRows}</div>`;
+}
+
 function missionView(){
   const current=currentMission();
   const opts=(workflows.length?workflows:[{id:'core_handoff',name:'Core Handoff Line'}]).map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
@@ -354,7 +385,7 @@ runs/&lt;id&gt;/workspace/   mission state + source sidecars
 bridge/starnet/          supported /v1 integration contract
 outbox/                  QA-approved bundles only</p>${runtimeOnline?'<button id="resetRuntimeBtn">RESET LOCAL STATE</button>':''}</div>`;
 }
-const views={map:mapView,commander:commanderView,cash:cashView,launch:launchView,mission:missionView,automation:automationView,revenue:revenueView,conversion:conversionView,workspace:workspaceView,evidence:evidenceView,memory:memoryView,triggers:triggersView,etsy:etsyView,output:outputView,competitor:competitorView,outbox:outboxView,history:historyView,agents:agentsView,power:powerView,actions:actionsView,system:systemView};
+const views={map:mapView,commander:commanderView,passive:passiveView,cash:cashView,launch:launchView,mission:missionView,automation:automationView,revenue:revenueView,conversion:conversionView,workspace:workspaceView,evidence:evidenceView,memory:memoryView,triggers:triggersView,etsy:etsyView,output:outputView,competitor:competitorView,outbox:outboxView,history:historyView,agents:agentsView,power:powerView,actions:actionsView,system:systemView};
 
 function renderActiveView(){workspaceEl.innerHTML=(views[activeView]||mapView)();[...nav.children].forEach(b=>b.classList.toggle('active',b.dataset.id===activeView));bindViewActions()}
 function load(id){activeView=id;try{history.replaceState(null,'',`${location.pathname}?view=${encodeURIComponent(id)}`)}catch{}renderActiveView()}
