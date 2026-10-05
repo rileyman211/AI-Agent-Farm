@@ -150,9 +150,29 @@ class OllamaScoutResearchProvider(BaseProvider):
                 output_tokens=5,
                 metadata={'provider': self.name, 'model': self.model},
             )
+        if self.calls == 2 and 'HOST TOOL RESULTS' in prompt:
+            return ProviderResult(
+                text=json.dumps({
+                    'summary': 'Grounded final research.',
+                    'writes': [{
+                        'path':'intelligence/candidate_research.json',
+                        'content':'{"candidates":[{"business":"Example"}]}'
+                    }],
+                    'research_sources': [{
+                        'url':'https://example.com/research',
+                        'title':'Example Research',
+                        'claim':'Public evidence observed by the host.',
+                        'evidence':'Observed result.',
+                        'tool':'web.search',
+                    }],
+                }),
+                input_tokens=5,
+                output_tokens=5,
+                metadata={'provider': self.name, 'model': self.model},
+            )
         if self.calls == 2:
             if 'LIVE RESEARCH TOOL ROUND REQUIRED' not in prompt:
-                raise AssertionError('ULTRON must force a host web research round')
+                raise AssertionError('ULTRON must force or host-own a bounded web research round')
             return ProviderResult(
                 text=json.dumps({
                     'summary': 'Requesting bounded public research.',
@@ -324,7 +344,7 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(result['terminal'])
         current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
         self.assertEqual(current['next_stage_id'], 'screen')
-        self.assertEqual(provider.calls, 3)
+        self.assertEqual(provider.calls, 2)
         self.assertEqual(host_tools.last_actions[0]['tool'], 'web.search')
         web = [x for x in current['evidence_ledger']['sources'] if x.get('type') == 'web_research']
         self.assertEqual(len(web), 1)
