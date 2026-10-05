@@ -93,6 +93,20 @@ class VacationModeTests(unittest.TestCase):
         self.assertFalse(result["installed"])
         self.assertEqual(result["reason"], "not_windows")
 
+    def test_remote_bridge_watchdog_hardens_windows_uptime(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        text = (root / "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1").read_text(encoding="utf-8")
+        self.assertIn("SetThreadExecutionState", text)
+        self.assertIn("remote --debug", text)
+        self.assertIn("Resolve-NpxPath", text)
+        self.assertIn("remote_bridge_state.json", text)
+        self.assertIn("New-TimeSpan -Minutes 2", text)
+        self.assertIn("WakeToRun", text)
+        self.assertIn("RestartCount 5", text)
+        self.assertIn("MaxBridgeAgeHours = 6", text)
+        self.assertIn(".desktop-commander-device", text)
+
     def test_vacation_requires_live_ollama_8b_web_runtime(self):
         good = {
             "ok": True,
