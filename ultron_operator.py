@@ -195,11 +195,11 @@ def operator_runbook():
     return operator_runbookp()
 
 
-_TRANSIENT_SQLITE_SUFFIXES = ('-wal', '-shm', '-journal')
+_TRANSIENT_BACKUP_SUFFIXES = ('-wal', '-shm', '-journal', '.tmp')
 
 def _backup_candidate(path: Path):
     name = path.name.lower()
-    return path.is_file() and not any(name.endswith(s) for s in _TRANSIENT_SQLITE_SUFFIXES)
+    return path.is_file() and not any(name.endswith(s) for s in _TRANSIENT_BACKUP_SUFFIXES)
 
 def _snapshot_sqlite(src: Path, dest: Path):
     if not src.is_file():
