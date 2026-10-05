@@ -74,6 +74,14 @@ class VacationModeTests(unittest.TestCase):
         payload = calls[-1][1]["payload"]
         self.assertEqual(payload["overlap_policy"], "SKIP_IF_OPEN")
 
+    def test_vacation_watchdog_prefers_logon_and_wake_recovery(self):
+        import inspect
+        text = inspect.getsource(vacation.install_watchdog_task)
+        self.assertIn("New-ScheduledTaskTrigger -AtLogOn", text)
+        self.assertIn("WakeToRun", text)
+        self.assertIn("StartWhenAvailable", text)
+        self.assertIn("RepetitionInterval (New-TimeSpan -Minutes 5)", text)
+
     def test_remote_bridge_watchdog_script_is_shipped(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
