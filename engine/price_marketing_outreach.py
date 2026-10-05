@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import threading
+import time
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -51,6 +52,10 @@ class PriceMarketingOutreachQueue:
         self.runs_dir = Path(runs_dir)
         self.store = store
         self.lock = threading.RLock()
+        self.stop_event = threading.Event()
+        self.thread: threading.Thread | None = None
+        self.missions_provider = None
+        self.interval_seconds = 15.0
         self.config = json.loads(self.config_path.read_text(encoding='utf-8'))
         self.snapshot_path = self.path.parent / 'price_marketing_online_outreach_queue.json'
         with closing(self.db()) as c, c:
@@ -89,6 +94,39 @@ class PriceMarketingOutreachQueue:
                 );
                 """
             )
+
+    def start(self, missions_provider, *, interval_seconds: float = 15.0):
+        """Start a lightweight local reconciler.
+
+        This creates/refreshes Gmail-ready payloads automatically after proofed missions reach
+        REVIEW/READY_TO_VISIT. It never sends email and does not call external connectors.
+        """
+        self.missions_provider = missions_provider
+        self.interval_seconds = max(3.0, min(float(interval_seconds or 15.0), 300.0))
+        if self.thread and self.thread.is_alive():
+            return
+        self.stop_event.clear()
+        self.thread = threading.Thread(target=self._run_loop, name='price-marketing-outreach', daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        if self.thread and self.thread.is_alive():
+            self.thread.join(timeout=2)
+
+    def _run_loop(self):
+        while not self.stop_event.is_set():
+            try:
+                missions = list(self.missions_provider() or []) if self.missions_provider else []
+                # Revenue reconciliation moves completed prospect jobs into REVIEW/READY stages.
+                self.revenue.snapshot(missions)
+                self.reconcile(missions)
+            except Exception as exc:
+                try:
+                    self.store.event('PRICE_OUTREACH', f'background reconcile error: {exc}')
+                except Exception:
+                    pass
+            self.stop_event.wait(self.interval_seconds)
 
     def db(self):
         c = connect(self.path)
@@ -322,6 +360,7 @@ class PriceMarketingOutreachQueue:
             'sent': [x for x in rows if x['status'] == 'SEND_OBSERVED'],
             'summary': {'total': len(rows), **{k.lower(): v for k, v in counts.items()}},
             'events': events,
+            'background_reconciler_active': bool(self.thread and self.thread.is_alive()),
             'truth_boundary': 'Queue preparation is automatic; Gmail sending remains operator-approved and externally observed.',
         }
 
