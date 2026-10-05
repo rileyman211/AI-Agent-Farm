@@ -517,7 +517,7 @@ class EngineTests(unittest.TestCase):
         report = self.engine.quality.evaluate(mission, {
             'decision':'PASS','reasons':[],'instructions':'','inspected_paths':inspected,
         })
-        self.assertEqual(report['decision'], 'PASS')
+        self.assertEqual(report['decision'], 'PASS', report)
         self.assertNotIn('passive_distribution_required_outputs', report['hard_failures'])
         self.assertNotIn('passive_distribution_payment_truth_chain', report['hard_failures'])
         self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])
