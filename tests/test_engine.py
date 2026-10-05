@@ -520,7 +520,8 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(report['decision'], 'PASS')
         self.assertNotIn('passive_distribution_required_outputs', report['hard_failures'])
         self.assertNotIn('passive_distribution_payment_truth_chain', report['hard_failures'])
-        self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])\n        self.assertNotIn('passive_distribution_provider_marker', report['hard_failures'])
+        self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])
+        self.assertNotIn('passive_distribution_provider_marker', report['hard_failures'])
 
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
