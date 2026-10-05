@@ -132,6 +132,37 @@ class PassiveLaunchDeskTests(unittest.TestCase):
         self.assertTrue(snap['publish_packet_url'].endswith('/meta/passive_publish_packet.json'))
         self.assertFalse(snap['external_publication_verified'])
 
+    def test_reported_listing_never_counts_as_verified_publication(self):
+        self.materialize()
+        self.materialize_distribution()
+        self.materialize_publish_packet()
+        passive = self.mission('COMPLETE')
+        passive['steps'] = [{'agent_id': 'shipper', 'status': 'COMPLETE'}]
+        dist = self.distribution_mission('COMPLETE')
+        dist['steps'] = [{'agent_id': 'shipper', 'status': 'COMPLETE'}]
+        jobs = [{
+            'id': 'j0', 'state': 'COMPLETE', 'mission_id': 'm-dist',
+            'pack_id': 'passive_distribution_prep',
+            'idempotency_key': 'passive-distribution-followup:m-passive', 'error': None,
+        }]
+        publication = {
+            'publications': [{
+                'id':'ppub-1','distribution_mission_id':'m-dist','factory_mission_id':'m-passive',
+                'provider':'payhip','product_key':'product_1',
+                'state':'OPERATOR_REPORTED_UNVERIFIED','public_url':'https://payhip.com/b/example',
+                'artifact_verified':False,
+            }],
+            'counts': {'OPERATOR_REPORTED_UNVERIFIED':1},
+            'verified_bound_artifact_publications':0,
+            'truth_boundary':'operator report only',
+        }
+        snap = self.desk.snapshot([dist, passive], {'jobs': jobs}, publication)
+        self.assertEqual(snap['state'], 'PUBLICATION_REPORTED_UNVERIFIED')
+        self.assertEqual(snap['next_action'], 'VERIFY_REPORTED_STOREFRONT_STATE')
+        self.assertTrue(snap['operator_required'])
+        self.assertFalse(snap['external_publication_verified'])
+        self.assertEqual(len(snap['publication_ledger']['publications']), 1)
+
     def test_complete_approved_shipping_reports_content_handoff(self):
         self.materialize()
         mission = self.mission('COMPLETE')
