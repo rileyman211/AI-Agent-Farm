@@ -89,7 +89,7 @@ class AutomationQueue:
               id TEXT PRIMARY KEY, name TEXT NOT NULL, pack_id TEXT NOT NULL, params_json TEXT NOT NULL,
               enabled INTEGER NOT NULL, kind TEXT NOT NULL, interval_minutes INTEGER, run_at TEXT,
               next_run_at TEXT, last_run_at TEXT, last_job_id TEXT, runs_count INTEGER NOT NULL DEFAULT 0,
-              max_runs INTEGER, overlap_policy TEXT NOT NULL DEFAULT 'SKIP_IF_OPEN', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+              max_runs INTEGER, priority INTEGER NOT NULL DEFAULT 50, overlap_policy TEXT NOT NULL DEFAULT 'SKIP_IF_OPEN', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS scheduler_events (
               id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, schedule_id TEXT, job_id TEXT, message TEXT NOT NULL
@@ -98,6 +98,9 @@ class AutomationQueue:
             columns = {str(row['name']) for row in con.execute('PRAGMA table_info(jobs)').fetchall()}
             if 'retry_count' not in columns:
                 con.execute('ALTER TABLE jobs ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0')
+            schedule_columns = {str(row['name']) for row in con.execute('PRAGMA table_info(schedules)').fetchall()}
+            if 'priority' not in schedule_columns:
+                con.execute('ALTER TABLE schedules ADD COLUMN priority INTEGER NOT NULL DEFAULT 50')
 
     @staticmethod
     def _retryable_transient_error(error: str | None) -> bool:
@@ -240,7 +243,7 @@ class AutomationQueue:
         self.store.event('AUTOMATION', f'job queued from pack {pack_id}', job_id=job_id, pack_id=pack_id)
         return self.get_job(job_id)
 
-    def add_schedule(self, name: str, pack_id: str, params=None, *, kind='interval', interval_minutes=None, run_at=None, enabled=True, max_runs=None, overlap_policy='SKIP_IF_OPEN') -> Dict[str, Any]:
+    def add_schedule(self, name: str, pack_id: str, params=None, *, kind='interval', interval_minutes=None, run_at=None, enabled=True, max_runs=None, priority=50, overlap_policy='SKIP_IF_OPEN') -> Dict[str, Any]:
         self.packs.compile(pack_id, params or {})
         kind = str(kind or '').lower()
         if kind not in {'once', 'interval'}:
@@ -257,15 +260,16 @@ class AutomationQueue:
             if interval < 1 or interval > 525600:
                 raise QueueError('interval_minutes must be between 1 and 525600')
             next_run = now + timedelta(minutes=interval)
+        priority = max(0, min(100, int(priority or 0)))
         policy = str(overlap_policy or 'SKIP_IF_OPEN').upper()
         if policy not in {'SKIP_IF_OPEN', 'QUEUE_ANYWAY'}:
             raise QueueError('overlap_policy must be SKIP_IF_OPEN or QUEUE_ANYWAY')
         sid = str(uuid.uuid4())
         ts = utcnow()
         with self._connect() as con:
-            con.execute('''INSERT INTO schedules(id,name,pack_id,params_json,enabled,kind,interval_minutes,run_at,next_run_at,max_runs,overlap_policy,created_at,updated_at)
-                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                        (sid, str(name or pack_id)[:120], pack_id, json.dumps(params or {}), 1 if enabled else 0, kind, interval, run_at, _iso(next_run), int(max_runs) if max_runs else None, policy, ts, ts))
+            con.execute('''INSERT INTO schedules(id,name,pack_id,params_json,enabled,kind,interval_minutes,run_at,next_run_at,max_runs,priority,overlap_policy,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                        (sid, str(name or pack_id)[:120], pack_id, json.dumps(params or {}), 1 if enabled else 0, kind, interval, run_at, _iso(next_run), int(max_runs) if max_runs else None, priority, policy, ts, ts))
         self._sched_event('CREATED', sid, None, f'schedule created for pack {pack_id}')
         return self.get_schedule(sid)
 
@@ -331,7 +335,7 @@ class AutomationQueue:
                     continue
                 idem = f'schedule:{row["id"]}:{scheduled_for}'
                 try:
-                    job = self.enqueue(row['pack_id'], json.loads(row['params_json']), [], schedule_id=row['id'], scheduled_for=scheduled_for, idempotency_key=idem)
+                    job = self.enqueue(row['pack_id'], json.loads(row['params_json']), [], priority=int(row['priority'] or 50), schedule_id=row['id'], scheduled_for=scheduled_for, idempotency_key=idem)
                 except Exception as exc:
                     self._sched_event('ERROR', row['id'], None, f'failed to enqueue scheduled fire: {exc}', con=con)
                     self._advance_schedule(con, row, due, last_job_id=row['last_job_id'], increment=False)
