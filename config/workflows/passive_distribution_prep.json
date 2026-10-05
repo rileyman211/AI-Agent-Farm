@@ -1,0 +1,48 @@
+{
+  "id": "passive_distribution_prep",
+  "name": "Passive Distribution Prep",
+  "description": "Research current non-Etsy storefront/distribution options for an approved passive catalog, choose a primary route, and build publish-ready local listing/fulfillment materials without creating accounts or publishing.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "CURRENT STOREFRONT RESEARCH",
+      "instructions": "Create intelligence/distribution_research.md. Research current legitimate non-Etsy digital-product storefront/distribution options using official/public sources when live tools are available. Compare startup cost, transaction/platform fees, payout/payment model, digital file delivery, tax/merchant-of-record implications when stated by the provider, product limits, account/identity friction, custom-domain/checkout options, supported countries if material, and relevant prohibited-content/policy constraints. Record checked dates and source URLs. UNKNOWN stays UNKNOWN. Do not sign up, accept terms, create accounts, publish, charge, or claim approval."
+    },
+    {
+      "id": "research_qa",
+      "agent_id": "watchdog",
+      "label": "DISTRIBUTION RESEARCH QA",
+      "instructions": "Inspect intelligence/distribution_research.md. PASS only if current fee/capability/policy claims are source-backed, dated, and distinguish facts from assumptions/UNKNOWNs. REVISE invented fee terms, unsupported payment/payout claims, or a channel recommendation with no evidence. Write qa/distribution_research_report.md and name intelligence/distribution_research.md.",
+      "on_revise": "research",
+      "on_pass": "strategy"
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "CHOOSE PRIMARY DISTRIBUTION ROUTE",
+      "instructions": "Read the attached approved passive catalog context and verified distribution research. Create plans/distribution_strategy.md. Choose one primary storefront/distribution route and one fallback based on zero/low upfront cost, product fit, buyer friction, fulfillment automation, ownership/control, and realistic launch friction. Map Product 1, Product 2, bundle, and lead magnet to that route. State exactly which external steps still require the operator: account/login, identity/tax, payment connection, terms acceptance, publish approval, or spending. Do not claim any account is ready without evidence."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "BUILD STOREFRONT LAUNCH PACK",
+      "instructions": "Create exactly these output files: distribution_channel_matrix.md, primary_storefront_launch.md, product_1_listing.md, product_2_listing.md, bundle_listing.md, lead_magnet_capture.md, payment_fulfillment_map.md, publish_checklist.md. Every file must begin with PROVENANCE:. Use the exact audience/products/pricing direction from attached approved catalog files and plans/distribution_strategy.md. Listing files must include title, concise buyer-focused description, what's included, delivery format, honest limitations, FAQ, price/offer positioning, and metadata/tags only when appropriate to the chosen channel. primary_storefront_launch.md must explain the chosen channel, why it won, fallback, exact local assets ready, and operator-only blockers. payment_fulfillment_map.md must separate checkout creation, successful payment, settlement, payout, bank arrival, and customer delivery; never collapse them. publish_checklist.md must be a step-by-step preflight with HUMAN ACTION REQUIRED only for true external authorization/account/legal/spend steps. Do not publish, create accounts, send, charge, or claim sales."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "DISTRIBUTION PACK QA",
+      "instructions": "Inspect plans/distribution_strategy.md and all eight exact output files. REVISE missing files/provenance, generic filler, audience/product mismatch, unsupported fee or policy claims, fabricated URLs/affiliate approvals/accounts, payment truth collapse, or any statement implying publication/sale occurred. Write qa/passive_distribution_report.md and name all inspected paths.",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED DISTRIBUTION PREP PACKAGE"
+    }
+  ]
+}
