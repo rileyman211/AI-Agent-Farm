@@ -99,7 +99,7 @@ class PriceMarketingOnlineOutreachTests(unittest.TestCase):
         self.assertLessEqual(len(template.split()), 135)
         doc = (ROOT / 'docs' / 'PRICE_MARKETING_CURRENT_MASTER_STANDARD.md').read_text(encoding='utf-8')
         self.assertIn('Revised October 2, 2026', doc)
-        self.assertIn('exactly three separate PDFs', doc.lower())
+        self.assertIn('exactly three separate pdfs', doc.lower())
 
     def test_online_pack_requires_all_three_assets_but_attaches_a_b_only(self):
         packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
