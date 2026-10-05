@@ -332,6 +332,23 @@ class FarmControlPlane:
             {'id':'digital_product_etsy','state':digital_state,'next_action':digital_next,'blockers':digital_blockers,'evidence':{'structural_package_pass':bool(digital_check.get('structural_check_passed')),'reported_listings':len(listings),'observed_sales':len(sales)}},
             {'id':'content_affiliate','state':content_state,'next_action':content_next,'blockers':content_blockers,'evidence':{'workflow_pack_enabled':content_internal,'affiliate_offers':len(affiliate_offers),'observed_commissions':len(commissions),'reported_publications':len(publications),'observed_net_paid_after_reversals':affiliate.get('observed',{}).get('net_paid_after_reversals',0)}},
         ]
+        focus_profile={}
+        try:
+            focus_path=self.root/'config/life_science_prospecting.json'
+            if focus_path.is_file():
+                focus_profile=json.loads(focus_path.read_text(encoding='utf-8'))
+        except Exception:
+            focus_profile={}
+        if str(focus_profile.get('mode') or '').upper()=='LIFE_SCIENCE_ONLY':
+            lanes=[x for x in lanes if x.get('id')=='active_cash']
+            if lanes:
+                lanes[0]['focus_mode']='LIFE_SCIENCE_ONLY'
+                if scout_active:
+                    lanes[0]['next_action']='Continue the life-science B2B Buyer Scout; import only evidence-verified organizations and decision-makers, then prepare personalized outreach locally for human approval.'
+                elif cash_summary.get('open_opportunities'):
+                    lanes[0]['next_action']='Advance the highest-ranked enabled life-science B2B opportunity and keep all external outreach behind the human approval gate.'
+                else:
+                    lanes[0]['next_action']='Start the life-science B2B Buyer Scout and build a source-backed decision-maker pipeline.'
         global_dependencies=[]
         if not bool((checkpoints.get('github_repository_ready') or {}).get('verified')):global_dependencies.append({'id':'github_repository_ready','blocking_local_operation':False,'action':'Grant/record a GitHub repository and attach intact operator-attested evidence when you want remote CI and versioned deployment.'})
         priority_queue=self._priority_queue(lanes,global_dependencies)
