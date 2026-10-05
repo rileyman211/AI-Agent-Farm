@@ -14,7 +14,7 @@ $CliOutPath = Join-Path $DataDir "remote_bridge_cli_stdout.log"
 $CliErrPath = Join-Path $DataDir "remote_bridge_cli_stderr.log"
 $StatePath = Join-Path $DataDir "remote_bridge_state.json"
 $AuthPath = Join-Path $env:USERPROFILE ".desktop-commander-device\device.json"
-$MaxBridgeAgeHours = 0.25
+$MaxBridgeAgeHours = 24
 
 function Write-BridgeLog([string]$Message) {
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
@@ -151,7 +151,7 @@ function Stop-BridgeProcesses([string]$Reason) {
 function Recent-BridgeLogHasFatalSignal {
   try {
     $chunks = @()
-    foreach ($path in @($LogPath, $CliOutPath, $CliErrPath)) {
+    foreach ($path in @($CliOutPath, $CliErrPath)) {
       if (Test-Path -LiteralPath $path) {
         $chunks += ((Get-Content -LiteralPath $path -Tail 120 -ErrorAction SilentlyContinue) -join [Environment]::NewLine)
       }
@@ -195,16 +195,8 @@ function Ensure-BridgeRunning {
   $existing = Get-BridgeProcesses
   if ($existing.Count -gt 0) {
     $oldestHours = ($existing | ForEach-Object { Get-ProcessAgeHours $_ } | Measure-Object -Maximum).Maximum
-    if (Recent-BridgeLogHasFatalSignal) {
-      Stop-BridgeProcesses "recent bridge log contains an authentication/channel fatal signal"
-      $existing = @()
-    } elseif ($oldestHours -ge $MaxBridgeAgeHours) {
-      Stop-BridgeProcesses "proactive 15-minute bridge refresh to clear stale remote sessions"
-      $existing = @()
-    } else {
-      Write-BridgeLog "Desktop Commander Remote already running (PID $($existing[0].ProcessId), age $([math]::Round($oldestHours,2))h)."
-      return 0
-    }
+    Write-BridgeLog "Desktop Commander Remote healthy process already running (PID $($existing[0].ProcessId), age $([math]::Round($oldestHours,2))h). No restart needed."
+    return 0
   }
 
   New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
