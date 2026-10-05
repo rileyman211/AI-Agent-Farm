@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -139,9 +140,36 @@ def read_marker(root: Path) -> dict:
 def write_marker(root: Path, data: dict):
     path = root / MARKER_REL
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    payload = json.dumps(data, indent=2)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    tmp.write_text(payload, encoding="utf-8")
+    last_error = None
+    try:
+        for attempt in range(8):
+            try:
+                os.replace(tmp, path)
+                return
+            except OSError as exc:
+                last_error = exc
+                if getattr(exc, "winerror", None) not in {5, 32} and not isinstance(exc, PermissionError):
+                    raise
+                time.sleep(0.025 * (attempt + 1))
+        if last_error is not None and (
+            getattr(last_error, "winerror", None) in {5, 32} or isinstance(last_error, PermissionError)
+        ):
+            with path.open("w", encoding="utf-8", newline="") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            return
+        if last_error is not None:
+            raise last_error
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
 
 
 def pause_prior_vacation_schedules(api_token: str):
