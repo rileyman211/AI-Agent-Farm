@@ -31,6 +31,16 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             exit 1
           }
+      - name: Parse remote bridge PowerShell
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
       - run: python digital_product_launch/build_buyer_download.py
       - run: python digital_product_launch/validate_upload.py digital_product_launch/BUYER_DOWNLOAD.zip
       - run: python -m unittest discover -s tests -v
