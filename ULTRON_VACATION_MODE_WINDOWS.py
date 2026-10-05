@@ -370,6 +370,45 @@ def remove_watchdog_task():
         pass
 
 
+def install_remote_bridge_task(root: Path):
+    if os.name != "nt":
+        return {"installed": False, "reason": "not_windows"}
+    script = root / "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1"
+    if not script.is_file():
+        return {"installed": False, "reason": "remote_bridge_script_missing"}
+    proc = subprocess.run(
+        [
+            "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+            "-File", str(script), "-Install",
+        ],
+        capture_output=True, text=True, timeout=45,
+    )
+    return {
+        "installed": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "stdout": (proc.stdout or "")[-1500:],
+        "stderr": (proc.stderr or "")[-1500:],
+    }
+
+
+def remove_remote_bridge_task(root: Path):
+    if os.name != "nt":
+        return
+    script = root / "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1"
+    if not script.is_file():
+        return
+    try:
+        subprocess.run(
+            [
+                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", str(script), "-Remove",
+            ],
+            capture_output=True, text=True, timeout=30,
+        )
+    except Exception:
+        pass
+
+
 def pause_marker_schedules(root: Path, marker: dict):
     try:
         start_runtime(root)
@@ -410,7 +449,8 @@ def daemon(root: Path):
                 marker["end_reason"] = "seven_day_window_complete"
                 write_marker(root, marker)
                 remove_watchdog_task()
-                log(root, "Vacation Mode seven-day window completed; schedules paused; watchdog task removed")
+                remove_remote_bridge_task(root)
+                log(root, "Vacation Mode seven-day window completed; schedules paused; watchdog tasks removed")
                 break
             try:
                 if not health_ok():
@@ -446,6 +486,8 @@ def start(root: Path):
     end = parse_dt(existing.get("end_at"))
     if existing.get("active") and hb and end and datetime.now(timezone.utc) < end and (datetime.now(timezone.utc)-hb) < timedelta(minutes=3):
         print("[OK] Vacation Mode is already active.")
+        bridge_result = install_remote_bridge_task(root)
+        print("Remote phone bridge watchdog:", "ON" if bridge_result.get("installed") else "WARNING - bridge watchdog unavailable")
         print("Status:", root / STATUS_REL)
         return 0
 
@@ -517,7 +559,9 @@ def start(root: Path):
     )
     marker["daemon_pid"] = int(proc.pid)
     task_result = install_watchdog_task(root)
+    bridge_result = install_remote_bridge_task(root)
     marker["watchdog_task"] = task_result
+    marker["remote_bridge_task"] = bridge_result
     write_marker(root, marker)
 
     print("[7/7] Vacation Mode armed.")
@@ -528,6 +572,7 @@ def start(root: Path):
     print("Local-only QA-passed review gates: AUTO-CONTINUE")
     print("External send/publish/account/spend/payment gates: LOCKED")
     print("Watchdog scheduled-task backup:", "ON" if task_result.get("installed") else "WARNING - task creation failed")
+    print("Remote phone bridge watchdog:", "ON" if bridge_result.get("installed") else "WARNING - bridge watchdog unavailable")
     print("Automatic stop:", end_at.astimezone().isoformat())
     print("Status page:", root / STATUS_REL)
     return 0
@@ -542,7 +587,8 @@ def stop(root: Path):
         marker["end_reason"] = "operator_stop"
         write_marker(root, marker)
     remove_watchdog_task()
-    print("[OK] Vacation Mode stopped; Vacation schedules paused; watchdog task removed.")
+    remove_remote_bridge_task(root)
+    print("[OK] Vacation Mode stopped; Vacation schedules paused; watchdog tasks removed.")
     return 0
 
 
