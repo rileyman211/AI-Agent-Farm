@@ -58,6 +58,7 @@ $env:ULTRON_COMMANDER_DETERMINISTIC = "1"
 $env:ULTRON_LOCAL_WEB_RESEARCH = "1"
 $env:ULTRON_WEB_TIMEOUT = "12"
 $env:ULTRON_WEB_MAX_BYTES = "750000"
+$env:ULTRON_HOST_TOOL_ROUNDS = "6"
 
 Write-Host "[5/6] Stopping stale ULTRON listener on port 8765..." -ForegroundColor Cyan
 try {
