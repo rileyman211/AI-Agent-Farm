@@ -197,7 +197,7 @@ def eligible_for_local_autoapprove(mission: dict, started_at: datetime) -> bool:
     if str(mission.get("status") or "") != "AWAITING_APPROVAL":
         return False
     created = parse_dt(mission.get("created_at"))
-    if created and created < started_at:
+    if not created or created < started_at:
         return False
     pack_id = str((mission.get("workflow_pack") or {}).get("pack_id") or "")
     if pack_id not in SAFE_LOCAL_AUTO_APPROVE:
