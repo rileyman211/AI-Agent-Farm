@@ -74,6 +74,17 @@ class VacationModeTests(unittest.TestCase):
         payload = calls[-1][1]["payload"]
         self.assertEqual(payload["overlap_policy"], "SKIP_IF_OPEN")
 
+    def test_remote_bridge_watchdog_script_is_shipped(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        self.assertTrue((root / "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1").is_file())
+
+    def test_remote_bridge_helper_fails_closed_off_windows(self):
+        with patch.object(vacation.os, "name", "posix"):
+            result = vacation.install_remote_bridge_task(vacation.Path("."))
+        self.assertFalse(result["installed"])
+        self.assertEqual(result["reason"], "not_windows")
+
     def test_vacation_defaults_keep_cash_ahead_of_passive(self):
         self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
         self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "8")
