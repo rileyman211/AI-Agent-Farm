@@ -27,6 +27,9 @@ SAFE_MARKERS = (
     'ollama unavailable at',
     'connection reset',
     'connection refused',
+    'forcibly closed by the remote host',
+    'winerror 10054',
+    'connection aborted',
     'timed out',
     'live scout oracle did not produce any successful host-observed web research evidence',
 )
