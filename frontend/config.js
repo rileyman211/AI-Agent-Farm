@@ -7,6 +7,7 @@ window.REPLICA_CONFIG = {
   modules: [
     { id: "map", label: "ECOSYSTEM MAP" },
     { id: "commander", label: "COMMANDER PROMPT" },
+    { id: "passive", label: "PASSIVE LAUNCH" },
     { id: "cash", label: "ACTIVE CASH" },
     { id: "launch", label: "PRODUCTION LAUNCH" },
     { id: "mission", label: "MISSION CONTROL" },
