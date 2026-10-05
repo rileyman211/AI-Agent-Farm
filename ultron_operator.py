@@ -195,6 +195,27 @@ def operator_runbook():
     return operator_runbookp()
 
 
+_TRANSIENT_SQLITE_SUFFIXES = ('-wal', '-shm', '-journal')
+
+def _backup_candidate(path: Path):
+    name = path.name.lower()
+    return path.is_file() and not any(name.endswith(s) for s in _TRANSIENT_SQLITE_SUFFIXES)
+
+def _snapshot_sqlite(src: Path, dest: Path):
+    if not src.is_file():
+        raise FileNotFoundError(str(src))
+    source_db = sqlite3.connect(src.resolve().as_uri() + '?mode=ro', uri=True, timeout=10)
+    dest_db = sqlite3.connect(dest)
+    try:
+        source_db.backup(dest_db)
+        dest_db.commit()
+        row = dest_db.execute('PRAGMA integrity_check').fetchone()
+        if not row or str(row[0]).lower() != 'ok':
+            raise RuntimeError(f'SQLite backup integrity check failed for {src.name}')
+    finally:
+        dest_db.close()
+        source_db.close()
+
 def backup(out=None, *, data_dir=None, skip_empty=False):
     source = Path(data_dir or DATA).resolve()
     if out is None:
