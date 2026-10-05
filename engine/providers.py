@@ -222,8 +222,21 @@ class SimulationProvider(BaseProvider):
                 '## Evidence discipline\n- UNKNOWN fields remain UNKNOWN.\n- No owner, menu, product, contact detail, or performance result is invented.\n- Simulation mode performed no live Google/website/social research.\n\n'
                 'PROVENANCE: Local mission brief and physically staged workspace inputs only.\n'
             )
-            return {'summary':'Created a truth-preserving prospect research packet; unknown business facts remain unknown.',
-                    'writes':[{'path':'intelligence/prospect_research.md','content':content}], 'research_sources':[],
+            manifest = json.dumps({
+                'business_name': biz,
+                'sources': [],
+                'media_status': 'No live public media discovery is available in simulation mode.',
+                'rules': [
+                    'Do not invent logo, storefront, employee, menu, product, service, review, price, or sign imagery.',
+                    'Use official public business media when a live research provider actually verifies and fetches it.',
+                ],
+                'provenance': 'Simulation mode used only the mission brief and physically staged local inputs.',
+            }, indent=2)
+            return {'summary':'Created a truth-preserving prospect research packet and asset-source manifest; unknown business facts remain unknown.',
+                    'writes':[
+                        {'path':'intelligence/prospect_research.md','content':content},
+                        {'path':'intelligence/asset_source_manifest.json','content':manifest},
+                    ], 'research_sources':[],
                     'memory_candidates':[{'kind':'sales-research-pattern','text':'Preserve unknown prospect fields rather than filling sales collateral with guessed facts.','tags':['price-marketing','sales','evidence'],'confidence':0.96}]}
         if agent == 'VECTOR':
             content = (
@@ -231,7 +244,7 @@ class SimulationProvider(BaseProvider):
                 f'Prospect: {biz}\nStarting package: {package_line}\n\n'
                 '## Evidence-backed opportunity\n' + ('- '+qual_reasons.replace(';','\n- ') if qual_reasons else '- Research is still needed before asserting a specific deficiency.') + '\n\n'
                 '## Sales strategy\n- Lead with one concrete observed gap, not a generic marketing pitch.\n- Show the prepared collateral on iPad before discussing a broader scope.\n- Confirm the decision-maker instead of guessing.\n- Treat financial upside as an estimate only when real assumptions are supplied.\n\n'
-                '## Required production contract\n- output/asset_a_service_sheet.md\n- output/asset_b_media_concept.md\n- output/asset_c_personalized_pitch.md\n- output/walk_in_script.md\n- output/follow_up_draft.md\n- every file contains PROVENANCE:\n- no invented owner/testimonial/review/website facts\n'
+                '## Required production contract\n- output/asset_a_service_sheet.md\n- output/asset_b_media_concept.md\n- output/asset_c_personalized_pitch.md\n- output/walk_in_script.md\n- output/follow_up_draft.md\n- intelligence/asset_source_manifest.json exists and records visual-source provenance\n- every file contains PROVENANCE:\n- no invented owner/testimonial/review/website facts\n'
             )
             return {'summary':'Converted prospect evidence into a bounded sales strategy and five-file acceptance contract.',
                     'writes':[{'path':'plans/opportunity_audit.md','content':content},{'path':'plans/sales_strategy.md','content':content}],
@@ -304,30 +317,93 @@ class SimulationProvider(BaseProvider):
                 f'{provenance}\n'
             )
             walk=(f'# Walk-In Script\n\n“Hey, I’m with Price Marketing. I was looking at {biz} and noticed one specific thing that may be leaving calls/orders/leads on the table. I made an owner proposal and a customer-facing mockup specifically for the business. Is the owner or person who handles marketing around for two minutes?”\n\nIf they ask what you noticed, lead with ONE evidence-backed item: {opportunity}\n\nUse Asset C privately for prep. Show the prospect Asset A and/or Asset B only; do not hand them Asset C unless the Commander explicitly requests a client-facing version. Confirm the real decision-maker; do not guess.\n\n{provenance}\n')
-            follow=(f'# Follow-Up Draft\n\nSubject: Ideas I put together for {biz}\n\nThanks for taking a minute to look at the ideas. I built the concepts around the specific opportunity we reviewed, with {package_line} as a starting scope rather than a locked recommendation. If the direction makes sense, I can send the exact scope and agreement.\n\n- Price Marketing Co.\n727-337-8964\npricemarketing727@gmail.com\n\n{provenance}\n')
+            follow=(f'''# Follow-Up Draft
+
+Subject: A couple ideas for {biz}
+
+Hey, this is Riley with Price Marketing. I put together a couple marketing pieces for {biz} and wanted to share them with you.
+
+I've attached them here so you can take a look. If you like the direction, reply here and we can talk about putting something together for your business.
+
+Website: https://rileyfinnprice.wixsite.com/price-marketing
+
+Save my contact: https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0
+
+Riley Price
+Price Marketing
+727-337-8964
+
+{provenance}
+''')
             writes=[{'path':'output/asset_a_service_sheet.md','content':asset_a},{'path':'output/asset_b_media_concept.md','content':asset_b},{'path':'output/asset_c_personalized_pitch.md','content':asset_c},{'path':'output/walk_in_script.md','content':walk},{'path':'output/follow_up_draft.md','content':follow}]
             if revision == 0:
                 writes[2]['content']=writes[2]['content'].replace('\n\n'+provenance+'\n','\n')
             return {'summary':'Built the five-file Price Marketing prospect sales pack under the A/B/C audience separation standard.', 'writes':writes,
                     'memory_candidates':[{'kind':'sales-production-pattern','text':'Owner proposal, customer advertising, and internal field intelligence must remain separate artifacts with separate audiences and truth standards.','tags':['price-marketing','assets','truthfulness'],'confidence':0.98}]}
         if agent == 'WATCHDOG':
-            required=['output/asset_a_service_sheet.md','output/asset_b_media_concept.md','output/asset_c_personalized_pitch.md','output/walk_in_script.md','output/follow_up_draft.md']
-            rendered=['output/asset_a_service_sheet.pdf','output/asset_b_media_concept.pdf','output/asset_c_personalized_pitch.pdf','output/asset_a_service_sheet.png','output/asset_b_media_concept.png','output/asset_c_personalized_pitch.png']
+            required=[
+                'output/asset_a_service_sheet.md','output/asset_b_media_concept.md',
+                'output/asset_c_personalized_pitch.md','output/walk_in_script.md','output/follow_up_draft.md',
+            ]
+            rendered=[
+                'output/asset_a_service_sheet.pdf','output/asset_b_media_concept.pdf','output/asset_c_personalized_pitch.pdf',
+                'output/asset_a_service_sheet.png','output/asset_b_media_concept.png','output/asset_c_personalized_pitch.png',
+            ]
+            manifest='intelligence/asset_source_manifest.json'
+            sheet_match=re.search(r'--- output/([^\n]*_ABC_Contact_Sheet_QA\.png)', workspace)
+            contact_sheet=('output/'+sheet_match.group(1)) if sheet_match else ''
             missing=[]; no_prov=[]
             for rel in required:
                 marker='--- '+rel
-                if marker not in workspace: missing.append(rel); continue
+                if marker not in workspace:
+                    missing.append(rel); continue
                 block=workspace.split(marker,1)[1]
-                if '\n\n--- ' in block: block=block.split('\n\n--- ',1)[0]
-                if 'PROVENANCE:' not in block: no_prov.append(rel)
-            decision='PASS' if not missing and not no_prov else 'REVISE'; reasons=[]
-            if missing: reasons.append('Missing required files: '+', '.join(missing))
-            if no_prov: reasons.append('Missing PROVENANCE: '+', '.join(no_prov))
-            if not reasons: reasons=['All five sales-pack outputs exist and contain explicit provenance.']
-            return {'decision':decision,'reasons':reasons,'instructions':'Restore all five required files and add explicit provenance without inventing prospect facts.' if decision=='REVISE' else 'Request Commander review of the complete Price Marketing sales pack.',
-                    'inspected_paths':required+rendered+['intelligence/prospect_research.md','plans/opportunity_audit.md','plans/sales_strategy.md'],
-                    'writes':[{'path':'qa/sales_pack_report.md','content':'# Price Marketing Sales Pack QA\n\nDecision: '+decision+'\n\n'+'\n'.join('- '+r for r in reasons)+'\n'}],
-                    'memory_candidates':[{'kind':'sales-qa-pattern','text':'A prospect sales pack must verify every required output and reject unsupported or invented business claims.','tags':['price-marketing','qa'],'confidence':0.97}]}
+                if '\n\n--- ' in block:
+                    block=block.split('\n\n--- ',1)[0]
+                if 'PROVENANCE:' not in block:
+                    no_prov.append(rel)
+            manifest_missing=('--- '+manifest) not in workspace
+            rendered_missing=[rel for rel in rendered if ('--- '+rel) not in workspace]
+            if not contact_sheet:
+                rendered_missing.append('output/*_ABC_Contact_Sheet_QA.png')
+            decision='PASS' if not missing and not no_prov and not manifest_missing and not rendered_missing else 'REVISE'
+            reasons=[]
+            if missing:
+                reasons.append('Missing required files: '+', '.join(missing))
+            if no_prov:
+                reasons.append('Missing PROVENANCE: '+', '.join(no_prov))
+            if manifest_missing:
+                reasons.append('Missing asset source manifest: '+manifest)
+            if rendered_missing:
+                reasons.append('Missing rendered QA files: '+', '.join(rendered_missing))
+            if not reasons:
+                reasons=[
+                    'All five sales-pack outputs, the visual source manifest, the three A/B/C PDFs, '
+                    'their QA renders, and the A|B|C contact sheet exist. Current-master factual/design review is ready for the host gate.'
+                ]
+            inspected_paths=required+rendered+[manifest,'intelligence/prospect_research.md','plans/opportunity_audit.md','plans/sales_strategy.md']
+            if contact_sheet:
+                inspected_paths.append(contact_sheet)
+            return {
+                'decision':decision,
+                'reasons':reasons,
+                'instructions':(
+                    'Restore all master-required files, source provenance, rendered A/B/C QA outputs and contact sheet without inventing prospect facts.'
+                    if decision=='REVISE' else
+                    'Request Commander review only after the host verifies the current-master A/B/C and preferred-email contracts.'
+                ),
+                'inspected_paths':inspected_paths,
+                'writes':[{
+                    'path':'qa/sales_pack_report.md',
+                    'content':'# Price Marketing Sales Pack QA\n\nDecision: '+decision+'\n\n'+'\n'.join('- '+r for r in reasons)+'\n',
+                }],
+                'memory_candidates':[{
+                    'kind':'sales-qa-pattern',
+                    'text':'A prospect sales pack must verify every required output, visual-source provenance, A/B/C render, side-by-side contact sheet, and reject unsupported business claims.',
+                    'tags':['price-marketing','qa'],
+                    'confidence':0.98,
+                }],
+            }
         return {'summary':'Prepared the Commander-approved Price Marketing local sales package for presentation/follow-up.',
                 'writes':[{'path':'shipping/delivery_notes.md','content':'# Price Marketing Delivery Notes\n\nArtifact approval was verified by the host. Present the sales pack on iPad / in person or use the separately approved follow-up workflow. No outreach was automatically sent.\n'}],
                 'memory_candidates':[{'kind':'sales-shipping-pattern','text':'Keep prospect outreach human-approved; package the verified sales kit separately from sending it.','tags':['price-marketing','shipping'],'confidence':0.95}]}
