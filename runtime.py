@@ -396,12 +396,14 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(marketplace.snapshot())
         if parsed.path == '/api/revenue':
             missions = store.state.get('missions', [])
-            price_marketing_outreach.reconcile(missions)
             payload = revenue.snapshot(missions)
+            price_marketing_outreach.reconcile(missions)
             payload['online_outreach'] = price_marketing_outreach.snapshot()
             return self.json_response(payload)
         if parsed.path == '/api/price-marketing-outreach':
-            price_marketing_outreach.reconcile(store.state.get('missions', []))
+            missions = store.state.get('missions', [])
+            revenue.snapshot(missions)
+            price_marketing_outreach.reconcile(missions)
             return self.json_response(price_marketing_outreach.snapshot())
         if parsed.path == '/api/conversion':
             return self.json_response(conversion.snapshot())
