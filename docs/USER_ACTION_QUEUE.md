@@ -6,15 +6,21 @@ Last updated: 2026-10-04
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **$300 CapCut + AI short-form application — supply/confirm 3–5 truthful comparable sample links, then approve submission while the listing is still open.**
-  - Fresh buyer intent: posted within the last 72 hours, under 5 proposals when last checked, client has prior hiring/spend history.
-  - Application requirements: begin with **SHORT FORM**; include 3–5 genuinely similar short-form examples, CapCut experience, AI tools used, weekly capacity, expected monthly rate, and editing approach.
-  - ChatGPT/ULTRON should draft/QA the proposal and fulfillment plan. Riley must provide/confirm truthful portfolio links and approve the actual marketplace submission and any Connects spend.
-  - Do not claim work, tools, capacity, or samples Riley cannot truthfully stand behind.
+- [ ] **$150 PowerPoint redesign — approve and submit the prepared Upwork application while the listing is still open.**
+  - Fresh buyer intent: posted about 3 hours before the latest check; buyer wants an already-designed presentation polished and delivered within 2–3 days.
+  - Scope is concrete and fast-turn: improve an existing deck rather than build one from scratch.
+  - ULTRON/ChatGPT can handle proposal drafting, design plan, QA checklist, and the actual redesign after the buyer supplies the deck.
+  - Riley must approve the external application submission and any Upwork Connects spend.
+  - Do not claim prior PowerPoint work or credentials that cannot be truthfully supported.
 
-- [ ] **If the $300 application cannot be submitted truthfully because comparable samples are unavailable, approve the next proof-first target instead of fabricating a portfolio.**
-  - Preferred fallback: a current social-graphics / audit / fixed-price target where ULTRON can create a truthful proof sample before application.
-  - Riley only approves the external application/send and any required marketplace spend after the proof package is ready.
+- [ ] **$150 book-launch social campaign — approve submission if the PowerPoint listing closes or becomes materially more competitive.**
+  - Fresh buyer intent: 2 reels/week before launch, 3 posts/week, 3–5 stories/week, launch-day content, plus follow-up posts.
+  - Buyer was active about 1 hour before the latest check.
+  - ULTRON/ChatGPT can prepare the content system and fulfillment plan; Riley approves the actual application/send.
+
+- [ ] **$300 CapCut + AI short-form application — pursue only if 3–5 truthful comparable short-form samples can be supplied.**
+  - Do not fabricate a portfolio.
+  - Riley must provide/confirm truthful sample links and approve submission/Connects spend.
 
 - [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
