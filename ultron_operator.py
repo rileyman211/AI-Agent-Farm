@@ -245,7 +245,11 @@ def backup(out=None, *, data_dir=None, skip_empty=False):
                 'files': manifest_files,
                 'truth_boundary': 'Backup integrity proves local bytes only; external facts require fresh operator attestation after restore.'}
     (out / 'BACKUP_MANIFEST.json').write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding='utf-8')
-    return {'version': VERSION, 'ok': True, 'path': str(out), 'files': [x['path'] for x in manifest_files],
+    verified = verify_backup(out)
+    if not verified.get('ok'):
+        raise RuntimeError('Backup self-verification failed: ' + '; '.join(verified.get('errors') or []))
+    return {'version': VERSION, 'ok': True, 'verified': True, 'path': str(out),
+            'files': [x['path'] for x in manifest_files],
             'manifest': str(out / 'BACKUP_MANIFEST.json')}
 
 
