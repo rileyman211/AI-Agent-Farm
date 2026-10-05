@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m py_compile engine/commander.py engine/runner.py engine/passive_publish.py runtime.py ULTRON_GET_LATEST_PYTHON.py ULTRON_TONIGHT_CASH_WINDOWS.py ULTRON_PASSIVE_INCOME_WINDOWS.py
+      - run: python -m py_compile engine/commander.py engine/runner.py engine/passive_publish.py runtime.py ULTRON_GET_LATEST_PYTHON.py ULTRON_TONIGHT_CASH_WINDOWS.py ULTRON_PASSIVE_INCOME_WINDOWS.py ULTRON_VACATION_MODE_WINDOWS.py
       - run: node --check frontend/app.js
       - name: Parse Windows updater PowerShell
         shell: pwsh
