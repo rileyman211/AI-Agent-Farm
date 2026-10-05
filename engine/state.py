@@ -66,6 +66,16 @@ class StateStore:
                         raise
                     time.sleep(0.025 * (attempt + 1))
             if last_error is not None:
+                # Some Windows processes open state.json without FILE_SHARE_DELETE. In that
+                # case replacing the directory entry fails even though writing the file is
+                # permitted. Preserve atomic replace as the preferred path, but fall back to
+                # an fsync'd in-place write rather than crashing the runtime.
+                if getattr(last_error, "winerror", None) in {5, 32} or isinstance(last_error, PermissionError):
+                    with self.path.open("w", encoding="utf-8", newline="") as handle:
+                        handle.write(payload)
+                        handle.flush()
+                        os.fsync(handle.fileno())
+                    return
                 raise last_error
         finally:
             try:
