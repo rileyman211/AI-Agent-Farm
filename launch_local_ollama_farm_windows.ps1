@@ -6,7 +6,7 @@ Write-Host "ULTRON v0.50 - DIRECT LOCAL OLLAMA + PUBLIC WEB RESEARCH" -Foregroun
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "StarNet is NOT used for worker inference in this mode." -ForegroundColor Yellow
-Write-Host "Model: qwen3:1.7b / Ollama local" -ForegroundColor Cyan
+Write-Host "Model: qwen3:8b / Ollama local" -ForegroundColor Cyan
 Write-Host "Research: bounded read-only public web tools" -ForegroundColor Cyan
 Write-Host ""
 
@@ -35,21 +35,21 @@ Run-Python ultron_operator.py doctor
 Write-Host "[2/6] Creating verified pre-launch backup..." -ForegroundColor Cyan
 Run-Python ultron_operator.py backup --skip-empty
 
-Write-Host "[3/6] Verifying Ollama + qwen3:1.7b..." -ForegroundColor Cyan
+Write-Host "[3/6] Verifying Ollama + qwen3:8b..." -ForegroundColor Cyan
 $tags = Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 5
 $models = @($tags.models | ForEach-Object { [string]$_.name })
 $found = $false
 foreach ($m in $models) {
-    if ($m -eq "qwen3:1.7b" -or $m -like "qwen3:1.7b*") { $found = $true; break }
+    if ($m -eq "qwen3:8b" -or $m -like "qwen3:8b*") { $found = $true; break }
 }
 if (-not $found) {
-    throw "Ollama is reachable, but qwen3:1.7b is not installed. Available: $($models -join ', ')"
+    throw "Ollama is reachable, but qwen3:8b is not installed. Available: $($models -join ', ')"
 }
-Write-Host "      qwen3:1.7b ready." -ForegroundColor Green
+Write-Host "      qwen3:8b ready." -ForegroundColor Green
 
 Write-Host "[4/6] Configuring direct local provider..." -ForegroundColor Cyan
 $env:ULTRON_MODE = "ollama"
-$env:OLLAMA_MODEL = "qwen3:1.7b"
+$env:OLLAMA_MODEL = "qwen3:8b"
 $env:OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 $env:OLLAMA_TEMPERATURE = "0.1"
 $env:OLLAMA_NUM_CTX = "8192"
