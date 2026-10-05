@@ -625,6 +625,66 @@ class WorkflowEngine:
                     return True
         return False
 
+
+    @staticmethod
+    def _fallback_web_search_actions(mission: Dict[str, Any]) -> list[Dict[str, Any]]:
+        """Host-owned bounded research fallback for small local models.
+
+        Direct Ollama models can fail to emit a host_actions envelope even after being
+        explicitly asked. When live local research is already enabled by the operator,
+        ULTRON may issue a few read-only public search queries derived from the workflow
+        itself. This never performs mutation, login, messaging, purchasing, or publishing.
+        """
+        workflow_id = str(mission.get('workflow_id') or '')
+        pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
+        title = ' '.join(str(mission.get('title') or '').split())[:160]
+        brief = ' '.join(str(mission.get('brief') or '').split())[:260]
+        kind = workflow_id or pack_id
+
+        if kind == 'active_cash_buyer_scout':
+            queries = [
+                'freelance remote lead research presentation PowerPoint content editing job hiring',
+                'site:upwork.com/freelance-jobs lead research presentation PowerPoint content editor',
+                'freelance agency overflow research presentation content contractor remote',
+            ]
+        elif kind == 'passive_income_factory':
+            queries = [
+                'small business digital templates workflow toolkit demand 2026',
+                'freelancer small business downloadable templates checklist toolkit',
+                'digital product templates small business operations productivity demand',
+            ]
+        elif kind == 'passive_distribution_prep':
+            queries = [
+                'Gumroad pricing digital products',
+                'Payhip pricing digital downloads',
+                'Lemon Squeezy pricing digital products Ko-fi shop fees',
+            ]
+        elif kind == 'price_marketing_scout':
+            queries = [
+                f'{title} {brief}'.strip()[:420],
+                'local business website reviews marketing opportunity',
+            ]
+        elif pack_id == 'money_opportunity_scout':
+            queries = [
+                'remote freelance immediate hire research presentation content editing',
+                'small business freelance contractor lead research sales collateral hiring',
+                'digital product template demand small business operations',
+            ]
+        else:
+            queries = [f'{title} {brief}'.strip()[:420]]
+
+        out = []
+        seen = set()
+        for query in queries:
+            query = ' '.join(str(query or '').split()).strip()
+            if not query or query.lower() in seen:
+                continue
+            seen.add(query.lower())
+            out.append({'tool': 'web.search', 'query': query[:500], 'limit': 8})
+            if len(out) >= 3:
+                break
+        return out
+
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
             mission = self._mission(mission_id)
@@ -1087,6 +1147,52 @@ class WorkflowEngine:
 
             actions = payload.get('host_actions') or []
             if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
+                # Small local models sometimes ignore the requested host_actions shape even
+                # after a correction prompt. Because the operator already enabled bounded
+                # read-only local web research, execute a deterministic host-owned search
+                # fallback once instead of burning every model round asking for the same tool call.
+                fallback_already_attempted = any(
+                    isinstance(row, dict) and row.get('host_fallback')
+                    for row in all_results
+                )
+                if not fallback_already_attempted:
+                    fallback_actions = self._fallback_web_search_actions(mission)
+                    fallback_results = self.host_tools.execute_many(agent_id, mission['id'], fallback_actions)
+                    for row in fallback_results:
+                        if isinstance(row, dict):
+                            row['host_fallback'] = True
+                    all_results.extend(fallback_results)
+                    with self.store.lock:
+                        self.store.state['metrics']['host_tool_requests'] += len(fallback_actions)
+                        for row in fallback_results:
+                            mission.setdefault('host_tool_audit', []).append(row)
+                            if row.get('ok'):
+                                self.store.state['metrics']['host_tool_execs'] += 1
+                            else:
+                                self.store.state['metrics']['host_tool_denials'] += 1
+                        self.store.save()
+                    for row in fallback_results:
+                        self.store.event(
+                            'HOSTTOOL',
+                            f"{agent_id} host-owned fallback {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}",
+                            mission['id'],
+                            tier=row.get('tier'),
+                            error=row.get('error'),
+                        )
+                    if self._has_successful_host_web_result(all_results):
+                        self.store.event(
+                            'RECOVERY',
+                            f'{agent_id} obtained host-observed web evidence through bounded deterministic fallback',
+                            mission['id'],
+                            stage_id=stage.get('id'),
+                        )
+                        current_prompt = (
+                            prompt
+                            + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n'
+                            + json.dumps(fallback_results, indent=2)
+                            + '\n\nReturn the FINAL action JSON now. Ground research_sources and conclusions only in these receipts or other actual evidence.'
+                        )
+                        continue
                 if round_no >= max_host_rounds - 1:
                     raise RuntimeError('live scout ORACLE did not produce any successful host-observed web research evidence')
                 self.store.event(
