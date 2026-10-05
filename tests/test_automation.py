@@ -216,6 +216,7 @@ class AutomationTests(unittest.TestCase):
         (root/'plans'/'passive_catalog_strategy.md').write_text('Audience: solo consultants',encoding='utf-8')
         (root/'output'/'content_cluster.md').write_text('Brief 1: pricing calculator guide',encoding='utf-8')
         (root/'output'/'storefront_bundle.md').write_text('Product bundle copy',encoding='utf-8')
+        (root/'output'/'fulfillment_plan.md').write_text('Local delivery and support plan',encoding='utf-8')
         (root/'output'/'product_1_sales_page.md').write_text('Product one',encoding='utf-8')
         (root/'output'/'product_2_sales_page.md').write_text('Product two',encoding='utf-8')
         m['status']='COMPLETE'
@@ -231,6 +232,14 @@ class AutomationTests(unittest.TestCase):
         inputs=json.loads(follow[0]['inputs_json'])
         self.assertTrue(any(x['name']=='content_cluster.md' for x in inputs))
 
+        distribution=[x for x in snap['jobs'] if x['idempotency_key']==f'passive-distribution-followup:{m["id"]}']
+        self.assertEqual(len(distribution),1)
+        self.assertEqual(distribution[0]['pack_id'],'passive_distribution_prep')
+        self.assertGreater(distribution[0]['priority'],follow[0]['priority'])
+        dist_inputs=json.loads(distribution[0]['inputs_json'])
+        self.assertTrue(any(x['name']=='fulfillment_plan.md' for x in dist_inputs))
+
+        self.q._queue_passive_distribution_followup(m['id'])
         self.q._queue_passive_content_followup(m['id'])
         snap2=self.q.snapshot()
         follow2=[x for x in snap2['jobs'] if x['idempotency_key']==f'passive-content-followup:{m["id"]}']
@@ -251,6 +260,7 @@ class AutomationTests(unittest.TestCase):
         self.q._reconcile_jobs()
         snap=self.q.snapshot()
         self.assertFalse(any(x['idempotency_key']==f'passive-content-followup:{m["id"]}' for x in snap['jobs']))
+        self.assertFalse(any(x['idempotency_key']==f'passive-distribution-followup:{m["id"]}' for x in snap['jobs']))
 
     def test_terminal_mission_reconciles_job(self):
         j=self.q.enqueue('verified_production', {'subject':'Terminal','instructions':'Finish.'})
