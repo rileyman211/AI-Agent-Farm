@@ -18,6 +18,7 @@ DAYS = 7
 MARKER_REL = Path("data") / "vacation_mode.json"
 STATUS_REL = Path("active_cash") / "VACATION_STATUS.html"
 LOG_REL = Path("data") / "vacation_mode.log"
+WATCHDOG_TASK_NAME = "ULTRON Vacation Watchdog"
 SAFE_LOCAL_AUTO_APPROVE = {
     "active_cash_buyer_scout",
     "active_cash_microservice",
@@ -311,6 +312,39 @@ small,.muted{{color:#82a889}}.warn{{color:#ffd36b}}.bad{{color:#ff8f8f}}
     path.write_text(body, encoding="utf-8")
 
 
+def install_watchdog_task(root: Path):
+    if os.name != "nt":
+        return {"installed": False, "reason": "not_windows"}
+    bat = root / "ULTRON_VACATION_WATCHDOG_WINDOWS.bat"
+    if not bat.is_file():
+        return {"installed": False, "reason": "watchdog_bat_missing"}
+    command = [
+        "schtasks.exe", "/Create", "/F",
+        "/SC", "MINUTE", "/MO", "5",
+        "/TN", WATCHDOG_TASK_NAME,
+        "/TR", f'"{bat}"',
+    ]
+    proc = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    return {
+        "installed": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "stdout": (proc.stdout or "")[-1000:],
+        "stderr": (proc.stderr or "")[-1000:],
+    }
+
+
+def remove_watchdog_task():
+    if os.name != "nt":
+        return
+    try:
+        subprocess.run(
+            ["schtasks.exe", "/Delete", "/F", "/TN", WATCHDOG_TASK_NAME],
+            capture_output=True, text=True, timeout=20,
+        )
+    except Exception:
+        pass
+
+
 def pause_marker_schedules(root: Path, marker: dict):
     try:
         start_runtime(root)
@@ -328,6 +362,14 @@ def daemon(root: Path):
     marker = read_marker(root)
     if not marker.get("active"):
         return 0
+    own_pid = os.getpid()
+    prior_pid = int(marker.get("daemon_pid") or 0)
+    heartbeat = parse_dt(marker.get("heartbeat_at"))
+    if prior_pid and prior_pid != own_pid and heartbeat and (datetime.now(timezone.utc) - heartbeat) < timedelta(minutes=2):
+        return 0
+    marker["daemon_pid"] = own_pid
+    marker["daemon_started_at"] = utcnow()
+    write_marker(root, marker)
     prevent_sleep(True)
     log(root, "Vacation watchdog started; Windows sleep suppression active while watchdog runs")
     try:
@@ -342,7 +384,8 @@ def daemon(root: Path):
                 marker["ended_at"] = utcnow()
                 marker["end_reason"] = "seven_day_window_complete"
                 write_marker(root, marker)
-                log(root, "Vacation Mode seven-day window completed; schedules paused")
+                remove_watchdog_task()
+                log(root, "Vacation Mode seven-day window completed; schedules paused; watchdog task removed")
                 break
             try:
                 if not health_ok():
@@ -433,7 +476,7 @@ def start(root: Path):
             | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             | getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
-    subprocess.Popen(
+    proc = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--daemon"],
         cwd=str(root),
         stdin=subprocess.DEVNULL,
@@ -442,6 +485,10 @@ def start(root: Path):
         creationflags=creationflags,
         close_fds=True,
     )
+    marker["daemon_pid"] = int(proc.pid)
+    task_result = install_watchdog_task(root)
+    marker["watchdog_task"] = task_result
+    write_marker(root, marker)
 
     print("[7/7] Vacation Mode armed.")
     print()
@@ -450,6 +497,7 @@ def start(root: Path):
     print("Passive Factory: every 24 hours // priority 72")
     print("Local-only QA-passed review gates: AUTO-CONTINUE")
     print("External send/publish/account/spend/payment gates: LOCKED")
+    print("Watchdog scheduled-task backup:", "ON" if task_result.get("installed") else "WARNING - task creation failed")
     print("Automatic stop:", end_at.astimezone().isoformat())
     print("Status page:", root / STATUS_REL)
     return 0
@@ -463,7 +511,8 @@ def stop(root: Path):
         marker["ended_at"] = utcnow()
         marker["end_reason"] = "operator_stop"
         write_marker(root, marker)
-    print("[OK] Vacation Mode stopped; Vacation schedules paused.")
+    remove_watchdog_task()
+    print("[OK] Vacation Mode stopped; Vacation schedules paused; watchdog task removed.")
     return 0
 
 
