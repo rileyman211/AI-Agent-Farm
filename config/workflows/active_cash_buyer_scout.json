@@ -1,46 +1,46 @@
 {
   "id": "active_cash_buyer_scout",
-  "name": "Active Cash Current-Buyer Scout",
-  "description": "Fresh public buyer-intent discovery -> evidence/freshness qualification -> adversarial verification -> ranked shortlist -> host import into Active Cash.",
-  "max_revisions": 2,
+  "name": "Life-Science B2B Prospect Scout",
+  "description": "Life-science account discovery -> trigger and decision-maker evidence -> qualification -> adversarial verification -> ranked prospect shortlist -> host import into Active Cash.",
+  "max_revisions": 3,
   "require_approval": true,
   "stages": [
     {
       "id": "discover",
       "agent_id": "oracle",
-      "label": "BUYER SCOUT / CURRENT DEMAND DISCOVERY",
-      "instructions": "Use live public research tools and follow config/buyer_scout.json. Hunt CURRENT buyer intent, not generic businesses: public freelance/job posts, agency overflow requests, creator/consultant help requests, launch/deadline requests, and small-business posts asking for a specific fast-turn digital deliverable ULTRON can actually fulfill. Prefer posts from the last 72 hours; normally reject items older than 14 days unless the source explicitly shows they are still open. Record the visible posted/updated date when available and keep UNKNOWN when unavailable. Valid need evidence must be source-backed. Research only public professional information. Write intelligence/buyer_discovery.json as valid JSON with candidates[]; every material claim must include source URLs. Do not infer demand merely because a company exists. Do not collect private/sensitive personal data, bypass platform rules, or treat a public marketplace listing as permission to contact off-platform."
+      "label": "LIFE SCIENCE / ACCOUNT + TRIGGER DISCOVERY",
+      "instructions": "Follow config/buyer_scout.json and the mission parameters exactly. This is B2B life-science prospecting, NOT freelance/job-board hunting. Search public company sites, press releases, SEC/investor materials when relevant, trade/industry publications, conference/company announcements, clinical/commercial milestones, partnership/funding/launch news, and other credible public sources for biotech, pharma, CRO, PBM, payer, specialty-pharmacy, GPO, health-system, and life-science-services organizations. Find recent source-backed commercial/market-access/pricing/contracting/GTN/rebate/chargeback/pharmacy-payer/clinical-development/vendor-research triggers. Identify Director/Sr Director/VP/SVP/Head/C-suite decision-makers using public professional evidence. A public role page, company leadership page, conference bio, or professional profile may support role identity; never infer a private email. Exclude Etsy, Price Marketing local-business targets, Upwork, Fiverr, freelance marketplaces, and generic job-board leads. Use web.search repeatedly with varied life-science queries. You MUST write intelligence/buyer_discovery.json before finishing this stage. Exact top-level JSON: {\"candidates\":[]}. Every candidate must include buyer_name, buyer_type, offer_id=\"life_science_b2b_prospecting\", public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, proposed_deliverable, why_now, expected_value, price_range, component_scores, risks[], decision_maker{name,title,role_source_url}, and trigger_date when known. If no qualified candidates are found, still write valid JSON with an empty candidates array and a search_summary object explaining queries and sources checked."
     },
     {
       "id": "qualify",
       "agent_id": "vector",
-      "label": "BUYER SCOUT / CASH-NOW FIT",
-      "instructions": "Read intelligence/buyer_discovery.json. Score each candidate exactly: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Unknown contributes 0, never a penalty. Match only allowed non-Price offers from config/buyer_scout.json. Prefer fixed-scope work that can be completed in hours or by the next day. For each candidate record intent_type, source_posted_or_updated_at when visible, freshness_reasoning, platform_or_contact_path, one narrow deliverable, realistic price/range, expected value, public application/contact reference, evidence-backed need statement, risks, and preliminary Qualified / Watchlist / Skip. Never invent budgets, urgency, identities, freshness, or permission to contact."
+      "label": "LIFE SCIENCE / COMMERCIAL FIT QUALIFICATION",
+      "instructions": "Read intelligence/buyer_discovery.json and config/buyer_scout.json. Score every discovered candidate exactly using the configured caps: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Strong recent company triggers may support need/near-term scores but must not be described as confirmed buying intent unless a source explicitly says so. Match only offer_id life_science_b2b_prospecting. Prefer decision-makers in Market Access, Pricing & Contracting, Commercial/Market Access Operations, Rebate/Chargeback/GTN, Pharmacy/Payer Strategy, Clinical Development, Business Development, Procurement/Vendor Management, or equivalent functions. You MUST write plans/buyer_qualification.json before finishing this stage. Exact top-level JSON: {\"qualified\":[],\"watchlist\":[],\"skips\":[]}. Preserve all source URLs, decision-maker evidence, score arithmetic, proposed deliverable, price range, expected value, risks, and honest distinction between observed trigger and inferred service fit."
     },
     {
       "id": "verify",
       "agent_id": "oracle",
-      "label": "BUYER SCOUT / CURRENT-OPEN VERIFICATION",
-      "instructions": "For every preliminary Qualified candidate, actively try to disprove the opportunity using fresh public sources. Check whether the request is already filled, closed, expired, stale, duplicated, inactive, incompatible with platform rules, missing a public allowed application/contact path, requires capabilities ULTRON cannot deliver, is actually a Price Marketing prospect, or rests on speculation. Re-check the original source for open/current status when possible. Write intelligence/buyer_verification.json with one record per preliminary Qualified candidate, sources, checks attempted, freshness/open-status findings, platform constraints, confidence, final_verdict, and any downgrade reason."
+      "label": "LIFE SCIENCE / ADVERSARIAL VERIFICATION",
+      "instructions": "Read plans/buyer_qualification.json. For every preliminary Qualified candidate, independently try to disprove the prospect. Re-check organization identity, decision-maker title/current role, trigger recency, source quality, whether the trigger actually supports the stated need, whether the public professional contact path exists, whether the proposed deliverable fits life_science_b2b_prospecting, and whether any claim is speculation. Use fresh public sources where possible. Do not require an explicit freelance/job listing; cold B2B prospecting may qualify from a strong documented business trigger plus role/contact evidence, but label inferred service fit honestly. You MUST write intelligence/buyer_verification.json before finishing. Exact top-level JSON: {\"verifications\":[]}. Each verification must include buyer_name, checks_attempted[], sources[], role_verification, trigger_verification, contact_verification, confidence, final_verdict, and downgrade_reason when applicable."
     },
     {
       "id": "shortlist",
       "agent_id": "forge",
-      "label": "BUYER SCOUT / CASH-NOW HANDOFF",
-      "instructions": "Compile output/buyer_shortlist.json using only researched evidence. Exact top-level structure: qualified[], watchlist[], skips[]. Each candidate must include buyer_name, buyer_type, offer_id, public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, component_scores, cash_fit_score, expected_value, price_range, proposed_deliverable, why_now, risks[], verification{}, and classification. Also include intent_type, source_posted_or_updated_at and freshness_reasoning when known. Rank strongest CURRENT actionable buyers first, then expected time-to-cash and fulfillment simplicity. Do not add filler to hit quantity. Do not write or send outreach in this scout."
+      "label": "LIFE SCIENCE / PROSPECT HANDOFF",
+      "instructions": "Compile output/buyer_shortlist.json from the discovery, qualification, and verification files only. Exact top-level structure: qualified[], watchlist[], skips[]. Every candidate must include buyer_name, buyer_type, offer_id, public_need_statement, need_evidence[], sources[], public_contact{channel,reference,url}, component_scores, cash_fit_score, expected_value, price_range, proposed_deliverable, why_now, risks[], verification{}, classification, decision_maker{name,title,role_source_url}, trigger_date when known, and trigger_summary. Rank strongest evidence-backed life-science prospects first. Do not fabricate email addresses, budgets, authority, buying intent, or urgency. Do not send outreach. You MUST write the file even when all three arrays are empty."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
-      "label": "BUYER SCOUT / INTENT + FRESHNESS QA",
-      "instructions": "Inspect intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. REVISE if any Qualified candidate lacks public source URLs, specific active need evidence, a public professional application/contact path, allowed non-Price offer match, realistic fulfillable deliverable, exact 10-point arithmetic, documented adversarial verification, or honest freshness/open-status handling. Reject private/sensitive contact data, speculative need, stale/expired opportunities, platform-rule bypassing, fabricated budgets/urgency/freshness, or Price Marketing acquisition. Write qa/buyer_scout_report.md and explicitly name all four inspected files.",
+      "label": "LIFE SCIENCE / EVIDENCE + CONTACT QA",
+      "instructions": "Inspect and explicitly name intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. PASS only if every Qualified prospect is a life-science/healthcare B2B organization, has public source URLs, a source-backed company trigger, public professional evidence for the decision-maker role, a legitimate public professional contact/application path, exact score arithmetic, offer_id life_science_b2b_prospecting, a realistic fulfillable deliverable, and documented adversarial verification. Cold B2B prospects do NOT need an explicit freelance job post; the requirement is a credible documented business trigger and honest inference boundary. REVISE for private/sensitive contact data, invented emails, generic job-board/freelance leads, Price Marketing/Etsy targets, stale unsupported claims, fabricated budgets/intent, or missing files. You MUST write qa/buyer_scout_report.md and explicitly list all four inspected paths plus pass/revise reasons.",
       "on_revise": "verify",
       "on_pass": "approval"
     },
     {
       "id": "ship",
       "agent_id": "shipper",
-      "label": "COMMANDER-APPROVED BUYER SCOUT / LOCAL PACKAGE"
+      "label": "COMMANDER-APPROVED LIFE-SCIENCE PROSPECT PACKAGE"
     }
   ]
 }
