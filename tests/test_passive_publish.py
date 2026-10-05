@@ -55,6 +55,22 @@ class PassivePublishPacketTests(unittest.TestCase):
         self.assertIn('public_url_or_provider_receipt_reference', packet['receipt_contract']['required_for_verified_publication'])
         self.assertEqual(len(packet['packet_hash']), 64)
 
+    def test_direct_stripe_wix_marker_is_supported(self):
+        for key in ('strategy', 'primary_launch'):
+            (self.dist_root / DISTRIBUTION_DOCS[key]).write_text(
+                'PRIMARY_PROVIDER: direct_stripe_wix\nPROVENANCE: test\n',
+                encoding='utf-8',
+            )
+        packet = self.builder.build(
+            self.mission('factory-1', 'passive_income_factory'),
+            self.mission('dist-1', 'passive_distribution_prep'),
+            self.factory_root,
+            self.dist_root,
+        )
+        self.assertEqual(packet['status'], 'READY_FOR_OPERATOR_SETUP')
+        self.assertEqual(packet['provider']['id'], 'direct_stripe_wix')
+        self.assertEqual(packet['provider']['label'], 'Direct Stripe + Wix')
+
     def test_mismatched_provider_markers_fail_closed(self):
         (self.dist_root / DISTRIBUTION_DOCS['primary_launch']).write_text(
             'PRIMARY_PROVIDER: gumroad\nPROVENANCE: test\n',
