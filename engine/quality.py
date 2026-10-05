@@ -302,6 +302,75 @@ class QualityGate:
                 'customer/seller ZIP structures verified' if not zip_errors else '; '.join(zip_errors),
             )
 
+        if (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_distribution_prep':
+            required = [
+                'output/distribution_channel_matrix.md',
+                'output/primary_storefront_launch.md',
+                'output/product_1_listing.md',
+                'output/product_2_listing.md',
+                'output/bundle_listing.md',
+                'output/lead_magnet_capture.md',
+                'output/payment_fulfillment_map.md',
+                'output/publish_checklist.md',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'passive_distribution_required_outputs', not missing,
+                'all eight passive distribution outputs exist' if not missing else
+                'missing passive distribution output(s): ' + ', '.join(missing),
+            )
+            missing_prov = [
+                rel for rel in required
+                if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')
+            ]
+            self._check(
+                checks, 'passive_distribution_provenance', not missing_prov,
+                'all passive distribution outputs contain provenance' if not missing_prov else
+                'missing provenance in: ' + ', '.join(missing_prov),
+            )
+            coverage_required = ['plans/distribution_strategy.md'] + required
+            uncovered = [rel for rel in coverage_required if rel not in inspected]
+            self._check(
+                checks, 'passive_distribution_watchdog_coverage', not uncovered,
+                'WATCHDOG named strategy plus all eight distribution outputs' if not uncovered else
+                'WATCHDOG did not name required distribution path(s): ' + ', '.join(uncovered),
+            )
+            collapsed = 'output/deliverable.md' in by_path and not any(rel in by_path for rel in required)
+            self._check(
+                checks, 'passive_distribution_not_generic_deliverable', not collapsed,
+                'distribution prep was not collapsed to generic deliverable.md' if not collapsed else
+                'distribution prep was collapsed to output/deliverable.md',
+            )
+            substantive = []
+            minimums = {
+                'output/distribution_channel_matrix.md': 700,
+                'output/primary_storefront_launch.md': 800,
+                'output/payment_fulfillment_map.md': 700,
+                'output/publish_checklist.md': 700,
+            }
+            for rel, minimum in minimums.items():
+                if int((by_path.get(rel) or {}).get('size', 0) or 0) < minimum:
+                    substantive.append(f'{rel} under {minimum} bytes')
+            self._check(
+                checks, 'passive_distribution_substantive', not substantive,
+                'core distribution outputs are substantive' if not substantive else '; '.join(substantive),
+            )
+            payment_text = str((by_path.get('output/payment_fulfillment_map.md') or {}).get('preview') or '').lower()
+            payment_terms = ('checkout', 'payment', 'settlement', 'payout', 'bank', 'delivery')
+            missing_terms = [term for term in payment_terms if term not in payment_text]
+            self._check(
+                checks, 'passive_distribution_payment_truth_chain', not missing_terms,
+                'payment/settlement/payout/bank/delivery truth chain is explicit' if not missing_terms else
+                'payment fulfillment map is missing truth-chain term(s): ' + ', '.join(missing_terms),
+            )
+            checklist_text = str((by_path.get('output/publish_checklist.md') or {}).get('preview') or '')
+            self._check(
+                checks, 'passive_distribution_human_gate', 'HUMAN ACTION REQUIRED' in checklist_text,
+                'publish checklist explicitly marks operator-only external gates'
+                if 'HUMAN ACTION REQUIRED' in checklist_text else
+                'publish checklist must explicitly mark HUMAN ACTION REQUIRED external gates',
+            )
+
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'digital_product_pilot':
             from .digital_product import validate, DESIGNS
             required = [f'output/{n}{ext}' for n in DESIGNS for ext in ('.svg', '.pdf')]
