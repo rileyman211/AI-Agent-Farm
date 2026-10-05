@@ -1,15 +1,14 @@
+[Reading 31 lines from start (total: 31 lines, 0 remaining)]
+
 {
-  "version": 3,
-  "policy": "Public-web, non-Price-Marketing buyer-intent discovery for immediate/near-term cash. Active demand beats cold prospecting; no autonomous outreach.",
-  "default_query": "public job posts, help-wanted requests, agency overflow requests, creator/consultant requests, and small-business posts published or updated recently (prefer the last 72 hours; normally reject items older than 14 days unless they are still explicitly open) that ask for a fast-turn deliverable ULTRON can fulfill: website/Google/CTA audits, promotional graphics, sales collateral, lead research or qualification, copy/content, document or presentation cleanup, landing-page copy/specs, or similar digital knowledge work",
-  "default_buyer_types": "job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners",
-  "default_quantity": 12,
-  "max_quantity": 50,
+  "version": 4,
+  "policy": "Public-web life-science B2B prospecting only. No Etsy, Price Marketing, Upwork marketplace scouting, generic gig hunting, or autonomous outreach.",
+  "default_query": "biotech, pharmaceutical, CRO, PBM, payer, specialty pharmacy, GPO, health system, or life-science services organizations with current signals of need for market access, pricing/contracting, commercial operations, rebate/chargeback/gross-to-net, pharmacy/payer strategy, clinical development support, vendor evaluation, or B2B research; identify public professional Director, Senior Director, VP, SVP, Head, or C-suite decision-makers and evidence-backed company triggers from recent public sources",
+  "default_buyer_types": "biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers",
+  "default_quantity": 30,
+  "max_quantity": 60,
   "allowed_offer_ids": [
-    "white_label_fulfillment",
-    "ai_microservice",
-    "quick_marketing_audit",
-    "same_day_promo_pack"
+    "life_science_b2b_prospecting"
   ],
   "scoring": {
     "need_evidence": 3,
@@ -21,16 +20,16 @@
     "watchlist_min": 5
   },
   "rules": [
-    "A buyer need must be evidenced by a public source; generic assumptions do not count.",
-    "Prefer explicit active buyer intent: current job posts, public requests for help, agency overflow/capacity requests, launch/deadline requests, or clearly open contract work.",
-    "Prefer evidence published or updated within the last 72 hours. Normally reject evidence older than 14 days unless the source explicitly shows the request is still open/current.",
-    "Record the public posted/updated date when the source exposes one; never invent freshness.",
-    "Use only public professional contact or application paths. Never collect private/sensitive personal data.",
-    "Respect platform terms. A marketplace/job-board listing is an application path, not permission to bypass the platform or move the buyer off-platform.",
-    "Score ability-to-pay from explicit budget/rate evidence or supportable buyer context; never fabricate budgets.",
-    "A preliminary qualified lead must receive an adversarial verification pass before host import.",
-    "Favor fixed-scope work ULTRON can fulfill in hours, not speculative long sales cycles.",
-    "No Price Marketing acquisition targets in this scout unless the operator explicitly switches lanes.",
+    "Every target must be a life-science, healthcare, pharma, biotech, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, or directly adjacent B2B organization.",
+    "Target Director/VP/C-suite or equivalent decision-makers; prioritize Market Access, Pricing/Contracting, Commercial/Market Access Operations, Rebate/Chargeback/GTN, Pharmacy/Payer Strategy, Clinical Development, Business Development, and vendor-management functions.",
+    "Use only public professional evidence and public professional contact paths. Never collect private or sensitive personal data.",
+    "Require at least one source-backed company trigger or need signal and at least one source supporting the person/title.",
+    "Prefer current signals from the last 90 days; older evergreen role/company evidence may support identity but not urgency.",
+    "Prepare research dossiers and personalized outreach drafts only; sending remains behind the human approval gate.",
+    "Do not scout Etsy, digital-product marketplaces, Price Marketing local-business prospects, Upwork, Fiverr, freelancer marketplaces, or generic job boards.",
+    "Do not fabricate budget, authority, email addresses, buyer intent, interviews, replies, contracts, or revenue.",
     "No draft, proposal, quote, invoice, checkout link, verbal interest, or local queue state is revenue."
   ]
 }
+
+[executed on device: Rileys (f381c7c3-3bd1-4990-976c-5d6dd6f7d001)]
