@@ -94,10 +94,37 @@ def validate_plan(plan: dict):
 OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 
 
+def row_params(row: dict) -> dict:
+    value = row.get("params")
+    if isinstance(value, dict):
+        return value
+    raw = row.get("params_json")
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def is_online_params(params: dict) -> bool:
+    return (
+        str(params.get("outreach_mode") or "") == "online_email"
+        and str(params.get("require_public_contact") or "").lower() == "true"
+        and str(params.get("quantity") or "") == "30"
+        and str(params.get("auto_prepare_count") or "") == "8"
+    )
+
+
 def ensure_initial_job(token: str):
     snap = request_json("/api/automation", token=token, timeout=15)
     for row in snap.get("jobs") or []:
-        if str(row.get("pack_id") or "") == PACK_ID and str(row.get("state") or "").upper() in OPEN_JOB_STATES:
+        if (
+            str(row.get("pack_id") or "") == PACK_ID
+            and str(row.get("state") or "").upper() in OPEN_JOB_STATES
+            and is_online_params(row_params(row))
+        ):
             return dict(row), True
     job = request_json(
         "/api/automation/enqueue",
@@ -112,8 +139,13 @@ def ensure_initial_job(token: str):
 def ensure_daily_schedule(token: str):
     snap = request_json("/api/automation", token=token, timeout=15)
     for row in snap.get("schedules") or []:
-        if str(row.get("name") or "") == SCHEDULE_NAME and bool(row.get("enabled")):
+        if str(row.get("name") or "") != SCHEDULE_NAME or not bool(row.get("enabled")):
+            continue
+        if str(row.get("pack_id") or "") == PACK_ID and is_online_params(row_params(row)):
             return dict(row), True
+        stale_id = str(row.get("id") or "")
+        if stale_id:
+            request_json(f"/api/automation/{stale_id}/pause", token=token, method="POST", payload={})
     schedule = request_json(
         "/api/automation/schedules",
         token=token,
