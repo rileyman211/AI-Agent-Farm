@@ -10,7 +10,7 @@ import webbrowser
 from pathlib import Path
 
 BASE = "http://127.0.0.1:8765"
-PROMPT = """MAKE MONEY TONIGHT. Find up to 8 current verified buyers who are actively asking for digital work I can fulfill tonight or within 24 hours, excluding Price Marketing and Etsy. Prefer posts from the last 72 hours and normally reject anything older than 14 days unless clearly still open. Require a real public application/contact path. Prioritize lead research, presentations/documents, copy, landing pages, audits, simple graphics, sales collateral, research, and similar fast-turn work. Prepare every verified opportunity you find: personalized application/message, scope, suggested price, proof/sample when useful, fulfillment plan, and exact next action. Do not stop after the top few. Do not spend money, create accounts, fake demand, or claim payment."""
+PROMPT = """LIFE-SCIENCE B2B ONLY. Find current evidence-backed biotech, pharma, CRO, PBM, payer, specialty-pharmacy, GPO, health-system, and life-science-services prospects. Identify Director/VP/C-suite decision-makers in Market Access, Pricing & Contracting, Commercial/Market Access Operations, Rebate/Chargeback/GTN, Pharmacy/Payer Strategy, Clinical Development, Business Development, or vendor-management functions. Require public source evidence for the company trigger and the person's role. Prepare personalized outreach drafts and prospect dossiers. Exclude Etsy, Price Marketing local prospecting, Upwork, Fiverr, generic freelance marketplaces, and generic job-board hunting. Do not spend money or send externally without approval."""
 EXPECTED = ["active_cash_buyer_scout", "money_opportunity_scout"]
 
 
