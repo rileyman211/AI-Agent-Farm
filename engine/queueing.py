@@ -194,6 +194,7 @@ class AutomationQueue:
                 "SELECT mission_id FROM jobs WHERE pack_id='passive_income_factory' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
             ).fetchall()
         for row in completed_passive:
+            self._queue_passive_distribution_followup(row['mission_id'])
             self._queue_passive_content_followup(row['mission_id'])
 
     def start(self):
@@ -423,6 +424,68 @@ class AutomationQueue:
             con.execute('UPDATE jobs SET state=?, finished_at=COALESCE(finished_at,?), updated_at=?, error=? WHERE id=?',
                         (state, finished, utcnow(), mission.get('error'), row['id']))
 
+    def _queue_passive_distribution_followup(self, mission_id: str | None):
+        """Queue current storefront/distribution prep only after approved local SHIPPING."""
+        mission = self._mission(mission_id)
+        if not mission or str(mission.get('status') or '') != 'COMPLETE':
+            return None
+        if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'passive_income_factory':
+            return None
+        if str((mission.get('approval') or {}).get('status') or '') != 'APPROVED':
+            return None
+        shipped = any(
+            str(step.get('agent_id') or '').lower() == 'shipper'
+            and str(step.get('status') or '').upper() == 'COMPLETE'
+            for step in (mission.get('steps') or [])
+        )
+        if not shipped:
+            return None
+        workspace = getattr(self.engine, 'workspace', None)
+        if workspace is None or not hasattr(workspace, 'root'):
+            return None
+        root = workspace.root(mission['id'])
+        source_files = [
+            ('passive_catalog_strategy.md', root / 'plans' / 'passive_catalog_strategy.md'),
+            ('storefront_bundle.md', root / 'output' / 'storefront_bundle.md'),
+            ('fulfillment_plan.md', root / 'output' / 'fulfillment_plan.md'),
+            ('product_1_sales_page.md', root / 'output' / 'product_1_sales_page.md'),
+            ('product_2_sales_page.md', root / 'output' / 'product_2_sales_page.md'),
+        ]
+        inputs = []
+        for name, path in source_files:
+            if path.is_file():
+                inputs.append({'name': name, 'content': path.read_text(encoding='utf-8', errors='replace'), 'encoding': 'utf-8'})
+        if len(inputs) < 5:
+            self.store.event(
+                'PASSIVE_DISTRIBUTION',
+                'approved passive factory completed but distribution inputs were incomplete; no distribution prep queued',
+                mission['id'],
+            )
+            return None
+        params = {
+            'catalog_context': 'Approved two-product passive catalog from mission ' + str(mission['id'])[:8],
+            'channel_constraints': (
+                'No Etsy. Do not use Price Marketing as the storefront. $0 upfront preferred. '
+                'Research current legitimate digital-product distribution options. Account creation, terms acceptance, '
+                'identity/tax/payment connection, spending, and external publication remain operator-only gates.'
+            ),
+        }
+        job = self.enqueue(
+            'passive_distribution_prep',
+            params,
+            inputs,
+            priority=90,
+            idempotency_key=f'passive-distribution-followup:{mission["id"]}',
+        )
+        self.store.event(
+            'PASSIVE_DISTRIBUTION',
+            f'distribution prep queued from approved passive factory {mission["id"][:8]}',
+            mission['id'],
+            job_id=job.get('id'),
+            pack_id='passive_distribution_prep',
+        )
+        return job
+
     def _queue_passive_content_followup(self, mission_id: str | None):
         """After an approved+shipped passive factory, queue one same-audience local content job.
 
@@ -509,6 +572,7 @@ class AutomationQueue:
                 if should_follow:
                     passive_followups.append(str(row['mission_id'] or ''))
         for mission_id in passive_followups:
+            self._queue_passive_distribution_followup(mission_id)
             self._queue_passive_content_followup(mission_id)
 
     def _sched_event(self, kind, schedule_id, job_id, message, con=None):
