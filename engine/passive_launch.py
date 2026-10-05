@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
@@ -77,6 +78,16 @@ class PassiveLaunchDesk:
             'url': f'/runs/{mission_id}/workspace/{rel}' if exists else None,
         }
 
+    def _load_json(self, mission_id: str, rel: str) -> Dict[str, Any] | None:
+        path = self.runs_dir / mission_id / 'workspace' / rel
+        if not path.is_file() or path.is_symlink():
+            return None
+        try:
+            raw = json.loads(path.read_text(encoding='utf-8'))
+            return raw if isinstance(raw, dict) else None
+        except Exception:
+            return None
+
     @staticmethod
     def _mission_summary(mission: Dict[str, Any] | None) -> Dict[str, Any] | None:
         if not mission:
@@ -141,6 +152,8 @@ class PassiveLaunchDesk:
                 'distribution_followup': None,
                 'distribution_mission': None,
                 'distribution_files': [],
+                'publish_packet': None,
+                'publish_packet_url': None,
                 'content_followup': None,
             }
 
@@ -171,7 +184,8 @@ class PassiveLaunchDesk:
                 self._artifact(str(distribution_mission.get('id') or ''), Path(rel).name, rel, 'distribution_output')
                 for rel in DISTRIBUTION_FILES
             ]
-        published = self._published_receipt(mission)
+        publish_packet = self._load_json(str(distribution_mission.get('id') or ''), 'meta/passive_publish_packet.json') if distribution_mission else None
+        published = self._published_receipt(mission) or self._published_receipt(distribution_mission or {})
 
         operator_required = False
         if status in {'QUEUED', 'RUNNING', 'PAUSED'}:
@@ -190,6 +204,14 @@ class PassiveLaunchDesk:
             state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and str(distribution.get('state') or '') == 'WAITING_HUMAN':
             state, next_action, operator_required = 'DISTRIBUTION_READY_FOR_REVIEW', 'REVIEW_DISTRIBUTION_PREP', True
+        elif published:
+            state, next_action = 'PUBLICATION_VERIFIED', 'MONITOR_VERIFIED_SALES_AND_CONTENT'
+        elif publish_packet and str(publish_packet.get('status') or '') == 'READY_FOR_OPERATOR_SETUP':
+            state, next_action, operator_required = 'STOREFRONT_SETUP_REQUIRED', 'COMPLETE_SELECTED_STOREFRONT_SETUP', True
+        elif publish_packet and str(publish_packet.get('status') or '') == 'PROVIDER_REVIEW_REQUIRED':
+            state, next_action, operator_required = 'PROVIDER_REVIEW_REQUIRED', 'REVIEW_PROVIDER_SELECTION', True
+        elif publish_packet and str(publish_packet.get('status') or '') == 'BLOCKED_LOCAL_PRECONDITION':
+            state, next_action, operator_required = 'PUBLISH_PACKET_BLOCKED', 'REVIEW_LOCAL_PACKET_BLOCKER', True
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped and distribution and followup:
             state, next_action = 'LOCAL_PACKAGE_COMPLETE', 'DISTRIBUTION_AND_CONTENT_QUEUED'
         elif status == 'COMPLETE' and approval == 'APPROVED' and shipped:
@@ -230,6 +252,8 @@ class PassiveLaunchDesk:
             'distribution_followup': distribution,
             'distribution_mission': distribution_details,
             'distribution_files': distribution_files,
+            'publish_packet': publish_packet,
+            'publish_packet_url': (f'/runs/{distribution_mission.get("id")}/workspace/meta/passive_publish_packet.json' if distribution_mission and publish_packet else None),
             'content_followup': followup,
             'truth_boundary': (
                 'Local product files and mission state are host-observed. '
