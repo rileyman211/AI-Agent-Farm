@@ -414,6 +414,22 @@ class EngineTests(unittest.TestCase):
             self.engine.provider.name = original_name
             self.engine.host_tools.web_enabled = original_web
 
+    def test_passive_distribution_requires_host_web_evidence(self):
+        mission = {
+            'workflow_id': 'passive_distribution_prep',
+            'workflow_pack': {'pack_id': 'passive_distribution_prep'},
+        }
+        original_name = self.engine.provider.name
+        original_web = getattr(self.engine.host_tools, 'web_enabled', False)
+        try:
+            self.engine.provider.name = 'ollama'
+            self.engine.host_tools.web_enabled = True
+            self.assertTrue(self.engine._requires_ollama_host_web_evidence(mission, 'oracle'))
+            self.assertFalse(self.engine._requires_ollama_host_web_evidence(mission, 'forge'))
+        finally:
+            self.engine.provider.name = original_name
+            self.engine.host_tools.web_enabled = original_web
+
     def test_passive_income_factory_is_sequential_same_audience_workflow(self):
         workflow = self.workflows.get('passive_income_factory')
         by_id = {s['id']: s for s in workflow['stages']}
@@ -461,6 +477,48 @@ class EngineTests(unittest.TestCase):
         self.assertNotIn('passive_income_factory_customer_packages', report['hard_failures'])
         self.assertNotIn('passive_income_factory_zip_structure', report['hard_failures'])
 
+
+    def test_passive_distribution_workflow_and_host_gate(self):
+        workflow = self.workflows.get('passive_distribution_prep')
+        by_id = {s['id']: s for s in workflow['stages']}
+        self.assertEqual(by_id['research_qa']['on_revise'], 'research')
+        self.assertEqual(by_id['qa']['on_revise'], 'build')
+        self.assertIn('distribution_channel_matrix.md', by_id['build']['instructions'])
+
+        mission = self.engine.create_mission(
+            'distribution prep', 'Prepare storefront launch materials.',
+            'passive_distribution_prep', 'manual',
+            workflow_pack={'pack_id':'passive_distribution_prep'},
+        )
+        required = [
+            'output/distribution_channel_matrix.md',
+            'output/primary_storefront_launch.md',
+            'output/product_1_listing.md',
+            'output/product_2_listing.md',
+            'output/bundle_listing.md',
+            'output/lead_magnet_capture.md',
+            'output/payment_fulfillment_map.md',
+            'output/publish_checklist.md',
+        ]
+        self.workspace.write_text(
+            mission['id'], 'vector', 'plans/distribution_strategy.md',
+            'Primary storefront: evidence-backed test channel. Fallback: another current channel.'
+        )
+        for rel in required:
+            body = 'PROVENANCE: test\n# Distribution output\n' + ('useful storefront detail\n' * 60)
+            if rel.endswith('payment_fulfillment_map.md'):
+                body += '\ncheckout payment settlement payout bank arrival customer delivery\n'
+            if rel.endswith('publish_checklist.md'):
+                body += '\nHUMAN ACTION REQUIRED: login, identity/tax, terms, payment connection, publish approval.\n'
+            self.workspace.write_text(mission['id'], 'forge', rel, body)
+        inspected = ['plans/distribution_strategy.md'] + required
+        report = self.engine.quality.evaluate(mission, {
+            'decision':'PASS','reasons':[],'instructions':'','inspected_paths':inspected,
+        })
+        self.assertEqual(report['decision'], 'PASS')
+        self.assertNotIn('passive_distribution_required_outputs', report['hard_failures'])
+        self.assertNotIn('passive_distribution_payment_truth_chain', report['hard_failures'])
+        self.assertNotIn('passive_distribution_human_gate', report['hard_failures'])
 
     def test_active_cash_service_routes_revisions_to_stage_that_can_fix_them(self):
         workflow = self.workflows.get('active_cash_service')
