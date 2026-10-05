@@ -484,18 +484,57 @@ def install_watchdog_task(root: Path):
     bat = root / "ULTRON_VACATION_WATCHDOG_WINDOWS.bat"
     if not bat.is_file():
         return {"installed": False, "reason": "watchdog_bat_missing"}
+
+    escaped_bat = str(bat).replace("'", "''")
+    ps = (
+        "$ErrorActionPreference='Stop';"
+        f"$name='{WATCHDOG_TASK_NAME}';"
+        f"$bat='{escaped_bat}';"
+        "$action=New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/d /c ""'+$bat+'""');"
+        "$triggers=@("
+        "(New-ScheduledTaskTrigger -AtLogOn),"
+        "(New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) "
+        "-RepetitionInterval (New-TimeSpan -Minutes 5) "
+        "-RepetitionDuration (New-TimeSpan -Days 3650))"
+        ");"
+        "$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun "
+        "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew;"
+        "Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null"
+    )
+    try:
+        proc = subprocess.run(
+            [
+                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-Command", ps,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=35,
+        )
+        if proc.returncode == 0:
+            return {
+                "installed": True,
+                "mode": "wake_logon_5m",
+                "returncode": 0,
+                "stdout": (proc.stdout or "")[-1000:],
+                "stderr": (proc.stderr or "")[-1000:],
+            }
+    except Exception as exc:
+        proc = None
+
     command = [
         "schtasks.exe", "/Create", "/F",
         "/SC", "MINUTE", "/MO", "5",
         "/TN", WATCHDOG_TASK_NAME,
         "/TR", f'"{bat}"',
     ]
-    proc = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    fallback = subprocess.run(command, capture_output=True, text=True, timeout=30)
     return {
-        "installed": proc.returncode == 0,
-        "returncode": proc.returncode,
-        "stdout": (proc.stdout or "")[-1000:],
-        "stderr": (proc.stderr or "")[-1000:],
+        "installed": fallback.returncode == 0,
+        "mode": "five_minute_fallback",
+        "returncode": fallback.returncode,
+        "stdout": (fallback.stdout or "")[-1000:],
+        "stderr": (fallback.stderr or "")[-1000:],
     }
 
 
