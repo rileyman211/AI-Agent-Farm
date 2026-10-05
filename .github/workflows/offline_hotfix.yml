@@ -25,6 +25,8 @@ on:
       - 'ULTRON_VACATION_STOP_WINDOWS.bat'
       - 'ULTRON_VACATION_MODE_WINDOWS.bat'
       - 'ULTRON_VACATION_MODE_WINDOWS.py'
+      - 'ULTRON_PROJECT_STATUS_WINDOWS.bat'
+      - 'ULTRON_PROJECT_STATUS_WINDOWS.py'
       - 'ULTRON_APPLY_NOW_WINDOWS.bat'
       - 'config/workflow_packs.json'
       - 'config/workflows/**'
@@ -74,6 +76,8 @@ jobs:
           cp ULTRON_VACATION_STOP_WINDOWS.bat patch/ULTRON_VACATION_STOP_WINDOWS.bat
           cp ULTRON_VACATION_STATUS_WINDOWS.bat patch/ULTRON_VACATION_STATUS_WINDOWS.bat
           cp ULTRON_VACATION_WATCHDOG_WINDOWS.bat patch/ULTRON_VACATION_WATCHDOG_WINDOWS.bat
+          cp ULTRON_PROJECT_STATUS_WINDOWS.py patch/ULTRON_PROJECT_STATUS_WINDOWS.py
+          cp ULTRON_PROJECT_STATUS_WINDOWS.bat patch/ULTRON_PROJECT_STATUS_WINDOWS.bat
           cp ULTRON_APPLY_NOW_WINDOWS.bat patch/ULTRON_APPLY_NOW_WINDOWS.bat
           cp config/workflow_packs.json patch/config/workflow_packs.json
           cp config/workflows/content_affiliate_pilot.json patch/config/workflows/content_affiliate_pilot.json
@@ -105,7 +109,7 @@ jobs:
           echo [1/6] Stopping stale ULTRON runtime...
           powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$rows=Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue; foreach($row in $rows){if([int]$row.OwningProcess -gt 0){Stop-Process -Id ([int]$row.OwningProcess) -Force -ErrorAction SilentlyContinue}}"
           echo [2/6] Backing up patched application files...
-          for %%F in ("frontend\app.js" "engine\commander.py" "engine\runner.py" "engine\providers.py" "engine\queueing.py" "engine\quality.py" "engine\passive_income_builder.py" "engine\passive_launch.py" "engine\passive_publish.py" "engine\passive_publication.py" "runtime.py" "ULTRON_TONIGHT_CASH_WINDOWS.py" "ULTRON_TONIGHT_CASH_WINDOWS.bat" "ULTRON_PASSIVE_INCOME_WINDOWS.py" "ULTRON_PASSIVE_INCOME_WINDOWS.bat" "ULTRON_VACATION_MODE_WINDOWS.py" "ULTRON_VACATION_MODE_WINDOWS.bat" "ULTRON_VACATION_STOP_WINDOWS.bat" "ULTRON_VACATION_STATUS_WINDOWS.bat" "ULTRON_VACATION_WATCHDOG_WINDOWS.bat" "ULTRON_APPLY_NOW_WINDOWS.bat" "config\workflow_packs.json" "config\workflows\content_affiliate_pilot.json" "config\workflows\passive_income_factory.json" "config\workflows\passive_distribution_prep.json" "config\active_cash_apply_queue.json" "active_cash\APPLY_NOW.html" "tools\requeue_latest_commander_safe_failures.py") do (
+          for %%F in ("frontend\app.js" "engine\commander.py" "engine\runner.py" "engine\providers.py" "engine\queueing.py" "engine\quality.py" "engine\passive_income_builder.py" "engine\passive_launch.py" "engine\passive_publish.py" "engine\passive_publication.py" "runtime.py" "ULTRON_TONIGHT_CASH_WINDOWS.py" "ULTRON_TONIGHT_CASH_WINDOWS.bat" "ULTRON_PASSIVE_INCOME_WINDOWS.py" "ULTRON_PASSIVE_INCOME_WINDOWS.bat" "ULTRON_VACATION_MODE_WINDOWS.py" "ULTRON_VACATION_MODE_WINDOWS.bat" "ULTRON_VACATION_STOP_WINDOWS.bat" "ULTRON_VACATION_STATUS_WINDOWS.bat" "ULTRON_VACATION_WATCHDOG_WINDOWS.bat" "ULTRON_PROJECT_STATUS_WINDOWS.py" "ULTRON_PROJECT_STATUS_WINDOWS.bat" "ULTRON_APPLY_NOW_WINDOWS.bat" "config\workflow_packs.json" "config\workflows\content_affiliate_pilot.json" "config\workflows\passive_income_factory.json" "config\workflows\passive_distribution_prep.json" "config\active_cash_apply_queue.json" "active_cash\APPLY_NOW.html" "tools\requeue_latest_commander_safe_failures.py") do (
             if exist "%ROOT%\%%~F" (
               for %%D in ("%BKP%\%%~dpF") do if not exist "%%~fD" mkdir "%%~fD" >nul 2>nul
               copy /y "%ROOT%\%%~F" "%BKP%\%%~F" >nul
@@ -127,13 +131,15 @@ jobs:
           copy /y "%~dp0ULTRON_VACATION_STOP_WINDOWS.bat" "%ROOT%\ULTRON_VACATION_STOP_WINDOWS.bat" >nul
           copy /y "%~dp0ULTRON_VACATION_STATUS_WINDOWS.bat" "%ROOT%\ULTRON_VACATION_STATUS_WINDOWS.bat" >nul
           copy /y "%~dp0ULTRON_VACATION_WATCHDOG_WINDOWS.bat" "%ROOT%\ULTRON_VACATION_WATCHDOG_WINDOWS.bat" >nul
+          copy /y "%~dp0ULTRON_PROJECT_STATUS_WINDOWS.py" "%ROOT%\ULTRON_PROJECT_STATUS_WINDOWS.py" >nul
+          copy /y "%~dp0ULTRON_PROJECT_STATUS_WINDOWS.bat" "%ROOT%\ULTRON_PROJECT_STATUS_WINDOWS.bat" >nul
           copy /y "%~dp0ULTRON_APPLY_NOW_WINDOWS.bat" "%ROOT%\ULTRON_APPLY_NOW_WINDOWS.bat" >nul
           echo [4/6] Validating prompt and Python...
           findstr /C:"excluding Price Marketing prospecting/services and excluding Etsy" "%ROOT%\frontend\app.js" >nul
           if errorlevel 1 goto :failed
           findstr /C:"Use the assets I already have: Price Marketing, my Wix site/blog" "%ROOT%\frontend\app.js" >nul
           if not errorlevel 1 goto :failed
-          py -3 -m py_compile "%ROOT%\engine\commander.py" "%ROOT%\engine\runner.py" "%ROOT%\engine\quality.py" "%ROOT%\engine\passive_income_builder.py" "%ROOT%\engine\passive_launch.py" "%ROOT%\engine\passive_publish.py" "%ROOT%\engine\passive_publication.py" "%ROOT%\runtime.py" "%ROOT%\ULTRON_TONIGHT_CASH_WINDOWS.py" "%ROOT%\ULTRON_PASSIVE_INCOME_WINDOWS.py" "%ROOT%\ULTRON_VACATION_MODE_WINDOWS.py"
+          py -3 -m py_compile "%ROOT%\engine\commander.py" "%ROOT%\engine\runner.py" "%ROOT%\engine\quality.py" "%ROOT%\engine\passive_income_builder.py" "%ROOT%\engine\passive_launch.py" "%ROOT%\engine\passive_publish.py" "%ROOT%\engine\passive_publication.py" "%ROOT%\runtime.py" "%ROOT%\ULTRON_TONIGHT_CASH_WINDOWS.py" "%ROOT%\ULTRON_PASSIVE_INCOME_WINDOWS.py" "%ROOT%\ULTRON_VACATION_MODE_WINDOWS.py" "%ROOT%\ULTRON_PROJECT_STATUS_WINDOWS.py"
           if errorlevel 1 goto :failed
           echo [5/6] Requeueing latest safe failed Commander jobs...
           set "ULTRON_REQUEUE_ROOT=%ROOT%"
