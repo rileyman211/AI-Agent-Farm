@@ -73,6 +73,27 @@ class PassiveLaunchDeskTests(unittest.TestCase):
         import json
         (root / 'passive_publish_packet.json').write_text(json.dumps(payload), encoding='utf-8')
 
+    def test_building_progress_reports_current_stage_and_artifacts(self):
+        self.materialize()
+        mission = self.mission('RUNNING')
+        mission['next_stage_id'] = 'production'
+        mission['active_agent'] = 'forge'
+        mission['steps'] = [
+            {'stage_id':'research','status':'COMPLETE','agent_id':'oracle','label':'NICHE + DEMAND RESEARCH'},
+            {'stage_id':'research_qa','status':'COMPLETE','agent_id':'watchdog','label':'NICHE RESEARCH QA'},
+            {'stage_id':'strategy','status':'COMPLETE','agent_id':'vector','label':'AUDIENCE + PRODUCT LADDER'},
+            {'stage_id':'scope_qa','status':'COMPLETE','agent_id':'watchdog','label':'CATALOG STRATEGY QA'},
+            {'stage_id':'production','status':'RUNNING','agent_id':'forge','label':'BUILD TWO-PRODUCT FLYWHEEL','attempt':1},
+        ]
+        snap = self.desk.snapshot([mission], {'jobs': []})
+        progress = snap['progress']
+        self.assertEqual(progress['current_stage_id'], 'production')
+        self.assertEqual(progress['active_agent'], 'forge')
+        self.assertEqual(progress['completed_stage_count'], 4)
+        self.assertGreaterEqual(progress['stage_progress_percent'], 57)
+        self.assertEqual(progress['source_files_ready'], len(SOURCE_FILES))
+        self.assertEqual(progress['packages_ready_count'], len(PACKAGE_FILES))
+
     def test_not_started_is_truth_bounded(self):
         snap = self.desk.snapshot([], {'jobs': []})
         self.assertFalse(snap['available'])
