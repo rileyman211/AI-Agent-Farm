@@ -20,7 +20,9 @@ class VacationFinalizeLauncherTests(unittest.TestCase):
         self.assertIn("New-ScheduledTaskTrigger -AtLogOn", text)
         self.assertIn("-WakeToRun", text)
         self.assertIn("-StartWhenAvailable", text)
-        self.assertIn("-RepetitionInterval (New-TimeSpan -Minutes 5)", text)
+        self.assertIn("-RepetitionInterval (New-TimeSpan -Minutes 2)", text)
+        self.assertIn("-RestartCount 5", text)
+        self.assertIn("SetThreadExecutionState", text)
 
     def test_offline_hotfix_contains_current_vacation_recovery_stack(self):
         text = (ROOT / ".github" / "workflows" / "offline_hotfix.yml").read_text(encoding="utf-8")
