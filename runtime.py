@@ -54,6 +54,7 @@ from engine.state import StateStore, utcnow
 from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
+from engine.passive_launch import PassiveLaunchDesk
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / 'frontend'
@@ -160,6 +161,7 @@ connector_work = ConnectorWorkQueue(DATA / 'connector_work.sqlite3', outreach_br
 payment_router = PaymentCloseRouter(DATA / 'payment_router.sqlite3', CONFIG / 'payment_router.json', active_cash, automation)
 payment_connector = PaymentConnectorBridge(DATA / 'payment_connector.sqlite3', payment_router)
 direct_sales = DirectSaleIntakeRouter(DATA / 'direct_sales.sqlite3', CONFIG / 'direct_sales.json', automation, store)
+passive_launch = PassiveLaunchDesk(RUNS)
 farm_control = FarmControlPlane(ROOT, DATA / 'farm_control.sqlite3', store, revenue, conversion, launch_doctor, workflow_packs, marketplace,
                                 affiliate=affiliate_ledger, content=content_pilot, publication=publication_desk,
                                 client_projects=client_projects, client_delivery=client_delivery,
@@ -329,6 +331,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(automation.snapshot())
         if parsed.path == '/api/commander':
             return self.json_response(commander.snapshot())
+        if parsed.path == '/api/passive-launch':
+            return self.json_response(passive_launch.snapshot(store.state.get('missions', []), automation.snapshot()))
         if parsed.path == '/api/revisions':
             payload = revision_jobs.snapshot(); payload['acceptance'] = revision_acceptance.snapshot()
             return self.json_response(payload)
