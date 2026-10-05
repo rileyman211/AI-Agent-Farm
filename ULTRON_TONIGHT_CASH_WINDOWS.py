@@ -122,9 +122,13 @@ def main():
             f"// priority {row.get('priority')} // job {str(row.get('job_id') or '')[:8]}"
         )
 
-    print("[5/5] Opening Commander...")
+    print("[5/5] Opening Apply Now dashboard...")
     try:
-        webbrowser.open(BASE + "/?view=commander")
+        dashboard = root / "active_cash" / "APPLY_NOW.html"
+        if dashboard.is_file():
+            webbrowser.open(dashboard.resolve().as_uri())
+        else:
+            webbrowser.open(BASE + "/?view=active-cash")
     except Exception:
         pass
     print()
