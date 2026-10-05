@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "purpose": "Tonight Cash startup queue: current public non-Price, non-Etsy online buyer demand. Restarting ULTRON imports these as Active Cash opportunities and queues local buyer-specific prep. Nothing is submitted automatically.",
+  "purpose": "Tonight Cash startup queue combining current public live-web opportunities and ULTRON-discovered buyer requests. Restarting ULTRON imports them as Active Cash opportunities and queues local buyer-specific prep. Nothing is submitted automatically.",
   "refreshed_at": "2026-10-04",
   "opportunities": [
     {
@@ -82,9 +82,29 @@
       "source_url": "https://www.upwork.com/freelance-jobs/apply/B2B-Lead-Generation-Contact-Research_~022106380117478208765/",
       "contact_reference": "Upwork application",
       "note": "Posted Oct 3, 2026; $10 fixed, ongoing project. SaaS client needs decision-maker research, validated contact details, and a clean spreadsheet. Low initial budget but current buyer intent and ongoing potential. Prepare only if Connects/application friction is acceptable."
+    },
+    {
+      "name": "ForgeForm — B2B Prospect Researcher",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 250,
+      "source_url": "https://www.upwork.com/jobs/~022106073303284613568",
+      "contact_reference": "Upwork application",
+      "note": "ULTRON-discovered public buyer request. $250 fixed B2B founder/decision-maker lead-list research with no outreach. Proposal already prepared at active_cash/proposals/forgeform_b2b_prospect_researcher.md. Current public search did not re-surface the listing, so VERIFY IT IS STILL OPEN BEFORE SPENDING CONNECTS."
+    },
+    {
+      "name": "IT Marketing Content Editor & QA",
+      "offer_id": "ai_microservice",
+      "channel": "marketplace",
+      "warmth": "inbound",
+      "expected_value": 25,
+      "source_url": "https://www.upwork.com/jobs/~022105899323735496595",
+      "contact_reference": "Upwork application",
+      "note": "ULTRON-discovered public buyer request with observed $20–$30/hour range. Proposal already prepared at active_cash/proposals/it_marketing_content_editor_qa.md. Current public search did not re-surface the listing, so VERIFY IT IS STILL OPEN BEFORE SPENDING CONNECTS. $25 here records the proposed hourly rate, not a promised project total."
     }
   ],
-  "truth_boundary": "Public listing found does not equal application, interview, contract, completed work, payment, payout, or bank arrival. Upwork submission remains a human/platform gate.",
+  "truth_boundary": "Public listing found or ULTRON-prepared proposal does not equal application, interview, contract, completed work, payment, payout, or bank arrival. Listings marked reverify must be checked before Connects are spent.",
   "send_policy": {
     "job_and_gig_outreach": {
       "overnight": "ALLOWED_WITH_OPERATOR_APPROVAL",
