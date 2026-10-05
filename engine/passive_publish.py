@@ -35,7 +35,7 @@ PROVIDER_LABELS = {
 }
 
 PROVIDER_MARKER = re.compile(
-    r'(?im)^\s*PRIMARY_PROVIDER\s*:\s*(direct_stripe_wix|gumroad|payhip|lemon_squeezy|ko_fi|other)\s*
+    r'(?im)^\s*PRIMARY_PROVIDER\s*:\s*(direct_stripe_wix|gumroad|payhip|lemon_squeezy|ko_fi|other)\s*$'
 )
 
 
@@ -197,7 +197,6 @@ class PassivePublishPacketBuilder:
                 'description': 'Approve the exact external listing/publication action after reviewing the bound packet.',
             },
         ]
-
         receipt_contract = {
             'required_for_verified_publication': [
                 'provider',
