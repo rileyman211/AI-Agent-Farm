@@ -986,7 +986,13 @@ class WorkflowEngine:
             if budget > 0 and projected_mission > budget:
                 raise RuntimeError(f'mission token budget exceeded before host tool execution ({projected_mission}/{budget})')
 
-        for round_no in range(4):
+        try:
+            max_host_rounds = int(os.environ.get('ULTRON_HOST_TOOL_ROUNDS', '6') or 6)
+        except Exception:
+            max_host_rounds = 6
+        max_host_rounds = max(4, min(8, max_host_rounds))
+
+        for round_no in range(max_host_rounds):
             ctx = dict(context)
             grant = self.power.effective(agent_id, mission['id'])
             ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
@@ -1081,7 +1087,7 @@ class WorkflowEngine:
 
             actions = payload.get('host_actions') or []
             if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
-                if round_no >= 3:
+                if round_no >= max_host_rounds - 1:
                     raise RuntimeError('live scout ORACLE did not produce any successful host-observed web research evidence')
                 self.store.event(
                     'RECOVERY',
@@ -1128,7 +1134,7 @@ class WorkflowEngine:
             output_tokens=total_out,
             metadata={
                 **metadata,
-                'host_tool_rounds': len(all_results) and min(3, round_no) or 0,
+                'host_tool_rounds': len(all_results) and min(max_host_rounds, round_no + 1) or 0,
                 'host_tool_results': all_results,
                 'json_repair_attempts': json_repairs,
             },
