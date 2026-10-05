@@ -127,6 +127,9 @@ class AutomationQueue:
             'out-of-scope workspace path',
             'connection reset',
             'connection refused',
+            'forcibly closed by the remote host',
+            'winerror 10054',
+            'connection aborted',
             'timed out',
         )
         return any(x in msg for x in transient)
@@ -679,7 +682,15 @@ class AutomationQueue:
             return 'ROLE_SCOPE'
         if 'run ended interrupted' in msg or 'completed without output' in msg:
             return 'PROVIDER_INTERRUPTED'
-        if 'unavailable at' in msg or 'connection reset' in msg or 'connection refused' in msg or 'timed out' in msg:
+        if (
+            'unavailable at' in msg
+            or 'connection reset' in msg
+            or 'connection refused' in msg
+            or 'forcibly closed by the remote host' in msg
+            or 'winerror 10054' in msg
+            or 'connection aborted' in msg
+            or 'timed out' in msg
+        ):
             return 'PROVIDER_CONNECTIVITY'
         if 'web research' in msg or 'web.search' in msg or 'web.fetch' in msg or 'web evidence' in msg:
             return 'WEB_RESEARCH'
