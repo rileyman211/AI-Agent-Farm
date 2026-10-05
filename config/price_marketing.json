@@ -1,11 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "brand": {
     "name": "Price Marketing Co.",
     "email": "pricemarketing727@gmail.com",
     "phone": "727-337-8964",
     "market": "Pinellas County / St. Petersburg, Florida",
-    "positioning": "Local-business marketing focused on calls, direct orders, leads, repeat business, and local visibility."
+    "positioning": "Local-business marketing focused on calls, direct orders, leads, repeat business, and local visibility.",
+    "hihello": "https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0"
   },
   "packages": [
     {
@@ -40,25 +41,152 @@
     "rule": "A prospect may qualify on one meaningful deficiency. Do not reject merely because it has a website, logo, Google listing, or ~80 reviews. Reject/hold when the presence is polished across the major dimensions."
   },
   "asset_standard": {
-    "asset_a": "OWNER-FACING growth proposal. Must identify what already works, the conversion gap, exactly 3 specific growth moves, a conservative illustrative opportunity only when assumptions are supportable, a Week 1-4 action plan, 4-6 concrete deliverables, and a current Price Marketing package/price. Never insult the business or present estimates as guarantees.",
-    "asset_b": "CUSTOMER-FACING finished media piece. It sells the prospect business to customers, not Price Marketing to the owner. No ROI, modeled revenue, package pricing, audit language, growth-opportunity analysis, or 30-day plan. Use only verified products/services, factual benefits, correct CTA/contact/location, and authentic imagery when available. If media is unavailable, do not invent a storefront/employee/product.",
-    "asset_c": "INTERNAL confidential decision-maker pitch sheet. Include business snapshot, sourced/confidence-labeled decision maker or explicit unknown, estimated best visit window labeled as an estimate unless verified, evidence-based vs sales-hypothesis owner concerns, lead angle + do-not-lead angle, 20-40 second personalized pitch, whether to show A or B first, 3-5 tailored questions, 2-4 objections/responses, low-pressure close, and owner-not-there/busy follow-up plan.",
-    "required_files": [
-      "output/asset_a_service_sheet.md",
-      "output/asset_b_media_concept.md",
-      "output/asset_c_personalized_pitch.md",
-      "output/walk_in_script.md",
-      "output/follow_up_draft.md"
-    ],
-    "rendered_files": [
-      "output/asset_a_service_sheet.pdf",
-      "output/asset_a_service_sheet.png",
-      "output/asset_b_media_concept.pdf",
-      "output/asset_b_media_concept.png",
-      "output/asset_c_personalized_pitch.pdf",
-      "output/asset_c_personalized_pitch.png"
-    ],
-    "print": "8.5x11 portrait. Host renders PDF plus 300-DPI PNG for A/B/C. Critical facts remain source-backed; visual inspection still occurs at Commander review before presentation."
+    "asset_a": {
+      "purpose": "Sell Price Marketing to the owner: Opportunity -> Numbers -> Growth Strategy -> 30-Day Plan -> What Price Marketing Builds.",
+      "top_visual_ratio": "approximately 40-50%",
+      "required": [
+        "business name",
+        "location",
+        "short strong headline",
+        "hero media",
+        "supporting media",
+        "why this matters",
+        "exactly 3 growth opportunities",
+        "illustrative revenue math with assumptions",
+        "30-day four-week plan",
+        "5-7 concrete Price Marketing deliverables",
+        "Price Marketing contact footer"
+      ],
+      "math_rule": "Show the math. Illustrative only. Never inflate assumptions merely to make the result look impressive.",
+      "disclaimer": "Illustrative example only. Actual results may vary based on pricing, volume, capacity, seasonality, execution, and owner-confirmed business data."
+    },
+    "asset_b": {
+      "purpose": "Customer-facing finished advertising that sells the prospect's real product/service to customers, not Price Marketing to the owner.",
+      "target_visual_ratio": "approximately 65-85%",
+      "required": [
+        "business branding",
+        "one powerful headline",
+        "dominant hero product/service",
+        "supporting media",
+        "short customer benefits",
+        "strong CTA",
+        "verified phone/address when used",
+        "truthful order/booking instructions",
+        "functional tested QR when appropriate"
+      ],
+      "forbidden": [
+        "ROI analysis",
+        "revenue projections",
+        "package pricing",
+        "Price Marketing sales pitch",
+        "audit language",
+        "30-day plan",
+        "invented prices",
+        "invented products/services"
+      ],
+      "format_rule": "Choose the single best business-specific customer media format; do not force every prospect into the same template."
+    },
+    "asset_c": {
+      "purpose": "Internal personalized pitch/field sheet for Riley.",
+      "required": [
+        "verified business overview",
+        "verified strengths",
+        "business age only if verified",
+        "current customer channels",
+        "who to ask for or explicit decision-maker-not-verified statement",
+        "estimated outreach window based on business hours/category",
+        "15-30 second natural opening",
+        "3-5 talking points",
+        "approximately 4 discovery questions",
+        "objections/responses",
+        "simple next step"
+      ],
+      "identity_rule": "Never pretend to know an owner's actual schedule unless publicly verified."
+    },
+    "asset_source_manifest": {
+      "file": "intelligence/asset_source_manifest.json",
+      "required": true,
+      "fields": [
+        "business_name",
+        "source_url",
+        "source_type",
+        "asset_kind",
+        "description",
+        "official_business_source",
+        "local_path_if_downloaded",
+        "usage_note"
+      ],
+      "rules": [
+        "Prefer official business logo/product/service/storefront media for prospect-specific private concepts when usable.",
+        "Record every source URL used for visual research.",
+        "Generated supporting photography may be used as concept imagery but must never be presented as observed storefront/employee/product proof.",
+        "Never trust generated image text for logos, names, prices, phone numbers, menus, signage or headlines."
+      ]
+    },
+    "file_requirements": {
+      "finals": [
+        "Business_Name_Asset_A_Sales_Growth_Plan.pdf",
+        "Business_Name_Asset_B_Customer_Media.pdf",
+        "Business_Name_Asset_C_Personalized_Pitch.pdf"
+      ],
+      "size": "8.5x11",
+      "orientation": "portrait",
+      "one_page_each": true,
+      "full_color": true,
+      "print_ready": true,
+      "user_facing_final_format": "PDF",
+      "internal_qa_files": [
+        "300-DPI rendered PNGs",
+        "A|B|C contact sheet",
+        "source manifest",
+        "QA report"
+      ]
+    },
+    "mandatory_qa": {
+      "first_pass": [
+        "business name",
+        "phone",
+        "address",
+        "menu/service facts",
+        "spelling",
+        "grammar",
+        "math",
+        "QR destination",
+        "owner info",
+        "founded/business-age claims",
+        "clipping",
+        "overlap",
+        "margins",
+        "spacing",
+        "font size",
+        "contrast",
+        "image crops",
+        "aspect ratios"
+      ],
+      "human_design_revision": [
+        "over-symmetry",
+        "repeated card structures",
+        "generic stock people",
+        "unrealistic mechanics",
+        "impossible food",
+        "strange hands/tools",
+        "generic copy",
+        "overlong copy",
+        "awkward line breaks",
+        "border collisions",
+        "poor negative space",
+        "decorative clutter"
+      ],
+      "copy_humanization": "Prefer simple local-business language. Avoid generic AI-marketing phrasing when simpler wording works.",
+      "side_by_side_test": [
+        "A/B/C instantly distinguishable",
+        "A makes opportunity compelling",
+        "B looks publishable by the prospect",
+        "C helps Riley immediately before contact",
+        "all three feel related but not identical",
+        "nothing immediately looks AI-generated"
+      ]
+    }
   },
   "crm_stages": [
     "NEW",
@@ -74,6 +202,18 @@
     "NEEDS_ATTENTION"
   ],
   "source_prompts": [
+    {
+      "file": "docs/source_prompts/CURRENT_MASTER_3_ASSET_PRODUCTION.md",
+      "role": "canonical_current_asset_standard",
+      "source_name": "Price_Marketing_Master_3_Asset_Production_Prompt(3).pdf",
+      "source_modified_at": "2026-10-03"
+    },
+    {
+      "file": "docs/source_prompts/CURRENT_MASTER_LOCAL_PROSPECT_FINDER.md",
+      "role": "canonical_current_prospect_standard",
+      "source_name": "Price_Marketing_Master_Local_Prospect_Finder.pdf",
+      "source_modified_at": "2026-10-04"
+    },
     {
       "file": "docs/source_prompts/Price_Marketing_Master_Local_Prospect_Finder.pdf",
       "sha256": "6ccbef4d8ea0b20084cc7bc6133c269ab20d540b57e5dce483c3597b6f8f78bf"
@@ -92,5 +232,12 @@
       "onboarding_complete"
     ],
     "proposal_note": "Host-generated proposal is a scope/price summary, not a legal service agreement."
+  },
+  "current_asset_master": {
+    "title": "Price Marketing MASTER 3-ASSET LOCAL BUSINESS PRODUCTION PROMPT",
+    "source_file": "Price_Marketing_Master_3_Asset_Production_Prompt(3).pdf",
+    "source_modified_at": "2026-10-03",
+    "canonical_rules": "docs/source_prompts/CURRENT_MASTER_3_ASSET_PRODUCTION.md",
+    "pages": 13
   }
 }
