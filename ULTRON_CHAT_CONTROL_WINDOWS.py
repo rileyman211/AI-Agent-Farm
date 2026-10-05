@@ -16,30 +16,32 @@ HISTORY = ROOT / "data" / "chat_command_history.jsonl"
 
 BUYER_PARAMS = {
     "query": (
-        "REMOTE CHAT CASH SCOUT: find current public buyer requests, freelance/job posts, agency overflow, "
-        "creator/consultant help requests, and online-business requests. Prefer last 72 hours; normally reject "
-        "older than 14 days unless clearly open. Require a real public professional application/contact path. "
-        "Prioritize fast-turn work ULTRON can fulfill: lead research, presentations/documents, copy/content, "
-        "landing pages, audits, simple graphics, sales collateral, structured research, and similar digital work. "
-        "Exclude Price Marketing and Etsy. Prepare every verified opportunity."
+        "LIFE-SCIENCE ONLY: find current public evidence for biotech, pharmaceutical, CRO, PBM, payer, "
+        "specialty-pharmacy, GPO, health-system, and life-science-services organizations that may need "
+        "market-access, pricing/contracting, commercial operations, rebate/chargeback/gross-to-net, "
+        "pharmacy/payer strategy, clinical-development support, vendor research, or B2B research. "
+        "Identify Director, Senior Director, VP, SVP, Head, or C-suite decision-makers. Require a source-backed "
+        "company trigger/need signal plus public professional evidence for the person's role. Prefer signals from "
+        "the last 90 days. Exclude Etsy, Price Marketing local prospecting, Upwork, Fiverr, generic freelance "
+        "marketplaces, and generic job-board hunting. Prepare source-backed dossiers and personalized outreach drafts."
     ),
-    "buyer_types": "job posters, agencies, consultants, creators, online businesses, current freelance buyers",
-    "quantity": "8",
-    "auto_prepare_count": "8",
+    "buyer_types": "biotech, pharma, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers",
+    "quantity": "30",
+    "auto_prepare_count": "15",
 }
 
 MONEY_PARAMS = {
-    "goal": "Find the strongest realistic zero/low-upfront paths to collected revenue now; current buyer demand first; exclude Price Marketing and Etsy",
-    "assets": "ULTRON research/production, Active Cash queue, direct digital products, content production, live payment capability where legitimately connected",
+    "goal": "Life-science B2B revenue only: identify organizations and decision-makers with evidence-backed needs that fit research, prospect intelligence, market-access/commercial support, or related knowledge-work deliverables",
+    "assets": "ULTRON research/production, source-backed prospect dossiers, personalized outreach drafts, approved email workflow, live Stripe only after a legitimate buyer agrees",
     "budget": "$0 upfront preferred; never spend without explicit operator approval",
-    "horizon": "Now through the next 24 hours",
+    "horizon": "Current opportunities and near-term commercial triggers; exclude Etsy, Price Marketing, Upwork, Fiverr, and generic freelance marketplaces",
 }
 
 PASSIVE_PARAMS = {
-    "goal": "Build an evidence-backed reusable two-product catalog and traffic flywheel with a realistic path to repeat sales",
-    "audience_hint": "Choose the strongest current evidence-backed buyer niche; avoid duplicating prior catalogs when a better niche/problem exists",
-    "product_constraints": "Digital-only, reusable, low support burden, no inventory, no paid ads required, differentiated from generic free AI output, exclude Price Marketing services and Etsy",
-    "distribution_constraints": "No Etsy; do not use Price Marketing as storefront; $0 upfront preferred; external account/terms/payment/publish actions remain gated",
+    "goal": "Life-science authority and prospecting support only: create reusable research briefs, account-intelligence assets, or educational content that strengthens the life-science B2B pipeline",
+    "audience_hint": "Biotech, pharma, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, and life-science-services decision-makers",
+    "product_constraints": "No Etsy, no generic digital-product marketplace work, no Price Marketing local-business work, no Upwork/Fiverr prospecting",
+    "distribution_constraints": "Keep outputs local or draft-only unless the operator explicitly approves an external publish/send action",
 }
 
 
