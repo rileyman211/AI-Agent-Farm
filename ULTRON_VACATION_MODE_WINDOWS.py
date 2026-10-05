@@ -173,6 +173,24 @@ def enqueue(api_token: str, pack_id: str, params: dict, priority: int):
     )
 
 
+OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
+
+
+def enqueue_if_idle(api_token: str, pack_id: str, params: dict, priority: int):
+    snap = request_json("/api/automation", token=api_token)
+    for row in snap.get("jobs") or []:
+        if str(row.get("pack_id") or "") != pack_id:
+            continue
+        if str(row.get("state") or "").upper() not in OPEN_JOB_STATES:
+            continue
+        reused = dict(row)
+        reused["vacation_reused_existing"] = True
+        return reused
+    job = enqueue(api_token, pack_id, params, priority)
+    job["vacation_reused_existing"] = False
+    return job
+
+
 def add_schedule(api_token: str, *, name: str, pack_id: str, params: dict, interval_minutes: int, max_runs: int, priority: int):
     return request_json(
         "/api/automation/schedules",
@@ -187,7 +205,7 @@ def add_schedule(api_token: str, *, name: str, pack_id: str, params: dict, inter
             "enabled": True,
             "max_runs": max_runs,
             "priority": priority,
-            "overlap_policy": "QUEUE_ANYWAY",
+            "overlap_policy": "SKIP_IF_OPEN",
         },
         timeout=45,
     )
@@ -443,10 +461,13 @@ def start(root: Path):
 
     print("[3/7] Queuing initial cash/passive work...")
     initial_jobs = [
-        enqueue(api_token, "active_cash_buyer_scout", BUYER_PARAMS, 100),
-        enqueue(api_token, "money_opportunity_scout", MONEY_PARAMS, 92),
-        enqueue(api_token, "passive_income_factory", PASSIVE_PARAMS, 72),
+        enqueue_if_idle(api_token, "active_cash_buyer_scout", BUYER_PARAMS, 100),
+        enqueue_if_idle(api_token, "money_opportunity_scout", MONEY_PARAMS, 92),
+        enqueue_if_idle(api_token, "passive_income_factory", PASSIVE_PARAMS, 72),
     ]
+    for row in initial_jobs:
+        if row.get("vacation_reused_existing"):
+            log(root, f"Vacation Mode reused open {row.get('pack_id')} job {str(row.get('id') or '')[:8]} instead of duplicating it")
 
     print("[4/7] Creating seven-day recurring schedules...")
     schedules = [
