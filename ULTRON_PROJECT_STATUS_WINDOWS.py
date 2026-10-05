@@ -38,6 +38,22 @@ def safe(path: str, token: str):
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
+def _compact_job(job: dict) -> dict:
+    return {
+        "id": job.get("id"),
+        "pack_id": job.get("pack_id"),
+        "state": job.get("state"),
+        "mission_id": job.get("mission_id"),
+        "priority": job.get("priority"),
+        "error": job.get("error"),
+        "failure_kind": job.get("failure_kind"),
+        "recovery_state": job.get("recovery_state"),
+        "retry_count": job.get("retry_count"),
+        "created_at": job.get("created_at"),
+        "updated_at": job.get("updated_at"),
+    }
+
+
 def summarize(snapshot: dict) -> dict:
     automation = snapshot.get("automation", {}).get("data") or {}
     passive = snapshot.get("passive_launch", {}).get("data") or {}
@@ -50,6 +66,30 @@ def summarize(snapshot: dict) -> dict:
         state = str(job.get("state") or "UNKNOWN")
         counts[state] = counts.get(state, 0) + 1
 
+    passive_mission = passive.get("mission") or {}
+    passive_jobs = [
+        job for job in jobs
+        if str(job.get("pack_id") or "") == "passive_income_factory"
+        or (
+            passive_mission.get("id")
+            and str(job.get("mission_id") or "") == str(passive_mission.get("id") or "")
+        )
+    ]
+    latest_passive_job = _compact_job(passive_jobs[0]) if passive_jobs else None
+    waiting_human = [_compact_job(job) for job in jobs if str(job.get("state") or "") == "WAITING_HUMAN"]
+    paused = [_compact_job(job) for job in jobs if str(job.get("state") or "") == "PAUSED"]
+    failed = [_compact_job(job) for job in jobs if str(job.get("state") or "") == "FAILED"]
+
+    passive_failure = {
+        "mission_id": passive_mission.get("id"),
+        "mission_status": passive_mission.get("status"),
+        "mission_error": passive_mission.get("error"),
+        "host_qa": passive_mission.get("host_qa"),
+        "revision_count": passive_mission.get("revision_count"),
+        "max_revisions": passive_mission.get("max_revisions"),
+        "latest_job": latest_passive_job,
+    }
+
     return {
         "runtime_reachable": bool(snapshot.get("health", {}).get("ok")),
         "passive_state": passive.get("state"),
@@ -57,7 +97,11 @@ def summarize(snapshot: dict) -> dict:
         "passive_operator_required": passive.get("operator_required"),
         "passive_packages_ready": passive.get("packages_ready"),
         "passive_publication_verified": passive.get("external_publication_verified"),
-        "automation_job_counts": counts,
+        "passive_failure": passive_failure,
+        "automation_job_counts_recent_window": counts,
+        "waiting_human_jobs": waiting_human[:5],
+        "paused_jobs": paused[:5],
+        "recent_failed_jobs": failed[:8],
         "operator_next_action": operator.get("next_operator_action"),
         "operator_task_count": len(operator.get("tasks") or []),
         "farm_next_operator_action": farm.get("next_operator_action"),
@@ -111,7 +155,22 @@ def main():
     print("passive_next_action:", s["passive_next_action"])
     print("passive_operator_required:", s["passive_operator_required"])
     print("passive_packages_ready:", s["passive_packages_ready"])
-    print("automation_job_counts:", json.dumps(s["automation_job_counts"], sort_keys=True))
+    pf = s.get("passive_failure") or {}
+    print("passive_mission_id:", pf.get("mission_id"))
+    print("passive_mission_status:", pf.get("mission_status"))
+    print("passive_mission_error:", pf.get("mission_error"))
+    print("passive_host_qa:", pf.get("host_qa"))
+    print("passive_revision_count:", f"{pf.get('revision_count')}/{pf.get('max_revisions')}")
+    latest = pf.get("latest_job") or {}
+    print("passive_job_state:", latest.get("state"))
+    print("passive_job_failure_kind:", latest.get("failure_kind"))
+    print("passive_job_recovery_state:", latest.get("recovery_state"))
+    print("passive_job_retry_count:", latest.get("retry_count"))
+    print("passive_job_error:", latest.get("error"))
+    print("automation_job_counts_recent_window:", json.dumps(s["automation_job_counts_recent_window"], sort_keys=True))
+    print("waiting_human_jobs:", json.dumps(s["waiting_human_jobs"], sort_keys=True))
+    print("paused_jobs:", json.dumps(s["paused_jobs"], sort_keys=True))
+    print("recent_failed_jobs:", json.dumps(s["recent_failed_jobs"], sort_keys=True))
     print("operator_next_action:", s["operator_next_action"])
     print("status_file:", OUT)
     print()
