@@ -64,6 +64,40 @@ class OperatorV20Tests(unittest.TestCase):
             db.close()
             self.assertIsNotNone(result['pre_restore_backup'])
 
+    def test_backup_open_wal_database_is_consistent_and_sidecars_are_excluded(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp_path = Path(td)
+            data = tmp_path / 'data'; data.mkdir()
+            (data / 'state.json').write_text('{"ok":true}', encoding='utf-8')
+            db_path = data / 'live.sqlite3'
+            db = sqlite3.connect(db_path)
+            try:
+                db.execute('PRAGMA journal_mode=WAL')
+                db.execute('create table t(v text)')
+                db.execute('insert into t(v) values (?)', ('committed-in-wal',))
+                db.commit()
+                # Simulate other transient SQLite sidecars that may disappear while
+                # Windows is enumerating the data tree.
+                (data / 'orphan.sqlite3-shm').write_bytes(b'transient')
+                (data / 'orphan.sqlite3-journal').write_bytes(b'transient')
+
+                out = tmp_path / 'backup'
+                result = ultron_operator.backup(out, data_dir=data)
+                self.assertTrue(result['ok'])
+                self.assertIn('live.sqlite3', result['files'])
+                self.assertNotIn('orphan.sqlite3-shm', result['files'])
+                self.assertNotIn('orphan.sqlite3-journal', result['files'])
+
+                copied = sqlite3.connect(out / 'live.sqlite3')
+                try:
+                    self.assertEqual(copied.execute('select v from t').fetchone()[0], 'committed-in-wal')
+                    self.assertEqual(copied.execute('PRAGMA integrity_check').fetchone()[0].lower(), 'ok')
+                finally:
+                    copied.close()
+                self.assertTrue(ultron_operator.verify_backup(out)['ok'])
+            finally:
+                db.close()
+
     def test_backup_tamper_is_detected(self):
         with tempfile.TemporaryDirectory() as td:
             tmp_path = Path(td)
