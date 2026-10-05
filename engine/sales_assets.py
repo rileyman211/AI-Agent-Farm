@@ -9,11 +9,12 @@ from typing import Any, Dict, List
 
 import fitz
 from PIL import Image, ImageOps
+from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer
+from reportlab.platypus import BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, Image as RLImage, KeepInFrame, Table, TableStyle
 
 
 ASSETS = [
@@ -63,6 +64,7 @@ class SalesAssetRenderer:
         rendered: List[Dict[str, Any]] = []
         business = _safe_business_name(business_name)
         contact_inputs: List[Path] = []
+        media_paths = self._media_paths(workspace_root)
 
         for md_name, pdf_name, png_name, kicker, subtitle, final_suffix in ASSETS:
             src = output / md_name
@@ -70,7 +72,7 @@ class SalesAssetRenderer:
                 continue
             dst = output / pdf_name
             png = output / png_name
-            self._render_one(src, dst, kicker, subtitle)
+            self._render_one(src, dst, kicker, subtitle, media_paths)
             page_count, width_px, height_px = self._render_png(dst, png)
 
             named_pdf = output / f'{business}_{final_suffix}.pdf'
@@ -147,7 +149,94 @@ class SalesAssetRenderer:
                 except Exception:
                     pass
 
-    def _render_one(self, src: Path, dst: Path, kicker: str, subtitle: str):
+    @staticmethod
+    def _media_paths(workspace_root: Path) -> List[Path]:
+        root = workspace_root.resolve()
+        rows = []
+        manifest = root / 'intelligence' / 'asset_source_manifest.json'
+        if manifest.is_file():
+            try:
+                raw = json.loads(manifest.read_text(encoding='utf-8'))
+                rows = raw.get('sources') if isinstance(raw, dict) else []
+                rows = rows if isinstance(rows, list) else []
+            except Exception:
+                rows = []
+
+        found: List[Path] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            raw_path = str(row.get('local_path_if_downloaded') or '').strip()
+            if not raw_path:
+                continue
+            if raw_path.startswith('workspace:'):
+                path = (root / raw_path.split(':', 1)[1].lstrip('/\\')).resolve()
+            else:
+                path = Path(raw_path)
+                path = path.resolve() if path.is_absolute() else (root / path).resolve()
+            if path != root and root not in path.parents:
+                continue
+            if path.is_file() and path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'} and path.stat().st_size > 1000:
+                if path not in found:
+                    found.append(path)
+
+        media_dir = root / 'media'
+        if media_dir.is_dir():
+            for path in sorted(media_dir.iterdir(), key=lambda p: p.name.lower()):
+                if path.is_file() and path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'} and path.stat().st_size > 1000:
+                    if path not in found:
+                        found.append(path)
+        return found[:8]
+
+    @staticmethod
+    def _cropped_image(path: Path, cache_dir: Path, *, name: str, width_px: int, height_px: int) -> Path:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        out = cache_dir / f'{name}.jpg'
+        with Image.open(path) as image:
+            image = image.convert('RGB')
+            fitted = ImageOps.fit(image, (width_px, height_px), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+            fitted.save(out, format='JPEG', quality=90, optimize=True)
+        return out
+
+    def _visual_flowables(self, workspace_root: Path, media_paths: List[Path], kicker: str):
+        if not media_paths or kicker == 'ASSET C':
+            return []
+        cache = workspace_root / 'meta' / 'sales_render_media'
+        if kicker == 'ASSET A':
+            selected = media_paths[:3]
+            cells = []
+            for idx, path in enumerate(selected):
+                crop = self._cropped_image(path, cache, name=f'a_{idx}', width_px=700, height_px=390)
+                cells.append(RLImage(str(crop), width=2.15 * inch, height=1.20 * inch))
+            table = Table([cells], colWidths=[2.22 * inch] * len(cells), hAlign='LEFT')
+            table.setStyle(TableStyle([
+                ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                ('TOPPADDING', (0, 0), (-1, -1), 0),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ]))
+            return [table]
+
+        hero = self._cropped_image(media_paths[0], cache, name='b_hero', width_px=1600, height_px=650)
+        flow = [RLImage(str(hero), width=6.80 * inch, height=2.76 * inch), Spacer(1, 4)]
+        supports = media_paths[1:4]
+        if supports:
+            cells = []
+            for idx, path in enumerate(supports):
+                crop = self._cropped_image(path, cache, name=f'b_support_{idx}', width_px=650, height_px=370)
+                cells.append(RLImage(str(crop), width=2.12 * inch, height=1.20 * inch))
+            table = Table([cells], colWidths=[2.20 * inch] * len(cells), hAlign='LEFT')
+            table.setStyle(TableStyle([
+                ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                ('TOPPADDING', (0, 0), (-1, -1), 0),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+            ]))
+            flow.append(table)
+        return flow
+
+    def _render_one(self, src: Path, dst: Path, kicker: str, subtitle: str, media_paths: List[Path]):
         brand = self.config.get('brand', {})
         text = src.read_text(encoding='utf-8', errors='replace')
         is_media = kicker == 'ASSET B'
@@ -216,6 +305,7 @@ class SalesAssetRenderer:
             ),
             Paragraph(_clean(display_brand if is_media else subtitle), title_style),
         ]
+        story.extend(self._visual_flowables(src.parents[1], media_paths, kicker))
         skipped_media_business_h2 = False
         for raw in text.splitlines():
             line = raw.strip()
@@ -238,4 +328,6 @@ class SalesAssetRenderer:
                 continue
             else:
                 story.append(Paragraph(_clean(line), body))
-        doc.build(story)
+        # Current master requires one-page assets. FORGE is instructed to keep copy concise;
+        # KeepInFrame is only a deterministic last-resort guard against a spill to page two.
+        doc.build([KeepInFrame(doc.width, doc.height, story, mode='shrink')])
