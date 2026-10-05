@@ -1,0 +1,303 @@
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = "http://127.0.0.1:8765"
+ROOT = Path(__file__).resolve().parent
+HISTORY = ROOT / "data" / "chat_command_history.jsonl"
+
+BUYER_PARAMS = {
+    "query": (
+        "REMOTE CHAT CASH SCOUT: find current public buyer requests, freelance/job posts, agency overflow, "
+        "creator/consultant help requests, and online-business requests. Prefer last 72 hours; normally reject "
+        "older than 14 days unless clearly open. Require a real public professional application/contact path. "
+        "Prioritize fast-turn work ULTRON can fulfill: lead research, presentations/documents, copy/content, "
+        "landing pages, audits, simple graphics, sales collateral, structured research, and similar digital work. "
+        "Exclude Price Marketing and Etsy. Prepare every verified opportunity."
+    ),
+    "buyer_types": "job posters, agencies, consultants, creators, online businesses, current freelance buyers",
+    "quantity": "8",
+    "auto_prepare_count": "8",
+}
+
+MONEY_PARAMS = {
+    "goal": "Find the strongest realistic zero/low-upfront paths to collected revenue now; current buyer demand first; exclude Price Marketing and Etsy",
+    "assets": "ULTRON research/production, Active Cash queue, direct digital products, content production, live payment capability where legitimately connected",
+    "budget": "$0 upfront preferred; never spend without explicit operator approval",
+    "horizon": "Now through the next 24 hours",
+}
+
+PASSIVE_PARAMS = {
+    "goal": "Build an evidence-backed reusable two-product catalog and traffic flywheel with a realistic path to repeat sales",
+    "audience_hint": "Choose the strongest current evidence-backed buyer niche; avoid duplicating prior catalogs when a better niche/problem exists",
+    "product_constraints": "Digital-only, reusable, low support burden, no inventory, no paid ads required, differentiated from generic free AI output, exclude Price Marketing services and Etsy",
+    "distribution_constraints": "No Etsy; do not use Price Marketing as storefront; $0 upfront preferred; external account/terms/payment/publish actions remain gated",
+}
+
+
+def utcnow():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def record(command: str, result: dict):
+    HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    row = {"created_at": utcnow(), "command": command, "result": result}
+    with HISTORY.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def request_json(path: str, *, token: str = "", method: str = "GET", payload=None, timeout: int = 30):
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["X-ULTRON-Token"] = token
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8") or "{}")
+
+
+def health_ok():
+    try:
+        return bool(request_json("/api/health", timeout=3).get("ok"))
+    except Exception:
+        return False
+
+
+def start_runtime():
+    if health_ok():
+        return
+    launcher = ROOT / "ULTRON_LIVE_WINDOWS.bat"
+    if not launcher.is_file():
+        launcher = ROOT / "ULTRON_START_WINDOWS.bat"
+    if not launcher.is_file():
+        raise RuntimeError("ULTRON launcher not found")
+    subprocess.Popen(["cmd.exe", "/c", "start", "", str(launcher)], cwd=str(ROOT))
+    import time
+    deadline = time.time() + 75
+    while time.time() < deadline:
+        if health_ok():
+            return
+        time.sleep(1.5)
+    raise RuntimeError("ULTRON runtime did not become healthy")
+
+
+def token():
+    value = str(request_json("/api/bootstrap", timeout=8).get("token") or "")
+    if not value:
+        raise RuntimeError("ULTRON bootstrap returned no token")
+    return value
+
+
+def parse_command(raw: str):
+    text = str(raw or "").strip()
+    if not text:
+        return {"action": "help"}
+    low = text.lower()
+
+    if low in {"help", "commands", "?"}:
+        return {"action": "help"}
+    if low in {"status", "health", "check", "check ultron"}:
+        return {"action": "status"}
+    if low in {"logs", "log", "recent logs"}:
+        return {"action": "logs"}
+    if low in {"buyer scout", "scout buyers", "buyers", "cash scout"}:
+        return {"action": "buyer_scout"}
+    if low in {"money scout", "scout money", "money"}:
+        return {"action": "money_scout"}
+    if low in {"passive", "passive factory", "build products"}:
+        return {"action": "passive"}
+    if low in {"vacation on", "vacation start", "start vacation", "vacation mode"}:
+        return {"action": "vacation_start"}
+    if low in {"vacation off", "vacation stop", "stop vacation"}:
+        return {"action": "vacation_stop"}
+    if low in {"vacation status", "status vacation"}:
+        return {"action": "vacation_status"}
+    if low in {"start", "start ultron", "wake ultron"}:
+        return {"action": "start"}
+    for prefix in ("commander ", "run "):
+        if low.startswith(prefix):
+            prompt = text[len(prefix):].strip()
+            if not prompt:
+                raise ValueError("Commander prompt is empty")
+            return {"action": "commander", "prompt": prompt}
+    raise ValueError(
+        "Unsupported remote command. Use help, status, logs, buyer scout, money scout, passive, "
+        "vacation on/off/status, start, or commander <prompt>."
+    )
+
+
+def compact_job(job):
+    return {
+        "id": job.get("id"),
+        "pack_id": job.get("pack_id"),
+        "state": job.get("state"),
+        "priority": job.get("priority"),
+        "error": (job.get("error") or "")[:240],
+    }
+
+
+def execute(parsed: dict):
+    action = parsed["action"]
+
+    if action == "help":
+        return {
+            "ok": True,
+            "commands": [
+                "status",
+                "logs",
+                "buyer scout",
+                "money scout",
+                "passive",
+                "vacation on",
+                "vacation off",
+                "vacation status",
+                "start",
+                "commander <your instruction>",
+            ],
+            "safety": "No arbitrary shell execution. External sends/publishing/spend/payment/account actions remain gated.",
+        }
+
+    if action == "start":
+        start_runtime()
+        return {"ok": health_ok(), "runtime": "healthy" if health_ok() else "unhealthy"}
+
+    start_runtime()
+    api_token = token()
+
+    if action == "status":
+        state = request_json("/api/state", token=api_token)
+        auto = request_json("/api/automation", token=api_token)
+        active = request_json("/api/active-cash", token=api_token)
+        return {
+            "ok": True,
+            "runtime_healthy": health_ok(),
+            "automation_counts": auto.get("counts") or {},
+            "recent_jobs": [compact_job(x) for x in (auto.get("jobs") or [])[:10]],
+            "mission_count": len(state.get("missions") or []),
+            "active_cash_summary": active.get("summary") or {},
+        }
+
+    if action == "logs":
+        vac = ROOT / "data" / "vacation_mode.log"
+        lines = []
+        if vac.is_file():
+            lines = vac.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]
+        auto = request_json("/api/automation", token=api_token)
+        return {
+            "ok": True,
+            "vacation_log_tail": lines,
+            "recent_jobs": [compact_job(x) for x in (auto.get("jobs") or [])[:15]],
+        }
+
+    if action == "buyer_scout":
+        job = request_json(
+            "/api/automation/enqueue",
+            token=api_token,
+            method="POST",
+            payload={"pack_id": "active_cash_buyer_scout", "params": BUYER_PARAMS, "inputs": [], "priority": 100},
+            timeout=45,
+        )
+        return {"ok": True, "queued": compact_job(job)}
+
+    if action == "money_scout":
+        job = request_json(
+            "/api/automation/enqueue",
+            token=api_token,
+            method="POST",
+            payload={"pack_id": "money_opportunity_scout", "params": MONEY_PARAMS, "inputs": [], "priority": 92},
+            timeout=45,
+        )
+        return {"ok": True, "queued": compact_job(job)}
+
+    if action == "passive":
+        job = request_json(
+            "/api/automation/enqueue",
+            token=api_token,
+            method="POST",
+            payload={"pack_id": "passive_income_factory", "params": PASSIVE_PARAMS, "inputs": [], "priority": 72},
+            timeout=45,
+        )
+        return {"ok": True, "queued": compact_job(job)}
+
+    if action == "commander":
+        result = request_json(
+            "/api/commander/run",
+            token=api_token,
+            method="POST",
+            payload={"prompt": parsed["prompt"], "mode": "live_money"},
+            timeout=60,
+        )
+        return {
+            "ok": True,
+            "summary": result.get("summary"),
+            "jobs": [
+                {
+                    "job_id": x.get("job_id"),
+                    "pack_id": x.get("pack_id"),
+                    "pack_label": x.get("pack_label"),
+                    "priority": x.get("priority"),
+                }
+                for x in (result.get("jobs") or [])
+            ],
+        }
+
+    if action in {"vacation_start", "vacation_stop", "vacation_status"}:
+        if action == "vacation_start":
+            script = ROOT / "ULTRON_VACATION_MODE_WINDOWS.py"
+            proc = subprocess.run([sys.executable, str(script)], cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            return {"ok": proc.returncode == 0, "returncode": proc.returncode, "output": (proc.stdout + "\n" + proc.stderr)[-5000:]}
+        if action == "vacation_stop":
+            script = ROOT / "ULTRON_VACATION_MODE_WINDOWS.py"
+            proc = subprocess.run([sys.executable, str(script), "--stop"], cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+            return {"ok": proc.returncode == 0, "returncode": proc.returncode, "output": (proc.stdout + "\n" + proc.stderr)[-5000:]}
+        marker = ROOT / "data" / "vacation_mode.json"
+        payload = {}
+        if marker.is_file():
+            try:
+                payload = json.loads(marker.read_text(encoding="utf-8"))
+            except Exception as exc:
+                payload = {"read_error": str(exc)}
+        return {"ok": True, "vacation": payload}
+
+    raise ValueError("Unsupported action")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Safe remote-chat command surface for ULTRON")
+    parser.add_argument("command", nargs="*", help="Remote command, e.g. status or commander find buyers tonight")
+    parser.add_argument("--json", action="store_true", help="Emit compact JSON only")
+    args = parser.parse_args()
+    raw = " ".join(args.command).strip() or "help"
+    try:
+        parsed = parse_command(raw)
+        result = execute(parsed)
+        record(raw, result)
+        print(json.dumps(result, indent=None if args.json else 2, ensure_ascii=False))
+        return 0 if result.get("ok", False) else 1
+    except urllib.error.HTTPError as exc:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")
+        except Exception:
+            pass
+        result = {"ok": False, "error": f"HTTP {exc.code}: {body or exc.reason}"}
+    except Exception as exc:
+        result = {"ok": False, "error": str(exc)}
+    record(raw, result)
+    print(json.dumps(result, indent=None if args.json else 2, ensure_ascii=False))
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
