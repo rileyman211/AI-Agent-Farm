@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy_name": "Price Marketing Online Prospecting + Gmail Draft Queue",
   "mode": "ONLINE_FIRST",
   "market": "St. Petersburg / Pinellas County, FL",
@@ -94,7 +94,31 @@
       "do_not_contact",
       "hard_bounce",
       "explicit_decline"
-    ]
+    ],
+    "email_template": {
+      "subject": "{business_name}",
+      "first_contact": "Hey, this is Riley with Price Marketing. I put together two quick concepts for {business_name} — one growth idea and one customer-facing design. Wanted to send them over and see what you thought.\n\nIf you like the direction, I can go over it with you and show you what I’d actually change/build.\n\nhttps://rileyfinnprice.wixsite.com/price-marketing\n\nRiley\n727-337-8964",
+      "after_visit": "Hey, this is Riley with Price Marketing. I stopped by and put together two quick concepts for {business_name} — one growth idea and one customer-facing design. Wanted to send them over and see what you thought.\n\nIf you like the direction, I can stop back by and go over it with you.\n\nhttps://rileyfinnprice.wixsite.com/price-marketing\n\nRiley\n727-337-8964",
+      "max_words": 135,
+      "tone": "short, natural, written like Riley; no corporate/AI tone"
+    },
+    "asset_build_rule": "Every approved online prospect gets all three current-master assets A/B/C built and QA'd internally. Cold email normally attaches A+B only; C remains internal.",
+    "asset_requirements": {
+      "asset_a": "Owner-facing sales/numbers/business-opportunity PDF with verified opening, exactly 3 growth moves, supportable illustrative math, 30-day plan, deliverables and current Price Marketing package.",
+      "asset_b": "Finished customer-facing media PDF; image-led, business-specific, verified CTA/contact/QR, no ROI/package/audit/owner-sales language.",
+      "asset_c": "Internal personalized pitch/decision-maker PDF with public-source confidence labels, recommended contact window, opener, talking points, questions, objections and close.",
+      "file_format": "PDF only",
+      "separate_files": true,
+      "qa": [
+        "research verification",
+        "math verification",
+        "render PDF to image",
+        "visual inspection",
+        "clipping/overlap check",
+        "QR destination test",
+        "AI-artifact check"
+      ]
+    }
   },
   "gmail_handoff": {
     "local_runtime_behavior": "ULTRON prepares deterministic Gmail draft requests; ChatGPT/Gmail connector performs external Gmail actions.",
@@ -137,5 +161,22 @@
     "overnight": "research, qualify, build assets, and prepare drafts only",
     "daytime": "operator may approve a batch for Gmail send"
   },
-  "truth_boundary": "A draft is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence."
+  "truth_boundary": "A draft is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence.",
+  "master_prompt": {
+    "source_doc": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
+    "source_label": "Price Marketing / Master Prompt — Revised October 2, 2026",
+    "assets_per_approved_prospect": 3,
+    "internal_assets": [
+      "A",
+      "B",
+      "C"
+    ],
+    "cold_email_attachments": [
+      "A",
+      "B"
+    ],
+    "keep_internal": [
+      "C"
+    ]
+  }
 }

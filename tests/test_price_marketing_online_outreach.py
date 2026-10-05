@@ -86,5 +86,37 @@ class PriceMarketingOnlineOutreachTests(unittest.TestCase):
         self.assertIn('price_marketing_online_outreach', SAFE_BUILD_PACKS)
 
 
+    def test_current_master_and_riley_email_template(self):
+        cfg = json.loads((ROOT / 'config' / 'price_marketing_online_outreach.json').read_text(encoding='utf-8'))
+        master = cfg['master_prompt']
+        self.assertEqual(master['assets_per_approved_prospect'], 3)
+        self.assertEqual(master['cold_email_attachments'], ['A', 'B'])
+        self.assertEqual(master['keep_internal'], ['C'])
+        template = cfg['outreach']['email_template']['first_contact']
+        self.assertIn('two quick concepts', template)
+        self.assertIn('one growth idea and one customer-facing design', template)
+        self.assertIn('rileyfinnprice.wixsite.com/price-marketing', template)
+        self.assertLessEqual(len(template.split()), 135)
+        doc = (ROOT / 'docs' / 'PRICE_MARKETING_CURRENT_MASTER_STANDARD.md').read_text(encoding='utf-8')
+        self.assertIn('Revised October 2, 2026', doc)
+        self.assertIn('exactly three separate PDFs', doc.lower())
+
+    def test_online_pack_requires_all_three_assets_but_attaches_a_b_only(self):
+        packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
+        compiled = packs.compile('price_marketing_online_outreach', {
+            'area': 'St. Petersburg / Pinellas County, FL',
+            'quantity': '30',
+            'draft_count': '8',
+            'categories': 'restaurants',
+            'notes': '',
+        })
+        brief = compiled['brief']
+        self.assertIn('Business_Name_Asset_A_Sales_Growth_Plan.pdf', brief)
+        self.assertIn('Business_Name_Asset_B_Media_Piece.pdf', brief)
+        self.assertIn('Business_Name_Asset_C_Personalized_Pitch.pdf', brief)
+        self.assertIn('Default cold email sends Asset A + Asset B only', brief)
+        self.assertIn('Asset C stays internal', brief)
+
+
 if __name__ == '__main__':
     unittest.main()

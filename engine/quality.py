@@ -177,6 +177,92 @@ class QualityGate:
             self._check(checks, 'price_marketing_asset_b_customer_facing', not forbidden_b,
                         'Asset B contains no owner-sales/ROI/package language' if not forbidden_b else 'Asset B leaked owner-sales language: ' + ', '.join(forbidden_b))
 
+        if (mission.get('workflow_pack') or {}).get('pack_id') == 'price_marketing_online_outreach':
+            required = ['output/online_outreach_queue.json', 'output/online_outreach_review.md', 'output/media_manifest.json']
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'price_online_required_outputs', not missing,
+                'online outreach queue, review file, and media manifest exist' if not missing else
+                'missing online outreach output(s): ' + ', '.join(missing),
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'price_online_watchdog_core_coverage', not uncovered,
+                'WATCHDOG inspected the online outreach queue, review file, and media manifest' if not uncovered else
+                'WATCHDOG did not inspect: ' + ', '.join(uncovered),
+            )
+            queue_ok = False
+            queue_detail = 'output/online_outreach_queue.json is missing or invalid'
+            asset_paths = []
+            try:
+                import json as _json
+                import re as _re
+                queue_path = self.workspace.root(mission_id) / 'output' / 'online_outreach_queue.json'
+                parsed = _json.loads(queue_path.read_text(encoding='utf-8')) if queue_path.is_file() else None
+                rows = parsed.get('prospects') if isinstance(parsed, dict) and isinstance(parsed.get('prospects'), list) else parsed
+                if not isinstance(rows, list):
+                    raise ValueError('queue must be a list or an object with prospects[]')
+                errors = []
+                seen = set()
+                for idx, row in enumerate(rows):
+                    if not isinstance(row, dict):
+                        errors.append(f'row {idx+1} is not an object')
+                        continue
+                    name = str(row.get('business_name') or '').strip()
+                    recipient = str(row.get('to') or row.get('recipient') or row.get('contact_path') or '').strip()
+                    source_url = str(row.get('source_url') or '').strip()
+                    subject = str(row.get('subject') or '').strip()
+                    body = str(row.get('body') or '')
+                    a = str(row.get('asset_a_path') or '').strip()
+                    b = str(row.get('asset_b_path') or '').strip()
+                    c = str(row.get('asset_c_internal_path') or '').strip()
+                    attachments = row.get('attachment_paths') or []
+                    if not name: errors.append(f'row {idx+1} missing business_name')
+                    if not recipient: errors.append(f'{name or idx+1}: missing public recipient/contact path')
+                    if '@' in recipient and not _re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', recipient):
+                        errors.append(f'{name or idx+1}: invalid email syntax')
+                    if not source_url.startswith(('http://','https://')):
+                        errors.append(f'{name or idx+1}: missing source_url proving contact path')
+                    if not subject: errors.append(f'{name or idx+1}: missing subject')
+                    if 'rileyfinnprice.wixsite.com/price-marketing' not in body:
+                        errors.append(f'{name or idx+1}: Price Marketing website missing from email body')
+                    if len(body.split()) > 135:
+                        errors.append(f'{name or idx+1}: email exceeds 135 words')
+                    if not all(x.lower().endswith('.pdf') for x in (a,b,c) if x):
+                        errors.append(f'{name or idx+1}: A/B/C must be PDFs')
+                    if not a or not b or not c:
+                        errors.append(f'{name or idx+1}: missing one of Asset A/B/C paths')
+                    if not isinstance(attachments, list) or set(map(str, attachments)) != {a,b}:
+                        errors.append(f'{name or idx+1}: cold email attachments must be exactly Asset A + Asset B')
+                    if c and c in set(map(str, attachments)):
+                        errors.append(f'{name or idx+1}: internal Asset C may not be attached')
+                    for rel in (a,b,c):
+                        if rel:
+                            asset_paths.append(rel)
+                            item = by_path.get(rel)
+                            if not item or int(item.get('size',0) or 0) < 500:
+                                errors.append(f'{name or idx+1}: missing/empty {rel}')
+                    fingerprint = str(row.get('prospect_id') or row.get('fingerprint') or '').strip()
+                    if fingerprint and fingerprint in seen:
+                        errors.append(f'{name or idx+1}: duplicate prospect identifier')
+                    if fingerprint: seen.add(fingerprint)
+                queue_ok = not errors
+                queue_detail = (
+                    f'validated {len(rows)} online outreach prospect row(s), each with A/B/C and A+B-only attachments'
+                    if queue_ok else '; '.join(errors[:12])
+                )
+            except Exception as exc:
+                queue_detail = f'queue validation failed: {exc}'
+            self._check(checks, 'price_online_queue_contract', queue_ok, queue_detail)
+
+            unique_assets = sorted(set(asset_paths))
+            asset_coverage = [rel for rel in unique_assets if rel not in inspected]
+            self._check(
+                checks, 'price_online_asset_watchdog_coverage', not asset_coverage,
+                f'WATCHDOG inspected all {len(unique_assets)} referenced A/B/C PDFs' if not asset_coverage else
+                'WATCHDOG did not inspect referenced asset(s): ' + ', '.join(asset_coverage[:12]),
+            )
+
         if (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_income_factory':
             required = [
                 'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
