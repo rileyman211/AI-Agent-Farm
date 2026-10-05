@@ -150,7 +150,6 @@ class CommanderBatchRouter:
                 'reason': 'Shift Price Marketing toward repeatable online prospect discovery, proofed personalized assets, and Gmail-ready outreach drafts.',
             })
         elif urgent_live_money:
-        if urgent_live_money:
             jobs.append({
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
