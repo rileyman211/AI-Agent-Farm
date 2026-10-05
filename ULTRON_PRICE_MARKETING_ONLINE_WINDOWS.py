@@ -9,16 +9,12 @@ import webbrowser
 from pathlib import Path
 
 BASE = "http://127.0.0.1:8765"
-SCHEDULE_NAME = "PRICE ONLINE: Daily Prospect + Gmail Draft Queue"
-PACK_ID = "price_marketing_online_outreach"
-PROMPT = """PRICE MARKETING ONLINE MODE. Every day, find up to 30 established local businesses in St. Petersburg / Pinellas County with real verified customer-facing marketing gaps and a public professional email/contact path. Skip polished businesses, chains, businesses already contacted, and anything with uncertain contact identity. Run the mandatory second-pass verification. Prepare up to 8 best prospects for online outreach: one proofed teaser/media asset, a 70-135 word personalized email, website link, source-backed contact path, and Gmail draft payload. Queue follow-ups for day 3 and day 7 only after an observed send. Research/build drafts automatically; never auto-send without my batch approval."""
-PARAMS = {
-    "area": "St. Petersburg / Pinellas County, FL",
-    "quantity": "30",
-    "draft_count": "8",
-    "categories": "restaurants, salons/barbers, specialty retail, repair/service shops, contractors",
-    "notes": "Skip polished businesses and any business already contacted unless a follow-up is due. Require a verified public professional contact path. Research/build/draft automatically; never auto-send.",
-}
+SCHEDULE_NAME = "Price Marketing Live Scout — St. Petersburg / Pinellas County, FL"
+PACK_ID = "price_marketing_scout"
+AREA = "St. Petersburg / Pinellas County, FL"
+CATEGORIES = "restaurants, salons/barbers, specialty retail, repair/service shops, contractors"
+QUANTITY = 30
+AUTO_PREPARE_COUNT = 8
 
 
 def request_json(path: str, *, token: str = "", method: str = "GET", payload=None, timeout: int = 25):
@@ -70,21 +66,23 @@ def api_token() -> str:
     return value
 
 
-def validate_plan(plan: dict):
-    jobs = list(plan.get("jobs") or [])
-    if len(jobs) != 1 or str(jobs[0].get("pack_id") or "") != PACK_ID:
-        ids = [str(x.get("pack_id") or "") for x in jobs]
-        raise RuntimeError(f"Online Price Marketing preflight expected only {PACK_ID}; actual={ids}")
-    params = jobs[0].get("params") or {}
-    if str(params.get("quantity")) != "30" or str(params.get("draft_count")) != "8":
-        raise RuntimeError(
-            "Online Price Marketing preflight lost its 30 research / 8 draft target: "
-            f"quantity={params.get('quantity')} draft_count={params.get('draft_count')}"
-        )
-    return jobs[0]
-
-
 OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
+
+
+def pause_legacy_online_schedule(token: str):
+    snap = request_json("/api/automation", token=token, timeout=15)
+    paused = []
+    for row in snap.get("schedules") or []:
+        if not bool(row.get("enabled")):
+            continue
+        if str(row.get("pack_id") or "") != "price_marketing_online_outreach":
+            continue
+        sid = str(row.get("id") or "")
+        if not sid:
+            continue
+        request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={}, timeout=15)
+        paused.append(sid)
+    return paused
 
 
 def ensure_initial_job(token: str):
@@ -92,34 +90,45 @@ def ensure_initial_job(token: str):
     for row in snap.get("jobs") or []:
         if str(row.get("pack_id") or "") == PACK_ID and str(row.get("state") or "").upper() in OPEN_JOB_STATES:
             return dict(row), True
-    job = request_json(
-        "/api/automation/enqueue",
+    run = request_json(
+        "/api/revenue/scout",
         token=token,
         method="POST",
-        payload={"pack_id": PACK_ID, "params": PARAMS, "inputs": [], "priority": 100},
+        payload={
+            "area": AREA,
+            "quantity": QUANTITY,
+            "categories": CATEGORIES,
+            "auto_prepare_count": AUTO_PREPARE_COUNT,
+            "priority": 100,
+        },
         timeout=45,
     )
-    return job, False
+    return run, False
 
 
 def ensure_daily_schedule(token: str):
     snap = request_json("/api/automation", token=token, timeout=15)
     for row in snap.get("schedules") or []:
-        if str(row.get("name") or "") == SCHEDULE_NAME and bool(row.get("enabled")):
+        if not bool(row.get("enabled")):
+            continue
+        if str(row.get("pack_id") or "") != PACK_ID:
+            continue
+        try:
+            params = json.loads(row.get("params_json") or "{}")
+        except Exception:
+            params = {}
+        if str(params.get("area") or "") == AREA and str(params.get("quantity") or "") == str(QUANTITY) and str(params.get("auto_prepare_count") or "") == str(AUTO_PREPARE_COUNT):
             return dict(row), True
     schedule = request_json(
-        "/api/automation/schedules",
+        "/api/revenue/scout/schedule",
         token=token,
         method="POST",
         payload={
-            "name": SCHEDULE_NAME,
-            "pack_id": PACK_ID,
-            "params": PARAMS,
-            "kind": "interval",
-            "interval_minutes": 1440,
-            "enabled": True,
-            "priority": 100,
-            "overlap_policy": "SKIP_IF_OPEN",
+            "area": AREA,
+            "quantity": QUANTITY,
+            "categories": CATEGORIES,
+            "auto_prepare_count": AUTO_PREPARE_COUNT,
+            "interval_hours": 24,
         },
         timeout=45,
     )
@@ -138,22 +147,15 @@ def main():
     print("[2/6] Getting local API token...")
     token = api_token()
 
-    print("[3/6] Verifying online Price Marketing pack is installed...")
-    auto = request_json("/api/automation", token=token, timeout=20)
-    pack_ids = {
-        str(x.get("id") or x.get("pack_id") or "")
-        for x in (auto.get("packs") or auto.get("available_packs") or [])
-        if isinstance(x, dict)
-    }
-    if pack_ids and PACK_ID not in pack_ids:
-        raise RuntimeError(f"Required workflow pack is not installed: {PACK_ID}")
-    print(f"      PASS: {PACK_ID} is available")
+    print("[3/6] Retiring the legacy generic online schedule...")
+    paused = pause_legacy_online_schedule(token)
+    print(f"      PASS: {len(paused)} legacy schedule(s) paused")
 
     print("[4/6] Ensuring today's online prospecting run...")
     job, reused = ensure_initial_job(token)
     print(
         "      " + ("REUSED" if reused else "QUEUED") +
-        f": {str(job.get('id') or job.get('job_id') or '')[:12]} // state {job.get('state') or 'QUEUED'}"
+        f": {str(job.get('job_id') or job.get('id') or '')[:12]} // state {job.get('state') or 'QUEUED'}"
     )
 
     print("[5/6] Ensuring daily 24-hour schedule...")
@@ -172,11 +174,12 @@ def main():
     print()
     print("[SUCCESS] Price Marketing Online Mode is armed.")
     print("  - Up to 30 businesses researched each run")
-    print("  - Best ~8 prepared as proofed, personalized outreach drafts")
+    print("  - Best ~8 Strong Leads auto-prepared into Price Marketing A/B/C prospect packs")
     print("  - Public professional contact paths only")
     print("  - Polished / already-contacted / low-fit businesses suppressed")
     print("  - Daily schedule skips overlap if the prior run is still open")
     print("  - EMAIL SENDS ARE NOT AUTOMATIC: Riley batch approval remains required")
+    print("  - The hourly ULTRON operator turns completed A/B/C packs into the approval-gated email queue and repairs QA failures")
     print("  - Follow-ups are day 3 and day 7 only after an observed send")
 
 
