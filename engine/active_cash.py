@@ -6,8 +6,10 @@ It never sends outreach, charges a customer, or treats a quote/invoice as collec
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
+import time
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -83,18 +85,75 @@ class ActiveCashEngine:
         c.row_factory = sqlite3.Row
         return c
 
-    def _load_config(self):
-        raw = json.loads(self.config_path.read_text(encoding='utf-8'))
+    @staticmethod
+    def _validate_config_payload(raw):
+        if not isinstance(raw, dict):
+            raise ActiveCashError('active cash offer registry must be a JSON object')
         offers = raw.get('offers') or []
         if not offers:
             raise ActiveCashError('active cash offer registry is empty')
         seen = set()
         for offer in offers:
+            if not isinstance(offer, dict):
+                raise ActiveCashError('active cash offers must be JSON objects')
             oid = str(offer.get('id') or '').strip()
             if not oid or oid in seen:
                 raise ActiveCashError('active cash offer ids must be unique')
             seen.add(oid)
         return raw
+
+    def _last_good_path(self):
+        return self.config_path.with_name(self.config_path.stem + '.last_good.json')
+
+    @staticmethod
+    def _atomic_write_text(path: Path, text: str):
+        path = Path(path)
+        tmp = path.with_name(f'.{path.name}.{os.getpid()}.{threading.get_ident()}.tmp')
+        tmp.write_text(text, encoding='utf-8')
+        os.replace(tmp, path)
+
+    def _load_json_file(self, path: Path):
+        text = Path(path).read_text(encoding='utf-8-sig')
+        return self._validate_config_payload(json.loads(text))
+
+    def _load_config(self):
+        # Config files can be updated while the unattended runtime is starting.
+        # A half-written JSON file must never take down the whole farm.
+        last_error = None
+        for attempt in range(8):
+            try:
+                raw = self._load_json_file(self.config_path)
+                try:
+                    self._atomic_write_text(
+                        self._last_good_path(),
+                        json.dumps(raw, ensure_ascii=False, indent=2) + '\n',
+                    )
+                except Exception:
+                    pass
+                return raw
+            except (OSError, json.JSONDecodeError, ActiveCashError) as exc:
+                last_error = exc
+                time.sleep(0.05 * (attempt + 1))
+
+        backup = self._last_good_path()
+        if backup.is_file():
+            try:
+                raw = self._load_json_file(backup)
+                # Restore the primary registry atomically so the next restart is clean.
+                try:
+                    self._atomic_write_text(
+                        self.config_path,
+                        json.dumps(raw, ensure_ascii=False, indent=2) + '\n',
+                    )
+                except Exception:
+                    pass
+                return raw
+            except (OSError, json.JSONDecodeError, ActiveCashError) as exc:
+                last_error = exc
+
+        raise ActiveCashError(
+            f'active cash offer registry could not be loaded safely: {last_error}'
+        )
 
     def _offer_map(self):
         return {x['id']: dict(x) for x in self.config.get('offers', [])}
