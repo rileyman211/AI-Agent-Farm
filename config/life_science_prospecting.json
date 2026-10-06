@@ -1,8 +1,6 @@
-[Reading 51 lines from start (total: 51 lines, 0 remaining)]
-
 {
   "version": 1,
-  "mode": "LIFE_SCIENCE_ONLY",
+  "mode": "FIRST_CASH_BRIDGE_PREFERRED",
   "target_accounts": [
     "biotech",
     "pharma",
@@ -43,13 +41,11 @@
   ],
   "exclusions": [
     "Etsy",
-    "digital products",
     "Price Marketing local prospecting",
-    "Upwork",
+    "Upwork paid Connects",
     "Fiverr",
-    "generic freelance marketplaces"
+    "generic paid-bid freelance marketplaces"
   ],
-  "approval_gate": "Human approval is required before external outreach or commercial commitment."
+  "approval_gate": "Human approval is required before external outreach or commercial commitment.",
+  "cash_bridge_role": "Preferred vertical inside the 60% active-cash lane when source-backed buyer intent is strong; never suppress the 30% direct-product or 10% content allocations."
 }
-
-[executed on device: Rileys (f381c7c3-3bd1-4990-976c-5d6dd6f7d001)]
