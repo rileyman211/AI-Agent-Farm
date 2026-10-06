@@ -2385,6 +2385,9 @@ class WorkflowEngine:
             payload = self._json_from_text(text)
         except Exception as exc:
             raise RuntimeError(f'{agent_id} returned invalid action JSON: {exc}') from exc
+        writes = payload.get('writes')
+        if isinstance(writes, dict) and str(writes.get('path') or '').strip() and 'content' in writes:
+            payload['writes'] = [writes]
         if agent_id != 'watchdog':
             payload.setdefault('summary', '')
             payload.setdefault('writes', [])

@@ -380,6 +380,21 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(payload['summary'], 'ok')
         self.assertEqual(payload['writes'], [])
 
+    def test_single_write_object_is_normalized_to_array(self):
+        payload = self.engine._parse_agent_payload(
+            '{"summary":"ok","writes":{"path":"plans/one.md","content":"safe"}}',
+            'vector',
+        )
+        self.assertEqual(payload['writes'], [{'path':'plans/one.md','content':'safe'}])
+        self.assertEqual(self.engine._invalid_write_paths('vector', payload['writes']), [])
+
+    def test_arbitrary_write_object_shape_still_fails_closed(self):
+        payload = self.engine._parse_agent_payload(
+            '{"summary":"bad","writes":{"unexpected":"shape"}}',
+            'vector',
+        )
+        self.assertEqual(self.engine._invalid_write_paths('vector', payload['writes']), ['<writes must be an array>'])
+
     def test_malformed_agent_json_gets_one_bounded_repair_before_stage_failure(self):
         provider = MalformedThenRepairProvider()
         engine = WorkflowEngine(
