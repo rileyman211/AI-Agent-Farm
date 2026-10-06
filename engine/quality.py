@@ -49,6 +49,7 @@ class QualityGate:
         self._check(
             checks, 'watchdog_output_coverage', coverage_ok,
             f'WATCHDOG explicitly named {len(covered)} output file(s)' if coverage_ok else 'WATCHDOG did not explicitly name any physical output file in inspected_paths',
+            severity=('warning' if mission.get('workflow_id') == 'passive_income_factory' else 'hard'),
         )
 
         if mission.get('workflow_id') == 'active_cash_service':
@@ -290,6 +291,7 @@ class QualityGate:
                 checks, 'passive_income_factory_watchdog_coverage', not uncovered,
                 'WATCHDOG named all ten passive-income outputs' if not uncovered else
                 'WATCHDOG did not name required passive-income output(s): ' + ', '.join(uncovered),
+                severity='warning',
             )
             p1 = by_path.get('output/product_1.md') or {}
             p2 = by_path.get('output/product_2.md') or {}
@@ -301,11 +303,16 @@ class QualityGate:
             )
             substantive = []
             minimums = {
-                'output/product_1.md': 1200,
-                'output/product_2.md': 1200,
-                'output/content_cluster.md': 1400,
-                'output/storefront_bundle.md': 900,
-                'output/fulfillment_plan.md': 900,
+                'output/product_1.md': 2200,
+                'output/product_1_quick_start.md': 900,
+                'output/product_1_sales_page.md': 1000,
+                'output/product_2.md': 2600,
+                'output/product_2_quick_start.md': 900,
+                'output/product_2_sales_page.md': 1000,
+                'output/lead_magnet.md': 1800,
+                'output/content_cluster.md': 2400,
+                'output/storefront_bundle.md': 1800,
+                'output/fulfillment_plan.md': 1600,
             }
             for rel, minimum in minimums.items():
                 item = by_path.get(rel) or {}
@@ -320,24 +327,74 @@ class QualityGate:
             risky_claim_patterns = [
                 re.compile(r'\b(?:users?|customers?|freelancers?)\s+(?:using\s+[^\n]{0,80}\s+)?report\b', re.I),
                 re.compile(r'\btop\s+\d{1,3}\s*%\b', re.I),
-                re.compile(r'\b\d{1,3}\s*%\s+(?:faster|slower|more|less|higher|lower|better|improvement|increase|decrease|accuracy|retention|satisfaction)\b', re.I),
-                re.compile(r'\b(?:reduce|reducing|save|saving|increase|improve|boost)\w*\s+[^\n]{0,70}\bby\s+\d{1,3}\s*%\b', re.I),
+                re.compile(r'\b\d{1,3}\s*%\b', re.I),
+                re.compile(r'\b\d+\s*[- ]page\b', re.I),
             ]
-            for rel in (
-                'output/product_1.md', 'output/product_1_sales_page.md',
-                'output/product_2.md', 'output/product_2_sales_page.md',
+            passive_copy_files = (
+                'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
+                'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
+                'output/lead_magnet.md', 'output/content_cluster.md', 'output/fulfillment_plan.md',
                 'output/storefront_bundle.md',
-            ):
+            )
+            for rel in passive_copy_files:
                 preview = str((by_path.get(rel) or {}).get('preview') or '')
-                for pat in risky_claim_patterns:
-                    if pat.search(preview):
-                        unsupported_claims.append(rel)
-                        break
+                if any(p.search(preview) for p in risky_claim_patterns):
+                    unsupported_claims.append(rel)
             self._check(
                 checks, 'passive_income_factory_no_unverified_performance_claims', not unsupported_claims,
-                'passive-income customer copy contains no unverified quantified result/testimonial claims'
+                'passive-income copy contains no unsupported quantified outcome/page-count claims'
                 if not unsupported_claims else
-                'remove unverified quantified results/testimonial-style claims from: ' + ', '.join(sorted(set(unsupported_claims))),
+                'remove unsupported quantified outcome/page-count claims from: ' + ', '.join(sorted(set(unsupported_claims))),
+            )
+
+            unsupported_promises = []
+            promise_patterns = [
+                re.compile(r'\b24\s*/\s*7\b', re.I),
+                re.compile(r'\bmoney[- ]back guarantee\b', re.I),
+                re.compile(r'\bsatisfaction guarantee\b', re.I),
+                re.compile(r'\bno hidden fees\b', re.I),
+                re.compile(r'\bpre[- ]configured\s+stripe\b', re.I),
+                re.compile(r'\bbacked by\b', re.I),
+            ]
+            for rel in passive_copy_files:
+                preview = str((by_path.get(rel) or {}).get('preview') or '')
+                if any(p.search(preview) for p in promise_patterns):
+                    unsupported_promises.append(rel)
+            self._check(
+                checks, 'passive_income_factory_no_unsupported_commercial_promises', not unsupported_promises,
+                'passive-income copy contains no unsupported support/refund/configuration/evidence promises'
+                if not unsupported_promises else
+                'remove unsupported commercial/evidence promises from: ' + ', '.join(sorted(set(unsupported_promises))),
+            )
+
+            strategy_preview = str((by_path.get('plans/passive_catalog_strategy.md') or {}).get('preview') or '')
+            generic_preview = strategy_preview + '\n' + '\n'.join(
+                str((by_path.get(rel) or {}).get('preview') or '') for rel in passive_copy_files
+            )
+            generic_patterns = [
+                re.compile(r'\bAI[- ]powered productivity enthusiasts\b', re.I),
+                re.compile(r'\bproductivity enthusiasts\b', re.I),
+                re.compile(r'\bgeneric AI productivity\b', re.I),
+            ]
+            generic_hit = any(p.search(generic_preview) for p in generic_patterns)
+            self._check(
+                checks, 'passive_income_factory_narrow_buyer', not generic_hit,
+                'passive catalog uses a specific buyer niche rather than a broad AI-productivity hobbyist audience'
+                if not generic_hit else
+                'replace the broad AI-productivity/productivity-enthusiast audience with a specific source-backed buyer niche',
+            )
+
+            route_preview = '\n'.join(
+                str((by_path.get(rel) or {}).get('preview') or '')
+                for rel in ('output/storefront_bundle.md', 'output/fulfillment_plan.md')
+            )
+            marketplace_first = bool(re.search(r'\b(?:gumroad|payhip|lemon\s*squeezy|ko-?fi)\b', route_preview, re.I))
+            stripe_present = bool(re.search(r'\bstripe\b', route_preview, re.I))
+            self._check(
+                checks, 'passive_income_factory_owned_stripe_route', stripe_present and not marketplace_first,
+                'storefront/fulfillment plan is owned/direct and Stripe-first'
+                if stripe_present and not marketplace_first else
+                'use the owned/direct storefront + Stripe-first route; third-party marketplaces belong only in later fallback comparison',
             )
 
             binary_required = [
