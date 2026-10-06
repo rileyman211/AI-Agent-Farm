@@ -1,0 +1,60 @@
+name: First Cash Bridge CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/commander.py"
+      - "engine/farm_control.py"
+      - "config/first_cash_bridge.json"
+      - "config/life_science_prospecting.json"
+      - "docs/FIRST_CASH_BRIDGE_PROMPT.md"
+      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py"
+      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat"
+      - "tests/test_commander_batch.py"
+      - "tests/test_farm_control.py"
+      - ".github/workflows/first-cash-bridge-ci.yml"
+  pull_request:
+    paths:
+      - "engine/commander.py"
+      - "engine/farm_control.py"
+      - "config/first_cash_bridge.json"
+      - "config/life_science_prospecting.json"
+      - "docs/FIRST_CASH_BRIDGE_PROMPT.md"
+      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py"
+      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat"
+      - "tests/test_commander_batch.py"
+      - "tests/test_farm_control.py"
+      - ".github/workflows/first-cash-bridge-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  first-cash-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile changed runtime modules
+        run: python -m py_compile engine/commander.py engine/farm_control.py ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py
+      - name: Validate First Cash Bridge config
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cfg=json.loads(Path("config/first_cash_bridge.json").read_text())
+          alloc=cfg["allocation"]
+          assert cfg["enabled"] is True
+          assert alloc["active_cash_services"]["percent"] == 60
+          assert alloc["direct_digital_products"]["percent"] == 30
+          assert alloc["content_affiliate_groundwork"]["percent"] == 10
+          assert cfg["allocation_enforcement"]["ratio"] == "6:3:1 fires per six-hour window"
+          assert Path(cfg["prompt_path"]).is_file()
+          print("FIRST_CASH_BRIDGE_CONFIG_OK")
+          PY
+      - name: Run focused regression tests
+        run: python -m unittest tests.test_commander_batch tests.test_farm_control -v
