@@ -10,6 +10,15 @@ Until the first real payment occurs, optimize for:
 4. Ability for ULTRON to perform most of the fulfillment
 5. Repeatability/automation after proof of demand
 
+FARM ALLOCATION UNTIL M6
+
+Allocate available farm capacity approximately as follows:
+- 60% — active cash services + zero-fee buyer/opportunity search, proof-of-work, applications/offers, and fulfillment prep;
+- 30% — ONE evidence-backed direct digital product and its checkout/delivery/distribution system;
+- 10% — longer-term content/affiliate groundwork supporting validated buyer intent.
+
+Blocked work must release capacity to another eligible first-cash task. Do not allow Etsy, paid Upwork bidding, Price Marketing acquisition, infrastructure rebuilding, or speculative passive-income experiments to consume this allocation before M6 unless Riley explicitly re-enables them.
+
 PRIORITY 1 — PRODUCTIZED RESEARCH / LEAD SERVICES
 
 Continuously find legitimate buyers or posted demand for work ULTRON can substantially fulfill itself, including:
