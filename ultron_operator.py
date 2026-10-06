@@ -128,7 +128,7 @@ def integrity_audit():
     if Path(DATA).exists():
         for p in sorted(Path(DATA).rglob('*.json')):
             try:
-                json.loads(p.read_text(encoding='utf-8'))
+                json.loads(p.read_text(encoding='utf-8-sig'))
             except Exception as exc:
                 json_errors.append(f'{p}: {exc}')
     checks.append({'name': 'json_parse', 'ok': not json_errors, 'errors': json_errors})
