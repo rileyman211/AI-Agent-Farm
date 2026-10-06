@@ -184,6 +184,67 @@ class CashCloserDesk:
             except Exception:
                 pass
 
+    def _sync_active_cash_ready_drafts(self):
+        """Promote QA-complete Active Cash packages into the closer desk without another scout run."""
+        if not hasattr(self.active_cash, 'snapshot'):
+            return
+        active = self.active_cash.snapshot()
+        jobs = list(self.automation.snapshot(job_limit=500).get('jobs') or [])
+        for opp in active.get('opportunities') or []:
+            if str(opp.get('status') or '').upper() != 'DRAFT_READY':
+                continue
+            try:
+                opp_id = int(opp.get('id') or 0)
+            except Exception:
+                continue
+            if not opp_id:
+                continue
+            source = _text(opp.get('source_url'), 2000)
+            if not source:
+                continue
+            matches = []
+            for job in jobs:
+                if str(job.get('state') or '').upper() not in {'WAITING_HUMAN', 'COMPLETE'}:
+                    continue
+                if str(job.get('pack_id') or '') not in {'active_cash_microservice', 'white_label_fulfillment'}:
+                    continue
+                if source not in str(job.get('params_json') or '') and source not in str(job.get('compiled_json') or ''):
+                    continue
+                matches.append(job)
+            if not matches:
+                continue
+            matches.sort(key=lambda x: str(x.get('updated_at') or x.get('created_at') or ''), reverse=True)
+            job = matches[0]
+            mission_id = _text(job.get('mission_id'), 120)
+            if not mission_id:
+                continue
+            base = self.runs_dir / mission_id / 'workspace'
+            draft = base / 'output' / 'outreach_draft.md'
+            qa = base / 'qa' / 'active_cash_report.md'
+            if not draft.is_file() or not qa.is_file():
+                continue
+            raw = draft.read_text(encoding='utf-8', errors='replace')
+            if not raw.strip() or len(raw) > 200000:
+                continue
+            subject, body = self._parse_draft(raw, opp.get('name') or 'your team')
+            sha = hashlib.sha256(raw.encode('utf-8')).hexdigest()
+            now = utcnow()
+            with self.lock, closing(self.db()) as c, c:
+                old = c.execute('SELECT * FROM cash_closer_cases WHERE opportunity_id=?', (opp_id,)).fetchone()
+                if not old:
+                    cur = c.execute(
+                        """INSERT INTO cash_closer_cases(opportunity_id,buyer_fingerprint,source_job_id,source_mission_id,draft_sha256,subject,body,status,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,'READY_FOR_REVIEW',?,?)""",
+                        (opp_id, f'active-cash:{opp_id}', str(job.get('id') or ''), mission_id, sha, subject, body, now, now),
+                    )
+                    self._event(c, int(cur.lastrowid), 'DRAFT_READY', 'QA-complete Active Cash package promoted into conversion mode; no external send occurred.')
+                elif old['status'] == 'READY_FOR_REVIEW' and old['draft_sha256'] != sha:
+                    c.execute(
+                        'UPDATE cash_closer_cases SET draft_sha256=?,subject=?,body=?,source_job_id=?,source_mission_id=?,updated_at=? WHERE id=?',
+                        (sha, subject, body, str(job.get('id') or ''), mission_id, now, old['id']),
+                    )
+                    self._event(c, int(old['id']), 'DRAFT_REFRESHED', 'Active Cash package changed before external send; review again.')
+
     def report_sent(self, data: Dict[str, Any]):
         if data.get('confirm') != 'RECORD EXTERNAL SEND':
             raise CashCloserError('send recording requires confirm="RECORD EXTERNAL SEND"')
@@ -239,7 +300,7 @@ class CashCloserDesk:
         return dict(row)
 
     def snapshot(self):
-        self._sync_ready_drafts(); self.mark_followup_due()
+        self._sync_ready_drafts(); self._sync_active_cash_ready_drafts(); self.mark_followup_due()
         with closing(self.db()) as c:
             cases = [dict(x) for x in c.execute('SELECT * FROM cash_closer_cases ORDER BY updated_at DESC,id DESC')]
         ready = [x for x in cases if x['status']=='READY_FOR_REVIEW']
