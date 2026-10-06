@@ -41,9 +41,9 @@ class LifeScienceFocusTests(unittest.TestCase):
             "qa/buyer_scout_report.md",
         ):
             self.assertIn(path, text)
-        self.assertIn("zero-upfront", text.lower())
-        self.assertIn("lever", text.lower())
-        self.assertIn("upwork paid bidding", text.lower())
+        self.assertIn("life-science", text.lower())
+        self.assertIn("public professional", text.lower())
+        self.assertIn("upwork", text.lower())
 
     def test_first_cash_pack_enablement(self):
         data = json.loads((ROOT / "config" / "workflow_packs.json").read_text(encoding="utf-8"))
