@@ -9,7 +9,7 @@ import webbrowser
 from pathlib import Path
 
 BASE = "http://127.0.0.1:8765"
-PROMPT = """BUILD REPEATABLE PASSIVE / SEMI-PASSIVE INCOME. Research current demand and build one coherent two-product digital catalog for one audience, plus a lead magnet, content flywheel, storefront/bundle package and reusable fulfillment system. Exclude Price Marketing prospecting/services and exclude Etsy. Prefer zero/low upfront cost. Do not create accounts, accept terms, spend, publish, charge, or claim sales. Continue all local research, production, packaging and QA until the existing human approval gate."""
+PROMPT = """BUILD REPEATABLE PASSIVE / SEMI-PASSIVE INCOME. Research current demand from opened public sources and choose one narrow buyer with observable commercial intent. Build one coherent two-product digital catalog for that same buyer plus a lead magnet, content flywheel, owned landing-page/storefront package and reusable fulfillment system. Reject generic AI-productivity/productivity-enthusiast/hobbyist positioning unless unusually strong current purchase evidence supports it. Build actual buyer-ready assets, not outlines. Never fabricate percentages, savings, subscriber counts, testimonials, guarantees, page counts, support promises, or provider-readiness claims. PRIMARY ROUTE: owned/direct landing page + the operator's existing live Stripe capability after approval; third-party storefronts are fallback only. Exclude Price Marketing services/storefront, Etsy, and Upwork dependency. Prefer $0 upfront. Do not create accounts, accept terms, spend, publish, charge, send, or claim sales. Continue all local research, production, packaging and QA until the existing human approval gate."""
 EXPECTED = ["passive_income_factory"]
 
 
@@ -69,11 +69,17 @@ def validate_plan(plan: dict):
             "Passive Income preflight refused to queue because passive_income_factory priority is not 100"
         )
     params = job.get("params") or {}
-    constraints = " ".join(str(params.get(k) or "") for k in ("product_constraints", "distribution_constraints")).lower()
-    if "etsy" not in constraints:
+    combined = " ".join(str(params.get(k) or "") for k in ("audience_hint", "product_constraints", "distribution_constraints")).lower()
+    if "etsy" not in combined:
         raise RuntimeError("Passive Income route lost the no-Etsy constraint")
-    if "price" not in constraints and "non-price" not in constraints:
+    if "price marketing" not in combined and "non-price" not in combined:
         raise RuntimeError("Passive Income route lost the non-Price-Marketing constraint")
+    if "stripe" not in combined or "owned/direct" not in combined:
+        raise RuntimeError("Passive Income route lost the owned/direct Stripe-first constraint")
+    if "generic ai productivity" not in combined:
+        raise RuntimeError("Passive Income route lost the narrow-buyer / no-generic-AI constraint")
+    if "fabricated" not in combined and "no fabricated" not in combined:
+        raise RuntimeError("Passive Income route lost the unsupported-claims constraint")
     return jobs
 
 
