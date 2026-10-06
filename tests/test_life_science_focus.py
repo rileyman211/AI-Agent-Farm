@@ -8,17 +8,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LifeScienceFocusTests(unittest.TestCase):
-    def test_only_life_science_offer_is_enabled(self):
+    def test_first_cash_enables_broad_zero_upfront_offers_with_life_science_priority(self):
         data = json.loads((ROOT / "config" / "active_cash_offers.json").read_text(encoding="utf-8"))
         enabled = [x["id"] for x in data["offers"] if x.get("enabled", True)]
-        self.assertEqual(enabled, ["life_science_b2b_prospecting"])
+        self.assertEqual(enabled, ["life_science_b2b_prospecting", "white_label_fulfillment", "ai_microservice"])
+        self.assertGreater(
+            next(x["cash_priority"] for x in data["offers"] if x["id"] == "life_science_b2b_prospecting"),
+            next(x["cash_priority"] for x in data["offers"] if x["id"] == "ai_microservice"),
+        )
+        self.assertIn("upwork.com", data.get("blocked_source_hosts") or [])
 
-    def test_buyer_scout_is_life_science_only(self):
+    def test_buyer_scout_allows_first_cash_offers_and_blocks_paid_marketplaces(self):
         data = json.loads((ROOT / "config" / "buyer_scout.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["allowed_offer_ids"], ["life_science_b2b_prospecting"])
-        self.assertIn("biotech", data["default_query"].lower())
+        self.assertEqual(
+            data["allowed_offer_ids"],
+            ["life_science_b2b_prospecting", "ai_microservice", "white_label_fulfillment"],
+        )
+        self.assertIn("life-science", data["default_query"].lower())
         joined = " ".join(data.get("rules") or []).lower()
         self.assertIn("upwork", joined)
+        self.assertIn("fiverr", joined)
         self.assertIn("etsy", joined)
 
     def test_workflow_writes_all_required_contract_files(self):
@@ -32,10 +41,11 @@ class LifeScienceFocusTests(unittest.TestCase):
             "qa/buyer_scout_report.md",
         ):
             self.assertIn(path, text)
-        self.assertIn("cold B2B", text)
-        self.assertNotIn("public freelance/job posts", text)
+        self.assertIn("zero-upfront", text.lower())
+        self.assertIn("lever", text.lower())
+        self.assertIn("upwork paid bidding", text.lower())
 
-    def test_legacy_money_packs_are_disabled(self):
+    def test_first_cash_pack_enablement(self):
         data = json.loads((ROOT / "config" / "workflow_packs.json").read_text(encoding="utf-8"))
         packs = {x["id"]: x for x in data["packs"]}
         for pid in (
@@ -44,13 +54,18 @@ class LifeScienceFocusTests(unittest.TestCase):
             "price_marketing_prospect",
             "digital_product_pilot",
             "price_client_acquisition",
-            "content_affiliate_pilot",
-            "passive_income_factory",
-            "passive_distribution_prep",
         ):
             self.assertFalse(packs[pid].get("enabled", True), pid)
-        self.assertTrue(packs["active_cash_buyer_scout"].get("enabled"))
-        self.assertTrue(packs["active_cash_microservice"].get("enabled"))
+        for pid in (
+            "active_cash_buyer_scout",
+            "active_cash_microservice",
+            "active_cash_white_label",
+            "passive_income_factory",
+            "passive_distribution_prep",
+            "content_affiliate_pilot",
+        ):
+            self.assertTrue(packs[pid].get("enabled"), pid)
+        self.assertGreaterEqual(packs["active_cash_microservice"]["token_budget"], 80000)
 
     def test_money_and_passive_chat_aliases_route_to_life_science_scout(self):
         for phrase in ("money", "money scout", "passive", "build products"):
