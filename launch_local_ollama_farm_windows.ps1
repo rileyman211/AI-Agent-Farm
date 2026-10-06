@@ -1,6 +1,30 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+# Idempotent live-host guard. Duplicate launchers/watchdogs must never kill a
+# healthy or merely-busy farm. Set ULTRON_FORCE_RESTART=1 only for an explicit
+# operator-requested restart.
+if ($env:ULTRON_FORCE_RESTART -ne '1') {
+    $listener = @(Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue)
+    if ($listener.Count -gt 0) {
+        try {
+            $existingHealth = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 4
+            $existingModel = [string]$existingHealth.model
+            if ($existingHealth.ok -and [string]$existingHealth.mode -eq 'ollama' -and ($existingModel -eq 'qwen3:8b' -or $existingModel -like 'qwen3:8b*')) {
+                Write-Host "[OK] ULTRON is already healthy on port 8765. Preserving the running agents; no restart needed." -ForegroundColor Green
+                exit 0
+            }
+            Write-Host "[GUARD] Port 8765 already has a responsive ULTRON listener. Preserving it to avoid interrupting active agents." -ForegroundColor Yellow
+            Write-Host "        Set ULTRON_FORCE_RESTART=1 only when you intentionally want to replace it." -ForegroundColor DarkYellow
+            exit 0
+        } catch {
+            Write-Host "[GUARD] Port 8765 is listening but the HTTP probe is busy/slow. Preserving the listener instead of converting a slow probe into a crash." -ForegroundColor Yellow
+            Write-Host "        Set ULTRON_FORCE_RESTART=1 only for an explicit restart." -ForegroundColor DarkYellow
+            exit 0
+        }
+    }
+}
+
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "ULTRON v0.50 - DIRECT LOCAL OLLAMA + PUBLIC WEB RESEARCH" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green
