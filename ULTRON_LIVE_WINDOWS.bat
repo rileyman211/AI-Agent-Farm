@@ -7,7 +7,7 @@ echo ============================================================
 echo ULTRON v0.50 - DIRECT LOCAL OLLAMA / REVENUE FARM START
 echo ============================================================
 echo.
-echo Worker inference: local Ollama qwen3:1.7b
+echo Worker inference: local Ollama qwen3:8b
 echo Research: bounded read-only public web tools
 echo StarNet: bypassed for unattended worker inference
 echo.
