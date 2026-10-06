@@ -273,10 +273,27 @@ class ActiveCashEngine:
             raise ActiveCashError('opportunity not found')
         return self._public(dict(row))
 
+    def _source_blocked(self, row: dict) -> bool:
+        value = str(row.get('source_url') or '').strip()
+        if not value:
+            return False
+        try:
+            host = (urlparse(value).hostname or '').lower().strip('.')
+        except Exception:
+            return False
+        if not host:
+            return False
+        blocked = {
+            str(x or '').lower().strip().strip('.')
+            for x in (self.config.get('blocked_source_hosts') or [])
+            if str(x or '').strip()
+        }
+        return any(host == item or host.endswith('.' + item) for item in blocked)
+
     def _score(self, row: dict, offer: dict) -> int:
         if not bool(offer.get('enabled', True)):
             return -1000
-        if row.get('status') in FINAL_STATES:
+        if row.get('status') in FINAL_STATES or self._source_blocked(row):
             return -1000
         score = int(offer.get('cash_priority', 0) or 0)
         score += WARMTH.get(str(row.get('warmth') or '').lower(), 0)
@@ -291,6 +308,7 @@ class ActiveCashEngine:
         offer = self._offer_map().get(row['offer_id'], {'label': row['offer_id'], 'enabled': False})
         row['score'] = self._score(row, offer)
         row['offer_enabled'] = bool(offer.get('enabled', True))
+        row['source_policy_allowed'] = not self._source_blocked(row)
         row['offer_label'] = offer.get('label', row['offer_id'])
         row['workflow_pack_id'] = offer.get('workflow_pack_id')
         row['checkout_url'] = str(offer.get('checkout_url') or '')
@@ -306,7 +324,7 @@ class ActiveCashEngine:
         with closing(self.db()) as c:
             rows = [dict(x) for x in c.execute('SELECT * FROM active_cash_opportunities ORDER BY updated_at DESC,id DESC')]
         items = [self._public(x) for x in rows]
-        ranked = sorted((x for x in items if x['status'] in OPEN_STATES and x.get('offer_enabled')), key=lambda x: (-x['score'], x['id']))
+        ranked = sorted((x for x in items if x['status'] in OPEN_STATES and x.get('offer_enabled') and x.get('source_policy_allowed', True)), key=lambda x: (-x['score'], x['id']))
         paid = sum(float(x.get('payment_amount') or 0) for x in items if x.get('payment_amount'))
         non_pm_offers = [x for x in offers if bool(x.get('enabled', True)) and not x.get('price_marketing_acquisition')]
         actions = []
