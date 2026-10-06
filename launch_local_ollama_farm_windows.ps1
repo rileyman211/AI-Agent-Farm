@@ -53,7 +53,7 @@ $env:OLLAMA_MODEL = "qwen3:8b"
 $env:OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 $env:OLLAMA_TEMPERATURE = "0.1"
 $env:OLLAMA_NUM_CTX = "8192"
-$env:ULTRON_AUTOMATION_CONCURRENCY = "1"
+$env:ULTRON_AUTOMATION_CONCURRENCY = "2"
 $env:ULTRON_COMMANDER_DETERMINISTIC = "1"
 $env:ULTRON_LOCAL_WEB_RESEARCH = "1"
 $env:ULTRON_WEB_TIMEOUT = "12"
@@ -75,7 +75,7 @@ Write-Host "[6/6] Starting ULTRON direct-local farm..." -ForegroundColor Green
 Write-Host "      Commander planning: deterministic" -ForegroundColor DarkGreen
 Write-Host "      Worker inference: Ollama JSON mode" -ForegroundColor DarkGreen
 Write-Host "      Live research: read-only web.search/web.fetch" -ForegroundColor DarkGreen
-Write-Host "      Concurrency: 1" -ForegroundColor DarkGreen
+Write-Host "      Physical mission concurrency: 2 / logical swarm: config-driven" -ForegroundColor DarkGreen
 
 Start-Process "http://127.0.0.1:8765/?view=commander"
 Run-Python runtime.py
