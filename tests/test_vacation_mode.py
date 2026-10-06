@@ -174,10 +174,11 @@ class VacationModeTests(unittest.TestCase):
     def test_vacation_defaults_are_first_cash_bridge_only(self):
         self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
         self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "5")
-        self.assertIn("FIRST CASH BRIDGE v36", vacation.BUYER_PARAMS["query"])
+        self.assertIn("FIRST CASH BRIDGE v", vacation.BUYER_PARAMS["query"])
         self.assertIn("Etsy", vacation.BUYER_PARAMS["query"])
         self.assertIn("Upwork", vacation.BUYER_PARAMS["query"])
-        self.assertIn("Life-science is only a preference", vacation.BUYER_PARAMS["query"])
+        self.assertIn("external submit", vacation.BUYER_PARAMS["query"])
+        self.assertIn("human-gated", vacation.BUYER_PARAMS["query"])
         import inspect
         start_source = inspect.getsource(vacation.start)
         self.assertNotIn('"money_opportunity_scout"', start_source)

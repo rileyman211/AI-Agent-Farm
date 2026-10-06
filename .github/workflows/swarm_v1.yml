@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
+      - name: Check Commander UI syntax
+        run: node --check frontend/app.js
       - name: Compile swarm integration
         run: python -m py_compile engine/swarm.py engine/providers.py engine/runner.py engine/queueing.py runtime.py ULTRON_VACATION_MODE_WINDOWS.py
       - name: Run config, swarm, queue, and recovery regressions
