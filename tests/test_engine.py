@@ -15,6 +15,7 @@ from engine.workflows import WorkflowRegistry
 from engine.memory import MemoryStore
 from engine.evidence import EvidenceLedger
 from engine.packs import WorkflowPackRegistry
+from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -602,7 +603,7 @@ class EngineTests(unittest.TestCase):
         self.assertNotIn('active_cash_service_watchdog_coverage', report['hard_failures'])
 
     def test_money_scout_pack_uses_dedicated_exact_output_workflow(self):
-        packs = WorkflowPackRegistry(ROOT / 'config' / 'workflow_packs.json')
+        packs = enabled_pack_registry(ROOT / 'config' / 'workflow_packs.json', self.base / 'money_packs.test.json', {'money_opportunity_scout'})
         compiled = packs.compile('money_opportunity_scout', {})
         self.assertEqual(compiled['workflow_id'], 'money_opportunity_scout')
         workflow = self.workflows.get('money_opportunity_scout')
