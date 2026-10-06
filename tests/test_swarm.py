@@ -15,6 +15,12 @@ class SwarmRegistryTests(unittest.TestCase):
             "physical_concurrency": 2,
             "default_model": "qwen3:8b",
             "light_model": "qwen3:1.7b",
+            "money_lanes": [
+                {"id":"cash","pack_ids":["buyer_scout"],"priority_boost":100,"allocation_percent":70},
+                {"id":"passive","pack_ids":["passive"],"priority_boost":20,"allocation_percent":30}
+            ],
+            "low_priority_pack_ids": ["legacy"],
+            "low_priority_boost": -50,
             "pools": [
                 {"id": "scout", "workflow_ids": ["buyers"], "stage_ids": ["discover"], "agent_ids": ["oracle"], "logical_slots": 24, "model": "qwen3:8b", "specialty": "research"},
                 {"id": "verify", "workflow_ids": ["buyers"], "stage_ids": ["verify"], "agent_ids": ["oracle"], "logical_slots": 16, "model": "qwen3:8b", "specialty": "verification"},
@@ -31,6 +37,24 @@ class SwarmRegistryTests(unittest.TestCase):
         self.assertEqual(summary["physical_concurrency"], 2)
         self.assertEqual(summary["logical_slots"], 46)
         self.assertEqual(summary["pools"], 3)
+
+    def test_money_lane_priority_is_config_driven(self):
+        tmp, swarm = self.make_registry()
+        self.addCleanup(tmp.cleanup)
+        self.assertEqual(swarm.lane_for_pack("buyer_scout")["id"], "cash")
+        self.assertEqual(swarm.effective_priority("buyer_scout", 10), 110)
+        self.assertEqual(swarm.effective_priority("passive", 80), 100)
+        self.assertEqual(swarm.effective_priority("legacy", 100), 50)
+        self.assertEqual(len(swarm.summary()["money_lanes"]), 2)
+
+    def test_current_swarm_keeps_152_slots_and_four_money_lanes(self):
+        swarm = SwarmRegistry(Path(__file__).resolve().parents[1] / "config" / "swarm.json")
+        summary = swarm.summary()
+        self.assertEqual(summary["logical_slots"], 152)
+        self.assertEqual(len(summary["money_lanes"]), 4)
+        self.assertEqual(sum(x["allocation_percent"] for x in summary["money_lanes"]), 100)
+        active = swarm.select(mission_id="m-cash", workflow_id="active_cash_service", stage_id="build", agent_id="forge", pack_id="active_cash_microservice")
+        self.assertEqual(active["pool_id"], "active_service_build")
 
     def test_worker_assignment_is_deterministic_and_stage_specific(self):
         tmp, swarm = self.make_registry()
