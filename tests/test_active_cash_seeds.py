@@ -30,6 +30,17 @@ class ActiveCashSeedTests(unittest.TestCase):
         cfg.write_text(json.dumps(offers),encoding="utf-8")
         return root,ActiveCashEngine(root/"active.sqlite3",cfg)
 
+    def test_invalid_primary_config_recovers_from_last_good(self):
+        root,engine=self.make_engine()
+        cfg=root/"offers.json"
+        backup=root/"offers.last_good.json"
+        self.assertTrue(backup.is_file())
+        original=json.loads(cfg.read_text(encoding="utf-8"))
+        cfg.write_text("{",encoding="utf-8")
+        recovered=ActiveCashEngine(root/"active2.sqlite3",cfg)
+        self.assertEqual(recovered.config["offers"][0]["id"],"quick_marketing_audit")
+        self.assertEqual(json.loads(cfg.read_text(encoding="utf-8")),original)
+
     def test_seed_file_is_idempotent(self):
         root,engine=self.make_engine()
         launch={
