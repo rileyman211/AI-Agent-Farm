@@ -1033,18 +1033,26 @@ class WorkflowEngine:
 
             semantic_decision = None
             host_quality = None
-            if stage_id == 'qa':
+            qa_gate = agent_id == 'watchdog' and (
+                stage_id == 'qa' or stage.get('on_pass') is not None or stage.get('on_revise') is not None
+            )
+            if qa_gate:
                 semantic_decision = self._parse_qa_payload(payload)
-                host_quality = self.quality.evaluate(mission, semantic_decision)
-                if semantic_decision['decision'] == 'PASS' and host_quality['decision'] != 'PASS':
-                    with self.store.lock:
-                        self.store.state['metrics']['quality_downgrades'] += 1
-                decision = dict(semantic_decision)
-                decision['semantic_decision'] = semantic_decision['decision']
-                decision['decision'] = host_quality['decision']
-                decision['reasons'] = host_quality['reasons']
-                decision['instructions'] = host_quality['instructions']
-                decision['host_gate'] = host_quality
+                if stage_id == 'qa':
+                    host_quality = self.quality.evaluate(mission, semantic_decision)
+                    if semantic_decision['decision'] == 'PASS' and host_quality['decision'] != 'PASS':
+                        with self.store.lock:
+                            self.store.state['metrics']['quality_downgrades'] += 1
+                    decision = dict(semantic_decision)
+                    decision['semantic_decision'] = semantic_decision['decision']
+                    decision['decision'] = host_quality['decision']
+                    decision['reasons'] = host_quality['reasons']
+                    decision['instructions'] = host_quality['instructions']
+                    decision['host_gate'] = host_quality
+                else:
+                    decision = dict(semantic_decision)
+                    decision['semantic_decision'] = semantic_decision['decision']
+                    decision['host_gate'] = None
             else:
                 decision = None
 
@@ -1072,17 +1080,20 @@ class WorkflowEngine:
                 self.power.consume_stage(agent_id, mission_id)
 
                 terminal = False
-                if stage_id == 'qa':
+                if qa_gate:
                     if decision['decision'] == 'PASS':
-                        if workflow.get('require_approval', True):
-                            mission['status'] = 'AWAITING_APPROVAL'
-                            mission['next_stage_id'] = stage.get('on_pass') if stage.get('on_pass') not in {None, 'approval'} else 'ship'
-                            mission['approval'] = {'status': 'PENDING', 'requested_at': utcnow(), 'snapshot': self._approval_snapshot(mission)}
-                            self.store.state['metrics']['approval_requests'] += 1
-                            terminal = True
+                        if stage_id == 'qa':
+                            if workflow.get('require_approval', True):
+                                mission['status'] = 'AWAITING_APPROVAL'
+                                mission['next_stage_id'] = stage.get('on_pass') if stage.get('on_pass') not in {None, 'approval'} else 'ship'
+                                mission['approval'] = {'status': 'PENDING', 'requested_at': utcnow(), 'snapshot': self._approval_snapshot(mission)}
+                                self.store.state['metrics']['approval_requests'] += 1
+                                terminal = True
+                            else:
+                                self._complete_locked(mission)
+                                terminal = True
                         else:
-                            self._complete_locked(mission)
-                            terminal = True
+                            mission['next_stage_id'] = stage.get('on_pass') or self._next_stage_id(workflow, stage_id)
                     else:
                         mission['revision_count'] += 1
                         self.store.state['metrics']['revisions'] += 1
@@ -1094,7 +1105,7 @@ class WorkflowEngine:
                             self.store.state['metrics']['failed'] += 1
                             terminal = True
                         else:
-                            mission['next_stage_id'] = stage.get('on_revise', 'build')
+                            mission['next_stage_id'] = stage.get('on_revise') or self._next_stage_id(workflow, stage_id)
                 else:
                     next_id = self._next_stage_id(workflow, stage_id)
                     if agent_id == 'shipper' and next_id == 'complete':
@@ -1118,12 +1129,12 @@ class WorkflowEngine:
                 self.artifacts.write_manifest(mission)
                 self.store.save()
 
-            if stage_id == 'qa':
+            if qa_gate:
                 qa = step_rec.get('qa', {})
-                self.store.event('WATCHDOG', f"QA decision: {qa.get('decision', 'UNKNOWN')} (semantic={qa.get('semantic_decision', 'UNKNOWN')})", mission_id, reasons=qa.get('reasons', []), host_checks=(qa.get('host_gate') or {}).get('checks', []))
+                self.store.event('WATCHDOG', f"QA decision: {qa.get('decision', 'UNKNOWN')} (semantic={qa.get('semantic_decision', 'UNKNOWN')})", mission_id, stage_id=stage_id, reasons=qa.get('reasons', []), host_checks=(qa.get('host_gate') or {}).get('checks', []))
                 if qa.get('decision') == 'REVISE' and not terminal:
-                    self.store.event('LOOP', f"returning physical workspace to FORGE for revision {mission['revision_count']}", mission_id)
-                elif qa.get('decision') == 'PASS' and mission.get('status') == 'AWAITING_APPROVAL':
+                    self.store.event('LOOP', f"QA revision {mission['revision_count']} routes back to {mission.get('next_stage_id')}", mission_id, stage_id=stage_id)
+                elif stage_id == 'qa' and qa.get('decision') == 'PASS' and mission.get('status') == 'AWAITING_APPROVAL':
                     self.store.event('APPROVAL', 'WATCHDOG + host QA passed; Commander approval is now required before SHIPPING', mission_id)
             else:
                 self.store.event(spec['name'], f"{stage['label'].lower()} complete / {len(tool_actions)} workspace write(s)", mission_id)
