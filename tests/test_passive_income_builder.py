@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 import zipfile
@@ -59,6 +60,24 @@ class PassiveIncomeBuilderTests(unittest.TestCase):
                 self.assertIn('seller/storefront_bundle.md',names)
                 self.assertIn('seller/passive_catalog_strategy.md',names)
                 self.assertIsNone(zf.testzip())
+
+    def test_workflow_requires_substance_and_explicit_qa_coverage(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = json.loads((root/'config'/'workflows'/'passive_income_factory.json').read_text(encoding='utf-8'))
+        stages = {row['id']: row for row in workflow['stages']}
+        production = stages['production']['instructions']
+        qa = stages['qa']['instructions']
+        self.assertIn('at least 1600 bytes', production)
+        self.assertIn('at least 1800 bytes', production)
+        self.assertIn('at least 1200 bytes', production)
+        self.assertIn('unsupported quantified', production)
+        for rel in (
+            'output/product_1.md','output/product_1_quick_start.md','output/product_1_sales_page.md',
+            'output/product_2.md','output/product_2_quick_start.md','output/product_2_sales_page.md',
+            'output/lead_magnet.md','output/content_cluster.md','output/fulfillment_plan.md','output/storefront_bundle.md',
+        ):
+            self.assertIn(rel, qa)
+        self.assertIn('inspected_paths', qa)
 
 
 if __name__=='__main__':
