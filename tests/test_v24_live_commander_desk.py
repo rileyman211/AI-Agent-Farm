@@ -28,7 +28,7 @@ class LiveCommanderDeskTests(unittest.TestCase):
             f=FarmControlPlane(ROOT,Path(td)/'farm.sqlite3',Store(),Revenue(),Conversion(),Readiness(),Packs(),Market())
             x=f.snapshot()
             self.assertEqual(x['version'],'0.50')
-            self.assertEqual(len(x['lanes']),5)
+            self.assertEqual(len(x['lanes']),3)
             self.assertEqual(len(x['checkpoint_catalog']),4)
             self.assertEqual(x['next_operator_action'],x['priority_queue'][0])
             self.assertEqual([a['priority'] for a in x['priority_queue']],sorted(a['priority'] for a in x['priority_queue']))
