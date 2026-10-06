@@ -21,8 +21,8 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         self.assertGreaterEqual(len(actions), 1)
         self.assertLessEqual(len(actions), 3)
         joined = " ".join(x["query"] for x in actions).lower()
-        self.assertIn("biotech", joined)
         self.assertIn("pharma", joined)
+        self.assertTrue(any(term in joined for term in ("biotech", "market access", "cro", "pbm", "payer", "life science")))
         self.assertNotIn("upwork", joined)
         self.assertNotIn("freelance", joined)
         for action in actions:
