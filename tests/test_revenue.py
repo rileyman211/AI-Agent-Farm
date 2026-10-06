@@ -16,6 +16,7 @@ from engine.runner import WorkflowEngine
 from engine.state import StateStore, utcnow
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
+from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,7 +44,7 @@ class RevenueTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.base=Path(self.tmp.name)
         self.store=StateStore(self.base/'data'/'state.json', state0)
-        self.packs=WorkflowPackRegistry(ROOT/'config'/'workflow_packs.json')
+        self.packs=enabled_pack_registry(ROOT/'config'/'workflow_packs.json', self.base/'workflow_packs.test.json', {'price_marketing_scout','price_marketing_prospect'})
         self.fake=FakeEngine(self.store)
         self.queue=AutomationQueue(self.base/'data'/'automation.sqlite3', self.packs, self.fake, self.store, tick_seconds=.05)
         self.rev=PriceMarketingRevenueOS(self.base/'data'/'price_marketing.sqlite3', ROOT/'config'/'price_marketing.json', self.queue, self.store)
@@ -149,7 +150,7 @@ class RevenueEngineTests(unittest.TestCase):
         root=self.base/'runs'/m['id']/'workspace'
         required=['asset_a_service_sheet.md','asset_b_media_concept.md','asset_c_personalized_pitch.md','walk_in_script.md','follow_up_draft.md']
         for f in required:
-            text=(root/'output'/f).read_text()
+            text=(root/'output'/f).read_text(encoding='utf-8')
             self.assertIn('PROVENANCE:',text)
         for f in ['asset_a_service_sheet.pdf','asset_b_media_concept.pdf','asset_c_personalized_pitch.pdf']:
             self.assertGreater((root/'output'/f).stat().st_size,500)
@@ -160,11 +161,11 @@ class RevenueEngineTests(unittest.TestCase):
             pix=fitz.Pixmap(str(png))
             self.assertGreaterEqual(pix.width,2500)
             self.assertGreaterEqual(pix.height,3200)
-        b=(root/'output'/'asset_b_media_concept.md').read_text().lower()
+        b=(root/'output'/'asset_b_media_concept.md').read_text(encoding='utf-8').lower()
         self.assertNotIn('modeled revenue', b)
         self.assertNotIn('price marketing package', b)
-        self.assertIn('UNKNOWN', (root/'output'/'asset_c_personalized_pitch.md').read_text())
-        report=(root/'meta'/'quality_report.json').read_text()
+        self.assertIn('UNKNOWN', (root/'output'/'asset_c_personalized_pitch.md').read_text(encoding='utf-8'))
+        report=(root/'meta'/'quality_report.json').read_text(encoding='utf-8')
         self.assertIn('price_marketing_required_outputs',report)
         self.assertIsNone(m.get('outbox_file'))
         self.engine.approve(m['id'],note='Reviewed sales pack for presentation.')
