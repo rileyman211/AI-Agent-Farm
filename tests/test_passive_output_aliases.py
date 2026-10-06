@@ -75,10 +75,11 @@ class PassiveOutputAliasTests(unittest.TestCase):
             "brief": "Build products",
         }
         actions = WorkflowEngine._fallback_web_search_actions(mission)
-        self.assertEqual(len(actions), 3)
+        self.assertEqual(len(actions), 4)
         self.assertTrue(all(row["tool"] == "web.search" for row in actions))
         joined = " ".join(row["query"] for row in actions).lower()
-        self.assertIn("b2b prospect researchers", joined)
+        self.assertIn("procurement", joined)
+        self.assertIn("competitive intelligence", joined)
 
 
 if __name__ == "__main__":
