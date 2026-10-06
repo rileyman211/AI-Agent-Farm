@@ -222,6 +222,22 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertIn('TONIGHT CASH SPRINT', plan['jobs'][0]['params']['query'])
         self.assertEqual(plan['jobs'][1]['params']['horizon'], 'Tonight first; next 24 hours second')
 
+    def test_first_cash_bridge_fans_out_three_weighted_lanes(self):
+        router=self.make()
+        plan=router.plan(
+            'ULTRON FIRST-CASH BRIDGE MODE. Generate the first verified payment. Use 60/30/10 allocation, exclude Price Marketing and Etsy.',
+            mode='live_money',
+        )
+        ids=[x['pack_id'] for x in plan['jobs']]
+        self.assertEqual(ids, ['active_cash_buyer_scout', 'passive_income_factory', 'content_affiliate_pilot'])
+        self.assertEqual([x['priority'] for x in plan['jobs']], [100, 85, 60])
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '5')
+        self.assertIn('60%', plan['jobs'][0]['reason'])
+        self.assertIn('30%', plan['jobs'][1]['reason'])
+        self.assertIn('10%', plan['jobs'][2]['reason'])
+        self.assertNotIn('price_marketing_scout', ids)
+        self.assertNotIn('money_opportunity_scout', ids)
+
     def test_passive_income_prompt_prioritizes_reusable_product_flywheel(self):
         router=self.make()
         plan=router.plan(
