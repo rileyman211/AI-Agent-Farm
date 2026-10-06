@@ -116,6 +116,14 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("remote_bridge_cli_stderr.log", text)
         self.assertIn(".desktop-commander-device", text)
 
+    def test_vacation_watchdog_preserves_live_listener_on_slow_health_probe(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        text = (root / "ULTRON_VACATION_MODE_WINDOWS.py").read_text(encoding="utf-8")
+        self.assertIn("runtime_listener_alive", text)
+        self.assertIn("listener is alive; preserving active agents", text)
+        self.assertIn("Runtime listener is absent; restarting ULTRON", text)
+
     def test_vacation_requires_live_ollama_8b_web_runtime(self):
         good = {
             "ok": True,
