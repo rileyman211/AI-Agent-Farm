@@ -15,7 +15,10 @@ Write-Host 'Twilio trial accounts require the assigned trial SMS number shown in
 Write-Host 'Use the number shown there as the FROM number for your verified recipient.' -ForegroundColor Yellow
 Write-Host ''
 
-$from = Read-Host 'Paste the assigned Twilio trial FROM number (example +15551234567)'
+$from = [Environment]::GetEnvironmentVariable('TWILIO_FROM_NUMBER','User')
+if ([string]::IsNullOrWhiteSpace($from)) {
+    $from = Read-Host 'Paste the assigned Twilio trial FROM number (example +15551234567)'
+}
 if ([string]::IsNullOrWhiteSpace($from)) { throw 'Assigned trial number is required.' }
 
 [Environment]::SetEnvironmentVariable('TWILIO_FROM_NUMBER',$from.Trim(),'User')
