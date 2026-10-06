@@ -402,11 +402,12 @@ class OllamaProvider(BaseProvider):
 
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
+        selected_model = str(context.get('model') or self.model).strip() or self.model
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and
         # prevents truncated prose/markdown from being mistaken for an action payload.
         body_obj = {
-            'model': self.model,
+            'model': selected_model,
             'prompt': prompt,
             'stream': False,
             'format': 'json',
@@ -430,7 +431,7 @@ class OllamaProvider(BaseProvider):
             text=text,
             input_tokens=int(payload.get('prompt_eval_count', 0) or 0),
             output_tokens=int(payload.get('eval_count', 0) or 0),
-            metadata={'provider': self.name, 'model': self.model, 'transport': 'generate'},
+            metadata={'provider': self.name, 'model': selected_model, 'transport': 'generate'},
         )
 
 
