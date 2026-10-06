@@ -166,17 +166,45 @@ def get_token() -> str:
     return value
 
 
-def pause_prior(token: str):
+def configure_schedules(token: str):
+    """Reuse exact schedules; replace only stale/mismatched First Cash Bridge schedules."""
     snap = request_json("/api/automation", token=token)
+    existing = list(snap.get("schedules") or [])
+    keep_ids = set()
+    configured = []
+
+    for spec in SPECS:
+        exact = [row for row in existing if str(row.get("name") or "") == spec["name"]]
+        valid = next((
+            row for row in exact
+            if str(row.get("pack_id") or "") == spec["pack_id"]
+            and int(row.get("interval_minutes") or 0) == int(spec["interval_minutes"])
+            and int(row.get("priority") or 0) == int(spec["priority"])
+            and str(row.get("overlap_policy") or "SKIP_IF_OPEN") == "SKIP_IF_OPEN"
+        ), None)
+        if valid:
+            sid = str(valid.get("id") or "")
+            if not valid.get("enabled"):
+                valid = request_json(f"/api/automation/{sid}/enable", token=token, method="POST", payload={})
+            configured.append(valid)
+            keep_ids.add(str(valid.get("id") or sid))
+        else:
+            created = add_schedule(token, spec)
+            configured.append(created)
+            keep_ids.add(str(created.get("id") or ""))
+
     paused = []
-    for row in snap.get("schedules") or []:
-        if not str(row.get("name") or "").startswith(PREFIX) or not row.get("enabled"):
-            continue
+    for row in existing:
         sid = str(row.get("id") or "")
-        if sid:
+        if (
+            sid
+            and sid not in keep_ids
+            and row.get("enabled")
+            and str(row.get("name") or "").startswith(PREFIX)
+        ):
             request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={})
             paused.append(sid)
-    return paused
+    return configured, paused
 
 
 def enqueue_if_idle(token: str, spec: dict):
@@ -216,8 +244,7 @@ def add_schedule(token: str, spec: dict):
 def main():
     start_hidden_runtime()
     token = get_token()
-    paused = pause_prior(token)
-    schedules = [add_schedule(token, spec) for spec in SPECS]
+    schedules, paused = configure_schedules(token)
     initial_jobs = [enqueue_if_idle(token, spec) for spec in SPECS]
     marker = {
         "version": 1,
