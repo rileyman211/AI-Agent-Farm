@@ -1,0 +1,22 @@
+name: ULTRON Swarm v1
+
+on:
+  push:
+    branches: [ultron-swarm-v1]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  swarm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Compile swarm integration
+        run: python -m py_compile engine/swarm.py engine/providers.py engine/runner.py runtime.py
+      - name: Run swarm and queue regressions
+        run: python -m unittest tests.test_swarm tests.test_local_ollama_reliability tests.test_automation -v
