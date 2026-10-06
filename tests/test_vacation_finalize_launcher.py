@@ -15,13 +15,14 @@ class VacationFinalizeLauncherTests(unittest.TestCase):
         self.assertLess(vacation, status)
         self.assertIn("Vacation Mode was NOT armed", text)
 
-    def test_remote_bridge_watchdog_has_logon_and_wake_recovery(self):
+    def test_remote_bridge_watchdog_is_logon_only_and_non_churning(self):
         text = (ROOT / "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1").read_text(encoding="utf-8")
         self.assertIn("New-ScheduledTaskTrigger -AtLogOn", text)
-        self.assertIn("-WakeToRun", text)
         self.assertIn("-StartWhenAvailable", text)
-        self.assertIn("-RepetitionInterval (New-TimeSpan -Minutes 2)", text)
-        self.assertIn("-RestartCount 5", text)
+        self.assertIn("no periodic polling task", text)
+        self.assertIn("No restart needed.", text)
+        self.assertNotIn("-RepetitionInterval (New-TimeSpan -Minutes 2)", text)
+        self.assertNotIn("proactive 15-minute bridge refresh", text)
         self.assertIn("SetThreadExecutionState", text)
 
     def test_offline_hotfix_contains_current_vacation_recovery_stack(self):
