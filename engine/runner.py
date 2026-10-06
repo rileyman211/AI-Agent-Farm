@@ -739,14 +739,14 @@ class WorkflowEngine:
                     f'{buyer_types} recent partnership launch funding vendor need'.strip()[:500],
                 ]
         elif kind == 'passive_income_factory':
-            params = (mission.get('workflow_pack') or {}).get('params') or {}
-            audience_hint = ' '.join(str(params.get('audience_hint') or '').split())[:420]
-            goal = ' '.join(str(params.get('goal') or '').split())[:360]
-            seed = audience_hint or goal or 'B2B research and workflow buyers'
+            # Use concrete commercial-intent probes rather than Commander instructions.
+            # Instruction verbs such as "Choose" can dominate HTML search ranking and
+            # produce dictionary pages instead of buyer-demand evidence.
             queries = [
-                f'{seed} digital toolkit template checklist buyer demand alternatives pricing'.strip()[:500],
-                f'{seed} downloadable template workflow system purchase use case'.strip()[:500],
-                f'{seed} research checklist spreadsheet template sales prospecting operations'.strip()[:500],
+                'B2B sales prospecting lead qualification spreadsheet template digital download pricing',
+                'consultant client discovery interview research toolkit template digital product pricing',
+                'procurement vendor evaluation scorecard template digital download pricing',
+                'competitive intelligence market research brief template B2B digital product pricing',
             ]
         elif kind == 'passive_distribution_prep':
             queries = [
@@ -780,13 +780,14 @@ class WorkflowEngine:
 
         out = []
         seen = set()
+        max_queries = 4 if kind == 'passive_income_factory' else 3
         for query in queries:
             query = ' '.join(str(query or '').split()).strip()
             if not query or query.lower() in seen:
                 continue
             seen.add(query.lower())
             out.append({'tool': 'web.search', 'query': query[:500], 'limit': 8})
-            if len(out) >= 3:
+            if len(out) >= max_queries:
                 break
         return out
 
