@@ -18,18 +18,17 @@ OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 
 ACTIVE_CASH_PARAMS = {
     "query": (
-        "FIRST CASH BRIDGE 60%: find fresh zero-upfront current buyer demand for B2B prospect research, qualified lead lists, "
-        "company/contact research, competitor/market research, spreadsheet/data cleanup, research briefs, AI workflow/research "
-        "assistance, presentations/documents, copy/content, audits, and similar fast-turn knowledge work. Prefer the last 72h and "
-        "reject stale/unverified demand. Require a free professional application/contact path. Reject paid Connects, application "
-        "fees, deposits, paid training/software before earning, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition, "
-        "paid marketplaces, and obvious scams. Prefer source-backed life-science B2B when buyer intent is stronger. Rank by "
-        "probability of payment x payout / human effort / time to payment. Prepare a tailored application, proof when practical, "
-        "$49-$99 starter scope and follow-on path; external action remains human-gated."
+        "ZERO-UPFRONT DIRECT-EMPLOYER FALLBACK: find current free-to-apply roles like the Azul Marketing AI contractor opening. "
+        "Search direct employer ATS/career pages first: Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, and employer-owned careers. "
+        "Prioritize remote-US contractor, internship, fixed-term, AI-agent, workflow-automation, MCP/connectors, API/Python/JavaScript, marketing-AI, "
+        "research/data, operations, QA, documentation, presentation, lead-research, and internal-tool roles where ULTRON can build a truthful proof package. "
+        "Require a current open role and free application URL. HARD BLOCK Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits, "
+        "subscriptions, paid training/software, Price Marketing acquisition, and scams until the operator explicitly unlocks paid marketplaces after cash is available. "
+        "Rank by probability of hire/payment x compensation / human effort / time to response. Prepare tailored application/proof materials; external submit remains human-gated."
     ),
     "buyer_types": (
-        "current source-backed employers, agencies, consultants, creators, B2B teams, life-science companies/services, online "
-        "businesses, and small businesses with a free professional application/contact path"
+        "direct employers, startups, agencies hiring contractors, AI/automation teams, marketing-operations teams, research/data teams, "
+        "life-science companies with direct career pages, and other organizations with a free direct ATS or employer application path"
     ),
     "quantity": "8",
     "auto_prepare_count": "5",
