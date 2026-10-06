@@ -1,6 +1,11 @@
 {
   "version": 2,
   "policy": "FIRST CASH BRIDGE: prioritize zero-upfront active cash broadly. Life-science B2B remains highest-priority when evidence is stronger, but verified research, data, AI-workflow, content/document, and white-label fulfillment opportunities may run automatically. Etsy, paid Upwork bidding/connects, Fiverr, paid marketplaces, and Price Marketing acquisition remain disabled.",
+  "blocked_source_hosts": [
+    "upwork.com",
+    "fiverr.com",
+    "etsy.com"
+  ],
   "offers": [
     {
       "id": "life_science_b2b_prospecting",
