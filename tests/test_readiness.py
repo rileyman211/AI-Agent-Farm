@@ -6,6 +6,7 @@ from engine.packs import WorkflowPackRegistry
 from engine.providers import ProviderResult
 from engine.readiness import RevenueLaunchDoctor, ReadinessError
 from engine.state import StateStore
+from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -90,7 +91,7 @@ class RevenueReadinessTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); (self.root/'data').mkdir()
         self.store=StateStore(self.root/'data'/'state.json',state0)
-        self.packs=WorkflowPackRegistry(ROOT/'config'/'workflow_packs.json')
+        self.packs=enabled_pack_registry(ROOT/'config'/'workflow_packs.json', self.root/'workflow_packs.test.json', {'price_marketing_scout','price_marketing_prospect'})
         self.automation=FakeAutomation()
     def tearDown(self): self.tmp.cleanup()
 
