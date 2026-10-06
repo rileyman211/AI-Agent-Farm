@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 BASE = "http://127.0.0.1:8765"
 PREFIX = "FIRST CASH BRIDGE:"
 MARKER = ROOT / "data" / "first_cash_bridge.json"
+MONETIZATION_MARKER = ROOT / "data" / "monetization_mode.json"
 LOG = ROOT / "data" / "first_cash_bridge_runtime.log"
 OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 
@@ -209,14 +210,22 @@ def start_sms_watcher_hidden():
     return {"enabled": True}
 
 
-def configure_schedules(token: str):
-    """Reuse exact schedules; replace only stale/mismatched First Cash Bridge schedules."""
+def monetization_mode_active() -> bool:
+    try:
+        data = json.loads(MONETIZATION_MARKER.read_text(encoding="utf-8"))
+        return bool(data.get("active")) and str(data.get("mode") or "").upper() == "MONETIZATION_MODE"
+    except Exception:
+        return False
+
+
+def configure_schedules(token: str, specs: list[dict]):
+    """Reuse requested schedules and pause other First Cash Bridge schedules."""
     snap = request_json("/api/automation", token=token)
     existing = list(snap.get("schedules") or [])
     keep_ids = set()
     configured = []
 
-    for spec in SPECS:
+    for spec in specs:
         exact = [row for row in existing if str(row.get("name") or "") == spec["name"]]
         valid = next((
             row for row in exact
@@ -288,20 +297,22 @@ def main():
     start_hidden_runtime()
     token = get_token()
     sms = start_sms_watcher_hidden()
-    schedules, paused = configure_schedules(token)
-    initial_jobs = [enqueue_if_idle(token, spec) for spec in SPECS]
+    monetizing = monetization_mode_active()
+    active_specs = [] if monetizing else SPECS
+    schedules, paused = configure_schedules(token, active_specs)
+    initial_jobs = [] if monetizing else [enqueue_if_idle(token, spec) for spec in active_specs]
     marker = {
         "version": 1,
         "active": True,
-        "mode": "FIRST_CASH_BRIDGE",
+        "mode": "MONETIZATION_MODE" if monetizing else "FIRST_CASH_BRIDGE",
         "activated_at": datetime.now(timezone.utc).isoformat(),
-        "allocation": {"active_cash_services": 60, "direct_digital_products": 30, "content_affiliate_groundwork": 10},
-        "cadence_ratio": "6:3:1 per six-hour window",
+        "allocation": ({"conversion_existing_opportunities": 100, "new_discovery": 0} if monetizing else {"active_cash_services": 60, "direct_digital_products": 30, "content_affiliate_groundwork": 10}),
+        "cadence_ratio": "conversion-first; direct-employer fallback only; no recurring discovery" if monetizing else "6:3:1 per six-hour window",
         "schedule_ids": [str(x.get("id") or "") for x in schedules],
         "initial_jobs": initial_jobs,
         "paused_prior_schedule_ids": paused,
         "milestone_gate": "M6_FIRST_VERIFIED_PAYMENT",
-        "prompt_path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
+        "prompt_path": "docs/MONETIZATION_MODE_PROMPT.md" if monetizing else "docs/FIRST_CASH_BRIDGE_PROMPT.md",
         "sms_alerts": sms,
     }
     MARKER.parent.mkdir(parents=True, exist_ok=True)
