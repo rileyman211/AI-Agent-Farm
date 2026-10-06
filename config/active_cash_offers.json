@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "policy": "Life-science B2B prospecting is the only automatic money lane. Etsy/digital products, Price Marketing, generic Upwork/gig scouting, and other legacy lanes remain installed but disabled.",
+  "policy": "FIRST CASH BRIDGE: prioritize zero-upfront active cash broadly. Life-science B2B remains highest-priority when evidence is stronger, but verified research, data, AI-workflow, content/document, and white-label fulfillment opportunities may run automatically. Etsy, paid Upwork bidding/connects, Fiverr, paid marketplaces, and Price Marketing acquisition remain disabled.",
   "offers": [
     {
       "id": "life_science_b2b_prospecting",
@@ -39,8 +39,8 @@
     {
       "id": "white_label_fulfillment",
       "label": "White-label AI fulfillment",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 125,
       "speed_score": 30,
       "typical_price": "$75-$500",
       "workflow_pack_id": "active_cash_white_label",
@@ -49,8 +49,8 @@
     {
       "id": "ai_microservice",
       "label": "Fast-turn AI microservice",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 135,
       "speed_score": 32,
       "typical_price": "$50-$300",
       "workflow_pack_id": "active_cash_microservice",
