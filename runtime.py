@@ -54,6 +54,7 @@ from engine.state import StateStore, utcnow
 from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
+from engine.swarm import SwarmRegistry
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
 
@@ -110,11 +111,12 @@ power = PowerBroker(DATA / 'power_grants.json')
 host_tools = HostToolBroker(ROOT, RUNS, power)
 action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
 workflow_packs = WorkflowPackRegistry(CONFIG / 'workflow_packs.json')
+swarm = SwarmRegistry(CONFIG / 'swarm.json')
 external_actions = ExternalActionBroker(CONFIG / 'connectors.json', DATA / 'external_action_ledger.json', workspace_root_provider=workspace.root)
-engine = WorkflowEngine(store, workflows, permissions, artifacts, workspace, provider, MODE, memory=memory, evidence=evidence, power=power, host_tools=host_tools, external_actions=external_actions, action_recipes=action_recipes)
+engine = WorkflowEngine(store, workflows, permissions, artifacts, workspace, provider, MODE, memory=memory, evidence=evidence, power=power, host_tools=host_tools, external_actions=external_actions, action_recipes=action_recipes, swarm=swarm)
 watcher = InboxWatcher(INBOX, engine, workspace, store)
 watcher.start()
-automation = AutomationQueue(DATA / 'automation.sqlite3', workflow_packs, engine, store, max_concurrency=int(os.environ.get('ULTRON_AUTOMATION_CONCURRENCY', '1') or 1))
+automation = AutomationQueue(DATA / 'automation.sqlite3', workflow_packs, engine, store, max_concurrency=int(os.environ.get('ULTRON_AUTOMATION_CONCURRENCY', str(swarm.physical_concurrency)) or swarm.physical_concurrency))
 review_resources = ReviewResources(ROOT, DATA / 'resource_reviews.sqlite3')
 revision_jobs = RevisionJobs(review_resources, automation)
 revision_acceptance = RevisionAcceptanceDesk(review_resources, DATA)
@@ -273,6 +275,9 @@ class Handler(SimpleHTTPRequestHandler):
                 'provider_bridge': provider.name,
                 'local_web_research': LOCAL_WEB_RESEARCH,
                 'live_research': LIVE_RESEARCH,
+                'automation_max_concurrency': automation.max_concurrency,
+                'logical_swarm': swarm.enabled,
+                'swarm_logical_slots': swarm.summary().get('logical_slots', 0),
                 'event_stream': True, 'workspace_tools': True, 'semantic_ingestion': True,
                 'native_provider_projection': provider.name == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'watcher': watcher.status(),
             })

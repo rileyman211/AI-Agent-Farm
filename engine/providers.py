@@ -381,6 +381,10 @@ class OllamaProvider(BaseProvider):
     def __init__(self):
         self.model = os.environ.get('OLLAMA_MODEL', 'llama3.2')
         self.url = os.environ.get('OLLAMA_URL', 'http://127.0.0.1:11434/api/generate')
+        try:
+            self.timeout = max(30, min(300, int(os.environ.get('OLLAMA_TIMEOUT', '150') or 150)))
+        except Exception:
+            self.timeout = 150
 
     def status(self) -> Dict[str, Any]:
         try:
@@ -402,11 +406,12 @@ class OllamaProvider(BaseProvider):
 
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
+        selected_model = str(context.get('model') or self.model).strip() or self.model
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and
         # prevents truncated prose/markdown from being mistaken for an action payload.
         body_obj = {
-            'model': self.model,
+            'model': selected_model,
             'prompt': prompt,
             'stream': False,
             'format': 'json',
@@ -419,9 +424,9 @@ class OllamaProvider(BaseProvider):
         body = json.dumps(body_obj).encode('utf-8')
         req = Request(self.url, data=body, method='POST', headers={'Content-Type': 'application/json'})
         try:
-            with urlopen(req, timeout=300) as resp:
+            with urlopen(req, timeout=self.timeout) as resp:
                 payload = json.loads(resp.read().decode('utf-8'))
-        except (HTTPError, URLError) as exc:
+        except (HTTPError, URLError, TimeoutError, socket.timeout) as exc:
             raise RuntimeError(f'Ollama unavailable at {self.url}: {exc}') from exc
         text = str(payload.get('response', '')).strip()
         if not text:
@@ -430,7 +435,7 @@ class OllamaProvider(BaseProvider):
             text=text,
             input_tokens=int(payload.get('prompt_eval_count', 0) or 0),
             output_tokens=int(payload.get('eval_count', 0) or 0),
-            metadata={'provider': self.name, 'model': self.model, 'transport': 'generate'},
+            metadata={'provider': self.name, 'model': selected_model, 'transport': 'generate'},
         )
 
 

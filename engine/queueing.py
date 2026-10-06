@@ -145,6 +145,12 @@ class AutomationQueue:
             'winerror 10054',
             'connection aborted',
             'timed out',
+            'host tool round limit exceeded',
+            'did not produce any successful host-observed web research evidence',
+            'winerror 5',
+            'winerror 32',
+            'being used by another process',
+            'access is denied',
         )
         return any(x in msg for x in transient)
 
@@ -198,11 +204,22 @@ class AutomationQueue:
 
     def _recover(self):
         # STARTING without a mission means the host died before mission creation: safe to requeue.
+        safe_auto_resume = []
         with self._connect() as con:
             con.execute("UPDATE jobs SET state='QUEUED', updated_at=?, error='Recovered after restart before mission creation' WHERE state='STARTING' AND (mission_id IS NULL OR mission_id='')", (utcnow(),))
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED') AND mission_id IS NOT NULL").fetchall()
             for row in rows:
                 self._reconcile_row(con, row)
+                mission = self._mission(row['mission_id'])
+                if (
+                    mission
+                    and mission.get('status') == 'RUNNING'
+                    and mission.get('run_mode') == 'auto'
+                    and not mission.get('step_in_progress')
+                    and not mission.get('active_agent')
+                    and not mission.get('recovery_required')
+                ):
+                    safe_auto_resume.append(str(mission['id']))
             # Repair a bounded number of already-failed transient jobs from the previous
             # runtime version. This specifically lets an upgraded ULTRON recover red Commander
             # cards caused by malformed local-model JSON/interrupted StarNet runs.
@@ -218,6 +235,11 @@ class AutomationQueue:
             completed_distribution = con.execute(
                 "SELECT mission_id FROM jobs WHERE pack_id='passive_distribution_prep' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
             ).fetchall()
+        starter = getattr(self.engine, 'start_auto', None)
+        if callable(starter):
+            for mission_id in dict.fromkeys(safe_auto_resume):
+                starter(mission_id)
+                self.store.event('AUTOMATION_RECOVERY', 'resumed safe stage-boundary auto mission after restart', mission_id)
         for row in completed_passive:
             self._queue_passive_distribution_followup(row['mission_id'])
             self._queue_passive_content_followup(row['mission_id'])
