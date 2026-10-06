@@ -644,7 +644,8 @@ class WorkflowEngine:
     @staticmethod
     def _normalize_passive_output_aliases(mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         """Compatibility bridge for small local models that emit file maps under summary/output."""
-        if str(mission.get('workflow_id') or '') != 'passive_income_factory':
+        workflow_id = str(mission.get('workflow_id') or '')
+        if workflow_id not in {'passive_income_factory', 'content_affiliate_pilot'}:
             return payload, 0
         if not isinstance(payload, dict) or payload.get('writes'):
             return payload, 0
@@ -658,16 +659,22 @@ class WorkflowEngine:
             if isinstance(nested, dict):
                 candidates.append(nested)
             candidates.append(summary)
-        allowed = {
-            'research': {'intelligence/passive_niche_research.md'},
-            'strategy': {'plans/passive_catalog_strategy.md'},
-            'production': {
-                'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
-                'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
-                'output/lead_magnet.md', 'output/content_cluster.md',
-                'output/fulfillment_plan.md', 'output/storefront_bundle.md',
-            },
-        }.get(str(stage_id or ''), set())
+        if workflow_id == 'content_affiliate_pilot':
+            allowed = {
+                'output/guide.md', 'output/social_post_1.md', 'output/social_post_2.md',
+                'output/tracking_plan.md', 'output/publishing_checklist.md',
+            } if str(stage_id or '') == 'drafts' else set()
+        else:
+            allowed = {
+                'research': {'intelligence/passive_niche_research.md'},
+                'strategy': {'plans/passive_catalog_strategy.md'},
+                'production': {
+                    'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
+                    'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
+                    'output/lead_magnet.md', 'output/content_cluster.md',
+                    'output/fulfillment_plan.md', 'output/storefront_bundle.md',
+                },
+            }.get(str(stage_id or ''), set())
         if not allowed:
             return payload, 0
         normalized=[]
@@ -678,7 +685,7 @@ class WorkflowEngine:
                     continue
                 path=str(raw_path or '').replace('\\','/').lstrip('./')
                 if '/' not in path:
-                    if stage_id == 'production':
+                    if workflow_id == 'content_affiliate_pilot' or stage_id == 'production':
                         path=f'output/{path}'
                     elif stage_id == 'research':
                         path=f'intelligence/{path}'
@@ -804,7 +811,7 @@ class WorkflowEngine:
                 # Commander labels such as "FIRST CASH BRIDGE" (which search engines can
                 # misread as dictionary vocabulary). Keep queries concrete and action-oriented.
                 try:
-                    rotation = int(str(utcnow())[11:13]) % 4
+                    rotation = int(str(utcnow())[11:13]) % 6
                 except Exception:
                     rotation = 0
                 query_sets = [
@@ -824,9 +831,19 @@ class WorkflowEngine:
                         '"remote contract spreadsheet data cleanup" apply hiring',
                     ],
                     [
-                        'site:jobs.lever.co remote lead generation contract',
-                        'site:job-boards.greenhouse.io remote market research contract',
-                        '"seeking contractor" research lead generation remote',
+                        'site:jobs.smartrecruiters.com remote lead generation contract',
+                        'site:apply.workable.com remote market research contract',
+                        'site:jobs.jobvite.com remote research marketing contract',
+                    ],
+                    [
+                        'site:jobs.lever.co remote presentation document contract',
+                        'site:job-boards.greenhouse.io remote copywriter content contract',
+                        'site:jobs.ashbyhq.com remote research operations contract',
+                    ],
+                    [
+                        'site:apply.workable.com remote data analyst contract',
+                        'site:jobs.smartrecruiters.com remote content operations contract',
+                        'site:jobs.lever.co remote AI research contract',
                     ],
                 ]
                 queries = query_sets[rotation]
@@ -1066,8 +1083,20 @@ class WorkflowEngine:
         new_writes = []
         empty_upstream = False
         upstream_skips = []
+        allowed_names = set()
+        discovery_names = set()
+        verification_names = set()
+        def _buyer_key(value):
+            return re.sub(r'[^a-z0-9]+', ' ', str(value or '').lower()).strip()
         try:
-            qpath = self.workspace.root(mission['id']) / 'plans' / 'buyer_qualification.json'
+            root = self.workspace.root(mission['id'])
+            dpath = root / 'intelligence' / 'buyer_discovery.json'
+            if dpath.is_file() and dpath.stat().st_size <= 2_000_000:
+                ddata = json.loads(dpath.read_text(encoding='utf-8'))
+                for row in (ddata.get('candidates') if isinstance(ddata, dict) and isinstance(ddata.get('candidates'), list) else []):
+                    if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                        discovery_names.add(_buyer_key(row.get('buyer_name')))
+            qpath = root / 'plans' / 'buyer_qualification.json'
             if qpath.is_file() and qpath.stat().st_size <= 2_000_000:
                 qdata = json.loads(qpath.read_text(encoding='utf-8'))
                 if isinstance(qdata, dict):
@@ -1075,9 +1104,21 @@ class WorkflowEngine:
                     qwatchlist = qdata.get('watchlist') if isinstance(qdata.get('watchlist'), list) else []
                     upstream_skips = qdata.get('skips') if isinstance(qdata.get('skips'), list) else []
                     empty_upstream = not qqualified and not qwatchlist
+                    for row in qqualified + qwatchlist:
+                        if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                            allowed_names.add(_buyer_key(row.get('buyer_name')))
+            vpath = root / 'intelligence' / 'buyer_verification.json'
+            if vpath.is_file() and vpath.stat().st_size <= 2_000_000:
+                vdata = json.loads(vpath.read_text(encoding='utf-8'))
+                for row in (vdata.get('verifications') if isinstance(vdata, dict) and isinstance(vdata.get('verifications'), list) else []):
+                    if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                        verification_names.add(_buyer_key(row.get('buyer_name')))
         except Exception:
             empty_upstream = False
             upstream_skips = []
+            allowed_names = set()
+            discovery_names = set()
+            verification_names = set()
         for write in writes:
             if not isinstance(write, dict) or str(write.get('path') or '').replace('\\','/') != 'output/buyer_shortlist.json':
                 new_writes.append(write)
@@ -1112,10 +1153,17 @@ class WorkflowEngine:
                     current = verification.get('current_open_verification')
                     zero = verification.get('zero_upfront_verification')
                     app = verification.get('application_path_verification')
+                    name_key = _buyer_key(raw.get('buyer_name'))
+                    lineage_ok = bool(
+                        name_key
+                        and name_key in discovery_names
+                        and name_key in allowed_names
+                        and name_key in verification_names
+                    )
                     if bucket == 'qualified':
-                        supported = source_ok and contact_ok and current is True and zero is True and app is True
+                        supported = lineage_ok and source_ok and contact_ok and current is True and zero is True and app is True
                     else:
-                        supported = source_ok and contact_ok and current is not False and zero is not False and app is not False
+                        supported = lineage_ok and source_ok and contact_ok and current is not False and zero is not False and app is not False
                     if supported:
                         dest.append(raw)
                         continue
