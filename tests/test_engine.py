@@ -475,12 +475,23 @@ class EngineTests(unittest.TestCase):
             'output/lead_magnet.md', 'output/content_cluster.md',
             'output/fulfillment_plan.md', 'output/storefront_bundle.md',
         ]
+        sizes = {
+            'output/product_1.md': 2300,
+            'output/product_1_quick_start.md': 1200,
+            'output/product_1_sales_page.md': 1200,
+            'output/product_2.md': 2700,
+            'output/product_2_quick_start.md': 1200,
+            'output/product_2_sales_page.md': 1200,
+            'output/lead_magnet.md': 1900,
+            'output/content_cluster.md': 2500,
+            'output/fulfillment_plan.md': 1700,
+            'output/storefront_bundle.md': 1900,
+        }
         for i, rel in enumerate(required):
-            if rel in {'output/product_1.md','output/product_2.md','output/content_cluster.md'}:
-                size = 1800
-            else:
-                size = 1200
-            body = 'PROVENANCE: test\n# ' + rel + '\n' + (('A' if i == 0 else chr(66 + (i % 20))) * size)
+            prefix = 'PROVENANCE: test\n# ' + rel + '\n'
+            if rel in {'output/fulfillment_plan.md','output/storefront_bundle.md'}:
+                prefix += 'Owned landing page with direct Stripe checkout after human approval.\n'
+            body = prefix + (('A' if i == 0 else chr(66 + (i % 20))) * sizes[rel])
             self.workspace.write_text(mission['id'], 'forge', rel, body)
         self.workspace.write_text(
             mission['id'], 'vector', 'plans/passive_catalog_strategy.md',
