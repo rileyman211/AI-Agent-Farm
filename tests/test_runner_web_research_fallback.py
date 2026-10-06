@@ -45,6 +45,31 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
                 path,
             )
 
+    def test_passive_factory_fallback_uses_concrete_market_queries_not_commander_instructions(self):
+        mission = {
+            "workflow_id": "passive_income_factory",
+            "title": "Passive Income Factory",
+            "brief": "Build a narrow source-backed product catalog.",
+            "workflow_pack": {
+                "pack_id": "passive_income_factory",
+                "params": {
+                    "audience_hint": "Choose a narrow current source-backed buyer with observable commercial intent; avoid generic AI productivity",
+                    "goal": "Choose the strongest current buyer niche",
+                },
+            },
+        }
+        actions = WorkflowEngine._fallback_web_search_actions(mission)
+        self.assertEqual(len(actions), 4)
+        joined = " ".join(x["query"] for x in actions).lower()
+        self.assertNotIn("choose a narrow", joined)
+        self.assertNotIn("generic ai productivity", joined)
+        self.assertNotIn("productivity enthusiasts", joined)
+        for term in ("sales prospecting", "consultant client discovery", "vendor evaluation", "competitive intelligence"):
+            self.assertIn(term, joined)
+        for action in actions:
+            self.assertEqual(action["tool"], "web.search")
+            self.assertLessEqual(action["limit"], 8)
+
     def test_distribution_fallback_checks_named_provider_routes(self):
         mission = {
             "workflow_id": "passive_distribution_prep",
