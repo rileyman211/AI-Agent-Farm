@@ -67,6 +67,8 @@ class BuyerScoutPolicy:
         self.qualified_min = float(scoring.get('qualified_min', 7))
         self.watchlist_min = float(scoring.get('watchlist_min', 5))
         self.allowed_offers = set(self.config.get('allowed_offer_ids') or [])
+        self.blocked_source_hosts = {str(x).strip().lower() for x in (self.config.get('blocked_source_hosts') or []) if str(x).strip()}
+        self.upwork_locked = bool(self.config.get('upwork_locked'))
 
     def policy_hash(self) -> str:
         raw = json.dumps(self.config, sort_keys=True, separators=(',', ':')).encode('utf-8')
@@ -153,7 +155,23 @@ class BuyerScoutPolicy:
             host_notes.append('no explicit public need evidence items')
         if not sources:
             host_notes.append('no valid public source URLs')
-        allowed_contact_channels = {'email', 'contact_form', 'dm', 'linkedin', 'social', 'marketplace', 'direct', 'referral'}
+        blocked_urls = [x.get('url') for x in sources if isinstance(x, dict)]
+        if contact_url:
+            blocked_urls.append(contact_url)
+        blocked_hits = []
+        for raw_url in blocked_urls:
+            try:
+                host = (urlparse(str(raw_url)).hostname or '').lower()
+            except Exception:
+                host = ''
+            if host and (host in self.blocked_source_hosts or any(host.endswith('.' + blocked) for blocked in self.blocked_source_hosts)):
+                blocked_hits.append(host)
+        if blocked_hits:
+            host_notes.append('blocked source host: ' + ', '.join(sorted(set(blocked_hits))))
+        if self.upwork_locked and any('upwork.com' in h for h in blocked_hits):
+            host_notes.append('Upwork/Connects are locked until the operator explicitly re-enables paid marketplace bidding')
+
+        allowed_contact_channels = {'email', 'contact_form', 'dm', 'linkedin', 'social', 'marketplace', 'direct', 'referral', 'application', 'ats', 'career_page'}
         if not contact_channel or not (contact_ref or contact_url):
             host_notes.append('no public professional contact path')
         elif contact_channel not in allowed_contact_channels:
