@@ -9,13 +9,13 @@
       "id": "research",
       "agent_id": "oracle",
       "label": "NICHE + DEMAND RESEARCH",
-      "instructions": "Create intelligence/passive_niche_research.md. Use live read-only public research and open underlying pages, not search snippets alone. Compare at least 4 specific buyer niches/problems. For each niche record direct source URLs, checked dates, explicit buyer/demand signals, paid alternatives or budget evidence, recurring pain, distribution access, maintenance burden, and UNKNOWN items. Prefer a narrow buyer with observable commercial intent. Do NOT select broad AI productivity, productivity enthusiasts, generic prompt buyers, or hobbyist audiences unless unusually strong source-backed purchasing evidence clearly beats narrower alternatives. Reject fabricated demand numbers, subscriber counts, savings/results, stale evidence presented as current, and sources not actually opened. No external actions."
+      "instructions": "Create intelligence/passive_niche_research.md. Use live read-only public research and OPEN underlying pages, not snippets alone. Use this exact phase structure so host QA can verify it: headings '## Niche 1' through '## Niche 4' (or more), then '## Chosen Niche'. For EACH compared niche include: Buyer/problem, Direct source URL(s), Checked: YYYY-MM-DD, explicit commercial/buyer signal, paid alternative or budget evidence, recurring pain, distribution access, maintenance burden, and UNKNOWN items. Any percentage/quantified claim must put its direct source URL on the SAME LINE; otherwise omit the number. Do not invent case studies, outcome metrics, savings, demand percentages, pricing benchmarks, subscriber counts, or provider readiness. Do not claim Stripe integration, instant delivery, Zoom links, or a tested checkout exists; those are later-stage plans only. Compare at least 4 specific buyer niches/problems and choose exactly one narrow buyer with the strongest opened-source commercial evidence. Reject broad AI productivity, hobbyist audiences, stale evidence presented as current, fabricated metrics, and sources not actually opened. No external actions."
     },
     {
       "id": "research_qa",
       "agent_id": "watchdog",
       "label": "NICHE RESEARCH QA",
-      "instructions": "Inspect intelligence/passive_niche_research.md. PASS only if multiple niches were compared using opened direct sources and the chosen niche has enough source-backed commercial evidence to justify a paid reusable product. REVISE broad generic AI-productivity/hobbyist audiences, snippet-only evidence, missing URLs/dates, unsupported pricing/demand, invented metrics, or assumptions presented as facts. Write qa/passive_research_report.md and explicitly name intelligence/passive_niche_research.md in inspected_paths.",
+      "instructions": "PHASE QA ONLY. Inspect ONLY intelligence/passive_niche_research.md; do NOT require output/, Excel files, landing pages, Stripe implementation, fulfillment tests, memory_candidates, or any later-stage artifact. Semantic review should check whether at least four explicitly labeled niches were compared with opened direct URLs and checked dates, quantified claims carry same-line source URLs, one Chosen Niche is identified, and no fabricated outcomes/provider-readiness claims appear. The host separately enforces this phase boundary and source structure. Write qa/passive_research_report.md and explicitly name intelligence/passive_niche_research.md in inspected_paths.",
       "on_revise": "research",
       "on_pass": "strategy"
     },
@@ -23,14 +23,14 @@
       "id": "strategy",
       "agent_id": "vector",
       "label": "AUDIENCE + PRODUCT LADDER",
-      "instructions": "Create plans/passive_catalog_strategy.md from verified research. Choose exactly one narrow primary buyer and one coherent problem ladder. Product 1 must be immediately usable; Product 2 must solve an adjacent higher-value problem for the same buyer; include one lead magnet and bundle. State evidence vs assumptions, pricing rationale, why each product beats a generic ChatGPT answer, exact reusable assets, support/update burden, and a $0-upfront first-sale path. Default route: owned landing page/direct checkout using the operator's existing live Stripe capability after approval. Third-party storefronts are fallback research only. No guaranteed outcomes, testimonials, made-up statistics, or provider-readiness claims."
+      "instructions": "Create plans/passive_catalog_strategy.md from verified research. Use explicit sections/labels: PRIMARY BUYER; EVIDENCE; ASSUMPTIONS / UNKNOWN; PRODUCT 1; PRODUCT 2; LEAD MAGNET; BUNDLE; SAME PRIMARY BUYER; $0-UPFRONT FIRST-SALE PATH; PLANNED CHECKOUT / FULFILLMENT AFTER APPROVAL. Choose exactly one narrow primary buyer and one coherent problem ladder. Product 1 must be immediately reusable; Product 2 must solve an adjacent higher-value problem for the SAME buyer; include one lead magnet and bundle. Do not repeat percentage/outcome claims from research. Do not invent case studies, results, testimonials, savings, page counts, demand metrics, or provider readiness. Do not include consulting calls, custom services, Zoom scheduling, or other delivery that makes the product custom-service-heavy. Stripe may appear only as a PLANNED owned/direct checkout route AFTER explicit approval/operator verification; do not say integrated, ready, configured, tested, or instant. State exact reusable assets, pricing rationale as an assumption unless directly evidenced, support/update burden, why each product beats a generic ChatGPT answer, and a $0-upfront first-sale path. Third-party storefronts are fallback research only."
     },
     {
       "id": "scope_qa",
       "agent_id": "watchdog",
       "label": "CATALOG STRATEGY QA",
-      "instructions": "Inspect intelligence/passive_niche_research.md and plans/passive_catalog_strategy.md. PASS only if the buyer is specific, source-backed, commercially plausible, Products 1/2/lead magnet serve the same buyer, each contains concrete reusable assets, and the first-sale route can use owned/direct Stripe without requiring Etsy, Upwork, or a paid marketplace. REVISE generic AI-productivity positioning, weak evidence, custom-service-heavy products, unsupported pricing, or provider/account readiness claims. Write qa/passive_strategy_report.md and name both inspected files.",
-      "on_revise": "research",
+      "instructions": "PHASE QA ONLY. Inspect ONLY intelligence/passive_niche_research.md and plans/passive_catalog_strategy.md; do NOT require output/ files, functional Excel templates, a live landing page, Stripe implementation, fulfillment tests, or memory_candidates. PASS only if one specific source-backed buyer is selected, PRODUCT 1 / PRODUCT 2 / LEAD MAGNET / BUNDLE serve the SAME PRIMARY BUYER, reusable assets are concrete, EVIDENCE is separated from ASSUMPTIONS / UNKNOWN, no quantified outcome claims are carried forward, the ladder is not custom-service-heavy, and the $0-upfront first-sale path describes owned/direct Stripe only as planned AFTER approval/operator verification. The host separately enforces this phase policy. Write qa/passive_strategy_report.md and explicitly name both inspected files.",
+      "on_revise": "strategy",
       "on_pass": "production"
     },
     {
@@ -52,5 +52,6 @@
       "agent_id": "shipper",
       "label": "HUMAN-APPROVED PASSIVE INCOME PACKAGE"
     }
-  ]
+  ],
+  "revision_scope": "per_stage"
 }
