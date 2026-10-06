@@ -5,6 +5,7 @@ import ctypes
 import html
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -120,6 +121,21 @@ def request_json(path: str, *, token: str = "", method: str = "GET", payload=Non
 def health_ok() -> bool:
     try:
         return bool(request_json("/api/health", timeout=3).get("ok"))
+    except Exception:
+        return False
+
+
+def runtime_listener_alive(timeout: float = 0.75) -> bool:
+    """Return True when the local ULTRON TCP listener still exists.
+
+    Ollama work can make the HTTP health endpoint slow without the runtime dying.
+    The watchdog must not kill a live listener merely because one HTTP probe times out.
+    """
+    try:
+        with socket.create_connection(("127.0.0.1", 8765), timeout=timeout):
+            return True
+    except OSError:
+        return False
     except Exception:
         return False
 
@@ -772,8 +788,14 @@ def daemon(root: Path):
                 break
             try:
                 if not health_ok():
-                    log(root, "Runtime health check failed; restarting ULTRON")
-                    start_runtime(root)
+                    if runtime_listener_alive():
+                        # A busy Ollama/agent step can delay HTTP responses while the
+                        # host process and listener are still healthy. Preserve the
+                        # running mission instead of turning a slow probe into a crash.
+                        log(root, "Runtime HTTP health probe missed, but port 8765 listener is alive; preserving active agents and deferring restart")
+                    else:
+                        log(root, "Runtime listener is absent; restarting ULTRON")
+                        start_runtime(root)
                 api_token = token()
                 state = request_json("/api/state", token=api_token, timeout=15)
                 automation = request_json("/api/automation", token=api_token, timeout=15)
@@ -975,7 +997,4 @@ if __name__ == "__main__":
         except Exception:
             pass
         print(f"\n[FAILED] ULTRON API returned HTTP {exc.code}: {body or exc.reason}")
-        raise SystemExit(1)
-    except Exception as exc:
-        print(f"\n[FAILED] {exc}")
         raise SystemExit(1)
