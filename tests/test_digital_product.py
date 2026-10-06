@@ -7,6 +7,7 @@ from engine.digital_product import validate
 from engine.packs import WorkflowPackRegistry
 from engine.workflows import WorkflowRegistry
 from engine.quality import QualityGate
+from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,7 +87,7 @@ class DigitalProductTests(unittest.TestCase):
         self.assertNotIn('Etsy', workflow['name'])
 
     def test_pack_requires_supplied_research(self):
-        registry=WorkflowPackRegistry(ROOT/'config/workflow_packs.json')
+        registry=enabled_pack_registry(ROOT/'config/workflow_packs.json', self.root/'workflow_packs.test.json', {'digital_product_pilot'})
         with self.assertRaises(ValueError): registry.compile('digital_product_pilot',{})
         pack=registry.compile('digital_product_pilot',{'research_notes':'Competition exists; demand unverified.'})
         self.assertEqual(pack['workflow_id'],'direct_digital_product')
