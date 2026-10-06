@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Dict
 
@@ -48,6 +49,159 @@ def _result(stage_id: str, reasons: list[str]) -> Dict[str, Any]:
         "hard_failures": [],
         "phase_host_gate": True,
     }
+
+
+def _json_objects_from_payload(payload: Dict[str, Any]) -> list[Dict[str, Any]]:
+    rows: list[Dict[str, Any]] = [payload]
+    strings = []
+    for key in ("summary", "instructions"):
+        if isinstance(payload.get(key), str):
+            strings.append(payload[key])
+    writes = payload.get("writes")
+    if isinstance(writes, list):
+        for item in writes:
+            if isinstance(item, dict) and isinstance(item.get("content"), str):
+                strings.append(item["content"])
+    for text in strings:
+        candidate = str(text or "").strip()
+        if not candidate.startswith("{"):
+            continue
+        try:
+            obj = json.loads(candidate)
+        except Exception:
+            continue
+        if isinstance(obj, dict):
+            rows.append(obj)
+    return rows
+
+
+def passive_research_source_candidates(payload: Dict[str, Any], host_results: list[Dict[str, Any]]) -> list[Dict[str, str]]:
+    """Return unique observed candidate URLs without inventing source facts."""
+    out: list[Dict[str, str]] = []
+    seen: set[str] = set()
+
+    def add(url: str, query: str = "", title: str = "", buyer: str = ""):
+        url = str(url or "").strip()
+        if not url.startswith(("http://", "https://")) or url in seen:
+            return
+        seen.add(url)
+        out.append({
+            "url": url,
+            "query": str(query or "")[:500],
+            "title": str(title or "")[:300],
+            "buyer": str(buyer or "")[:200],
+        })
+
+    chosen = ""
+    for obj in _json_objects_from_payload(payload):
+        chosen = chosen or str(obj.get("chosen_niche") or obj.get("primary_buyer") or "")
+        for key in ("discovery", "leads", "candidates", "opportunities"):
+            vals = obj.get(key)
+            if not isinstance(vals, list):
+                continue
+            for item in vals:
+                if not isinstance(item, dict):
+                    continue
+                add(
+                    item.get("source") or item.get("url") or item.get("source_url"),
+                    item.get("trigger") or item.get("query") or item.get("problem") or "",
+                    item.get("title") or "",
+                    item.get("decision_maker") or item.get("buyer") or chosen,
+                )
+
+    # One observed result per distinct search query is a conservative fallback.
+    used_queries: set[str] = set()
+    for receipt in host_results or []:
+        if not isinstance(receipt, dict) or receipt.get("tool") != "web.search" or not receipt.get("ok"):
+            continue
+        query = str(receipt.get("query") or "")
+        if query in used_queries:
+            continue
+        used_queries.add(query)
+        for result in receipt.get("results") or []:
+            if not isinstance(result, dict):
+                continue
+            before = len(out)
+            add(result.get("url"), query, result.get("title"), chosen)
+            if len(out) > before:
+                break
+    return out[:12]
+
+
+def materialize_passive_research(payload: Dict[str, Any], host_results: list[Dict[str, Any]], checked_date: str) -> str | None:
+    """Build a truth-labeled research file from successfully host-fetched sources only."""
+    fetched = []
+    seen = set()
+    for row in host_results or []:
+        if not isinstance(row, dict) or row.get("tool") != "web.fetch" or not row.get("ok"):
+            continue
+        url = str(row.get("url") or "").strip()
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        fetched.append(row)
+    if len(fetched) < 4:
+        return None
+
+    # Decorated fetch receipts carry the search/candidate context that selected the URL.
+    sections = [
+        "# Passive Niche Research",
+        "",
+        "HOST-NORMALIZED RESEARCH INDEX: Built only from public URLs successfully fetched by ULTRON in this mission.",
+        "The host confirms page availability/content retrieval, not buyer intent, budget, conversion, or outcome claims.",
+        "",
+    ]
+    buyers = []
+    for idx, row in enumerate(fetched[:4], start=1):
+        query = str(row.get("_passive_query") or "current B2B problem research").strip()
+        title = str(row.get("_passive_title") or "").strip()
+        buyer = str(row.get("_passive_buyer") or "").strip() or "UNKNOWN / requires semantic validation"
+        buyers.append(buyer)
+        sections.extend([
+            f"## Niche {idx}",
+            f"Buyer/problem: {buyer} — research query: {query}",
+            f"Direct source URL: {row.get('url')}",
+            f"Checked: {checked_date}",
+            "Source status: HOST-FETCHED public text in this mission.",
+            f"Observed page title/search label: {title or 'UNKNOWN'}",
+            "Commercial/buyer signal: UNKNOWN — page availability alone does not prove buying intent.",
+            "Paid alternative or budget evidence: UNKNOWN.",
+            "Recurring pain: UNKNOWN pending semantic review of the fetched source.",
+            "Distribution access: UNKNOWN.",
+            "Maintenance burden: UNKNOWN.",
+            "Provisional: true.",
+            "",
+        ])
+
+    chosen = ""
+    for obj in _json_objects_from_payload(payload):
+        chosen = chosen or str(obj.get("chosen_niche") or obj.get("primary_buyer") or "").strip()
+    chosen = chosen or next((x for x in buyers if x and not x.startswith("UNKNOWN")), "UNKNOWN")
+    sections.extend([
+        "## Chosen Niche",
+        f"Chosen niche: {chosen}",
+        "Selection status: PROVISIONAL. WATCHDOG must validate evidence quality before strategy may rely on it.",
+        "Unsupported quantitative outcomes, testimonials, savings, and provider-readiness claims are intentionally omitted.",
+        "",
+    ])
+    return "\n".join(sections)
+
+
+def semantic_revise_is_wrong_phase(stage_id: str, semantic: Dict[str, Any]) -> bool:
+    if str(semantic.get("decision") or "").upper() != "REVISE":
+        return False
+    text = " ".join(
+        [str(x) for x in (semantic.get("reasons") or [])]
+        + [str(semantic.get("instructions") or "")]
+    ).lower()
+    common = (
+        "output/", "functional excel", "excel file", "landing page implementation",
+        "stripe implementation", "stripe-integrated", "tested purchase", "fulfillment test",
+        "memory_candidates", "build the product", "product files",
+    )
+    if stage_id in {"research_qa", "scope_qa"}:
+        return any(marker in text for marker in common)
+    return False
 
 
 def evaluate_passive_phase(workspace, mission_id: str, stage_id: str) -> Dict[str, Any] | None:
