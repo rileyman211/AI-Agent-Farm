@@ -22,11 +22,31 @@ class SwarmRegistry:
         self.light_model = str(payload.get("light_model") or "").strip()
         self.physical_concurrency = max(1, min(8, int(payload.get("physical_concurrency", 1) or 1)))
         self.pools = [p for p in payload.get("pools", []) if isinstance(p, dict) and p.get("id")]
+        self.lanes = [p for p in payload.get("money_lanes", []) if isinstance(p, dict) and p.get("id")]
+        self.low_priority_pack_ids = {str(x) for x in (payload.get("low_priority_pack_ids") or []) if str(x)}
+        self.low_priority_boost = int(payload.get("low_priority_boost", -40) or -40)
 
     @staticmethod
     def _allowed(pool: Dict[str, Any], key: str, value: str) -> bool:
         values = [str(x) for x in (pool.get(key) or []) if str(x)]
         return not values or str(value) in values
+
+    def lane_for_pack(self, pack_id: str) -> Dict[str, Any]:
+        pack_id = str(pack_id or "")
+        for lane in self.lanes:
+            if pack_id in {str(x) for x in (lane.get("pack_ids") or [])}:
+                return {
+                    "id": str(lane["id"]),
+                    "label": str(lane.get("label") or lane["id"]),
+                    "priority_boost": int(lane.get("priority_boost", 0) or 0),
+                    "allocation_percent": int(lane.get("allocation_percent", 0) or 0),
+                }
+        if pack_id in self.low_priority_pack_ids:
+            return {"id": "legacy_low_priority", "label": "Legacy / deprioritized", "priority_boost": self.low_priority_boost, "allocation_percent": 0}
+        return {"id": "general_support", "label": "General support", "priority_boost": 0, "allocation_percent": 0}
+
+    def effective_priority(self, pack_id: str, base_priority: int) -> int:
+        return int(base_priority or 0) + int(self.lane_for_pack(pack_id).get("priority_boost", 0) or 0)
 
     def select(self, *, mission_id: str, workflow_id: str, stage_id: str, agent_id: str, pack_id: str = "") -> Dict[str, Any]:
         fallback = {
@@ -71,6 +91,7 @@ class SwarmRegistry:
             "physical_concurrency": self.physical_concurrency,
             "logical_slots": sum(max(1, int(p.get("logical_slots", 1) or 1)) for p in self.pools),
             "pools": len(self.pools),
+            "money_lanes": [self.lane_for_pack((lane.get("pack_ids") or [""])[0]) | {"pack_ids": list(lane.get("pack_ids") or [])} for lane in self.lanes],
             "default_model": self.default_model,
             "light_model": self.light_model,
         }
