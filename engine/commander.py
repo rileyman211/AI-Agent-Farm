@@ -177,10 +177,10 @@ class CommanderBatchRouter:
                 'pack_id': 'passive_income_factory',
                 'priority': 100,
                 'params': {
-                    'goal': 'Build one evidence-backed audience into a reusable two-product catalog plus lead magnet, content cluster, bundle/storefront package and automated fulfillment plan',
-                    'audience_hint': 'Choose the strongest current evidence-backed buyer niche; keep Product 1, Product 2, lead magnet and content cluster on the same audience',
-                    'product_constraints': 'Digital-only, reusable, low support burden, no inventory, no paid ads required, materially more useful than generic free AI output',
-                    'distribution_constraints': 'Non-Price-Marketing channels, no Etsy, $0 upfront preferred; publishing/account enrollment/charging remain external gates',
+                    'goal': 'Build one narrow source-backed buyer niche into a reusable two-product catalog plus lead magnet, content cluster, owned storefront package and automated fulfillment plan',
+                    'audience_hint': 'Choose a narrow current source-backed buyer with observable commercial intent; avoid generic AI productivity, productivity enthusiasts, hobbyists, and broad consumer audiences',
+                    'product_constraints': 'Digital-only, reusable, buyer-ready actual assets rather than outlines; low support burden; no inventory; no paid ads; no fabricated metrics, outcomes, testimonials, guarantees, page counts, or provider-readiness claims',
+                    'distribution_constraints': 'Owned/direct landing page + existing live Stripe after approval; $0 upfront preferred; third-party storefront only as fallback; no Etsy, no Upwork dependency, no Price Marketing storefront; external publish/payment actions remain gated',
                 },
                 'reason': 'Run one coherent evidence-led research-to-catalog factory so one-off cash scouts cannot hijack the passive-income mission.',
             })
