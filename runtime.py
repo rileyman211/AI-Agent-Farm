@@ -54,6 +54,7 @@ from engine.state import StateStore, utcnow
 from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
+from engine.swarm import SwarmRegistry
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
 
@@ -110,11 +111,12 @@ power = PowerBroker(DATA / 'power_grants.json')
 host_tools = HostToolBroker(ROOT, RUNS, power)
 action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
 workflow_packs = WorkflowPackRegistry(CONFIG / 'workflow_packs.json')
+swarm = SwarmRegistry(CONFIG / 'swarm.json')
 external_actions = ExternalActionBroker(CONFIG / 'connectors.json', DATA / 'external_action_ledger.json', workspace_root_provider=workspace.root)
-engine = WorkflowEngine(store, workflows, permissions, artifacts, workspace, provider, MODE, memory=memory, evidence=evidence, power=power, host_tools=host_tools, external_actions=external_actions, action_recipes=action_recipes)
+engine = WorkflowEngine(store, workflows, permissions, artifacts, workspace, provider, MODE, memory=memory, evidence=evidence, power=power, host_tools=host_tools, external_actions=external_actions, action_recipes=action_recipes, swarm=swarm)
 watcher = InboxWatcher(INBOX, engine, workspace, store)
 watcher.start()
-automation = AutomationQueue(DATA / 'automation.sqlite3', workflow_packs, engine, store, max_concurrency=int(os.environ.get('ULTRON_AUTOMATION_CONCURRENCY', '1') or 1))
+automation = AutomationQueue(DATA / 'automation.sqlite3', workflow_packs, engine, store, max_concurrency=int(os.environ.get('ULTRON_AUTOMATION_CONCURRENCY', str(swarm.physical_concurrency)) or swarm.physical_concurrency))
 review_resources = ReviewResources(ROOT, DATA / 'resource_reviews.sqlite3')
 revision_jobs = RevisionJobs(review_resources, automation)
 revision_acceptance = RevisionAcceptanceDesk(review_resources, DATA)
