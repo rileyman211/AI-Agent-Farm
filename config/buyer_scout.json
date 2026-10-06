@@ -1,14 +1,33 @@
 {
-  "version": 5,
-  "policy": "FIRST CASH BRIDGE public-web buyer scouting. Life-science B2B remains preferred when evidence is stronger, but zero-upfront direct-employer, agency, consultant, creator, B2B research/data/content/AI-workflow and white-label opportunities are allowed. No Etsy, Price Marketing acquisition, paid Upwork bidding/connects, Fiverr, paid marketplaces, pay-to-apply, or autonomous external outreach.",
-  "default_query": "current zero-upfront buyer demand for B2B/contact research, lead lists, market/competitor research, spreadsheet/data cleanup, briefs, documents/presentations, content/copy, audits, repurposing, AI workflow assistance, and white-label digital fulfillment; prefer direct employer Lever/Greenhouse/Ashby/career pages and legitimate agency/consultant/creator overflow; prioritize life-science B2B when its buyer intent is stronger",
-  "default_buyer_types": "direct employers, agencies, consultants, creators, B2B teams, life-science companies/services, online businesses, and small businesses with a free professional application/contact path",
+  "version": 6,
+  "policy": "ZERO-UPFRONT DIRECT-EMPLOYER MODE. Until the operator explicitly unlocks paid marketplaces after cash is available, prioritize free direct-employer and direct-client opportunities. Upwork/Connects, Fiverr, Etsy, paid marketplaces, pay-to-apply, deposits, subscriptions, paid training/software, and Price Marketing acquisition are blocked.",
+  "upwork_locked": true,
+  "blocked_source_hosts": [
+    "upwork.com",
+    "www.upwork.com",
+    "fiverr.com",
+    "www.fiverr.com",
+    "etsy.com",
+    "www.etsy.com"
+  ],
+  "preferred_source_hosts": [
+    "jobs.lever.co",
+    "boards.greenhouse.io",
+    "job-boards.greenhouse.io",
+    "jobs.ashbyhq.com",
+    "careers.smartrecruiters.com",
+    "jobs.smartrecruiters.com",
+    "apply.workable.com",
+    "jobs.jobvite.com"
+  ],
+  "default_query": "current free-to-apply remote US contractor, internship, freelance-contract, operations, research, data, AI-agent, workflow-automation, marketing-AI, content-operations, QA, documentation, presentation, lead-research, and internal-tools roles on direct employer ATS pages such as Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or the employer career site; require an open role and free application URL; prioritize roles where ULTRON can build a truthful proof package",
+  "default_buyer_types": "direct employers, startups, agencies hiring contractors, software companies, AI/automation teams, marketing-operations teams, research/data teams, life-science companies with direct career pages, and other organizations with a free direct ATS or employer application path",
   "default_quantity": 20,
   "max_quantity": 60,
   "allowed_offer_ids": [
-    "life_science_b2b_prospecting",
     "ai_microservice",
-    "white_label_fulfillment"
+    "white_label_fulfillment",
+    "life_science_b2b_prospecting"
   ],
   "scoring": {
     "need_evidence": 3,
@@ -20,15 +39,16 @@
     "watchlist_min": 5
   },
   "rules": [
-    "Require a specific current public need or open professional opportunity; generic company pages, articles, definitions, category pages, and speculative demand do not qualify.",
-    "Prefer direct employer Lever, Greenhouse, Ashby, or employer career pages and legitimate public agency/consultant/creator overflow requests with a free application/contact path.",
-    "Life-science, healthcare, pharma, biotech, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, and adjacent B2B opportunities receive preference when source-backed buyer intent is stronger; do not force every run to be life-science only.",
-    "Use only public professional evidence and public professional contact/application paths. Never collect private or sensitive personal data.",
-    "Require at least one opened source supporting the current need and a free professional application/contact URL. Snippets alone are discovery hints, not verification.",
+    "First priority is Azul-style direct employer or direct contractor hiring: open roles with a free application on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or an employer career page.",
+    "Prefer remote-US roles and contractor/intern/fixed-term opportunities where practical proof can outweigh traditional credentials.",
+    "Strong fit areas include AI agents, MCP/connectors, workflow automation, prompt systems, Python/JavaScript/API work, research/data operations, marketing operations, content/document QA, presentations, internal tooling, lead research, and structured knowledge work.",
+    "Require a specific current open role or explicit public need plus a free professional application/contact URL. Generic company pages, articles, definitions, category pages, and speculative demand do not qualify.",
+    "Require at least one opened source supporting the current need. Search snippets alone are discovery hints, not verification.",
     "Prefer current signals from the last 72 hours and normally reject items older than 14 days unless the source explicitly shows the opportunity remains open.",
-    "Prepare research dossiers, tailored applications, proof samples, and fulfillment plans only; external submit/send remains behind the human approval gate.",
-    "Reject Etsy, Price Marketing acquisition, Upwork paid bidding/connects, Fiverr, paid freelancer marketplaces, paid lead services, deposits, application fees, subscriptions, paid training/software, pay-to-work offers, and obvious scams.",
-    "Do not fabricate budget, authority, email addresses, dates, buyer intent, experience, results, interviews, replies, contracts, or revenue.",
+    "Use only public professional evidence and public professional application/contact paths. Never collect private or sensitive personal data.",
+    "Prepare truthful application drafts, project-fit notes, proof samples, research dossiers, and fulfillment plans only; external submit/send remains behind the human approval gate.",
+    "HARD BLOCK while upwork_locked=true: Upwork, Connects, Fiverr, Etsy, paid freelancer marketplaces, paid lead services, deposits, application fees, subscriptions, paid training/software, pay-to-work offers, and obvious scams.",
+    "Do not fabricate degrees, employer history, work authorization, availability, budget, authority, email addresses, dates, buyer intent, experience, results, interviews, replies, contracts, or revenue.",
     "No draft, proposal, quote, invoice, checkout link, verbal interest, or local queue state is revenue."
   ]
 }
