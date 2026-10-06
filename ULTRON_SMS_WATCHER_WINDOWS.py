@@ -170,7 +170,15 @@ def alert_waiting_human(token: str, state: dict) -> bool:
         if not job_id or job_id in notified:
             continue
         mission_id = str(job.get("mission_id") or "")
-        title, action, why = compact_action(job, missions.get(mission_id))
+        mission = missions.get(mission_id) or {}
+        raw_title = str(mission.get("title") or "")
+        pack_id = str(job.get("pack_id") or "")
+        if pack_id == "verified_production" or raw_title.lower().startswith("swarm v1 proof"):
+            log(f"skipped internal proof WAITING_HUMAN job={job_id}")
+            notified.add(job_id)
+            changed = True
+            continue
+        title, action, why = compact_action(job, mission)
         message = (
             "ULTRON ACTION REQUIRED\n"
             f"{title}\n"
