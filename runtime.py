@@ -73,6 +73,16 @@ if _configured_api_token and len(_configured_api_token) < 16:
     raise RuntimeError('ULTRON_API_TOKEN must be at least 16 characters when explicitly configured')
 API_TOKEN = _configured_api_token or secrets.token_urlsafe(32)
 
+PROTECTED_PASSIVE_PACKS = frozenset({
+    'passive_income_factory',
+    'passive_distribution_prep',
+    'content_affiliate_pilot',
+})
+
+
+def protected_cancel_requires_force(pack_id: str | None) -> bool:
+    return str(pack_id or '').strip() in PROTECTED_PASSIVE_PACKS
+
 
 def default_state():
     return {
@@ -821,6 +831,13 @@ class Handler(SimpleHTTPRequestHandler):
             ident, action = parts_auto[2], parts_auto[3]
             try:
                 if action == 'cancel':
+                    job = automation.get_job(ident)
+                    if protected_cancel_requires_force(job.get('pack_id')) and not bool(data.get('force')):
+                        return self.json_response({
+                            'error': 'protected passive automation requires explicit force=true to cancel',
+                            'requires_force': True,
+                            'pack_id': job.get('pack_id'),
+                        }, 409)
                     return self.json_response(automation.cancel_job(ident))
                 if action == 'enable':
                     return self.json_response(automation.set_schedule_enabled(ident, True))
@@ -858,6 +875,14 @@ class Handler(SimpleHTTPRequestHandler):
                 if action == 'resume':
                     return self.json_response(engine.resume(mission_id))
                 if action == 'cancel':
+                    mission = self._mission_by_id(mission_id)
+                    pack_id = str(((mission or {}).get('workflow_pack') or {}).get('pack_id') or (mission or {}).get('workflow_id') or '')
+                    if protected_cancel_requires_force(pack_id) and not bool(data.get('force')):
+                        return self.json_response({
+                            'error': 'protected passive mission requires explicit force=true to cancel',
+                            'requires_force': True,
+                            'pack_id': pack_id,
+                        }, 409)
                     return self.json_response(engine.cancel(mission_id))
                 if action == 'approve':
                     return self.json_response(engine.approve(mission_id, note=str(data.get('note') or ''), scope=str(data.get('scope') or 'verified_outbox_bundle')))
