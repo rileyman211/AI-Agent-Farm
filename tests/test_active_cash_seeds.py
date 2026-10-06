@@ -13,6 +13,7 @@ class ActiveCashSeedTests(unittest.TestCase):
         root=Path(td.name)
         offers={
             "version":1,
+            "blocked_source_hosts":["upwork.com","fiverr.com","etsy.com"],
             "offers":[
                 {
                     "id":"quick_marketing_audit",
@@ -84,6 +85,30 @@ class ActiveCashSeedTests(unittest.TestCase):
         root,engine=self.make_engine()
         out=engine.seed_from_file(root/"missing.json")
         self.assertEqual(out,{"seeded":0,"existing":0,"items":[]})
+
+    def test_blocked_marketplace_source_never_reenters_ranked_open(self):
+        root,engine=self.make_engine()
+        blocked=engine.create({
+            "name":"Legacy marketplace row",
+            "offer_id":"quick_marketing_audit",
+            "channel":"marketplace",
+            "warmth":"cold",
+            "expected_value":500,
+            "source_url":"https://www.upwork.com/jobs/example",
+        })
+        direct=engine.create({
+            "name":"Direct employer row",
+            "offer_id":"quick_marketing_audit",
+            "channel":"direct",
+            "warmth":"cold",
+            "expected_value":35,
+            "source_url":"https://jobs.example.com/role",
+        })
+        snap=engine.snapshot()
+        self.assertFalse(blocked["source_policy_allowed"])
+        self.assertEqual(blocked["score"],-1000)
+        self.assertTrue(direct["source_policy_allowed"])
+        self.assertEqual([x["id"] for x in snap["ranked_open"]],[direct["id"]])
 
 
 if __name__=="__main__":
