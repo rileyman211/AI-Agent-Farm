@@ -8,6 +8,7 @@ from engine.queueing import AutomationQueue
 from engine.revenue import PriceMarketingRevenueOS
 from engine.scouting import ProspectFinderPolicy
 from engine.state import StateStore
+from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,7 +75,7 @@ class ScoutRevenueImportTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.base=Path(self.tmp.name)
         self.store=StateStore(self.base/'data'/'state.json', state0)
-        self.packs=WorkflowPackRegistry(ROOT/'config'/'workflow_packs.json')
+        self.packs=enabled_pack_registry(ROOT/'config'/'workflow_packs.json', self.base/'workflow_packs.test.json', {'price_marketing_scout','price_marketing_prospect'})
         self.queue=AutomationQueue(self.base/'data'/'automation.sqlite3', self.packs, FakeEngine(self.store), self.store, tick_seconds=.05)
         self.rev=PriceMarketingRevenueOS(self.base/'data'/'price_marketing.sqlite3',ROOT/'config'/'price_marketing.json',self.queue,self.store,
                                          scout_config_path=ROOT/'config'/'prospect_finder.json',runs_dir=self.base/'runs',live_research=True)
