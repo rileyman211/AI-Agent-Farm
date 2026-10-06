@@ -414,9 +414,14 @@ class AutomationQueue:
     def _claim_next(self) -> Optional[Dict[str, Any]]:
         with self.lock, self._connect() as con:
             con.execute('BEGIN IMMEDIATE')
-            row = con.execute("SELECT * FROM jobs WHERE state='QUEUED' ORDER BY priority DESC, created_at ASC LIMIT 1").fetchone()
-            if not row:
+            rows = con.execute("SELECT * FROM jobs WHERE state='QUEUED' ORDER BY created_at ASC LIMIT 200").fetchall()
+            if not rows:
                 con.commit(); return None
+            swarm = getattr(self.engine, 'swarm', None)
+            if swarm and getattr(swarm, 'enabled', False):
+                row = max(rows, key=lambda r: swarm.effective_priority(r['pack_id'], int(r['priority'] or 0)))
+            else:
+                row = max(rows, key=lambda r: int(r['priority'] or 0))
             con.execute("UPDATE jobs SET state='STARTING', started_at=COALESCE(started_at,?), updated_at=? WHERE id=? AND state='QUEUED'", (utcnow(), utcnow(), row['id']))
             con.commit()
             return self.get_job(row['id'])
@@ -779,6 +784,15 @@ class AutomationQueue:
             recovery = ''
         out['failure_kind'] = kind
         out['recovery_state'] = recovery
+        swarm = getattr(self.engine, 'swarm', None)
+        if swarm and getattr(swarm, 'enabled', False):
+            lane = swarm.lane_for_pack(out.get('pack_id'))
+            out['swarm_lane'] = lane.get('id')
+            out['swarm_lane_label'] = lane.get('label')
+            out['effective_priority'] = swarm.effective_priority(out.get('pack_id'), int(out.get('priority') or 0))
+        else:
+            out['swarm_lane'] = 'disabled'
+            out['effective_priority'] = int(out.get('priority') or 0)
         return out
 
     def _schedule(self, row) -> Dict[str, Any]:
@@ -804,4 +818,5 @@ class AutomationQueue:
             events = [dict(r) for r in con.execute('SELECT * FROM scheduler_events ORDER BY id DESC LIMIT ?', (int(event_limit),)).fetchall()]
         counts = {}
         for j in jobs: counts[j['state']] = counts.get(j['state'], 0) + 1
-        return {'jobs': jobs, 'schedules': schedules, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive())}
+        swarm = getattr(self.engine, 'swarm', None)
+        return {'jobs': jobs, 'schedules': schedules, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive()), 'swarm_lanes': (swarm.summary().get('money_lanes', []) if swarm and getattr(swarm, 'enabled', False) else [])}
