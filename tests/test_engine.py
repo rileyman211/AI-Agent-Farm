@@ -455,7 +455,7 @@ class EngineTests(unittest.TestCase):
         by_id = {s['id']: s for s in workflow['stages']}
         self.assertEqual(by_id['research_qa']['on_revise'], 'research')
         self.assertEqual(by_id['research_qa']['on_pass'], 'strategy')
-        self.assertEqual(by_id['scope_qa']['on_revise'], 'strategy')
+        self.assertEqual(by_id['scope_qa']['on_revise'], 'research')
         self.assertEqual(by_id['scope_qa']['on_pass'], 'production')
         self.assertEqual(by_id['qa']['on_revise'], 'production')
         self.assertIn('Product 1 and Product 2', by_id['production']['instructions'])
