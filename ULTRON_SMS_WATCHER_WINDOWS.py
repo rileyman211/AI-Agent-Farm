@@ -93,7 +93,11 @@ def send_sms(body: str) -> str:
     token = local_env("TWILIO_AUTH_TOKEN")
     sender = local_env("TWILIO_FROM_NUMBER")
     recipient = local_env("ULTRON_SMS_TO")
-    payload = urllib.parse.urlencode({"To": recipient, "From": sender, "Body": body[:1500]}).encode("utf-8")
+    trial_mode = local_env("ULTRON_TWILIO_TRIAL") == "1"
+    fields = {"To": recipient, "Body": "sms_internal_alerts" if trial_mode else body[:1500]}
+    if sender:
+        fields["From"] = sender
+    payload = urllib.parse.urlencode(fields).encode("utf-8")
     auth = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
     req = urllib.request.Request(
         f"https://api.twilio.com/2010-04-01/Accounts/{urllib.parse.quote(sid)}/Messages.json",
