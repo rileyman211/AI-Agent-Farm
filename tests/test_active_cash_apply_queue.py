@@ -28,7 +28,7 @@ class ActiveCashApplyQueueTests(unittest.TestCase):
 
     def test_dashboard_exposes_job_and_proposal_links(self):
         html = (ROOT / "active_cash" / "APPLY_NOW.html").read_text(encoding="utf-8")
-        self.assertIn("Tonight Cash — Apply Now", html)
+        self.assertIn("Tonight Cash - Apply Now", html)
         self.assertIn("ForgeForm", html)
         self.assertIn("Lead Research for Meta Ads", html)
         self.assertIn("Open Upwork Job", html)
