@@ -84,7 +84,7 @@ $env:STARNET_API_KEY = $key
 $env:ULTRON_MODE = "starnet"
 $env:STARNET_BASE_URL = "http://127.0.0.1:8787"
 $env:STARNET_ASYNC_RUNS = "1"
-$env:ULTRON_AUTOMATION_CONCURRENCY = "1"
+$env:ULTRON_AUTOMATION_CONCURRENCY = "2"
 $env:STARNET_V1_MAX_CONCURRENT = "1"
 # Commander planning is deterministic in local-Ollama mode so the cash queue does not
 # depend on an extra StarNet LLM round-trip before worker missions begin.
