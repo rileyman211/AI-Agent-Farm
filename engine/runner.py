@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import sqlite3
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+from urllib.parse import urlparse
 
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
@@ -85,6 +89,7 @@ class WorkflowEngine:
         host_tools: HostToolBroker | None = None,
         external_actions: ExternalActionBroker | None = None,
         action_recipes: ActionRecipeRegistry | None = None,
+        swarm=None,
     ):
         self.store = store
         self.workflows = workflows
@@ -100,6 +105,7 @@ class WorkflowEngine:
         self.host_tools = host_tools or HostToolBroker(self.store.path.parent.parent, self.workspace.runs_dir, self.power)
         self.external_actions = external_actions
         self.action_recipes = action_recipes
+        self.swarm = swarm
         self.sales_renderer = SalesAssetRenderer(self.store.path.parent.parent / 'config' / 'price_marketing.json')
         self.allow_raw_external_actions = os.environ.get('ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS', '').strip() == '1'
         self._workers: Dict[str, threading.Thread] = {}
@@ -133,6 +139,8 @@ class WorkflowEngine:
                 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True,
                 'host_tool_broker': True, 'power_tiers': ['NORMAL','ELEVATED','FULL_POWER'], 'controlled_external_actions': bool(self.external_actions), 'external_action_double_approval': True, 'action_recipe_bay': bool(self.action_recipes), 'raw_external_actions_enabled': self.allow_raw_external_actions, 'generic_external_actions_disabled': not self.allow_raw_external_actions, 'host_shell_is_not_a_sandbox': True,
                 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True,
+                'logical_swarm': bool(self.swarm and getattr(self.swarm, 'enabled', False)),
+                'swarm': self.swarm.summary() if self.swarm else {'enabled': False, 'logical_slots': 0, 'physical_concurrency': 1},
             })
             existing = {a.get('id'): a for a in st.setdefault('agents', [])}
             agents = []
@@ -185,6 +193,7 @@ class WorkflowEngine:
                             break
                     mission['step_in_progress'] = False
                     mission['active_agent'] = None
+                    mission['active_worker'] = None
                     mission['status'] = 'PAUSED'
                     mission['run_mode'] = 'manual'
                     mission['recovery_required'] = True
@@ -397,6 +406,7 @@ class WorkflowEngine:
         if not a or not b:
             return False
         return a.get('outputs') == b.get('outputs') and a.get('quality_report_sha256') == b.get('quality_report_sha256') and a.get('lineage_sha256') == b.get('lineage_sha256')
+
     def approve(self, mission_id: str, note: str = '', scope: str = 'verified_outbox_bundle') -> Dict[str, Any]:
         should_start = False
         with self.store.lock:
@@ -600,15 +610,21 @@ class WorkflowEngine:
             return True
         return False
 
-    def _requires_ollama_host_web_evidence(self, mission: Dict[str, Any], agent_id: str) -> bool:
-        """Live scout ORACLE stages in direct Ollama mode must actually use host web tools."""
+    def _requires_ollama_host_web_evidence(self, mission: Dict[str, Any], agent_id: str, stage: Dict[str, Any] | None = None) -> bool:
+        """Require deterministic host-web evidence only where a stage truly needs first-pass research."""
         if agent_id != 'oracle' or self.provider.name != 'ollama':
             return False
         if not bool(getattr(self.host_tools, 'web_enabled', False)):
             return False
         workflow_id = str(mission.get('workflow_id') or '')
         pack_id = str((mission.get('workflow_pack') or {}).get('pack_id') or '')
-        return workflow_id in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
+        stage_id = str((stage or {}).get('id') or '')
+        # The buyer-scout VERIFY stage already has discovery evidence in the physical workspace
+        # and may request narrow fresh host_actions itself. Forcing the generic discovery
+        # fallback again here duplicated the same three searches every run.
+        if workflow_id == 'active_cash_buyer_scout':
+            return stage_id == 'discover'
+        return workflow_id in {'price_marketing_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
 
     @staticmethod
     def _has_successful_host_web_result(results) -> bool:
@@ -654,29 +670,57 @@ class WorkflowEngine:
         }.get(str(stage_id or ''), set())
         if not allowed:
             return payload, 0
-        normalized = []
-        seen = set()
+        normalized=[]
+        seen=set()
         for mapping in candidates:
             for raw_path, content in mapping.items():
-                if not isinstance(content, str) or not content.strip():
+                if not isinstance(content,str) or not content.strip():
                     continue
-                path = str(raw_path or '').replace('\\', '/').lstrip('./')
+                path=str(raw_path or '').replace('\\','/').lstrip('./')
                 if '/' not in path:
                     if stage_id == 'production':
-                        path = f'output/{path}'
+                        path=f'output/{path}'
                     elif stage_id == 'research':
-                        path = f'intelligence/{path}'
+                        path=f'intelligence/{path}'
                     elif stage_id == 'strategy':
-                        path = f'plans/{path}'
+                        path=f'plans/{path}'
                 if path not in allowed or path in seen:
                     continue
                 seen.add(path)
-                normalized.append({'path': path, 'content': content})
+                normalized.append({'path':path,'content':content})
         if normalized:
-            payload = dict(payload)
-            payload['writes'] = normalized
+            payload=dict(payload)
+            payload['writes']=normalized
         return payload, len(normalized)
 
+
+    def _recent_buyer_exclusions(self, *, hours: int = 72, limit: int = 24) -> list[str]:
+        """Return recently seen buyer organizations so hourly discovery avoids repeat research."""
+        db = self.store.path.parent / 'buyer_scout.sqlite3'
+        if not db.is_file():
+            return []
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=max(1, int(hours)))).isoformat()
+        try:
+            con = sqlite3.connect(str(db), timeout=0.5)
+            try:
+                rows = con.execute(
+                    'SELECT buyer_name FROM buyer_scout_candidates WHERE updated_at >= ? ORDER BY updated_at DESC LIMIT ?',
+                    (cutoff, max(1, min(100, int(limit)))),
+                ).fetchall()
+            finally:
+                con.close()
+        except Exception:
+            return []
+        out = []
+        seen = set()
+        for row in rows:
+            name = ' '.join(str(row[0] or '').split()).strip()
+            key = re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
+            if not name or not key or key in seen:
+                continue
+            seen.add(key)
+            out.append(name[:120])
+        return out
 
     @staticmethod
     def _fallback_web_search_actions(mission: Dict[str, Any]) -> list[Dict[str, Any]]:
@@ -706,37 +750,50 @@ class WorkflowEngine:
                 # identical search forever. Avoid a bare year token because HTML search engines
                 # can over-weight it and return generic calendar/year pages.
                 try:
-                    rotation = int(str(utcnow())[11:13]) % 4
+                    rotation = int(str(utcnow())[11:13]) % 6
                 except Exception:
                     rotation = 0
                 query_sets = [
                     [
-                        'site:biospace.com biotech pharma FDA approval launch licensing commercialization market access',
-                        'site:prnewswire.com pharmaceutical market access pricing payer formulary reimbursement launch',
-                        'site:businesswire.com CRO clinical trial partnership biotech commercialization funding',
+                        'biotech FDA approval',
+                        'pharma commercial launch',
+                        'biotech phase 3 results',
                     ],
                     [
-                        'site:biospace.com biotech funding phase 3 NDA BLA commercial launch partnership',
-                        'site:prnewswire.com pharma payer reimbursement market access pricing contracting rebate',
-                        'site:businesswire.com specialty pharmacy PBM GPO health system partnership contract',
+                        'pharma licensing partnership',
+                        'biotech acquisition funding',
+                        'pharma business development licensing',
                     ],
                     [
-                        'site:biospace.com CRO clinical development vendor partnership outsourcing biotech pharma',
-                        'site:prnewswire.com biotech clinical trial enrollment CRO partnership manufacturing commercialization',
-                        'site:businesswire.com pharma gross-to-net rebate chargeback market access commercial operations',
+                        'CRO CDMO expansion',
+                        'biotech CRO partnership clinical trial',
+                        'CDMO manufacturing expansion',
                     ],
                     [
-                        'site:biospace.com biotech pharma executive market access commercialization launch partnership',
-                        'site:prnewswire.com specialty pharmacy payer PBM formulary contract health system',
-                        'site:businesswire.com pharma licensing acquisition funding launch vendor partnership',
+                        'specialty pharmacy partnership contract',
+                        'PBM formulary contract',
+                        'payer pharmaceutical reimbursement partnership',
+                    ],
+                    [
+                        'pharma market access pricing contracting',
+                        'pharma rebate gross to net',
+                        'pharma commercialization market access',
+                    ],
+                    [
+                        'pharma executive appointment market access',
+                        'life science procurement outsourcing partnership',
+                        'life science services client partnership',
                     ],
                 ]
                 queries = query_sets[rotation]
             else:
+                # Zero-upfront mode searches explicit current buyer/hiring intent rather than generic company triggers.
                 queries = [
-                    mission_query or f'{title} {brief}'.strip()[:500],
-                    f'{buyer_types} current business trigger decision maker public contact'.strip()[:500],
-                    f'{buyer_types} recent partnership launch funding vendor need'.strip()[:500],
+                    mission_query or 'freelance contract content editor presentation designer lead research remote hiring',
+                    'freelance contract B2B content editor presentation designer research assistant hiring remote apply',
+                    'agency overflow subcontractor copywriter presentation designer lead generation research contractor hiring',
+                    'site:reddit.com/r/forhire hiring content editor presentation research lead generation contract',
+                    'site:craigslist.org freelance remote presentation content research marketing contract gig',
                 ]
         elif kind == 'passive_income_factory':
             # Use concrete commercial-intent probes rather than Commander instructions.
@@ -792,7 +849,7 @@ class WorkflowEngine:
         return out
 
     @staticmethod
-    def _fallback_web_fetch_actions(search_results: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+    def _fallback_web_fetch_actions(search_results: list[Dict[str, Any]], *, max_actions: int = 6) -> list[Dict[str, Any]]:
         """Open a small, diverse set of real result pages after host-owned fallback search.
 
         Search-result titles are discovery hints, not sufficient evidence. Fetch at most one
@@ -802,7 +859,7 @@ class WorkflowEngine:
         actions = []
         seen = set()
         receipts = [x for x in (search_results or []) if isinstance(x, dict) and x.get('ok') and x.get('tool') == 'web.search']
-        for rank in range(3):
+        for rank in range(8):
             for receipt in receipts:
                 rows = receipt.get('results') or []
                 if rank >= len(rows) or not isinstance(rows[rank], dict):
@@ -813,11 +870,60 @@ class WorkflowEngine:
                     continue
                 if any(host in low for host in ('bing.com/search', 'bing.com/ck/', 'duckduckgo.com/', 'search.brave.com/')):
                     continue
+                parsed = urlparse(url)
+                host = (parsed.hostname or '').lower().strip('.')
+                path = (parsed.path or '/').strip('/')
+                if host == 'wikipedia.org' or host.endswith('.wikipedia.org') or host == 'britannica.com' or host.endswith('.britannica.com'):
+                    continue
+                # Trigger discovery should deep-read a specific article/press/detail page,
+                # not a generic organization homepage. Targeted role verification can still
+                # explicitly fetch a leadership page later.
+                if not path:
+                    continue
                 seen.add(url)
-                actions.append({'tool': 'web.fetch', 'url': url, 'max_chars': 6000})
-                if len(actions) >= 3:
+                actions.append({'tool': 'web.fetch', 'url': url, 'max_chars': 4000})
+                if len(actions) >= max(1, min(8, int(max_actions))):
                     return actions
         return actions
+
+    @staticmethod
+    def _compact_host_results_for_prompt(results: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+        """Keep host evidence useful while staying inside small local-model context windows."""
+        compact = []
+        for row in results or []:
+            if not isinstance(row, dict):
+                continue
+            tool = str(row.get('tool') or '')
+            item = {'tool': tool, 'ok': bool(row.get('ok'))}
+            if tool == 'web.search':
+                item['query'] = str(row.get('query') or '')[:500]
+                item['source'] = str(row.get('source') or '')[:80]
+                slim = []
+                for hit in (row.get('results') or [])[:4]:
+                    if not isinstance(hit, dict):
+                        continue
+                    h = {
+                        'title': str(hit.get('title') or '')[:220],
+                        'url': str(hit.get('url') or '')[:700],
+                    }
+                    if hit.get('published_at'):
+                        h['published_at'] = str(hit.get('published_at'))[:120]
+                    slim.append(h)
+                item['results'] = slim
+            elif tool == 'web.fetch':
+                item['url'] = str(row.get('url') or '')[:900]
+                if row.get('ok'):
+                    item['content'] = str(row.get('content') or '')[:1800]
+                elif row.get('error'):
+                    item['error'] = str(row.get('error'))[:300]
+            else:
+                for key in ('path','error','stdout','stderr'):
+                    if row.get(key):
+                        item[key] = str(row.get(key))[:800]
+            compact.append(item)
+            if len(compact) >= 12:
+                break
+        return compact
 
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
@@ -866,12 +972,19 @@ class WorkflowEngine:
             spec = self.permissions.agent(agent_id)
             self.permissions.require(agent_id, 'model')
             self.permissions.require(agent_id, 'write_run')
+            pack_id = str(((mission.get('workflow_pack') or {}).get('pack_id')) or '')
+            worker = self.swarm.select(
+                mission_id=mission_id, workflow_id=str(mission.get('workflow_id') or ''),
+                stage_id=str(stage_id or ''), agent_id=agent_id, pack_id=pack_id,
+            ) if self.swarm else {'worker_id': f'{agent_id}_{mission_id[:8]}', 'pool_id': 'role_default', 'model': self.provider.model, 'specialty': '', 'logical_slots': 1, 'slot': 1}
             agent = self._agent(agent_id)
             agent.update(status='WORKING', mission_id=mission_id, step=stage['label'], provider_run_id=None)
             mission['active_agent'] = agent_id
+            mission['active_worker'] = worker.get('worker_id')
             attempt = 1 + sum(1 for s in mission['steps'] if s.get('stage_id') == stage_id)
             step_rec = {
                 'stage_id': stage_id, 'agent_id': agent_id, 'agent': spec['name'], 'label': stage['label'],
+                'worker_id': worker.get('worker_id'), 'worker_pool': worker.get('pool_id'), 'worker_slot': worker.get('slot'), 'worker_model': worker.get('model'),
                 'attempt': attempt, 'revision': mission.get('revision_count', 0), 'status': 'RUNNING',
                 'started_at': utcnow(), 'completed_at': None, 'output': '', 'raw_output': '', 'artifact': None,
                 'tool_actions': [], 'provider_events': [], 'input_tokens': 0, 'output_tokens': 0,
@@ -883,7 +996,7 @@ class WorkflowEngine:
         try:
             snapshot = self.workspace.snapshot(mission_id, agent_id)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
-            prompt = self._build_prompt(agent_id, mission, stage, snapshot)
+            prompt = self._build_prompt(agent_id, mission, stage, snapshot, worker=worker)
             if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} and not self._live_research_capable():
                 label = ('LIVE BUYER SCOUT' if mission.get('workflow_id') == 'active_cash_buyer_scout' else ('PASSIVE INCOME FACTORY' if mission.get('workflow_id') == 'passive_income_factory' else ('PASSIVE DISTRIBUTION PREP' if mission.get('workflow_id') == 'passive_distribution_prep' else 'LIVE SCOUT')))
                 raise RuntimeError(
@@ -896,6 +1009,8 @@ class WorkflowEngine:
                 'revision': mission.get('revision_count', 0), 'qa_feedback': mission.get('qa_feedback', ''),
                 'workspace_snapshot': snapshot, 'input_names': input_names, 'ingestion': mission.get('ingestion', []),
                 'mission_id': mission_id, 'workflow_id': mission.get('workflow_id'), 'stage_id': stage_id,
+                'worker_id': worker.get('worker_id'), 'worker_pool': worker.get('pool_id'),
+                'worker_specialty': worker.get('specialty'), 'model': worker.get('model') or self.provider.model,
                 'delivery_recipe_id': mission.get('delivery_recipe_id'),
                 'event_sink': self._provider_event_sink(mission_id, step_rec, agent_id),
                 'cancel_check': self._cancel_check(mission_id),
@@ -905,8 +1020,41 @@ class WorkflowEngine:
             step_rec['power_grant_id'] = active_power.get('id')
             result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id)
             step_rec['host_tool_results'] = host_tool_results
+            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and stage_id == 'discover':
+                searches = []
+                opened = []
+                failures = []
+                for receipt in host_tool_results or []:
+                    if not isinstance(receipt, dict):
+                        continue
+                    tool = str(receipt.get('tool') or '')
+                    if tool == 'web.search':
+                        searches.append({
+                            'query': str(receipt.get('query') or '')[:500],
+                            'source': str(receipt.get('source') or '')[:80],
+                            'ok': bool(receipt.get('ok')),
+                        })
+                    elif tool == 'web.fetch':
+                        row = {'url': str(receipt.get('url') or '')[:1000], 'ok': bool(receipt.get('ok'))}
+                        if receipt.get('ok'):
+                            opened.append(row['url'])
+                        else:
+                            row['error'] = str(receipt.get('error') or '')[:300]
+                            failures.append(row)
+                existing_summary = payload.get('search_summary')
+                payload['search_summary'] = {
+                    'model_summary': existing_summary if isinstance(existing_summary, (str, dict)) else '',
+                    'searches': searches,
+                    'source_urls_opened_successfully': list(dict.fromkeys(x for x in opened if x)),
+                    'source_failures': failures,
+                }
             payload, passive_alias_writes = self._normalize_passive_output_aliases(mission, stage_id, payload)
             step_rec['passive_output_alias_writes'] = passive_alias_writes
+            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout':
+                # Hourly prospect scans should not create durable cross-mission memory. Small
+                # local models occasionally inject unrelated lessons (for example old Stripe/
+                # Wix notes) even when the workflow did not ask for memory.
+                payload.pop('memory_candidates', None)
             result, payload, scope_repairs = self._repair_role_scoped_writes(
                 prompt, provider_context, mission, stage, agent_id, result, payload
             )
@@ -942,6 +1090,7 @@ class WorkflowEngine:
                     mission['error'] = breach
                     mission['completed_at'] = utcnow()
                     mission['active_agent'] = None
+                    mission['active_worker'] = None
                     mission['step_in_progress'] = False
                     self._agent(agent_id).update(status='ERROR', mission_id=None, step=None, provider_run_id=None)
                     self.store.state['metrics']['failed'] += 1
@@ -1125,6 +1274,7 @@ class WorkflowEngine:
                         mission['next_stage_id'] = next_id
 
                 mission['active_agent'] = None
+                mission['active_worker'] = None
                 mission['step_in_progress'] = False
                 self.artifacts.write_manifest(mission)
                 self.store.save()
@@ -1297,7 +1447,7 @@ class WorkflowEngine:
                     raise last_parse_error
 
             actions = payload.get('host_actions') or []
-            if not actions and self._requires_ollama_host_web_evidence(mission, agent_id) and not self._has_successful_host_web_result(all_results):
+            if not actions and self._requires_ollama_host_web_evidence(mission, agent_id, stage) and not self._has_successful_host_web_result(all_results):
                 # Small local models sometimes ignore the requested host_actions shape even
                 # after a correction prompt. Because the operator already enabled bounded
                 # read-only local web research, execute a deterministic host-owned search
@@ -1317,17 +1467,27 @@ class WorkflowEngine:
                     # Search titles are discovery hints, not enough evidence for a prospect dossier.
                     # Open a small diverse set of the real result pages automatically so ORACLE gets
                     # bounded article text even when the local model forgets to request web.fetch.
-                    fetch_actions = self._fallback_web_fetch_actions(fallback_results)
-                    fetch_results = self.host_tools.execute_many(agent_id, mission['id'], fetch_actions) if fetch_actions else []
-                    for row in fetch_results:
+                    fetch_actions = self._fallback_web_fetch_actions(fallback_results, max_actions=6)
+                    fetch_results = []
+                    successful_deep_reads = 0
+                    for fetch_action in fetch_actions:
+                        one = self.host_tools.execute_many(agent_id, mission['id'], [fetch_action])
+                        if not one:
+                            continue
+                        row = one[0]
                         if isinstance(row, dict):
                             row['host_fallback'] = True
                             row['host_deep_read'] = True
+                        fetch_results.append(row)
+                        if isinstance(row, dict) and row.get('ok'):
+                            successful_deep_reads += 1
+                            if successful_deep_reads >= 3:
+                                break
                     all_results.extend(fetch_results)
                     research_bundle = fallback_results + fetch_results
 
                     with self.store.lock:
-                        self.store.state['metrics']['host_tool_requests'] += len(fallback_actions) + len(fetch_actions)
+                        self.store.state['metrics']['host_tool_requests'] += len(fallback_actions) + len(fetch_results)
                         for row in research_bundle:
                             mission.setdefault('host_tool_audit', []).append(row)
                             if row.get('ok'):
@@ -1354,11 +1514,11 @@ class WorkflowEngine:
                         current_prompt = (
                             prompt
                             + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n'
-                            + json.dumps(research_bundle, indent=2)
+                            + json.dumps(self._compact_host_results_for_prompt(research_bundle), ensure_ascii=False)
                             + '\n\nUse search titles only to discover sources. Prefer facts from successful web.fetch page reads. '
-                            + 'For any promising company, do a second research phase for the relevant Director/VP/C-suite role and public professional contact path before qualifying it. '
-                            + 'If the receipts are genuinely insufficient, return an honest empty result with search_summary rather than inventing a prospect. '
-                            + 'Return the FINAL action JSON now, or request narrowly targeted additional web.search/web.fetch actions if role/contact verification is still needed.'
+                            + 'Identify promising trigger-backed organizations from these opened sources. If role/contact evidence is still missing, return them as PROVISIONAL candidates with decision_maker name/title set to UNKNOWN rather than inventing a person; the host will run a bounded phase-B role/contact check before discovery is finalized. '
+                            + 'Do not discard a strong trigger merely because phase-B evidence has not run yet. If the trigger itself is unsupported, omit it. '
+                            + 'Return the provisional discovery JSON now; do not request another broad trigger search.'
                         )
                         continue
                 if round_no >= max_host_rounds - 1:
@@ -1377,15 +1537,120 @@ class WorkflowEngine:
                     + 'After the host returns results, you will receive them and must ground research_sources and conclusions in those receipts.'
                 )
                 continue
+            if not actions and str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and str(stage.get('id') or '') == 'discover':
+                candidates = payload.get('candidates') if isinstance(payload.get('candidates'), list) else []
+                phase_b_done = any(isinstance(row, dict) and row.get('host_phase_b') for row in all_results)
+                if candidates and not phase_b_done:
+                    phase_b_actions = []
+                    for candidate in candidates[:3]:
+                        if not isinstance(candidate, dict):
+                            continue
+                        buyer = ' '.join(str(candidate.get('buyer_name') or '').split()).strip()
+                        dm = candidate.get('decision_maker') if isinstance(candidate.get('decision_maker'), dict) else {}
+                        person = ' '.join(str(dm.get('name') or '').split()).strip()
+                        title = ' '.join(str(dm.get('title') or '').split()).strip()
+                        if not buyer:
+                            continue
+                        if person and person.lower() not in {'unknown','unspecified','n/a','none'}:
+                            query = f'"{buyer}" "{person}" {title} leadership contact'.strip()
+                        else:
+                            query = f'"{buyer}" leadership commercial market access contact'.strip()
+                        phase_b_actions.append({'tool':'web.search','query':query[:500],'limit':6})
+                    if phase_b_actions:
+                        phase_b_results = self.host_tools.execute_many(agent_id, mission['id'], phase_b_actions)
+                        for row in phase_b_results:
+                            if isinstance(row, dict):
+                                row['host_phase_b'] = True
+                        phase_b_fetches = []
+                        for fetch_action in self._fallback_web_fetch_actions(phase_b_results, max_actions=4):
+                            one = self.host_tools.execute_many(agent_id, mission['id'], [fetch_action])
+                            if not one:
+                                continue
+                            row = one[0]
+                            if isinstance(row, dict):
+                                row['host_phase_b'] = True
+                                row['host_deep_read'] = True
+                            phase_b_fetches.append(row)
+                            if sum(1 for x in phase_b_fetches if isinstance(x, dict) and x.get('ok')) >= 2:
+                                break
+                        phase_b_bundle = phase_b_results + phase_b_fetches
+                        all_results.extend(phase_b_bundle)
+                        with self.store.lock:
+                            self.store.state['metrics']['host_tool_requests'] += len(phase_b_actions) + len(phase_b_fetches)
+                            for row in phase_b_bundle:
+                                mission.setdefault('host_tool_audit', []).append(row)
+                                if row.get('ok'):
+                                    self.store.state['metrics']['host_tool_execs'] += 1
+                                else:
+                                    self.store.state['metrics']['host_tool_denials'] += 1
+                            self.store.save()
+                        for row in phase_b_bundle:
+                            self.store.event('HOSTTOOL', f"{agent_id} phase-B {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
+                        current_prompt = (
+                            prompt
+                            + '\n\nPHASE-B ROLE/CONTACT RESULTS (host-executed; authoritative):\n'
+                            + json.dumps(self._compact_host_results_for_prompt(phase_b_bundle), ensure_ascii=False)
+                            + '\n\nRevise the FINAL discovery action using these role/contact receipts. Keep a candidate only when its named decision-maker/current role and legitimate public professional contact path are supportable. Downgrade/omit UNKNOWN, Unspecified, generic, stale, or unverified people rather than guessing. Return final JSON now; do not repeat broad trigger searches.'
+                        )
+                        continue
             if not actions:
                 final_result, final_payload = result, payload
                 break
             if not isinstance(actions, list):
                 actions = [actions]
+            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout':
+                # Hourly life-science research must stay current even when a small local model
+                # hallucinates an old/future year. Normalize explicit year tokens to the host's
+                # current UTC year and cap one model turn to five read-only actions so a bad
+                # search burst cannot burn every host-tool round.
+                current_year = str(utcnow())[:4]
+                normalized_actions = []
+                for action in actions[:8]:
+                    if not isinstance(action, dict):
+                        continue
+                    action = dict(action)
+                    if str(action.get('tool') or '').lower() == 'web.search':
+                        query = ' '.join(str(action.get('query') or '').split())
+                        query = re.sub(r'\b20\d{2}\b', current_year, query)
+                        query = re.sub(r'(?i)\bpam\b', 'PBM', query)
+                        action['query'] = query[:500]
+                    normalized_actions.append(action)
+                    if len(normalized_actions) >= 5:
+                        break
+                actions = normalized_actions
             with self.store.lock:
                 self.store.state['metrics']['host_tool_requests'] += len(actions[:8])
                 self.store.save()
             results = self.host_tools.execute_many(agent_id, mission['id'], actions)
+            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout':
+                # Search-result titles are discovery hints only. If ORACLE asked for searches
+                # but forgot to open any returned pages, automatically deep-read a small,
+                # diverse set of public results so the stage has inspectable source text.
+                requested_fetch = any(
+                    isinstance(action, dict) and str(action.get('tool') or '').lower() == 'web.fetch'
+                    for action in actions
+                )
+                if not requested_fetch:
+                    deep_actions = self._fallback_web_fetch_actions(results, max_actions=6)
+                    if deep_actions:
+                        deep_results = []
+                        successful_deep_reads = 0
+                        for deep_action in deep_actions:
+                            one = self.host_tools.execute_many(agent_id, mission['id'], [deep_action])
+                            if not one:
+                                continue
+                            row = one[0]
+                            if isinstance(row, dict):
+                                row['host_deep_read'] = True
+                            deep_results.append(row)
+                            if isinstance(row, dict) and row.get('ok'):
+                                successful_deep_reads += 1
+                                if successful_deep_reads >= 3:
+                                    break
+                        results.extend(deep_results)
+                        with self.store.lock:
+                            self.store.state['metrics']['host_tool_requests'] += len(deep_results)
+                            self.store.save()
             all_results.extend(results)
             with self.store.lock:
                 for row in results:
@@ -1397,7 +1662,7 @@ class WorkflowEngine:
                 self.store.save()
             for row in results:
                 self.store.event('HOSTTOOL', f"{agent_id} {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
-            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(results, indent=2) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
+            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(self._compact_host_results_for_prompt(results), ensure_ascii=False) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
         else:
             raise RuntimeError('host tool round limit exceeded')
         if final_result is None:
@@ -1508,8 +1773,57 @@ class WorkflowEngine:
         if not required:
             return result, payload, 0
         writes = payload.get('writes') if isinstance(payload.get('writes'), list) else []
-        if any(str(x.get('path') or '').replace('\\\\', '/').strip() == required for x in writes if isinstance(x, dict)):
+        has_required = any(str(x.get('path') or '').replace('\\\\', '/').strip() == required for x in writes if isinstance(x, dict))
+        if has_required and not (str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and required.endswith('.json')):
             return result, payload, 0
+
+        # Buyer-scout stages often return the correct structured object but omit only the
+        # writes[] wrapper. Materialize that already-present data on the host before asking
+        # the local model to repeat the same JSON one or two more times.
+        if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and required.endswith('.json'):
+            stage_id = str(stage.get('id') or '')
+            body = None
+            if stage_id == 'discover' and isinstance(payload.get('candidates'), list):
+                body = {'candidates': payload.get('candidates')}
+                if payload.get('search_summary') is not None:
+                    body['search_summary'] = payload.get('search_summary')
+            elif stage_id in {'qualify', 'shortlist'} and all(isinstance(payload.get(k), list) for k in ('qualified','watchlist','skips')):
+                body = {k: payload.get(k) for k in ('qualified','watchlist','skips')}
+            elif stage_id == 'verify':
+                values = payload.get('verifications')
+                if not isinstance(values, list):
+                    values = payload.get('verification') if isinstance(payload.get('verification'), list) else None
+                if isinstance(values, list):
+                    body = {'verifications': values}
+            if body is not None:
+                materialized = dict(payload)
+                other_writes = [
+                    x for x in writes
+                    if not (isinstance(x, dict) and str(x.get('path') or '').replace('\\\\', '/').strip() == required)
+                ]
+                materialized['writes'] = [
+                    *other_writes,
+                    {'path': required, 'content': json.dumps(body, ensure_ascii=False, indent=2)},
+                ]
+                combined = ProviderResult(
+                    text=result.text,
+                    input_tokens=int(result.input_tokens or 0),
+                    output_tokens=int(result.output_tokens or 0),
+                    metadata={
+                        **dict(result.metadata or {}),
+                        'required_write_repair_attempts': 0,
+                        'required_write_host_materialized': True,
+                        'required_write_path': required,
+                    },
+                )
+                self.store.event(
+                    'WRITE_REPAIR',
+                    f'{agent_id} host-materialized required stage file {required} from existing structured output',
+                    mission.get('id'),
+                    stage_id=stage_id,
+                    required_path=required,
+                )
+                return combined, materialized, 0
 
         receipts = []
         if isinstance(result.metadata, dict):
@@ -1677,7 +1991,7 @@ class WorkflowEngine:
         idx = ids.index(stage_id)
         return 'complete' if idx + 1 >= len(ids) else ids[idx + 1]
 
-    def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str) -> str:
+    def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str, worker=None) -> str:
         upstream = []
         for step in mission.get('steps', [])[-6:]:
             if step.get('output'):
@@ -1686,8 +2000,24 @@ class WorkflowEngine:
         memory_rows = self.memory.query(agent_id, f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}", limit=6)
         memory_text = '\n'.join(f"- [{m.get('kind')}; confidence={m.get('confidence',0):.2f}] {m.get('text')}" for m in memory_rows) or '(no durable role memory matched)'
         evidence_text = self.evidence.prompt_summary(mission.get('evidence_ledger'))
+        buyer_exclusion_text = ''
+        if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and str(stage.get('id') or '') == 'discover':
+            recent_buyers = self._recent_buyer_exclusions(hours=72, limit=24)
+            if recent_buyers:
+                buyer_exclusion_text = (
+                    '\nRECENT BUYER EXCLUSIONS (host-derived, last 72h): '
+                    + '; '.join(recent_buyers)
+                    + '. Do not spend research time on these organizations unless a materially new trigger is explicitly visible in the current host receipts.'
+                )
         approval = mission.get('approval') or {}
         approval_text = f"{approval.get('status','NOT_REQUESTED')} / scope={approval.get('scope','n/a')} / note={approval.get('note','')}"
+        worker = worker or {}
+        worker_note = (
+            f"\nLOGICAL SWARM WORKER: {worker.get('worker_id','role-default')} / pool={worker.get('pool_id','role_default')} / "
+            f"slot={worker.get('slot',1)}/{worker.get('logical_slots',1)} / model={worker.get('model') or self.provider.model}."
+            + (f" Specialty: {worker.get('specialty')}" if worker.get('specialty') else '')
+            + " This worker identity adds specialization only; it does not expand permissions or bypass host gates."
+        )
         provider_note = (
             '\nPROVIDER MODE: StarNet native external-harness run. StarNet may expose tools according to the selected StarNet agent\'s own grants. '
             'Use only read-only/research tools where the role contract permits; ULTRON does not authorize external mutation.'
@@ -1704,6 +2034,7 @@ class WorkflowEngine:
             + f"\nWORKFLOW: {mission.get('workflow_name')}"
             + f"\nCURRENT STAGE: {stage['label']}"
             + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
+            + buyer_exclusion_text
             + f"\nREVISION NUMBER: {mission.get('revision_count', 0)}"
             + (f"\nQA REVISION INSTRUCTIONS: {mission.get('qa_feedback')}" if mission.get('qa_feedback') else '')
             + f"\nREADABLE PATH PREFIXES: {allowed.get('read_paths', [])}"
@@ -1713,6 +2044,7 @@ class WorkflowEngine:
             + f"\nCOMMANDER POWER TIER: {self.power.effective(agent_id, mission['id']).get('tier','NORMAL')}"
             + "\nHOST TOOL CONTRACT: If host tools are actually necessary, request them in host_actions as JSON objects. Available host tools may include fs.read, fs.list, fs.write, shell.exec, web.search, and web.fetch. web.search takes {tool:'web.search',query:'...',limit:8}; web.fetch takes {tool:'web.fetch',url:'https://...'}. Public-web tools are read-only, size/time bounded, and may be unavailable. ORACLE should use them for current public evidence when live research is required, then cite the returned URLs in its workspace output. The host may deny any request. Never claim a host action ran until a HOST TOOL RESULT is returned. For SHIPPING, prefer action_recipes using only the recipe ids/fields listed below. Proposal is not execution; the host compiles fixed destinations and creates a separate approval gate."
             + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
+            + worker_note
             + provider_note
             + "\nSTRUCTURED OUTPUT RELIABILITY: Return exactly one compact valid JSON object. No markdown fences or prose outside JSON. Keep summaries short, avoid unnecessary duplication, and keep each write focused so the response can finish cleanly before model/output limits."
             + "\n\nDURABLE ROLE MEMORY (prior shipped lessons; not current-mission evidence):\n" + memory_text
@@ -1809,6 +2141,7 @@ class WorkflowEngine:
         mission['status'] = 'CANCELLED'
         mission['completed_at'] = utcnow()
         mission['active_agent'] = None
+        mission['active_worker'] = None
         mission['step_in_progress'] = False
         self.store.state['metrics']['cancelled'] += 1
         self.power.expire_mission(mission['id'])
@@ -1823,6 +2156,7 @@ class WorkflowEngine:
                 mission['error'] = str(exc)
                 mission['completed_at'] = utcnow()
                 mission['active_agent'] = None
+                mission['active_worker'] = None
                 mission['step_in_progress'] = False
                 self.store.state['metrics']['failed'] += 1
                 if 'token limit exceeded' in str(exc).lower() or 'token budget exceeded' in str(exc).lower():
