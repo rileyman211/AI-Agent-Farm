@@ -2,22 +2,28 @@
 
 Purpose: genuine operator-only blockers only. ChatGPT/ULTRON continues research, prospect building, drafting, QA, implementation, testing, packaging, and GitHub work without waiting for Riley.
 
-Last updated: 2026-10-05 12:33 ET
+Last updated: 2026-10-05 21:35 ET
 
 ## DO NEXT — highest revenue-unlocking operator actions
 
-- [ ] **$1,425 B2B Life Science / Healthcare / Pharma Executive Outreach pilot — review and submit the prepared application if still open.**
-  - Fresh buyer intent: posted Oct. 4; U.S.-located freelancers only; 5–10 proposals; client viewed it within hours and was interviewing 2 when last independently checked.
-  - First milestone is $150 for 30 highly qualified Director/VP+ prospects plus outreach messaging; overall target is 15 completed qualified customer-discovery interviews.
-  - Priority target organizations: healthcare/specialty GPOs, PBMs, pharmaceutical manufacturers, health plans/payers, specialty pharmacies, and large health systems.
-  - Priority functions: Contract Operations, Pricing & Contracting, Commercial Operations, Market Access Operations, Rebate/Chargeback Operations, Gross-to-Net/Commercial Finance, Pharmacy Strategy, Procurement, Business Transformation, Product, and Commercial Data & Analytics.
-  - ULTRON/ChatGPT owns prospect research, sample/proof package, targeting rationale, outreach strategy, volume model, proposal drafting, and fulfillment readiness.
-  - Riley owns the Upwork submission, Connects/spend approval, and any eventual job acceptance.
-  - Do not fabricate healthcare/pharma or Director/VP outreach experience. Use proof quality and truthful transferable experience instead.
+- [ ] **$1,500 Visit Socotra Tour Marketing Manager — review and submit only if Riley can truthfully support the requested experience evidence.**
+  - Current buyer intent: posted Oct. 5; worldwide; fewer than 5 proposals; client viewed the listing 8 minutes before the latest verification; 1 interviewing.
+  - Three $500 monthly milestones. Buyer supplies website/booking system, social accounts, footage/photo library, video editor, and operations team.
+  - ULTRON/ChatGPT owns audit research, first-month approach, market/platform recommendation, content quantities, proposal drafting, proof packaging, and fulfillment planning.
+  - Riley owns Upwork submission, Connects/spend approval, truthful confirmation of personally managed campaign/social/SEO examples, and eventual job acceptance.
+  - Never invent spend, booking results, accounts managed, SEO experience, or availability.
 
-- [ ] **Healthcare permanent-staffing B2B appointment-setting opportunity — review only as a secondary healthcare lane if still open.**
-  - Fresh Oct. 3 U.S.-only buyer intent; $250 base weekly service fee, ~10 hours/week, initial two-week evaluation.
-  - Keep behind the life-science executive-research pilot because the primary opportunity has better fit with ULTRON's research/prospecting automation and less dependence on live calling.
+- [ ] **$250 Viabletics U.S. PR / Earned Media initial paid engagement — review and submit only if truthful prior attention/media examples exist.**
+  - Current buyer intent: posted Oct. 5; worldwide; fewer than 5 proposals; 0 interviews; 0 invites.
+  - Buyer describes $250 as the initial paid fit-testing engagement and already has a researched database of about 100 U.S. journalists.
+  - ULTRON/ChatGPT owns product research, positioning, general PR direction, proposal drafting, journalist-database workflow, and fulfillment planning.
+  - Riley owns Upwork submission, Connects/spend approval, confirmation of truthful prior media/attention examples, and eventual job acceptance.
+  - Do not promise press coverage, virality, registrations, revenue, investment, or acquisition.
+
+- [ ] **$52 YouTube & Social Media Video Editor — low-friction fallback if still open.**
+  - Current buyer intent: posted Oct. 5; worldwide; fewer than 5 proposals when last verified; ongoing project.
+  - ULTRON/ChatGPT owns proposal drafting, editing workflow, QA plan, and truthful sample packaging.
+  - Riley owns submission, Connects/spend approval, confirmation of any portfolio sample used, and eventual job acceptance.
 
 - [ ] **Complete login / 2FA / identity / legal / tax / account authorization only when the selected application or payment flow actually requires it.**
   - Do not create accounts preemptively.
@@ -39,7 +45,8 @@ Last updated: 2026-10-05 12:33 ET
 
 ## SECONDARY / NOT URGENT
 
-- [ ] Money Opportunity Scout: bias discovery toward healthcare, life-science, pharma, biotech, medical, and adjacent high-value B2B prospect research/outreach work.
+- [ ] Keep the $35 Quick Marketing Audit and $49 Same-Day Promo Pack ready for source-backed direct buyer intent; use the $19 Restaurant Direct-Order Marketing Kit only when a current restaurant buyer need is independently supported.
+- [ ] Agency/freelancer overflow and white-label discovery remains an active current-buyer lane.
 - [ ] Passive Income Factory/content/distribution — background lane after current buyer demand.
 - [ ] Price Marketing — deprioritized unless Riley explicitly switches it on.
 - [ ] Etsy — excluded from current priority.
