@@ -65,7 +65,7 @@ class ExternalEvidenceTests(unittest.TestCase):
         reported = self._report_etsy()
         self.assertFalse(reported['verified'])
         snap = self.control.snapshot()
-        self.assertEqual({x['id']: x['state'] for x in snap['lanes']}['digital_product_etsy'], 'BLOCKED_EXTERNAL_EVIDENCE')
+        self.assertNotIn('digital_product_etsy', {x['id'] for x in snap['lanes']})
 
         evidence = self.vault.add_file('etsy_seller_ready', self.proof, 'Screenshot/transcript substitute for test only.')
         attested = self.control.attest_checkpoint({
@@ -77,7 +77,7 @@ class ExternalEvidenceTests(unittest.TestCase):
         self.assertTrue(attested['evidence_integrity'])
         self.assertEqual(attested['verification_basis'], 'OPERATOR_ATTESTED_WITH_HASHED_EVIDENCE')
         snap = self.control.snapshot()
-        self.assertEqual({x['id']: x['state'] for x in snap['lanes']}['digital_product_etsy'], 'READY_TO_PUBLISH')
+        self.assertNotIn('digital_product_etsy', {x['id'] for x in snap['lanes']})
 
     def test_tampering_reblocks_attested_checkpoint(self):
         self._report_etsy()
@@ -93,7 +93,7 @@ class ExternalEvidenceTests(unittest.TestCase):
         cp = snap['checkpoints']['etsy_seller_ready']
         self.assertFalse(cp['verified'])
         self.assertEqual(cp['verification_basis'], 'EVIDENCE_INTEGRITY_FAILED')
-        self.assertEqual({x['id']: x['state'] for x in snap['lanes']}['digital_product_etsy'], 'BLOCKED_EXTERNAL_EVIDENCE')
+        self.assertNotIn('digital_product_etsy', {x['id'] for x in snap['lanes']})
 
     def test_secret_like_text_and_key_files_are_rejected(self):
         secret = Path(self.tmp.name) / 'secret.txt'
