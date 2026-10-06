@@ -34,19 +34,22 @@ class FarmControlTests(unittest.TestCase):
   self.d=FarmControlPlane(ROOT,Path(self.tmp.name)/'farm.sqlite3',Store(),self.rev,self.conv,self.ready,Packs(),self.market)
  def tearDown(self):self.tmp.cleanup()
  def checkpoint(self,key,reference,confirm):return self.d.record_checkpoint({'key':key,'reference':reference,'note':'Operator checked account setup','confirm':confirm})
- def test_default_snapshot_honors_life_science_focus(self):
+ def test_default_snapshot_honors_first_cash_bridge_focus(self):
   s=self.d.snapshot();ids=[x['id'] for x in s['lanes']]
-  self.assertEqual(ids,['active_cash'])
-  self.assertEqual(s['lanes'][0].get('focus_mode'),'LIFE_SCIENCE_ONLY')
+  self.assertEqual(ids,['active_cash','direct_digital_product','content_affiliate'])
+  self.assertEqual(s['lanes'][0].get('focus_mode'),'FIRST_CASH_BRIDGE_60')
+  self.assertEqual([x.get('allocation_percent') for x in s['lanes']],[60,30,10])
   self.assertNotIn('digital_product_etsy',ids)
   self.assertNotIn('price_marketing_acquisition',ids)
+  self.assertTrue(s['first_cash_bridge']['enabled'])
+  self.assertIn('60_30_10',s['priority_policy'])
   self.assertEqual(s['global_dependencies'][0]['id'],'github_repository_ready')
  def test_checkpoints_are_exact_unverified_and_persistent(self):
   with self.assertRaises(FarmControlError):self.checkpoint('etsy_seller_ready','https://www.etsy.com/shop/demo','yes')
   c=self.checkpoint('etsy_seller_ready','https://www.etsy.com/shop/demo','ETSY SELLER READY');self.assertFalse(c['verified'])
   self.checkpoint('content_channel_ready','Instagram business profile ready','CONTENT CHANNEL READY')
   self.checkpoint('affiliate_program_ready','Demo affiliate network account','AFFILIATE PROGRAM READY')
-  s=self.d.snapshot();ids=[x['id'] for x in s['lanes']];self.assertEqual(ids,['active_cash'])
+  s=self.d.snapshot();ids=[x['id'] for x in s['lanes']];self.assertEqual(ids,['active_cash','direct_digital_product','content_affiliate'])
  def test_secrets_and_wrong_urls_are_rejected(self):
   for value in ['https://evil.example/repo','https://github.com/u/r?token=abc','password=secret']:
    with self.assertRaises(FarmControlError):self.checkpoint('github_repository_ready',value,'GITHUB REPOSITORY READY')
@@ -55,7 +58,7 @@ class FarmControlTests(unittest.TestCase):
   with self.assertRaises(FarmControlError):self.d.clear_checkpoint({'key':'etsy_seller_ready','reason':'Account changed','confirm':'yes'})
   self.d.clear_checkpoint({'key':'etsy_seller_ready','reason':'Account changed','confirm':'CLEAR CHECKPOINT'})
   self.assertNotIn('etsy_seller_ready',self.d.snapshot()['checkpoints'])
- def test_legacy_activity_does_not_override_life_science_focus(self):
+ def test_legacy_activity_does_not_override_first_cash_bridge_focus(self):
   self.ready.ready=True;self.rev.prospects=[{'id':'p1'}];self.conv.cases=[{'status':'FULFILLMENT_RUNNING','payment_received_at':'x','onboarding_completed_at':'x'}]
   self.market.data={'listings':[{'state':'PUBLISHED_REPORTED'}],'sales':[{'ref':'s'}],'observed':{}}
-  s=self.d.snapshot();ids=[x['id'] for x in s['lanes']];self.assertEqual(ids,['active_cash'])
+  s=self.d.snapshot();ids=[x['id'] for x in s['lanes']];self.assertEqual(ids,['active_cash','direct_digital_product','content_affiliate'])
