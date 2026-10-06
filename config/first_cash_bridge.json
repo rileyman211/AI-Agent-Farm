@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "enabled": true,
+  "mode": "FIRST_CASH_BRIDGE",
+  "prompt_path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
+  "objective": "Reach M6 (first verified real-dollar payment) with zero-upfront-cost methods, then preserve the winning acquisition and fulfillment loop.",
+  "allocation": {
+    "active_cash_services": {
+      "percent": 60,
+      "pack_id": "active_cash_buyer_scout",
+      "interval_minutes": 60,
+      "priority": 100,
+      "role": "Productized research/lead services plus zero-fee current buyer demand."
+    },
+    "direct_digital_products": {
+      "percent": 30,
+      "pack_id": "passive_income_factory",
+      "interval_minutes": 120,
+      "priority": 85,
+      "role": "One evidence-backed direct digital product/catalog with owned checkout and free distribution."
+    },
+    "content_affiliate_groundwork": {
+      "percent": 10,
+      "pack_id": "content_affiliate_pilot",
+      "interval_minutes": 360,
+      "priority": 60,
+      "role": "Longer-term free content/affiliate groundwork that cannot displace first-dollar work."
+    }
+  },
+  "allocation_enforcement": {
+    "method": "cadence_weighting",
+    "ratio": "6:3:1 fires per six-hour window",
+    "overlap_policy": "SKIP_IF_OPEN",
+    "note": "Cadence weights the durable queue without pretending logical agent slots equal physical compute. Active-cash remains highest priority."
+  },
+  "payment_routes": {
+    "preferred": [
+      "live Stripe",
+      "already-approved PayPal payment links"
+    ],
+    "rule": "Use only configured/verified payment routes. Never invent connector readiness, payment, settlement, payout, or bank arrival."
+  },
+  "blocked_until_first_payment": [
+    "Etsy fees/listings",
+    "Upwork paid Connects",
+    "Price Marketing acquisition unless Riley explicitly re-enables it",
+    "paid ads",
+    "paid marketplace listings",
+    "new paid software"
+  ],
+  "active_cash_vertical_preference": "B2B life-science research/lead work remains preferred when current source-backed buyer intent is stronger, but it is not allowed to suppress the direct-product or content allocations.",
+  "human_gate_fields": [
+    "ACTION NEEDED",
+    "WHY",
+    "LINK",
+    "INPUT",
+    "TIME",
+    "AFTER"
+  ],
+  "milestones": {
+    "M1": "One verified offer/product ready to sell.",
+    "M2": "Ten legitimate buyer opportunities identified.",
+    "M3": "Five high-quality submissions/offers ready or sent.",
+    "M4": "First buyer reply.",
+    "M5": "First payment request.",
+    "M6": "First verified payment.",
+    "M7": "Fulfillment completed.",
+    "M8": "Repeatable acquisition + fulfillment workflow created."
+  },
+  "stop_condition": "FIRST CASH BRIDGE remains dominant until M6 is verified from real evidence."
+}
