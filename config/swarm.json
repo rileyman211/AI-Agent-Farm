@@ -1,31 +1,342 @@
 {
-  "version": 1,
+  "version": 2,
   "enabled": true,
   "physical_concurrency": 2,
   "default_model": "qwen3:8b",
   "light_model": "qwen3:1.7b",
   "notes": "Logical workers are specialized identities layered over the five safety roles. Physical LLM concurrency stays bounded separately.",
   "pools": [
-    {"id":"life_science_scout","workflow_ids":["active_cash_buyer_scout"],"stage_ids":["discover"],"agent_ids":["oracle"],"logical_slots":24,"model":"qwen3:8b","specialty":"Find current, source-backed biotech/pharma/CRO/payer/specialty-pharmacy/GPO/health-system buying triggers and decision-maker evidence."},
-    {"id":"life_science_qualifier","workflow_ids":["active_cash_buyer_scout"],"stage_ids":["qualify"],"agent_ids":["vector"],"logical_slots":12,"model":"qwen3:8b","specialty":"Score life-science opportunities by urgency, fit, accessibility, likely budget, and evidence quality without inventing demand."},
-    {"id":"life_science_verifier","workflow_ids":["active_cash_buyer_scout"],"stage_ids":["verify"],"agent_ids":["oracle"],"logical_slots":16,"model":"qwen3:8b","specialty":"Independently verify organization, trigger, source URL, contact role, and recency before an opportunity can advance."},
-    {"id":"life_science_shortlist","workflow_ids":["active_cash_buyer_scout"],"stage_ids":["shortlist"],"agent_ids":["forge"],"logical_slots":8,"model":"qwen3:8b","specialty":"Turn verified life-science evidence into concise, actionable prospect dossiers and next-action packets."},
-    {"id":"life_science_qa","workflow_ids":["active_cash_buyer_scout"],"agent_ids":["watchdog"],"logical_slots":6,"model":"qwen3:8b","specialty":"Reject unsupported claims, stale triggers, weak prospects, missing source proof, duplicates, and fabricated decision-maker details."},
-
-    {"id":"passive_research","workflow_ids":["passive_income_factory","passive_distribution_prep"],"agent_ids":["oracle"],"logical_slots":16,"model":"qwen3:8b","specialty":"Research evidence-backed customer pain, audience language, competing offers, channels, and distribution opportunities."},
-    {"id":"passive_strategy","workflow_ids":["passive_income_factory","passive_distribution_prep"],"agent_ids":["vector"],"logical_slots":10,"model":"qwen3:8b","specialty":"Convert validated demand into product, lead-magnet, pricing, funnel, and distribution plans with explicit acceptance criteria."},
-    {"id":"passive_build","workflow_ids":["passive_income_factory","passive_distribution_prep"],"agent_ids":["forge"],"logical_slots":8,"model":"qwen3:8b","specialty":"Build reusable digital-product assets, seller packages, content, and distribution materials from verified upstream evidence."},
-    {"id":"passive_qa","workflow_ids":["passive_income_factory","passive_distribution_prep"],"agent_ids":["watchdog"],"logical_slots":6,"model":"qwen3:8b","specialty":"Verify customer usefulness, evidence discipline, file completeness, truthful claims, and seller readiness."},
-
-    {"id":"content_research","workflow_ids":["content_affiliate_pilot"],"agent_ids":["oracle"],"logical_slots":10,"model":"qwen3:8b","specialty":"Find source-backed topics, audience questions, commercial intent, and publishable evidence."},
-    {"id":"content_strategy","workflow_ids":["content_affiliate_pilot"],"agent_ids":["vector"],"logical_slots":6,"model":"qwen3:8b","specialty":"Route topics into useful content, monetization, internal-link, and distribution plans without fake traffic claims."},
-    {"id":"content_build","workflow_ids":["content_affiliate_pilot"],"agent_ids":["forge"],"logical_slots":6,"model":"qwen3:8b","specialty":"Produce useful content and supporting assets from verified research and the approved content plan."},
-    {"id":"content_qa","workflow_ids":["content_affiliate_pilot"],"agent_ids":["watchdog"],"logical_slots":4,"model":"qwen3:8b","specialty":"Check citations, usefulness, commercial-claim truthfulness, completeness, and publication readiness."},
-
-    {"id":"general_research","agent_ids":["oracle"],"logical_slots":6,"model":"qwen3:8b","specialty":"General evidence collection for verified production work."},
-    {"id":"general_strategy","agent_ids":["vector"],"logical_slots":4,"model":"qwen3:8b","specialty":"General planning, routing, decomposition, and acceptance-criteria work."},
-    {"id":"general_build","agent_ids":["forge"],"logical_slots":4,"model":"qwen3:8b","specialty":"General production work from verified inputs and plans."},
-    {"id":"general_qa","agent_ids":["watchdog"],"logical_slots":4,"model":"qwen3:8b","specialty":"General semantic QA and truthfulness verification."},
-    {"id":"general_shipping","agent_ids":["shipper"],"logical_slots":2,"model":"qwen3:8b","specialty":"Post-approval packaging only; never bypass artifact or external-action approval gates."}
-  ]
+    {
+      "id": "life_science_scout",
+      "workflow_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "stage_ids": [
+        "discover"
+      ],
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 24,
+      "model": "qwen3:8b",
+      "specialty": "Find current, source-backed biotech/pharma/CRO/payer/specialty-pharmacy/GPO/health-system buying triggers and decision-maker evidence."
+    },
+    {
+      "id": "life_science_qualifier",
+      "workflow_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "stage_ids": [
+        "qualify"
+      ],
+      "agent_ids": [
+        "vector"
+      ],
+      "logical_slots": 12,
+      "model": "qwen3:8b",
+      "specialty": "Score life-science opportunities by urgency, fit, accessibility, likely budget, and evidence quality without inventing demand."
+    },
+    {
+      "id": "life_science_verifier",
+      "workflow_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "stage_ids": [
+        "verify"
+      ],
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 16,
+      "model": "qwen3:8b",
+      "specialty": "Independently verify organization, trigger, source URL, contact role, and recency before an opportunity can advance."
+    },
+    {
+      "id": "life_science_shortlist",
+      "workflow_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "stage_ids": [
+        "shortlist"
+      ],
+      "agent_ids": [
+        "forge"
+      ],
+      "logical_slots": 8,
+      "model": "qwen3:8b",
+      "specialty": "Turn verified life-science evidence into concise, actionable prospect dossiers and next-action packets."
+    },
+    {
+      "id": "life_science_qa",
+      "workflow_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "agent_ids": [
+        "watchdog"
+      ],
+      "logical_slots": 6,
+      "model": "qwen3:8b",
+      "specialty": "Reject unsupported claims, stale triggers, weak prospects, missing source proof, duplicates, and fabricated decision-maker details."
+    },
+    {
+      "id": "passive_research",
+      "workflow_ids": [
+        "passive_income_factory",
+        "passive_distribution_prep"
+      ],
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 16,
+      "model": "qwen3:8b",
+      "specialty": "Research evidence-backed customer pain, audience language, competing offers, channels, and distribution opportunities."
+    },
+    {
+      "id": "passive_strategy",
+      "workflow_ids": [
+        "passive_income_factory",
+        "passive_distribution_prep"
+      ],
+      "agent_ids": [
+        "vector"
+      ],
+      "logical_slots": 10,
+      "model": "qwen3:8b",
+      "specialty": "Convert validated demand into product, lead-magnet, pricing, funnel, and distribution plans with explicit acceptance criteria."
+    },
+    {
+      "id": "passive_build",
+      "workflow_ids": [
+        "passive_income_factory",
+        "passive_distribution_prep"
+      ],
+      "agent_ids": [
+        "forge"
+      ],
+      "logical_slots": 8,
+      "model": "qwen3:8b",
+      "specialty": "Build reusable digital-product assets, seller packages, content, and distribution materials from verified upstream evidence."
+    },
+    {
+      "id": "passive_qa",
+      "workflow_ids": [
+        "passive_income_factory",
+        "passive_distribution_prep"
+      ],
+      "agent_ids": [
+        "watchdog"
+      ],
+      "logical_slots": 6,
+      "model": "qwen3:8b",
+      "specialty": "Verify customer usefulness, evidence discipline, file completeness, truthful claims, and seller readiness."
+    },
+    {
+      "id": "content_research",
+      "workflow_ids": [
+        "content_affiliate_pilot"
+      ],
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 10,
+      "model": "qwen3:8b",
+      "specialty": "Find source-backed topics, audience questions, commercial intent, and publishable evidence."
+    },
+    {
+      "id": "content_strategy",
+      "workflow_ids": [
+        "content_affiliate_pilot"
+      ],
+      "agent_ids": [
+        "vector"
+      ],
+      "logical_slots": 6,
+      "model": "qwen3:8b",
+      "specialty": "Route topics into useful content, monetization, internal-link, and distribution plans without fake traffic claims."
+    },
+    {
+      "id": "content_build",
+      "workflow_ids": [
+        "content_affiliate_pilot"
+      ],
+      "agent_ids": [
+        "forge"
+      ],
+      "logical_slots": 6,
+      "model": "qwen3:8b",
+      "specialty": "Produce useful content and supporting assets from verified research and the approved content plan."
+    },
+    {
+      "id": "content_qa",
+      "workflow_ids": [
+        "content_affiliate_pilot"
+      ],
+      "agent_ids": [
+        "watchdog"
+      ],
+      "logical_slots": 4,
+      "model": "qwen3:8b",
+      "specialty": "Check citations, usefulness, commercial-claim truthfulness, completeness, and publication readiness."
+    },
+    {
+      "id": "active_service_research",
+      "workflow_ids": [
+        "active_cash_service",
+        "active_cash_fulfillment"
+      ],
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 3,
+      "model": "qwen3:8b",
+      "specialty": "Verify buyer requirements, payment/fulfillment evidence, source facts, and inputs for fast-turn paid work."
+    },
+    {
+      "id": "active_service_strategy",
+      "workflow_ids": [
+        "active_cash_service",
+        "active_cash_fulfillment"
+      ],
+      "agent_ids": [
+        "vector"
+      ],
+      "logical_slots": 2,
+      "model": "qwen3:8b",
+      "specialty": "Turn a verified paid-work request into the smallest truthful deliverable plan with clear acceptance criteria."
+    },
+    {
+      "id": "active_service_build",
+      "workflow_ids": [
+        "active_cash_service",
+        "active_cash_fulfillment"
+      ],
+      "agent_ids": [
+        "forge"
+      ],
+      "logical_slots": 4,
+      "model": "qwen3:8b",
+      "specialty": "Produce the paid fast-turn deliverable from verified buyer inputs without expanding scope or inventing facts."
+    },
+    {
+      "id": "active_service_qa",
+      "workflow_ids": [
+        "active_cash_service",
+        "active_cash_fulfillment"
+      ],
+      "agent_ids": [
+        "watchdog"
+      ],
+      "logical_slots": 2,
+      "model": "qwen3:8b",
+      "specialty": "Check paid deliverables for exact buyer requirements, completeness, provenance, and no unsupported claims."
+    },
+    {
+      "id": "active_service_shipping",
+      "workflow_ids": [
+        "active_cash_service",
+        "active_cash_fulfillment"
+      ],
+      "agent_ids": [
+        "shipper"
+      ],
+      "logical_slots": 1,
+      "model": "qwen3:8b",
+      "specialty": "Package approved paid work only after host approval and verified payment/fulfillment gates."
+    },
+    {
+      "id": "general_research",
+      "agent_ids": [
+        "oracle"
+      ],
+      "logical_slots": 2,
+      "model": "qwen3:8b",
+      "specialty": "General evidence collection for verified production work."
+    },
+    {
+      "id": "general_strategy",
+      "agent_ids": [
+        "vector"
+      ],
+      "logical_slots": 2,
+      "model": "qwen3:8b",
+      "specialty": "General planning, routing, decomposition, and acceptance-criteria work."
+    },
+    {
+      "id": "general_build",
+      "agent_ids": [
+        "forge"
+      ],
+      "logical_slots": 2,
+      "model": "qwen3:8b",
+      "specialty": "General production work from verified inputs and plans."
+    },
+    {
+      "id": "general_qa",
+      "agent_ids": [
+        "watchdog"
+      ],
+      "logical_slots": 1,
+      "model": "qwen3:8b",
+      "specialty": "General semantic QA and truthfulness verification."
+    },
+    {
+      "id": "general_shipping",
+      "agent_ids": [
+        "shipper"
+      ],
+      "logical_slots": 1,
+      "model": "qwen3:8b",
+      "specialty": "Post-approval packaging only; never bypass artifact or external-action approval gates."
+    }
+  ],
+  "money_lanes": [
+    {
+      "id": "life_science_first_cash",
+      "label": "Life-Science First Cash",
+      "pack_ids": [
+        "active_cash_buyer_scout"
+      ],
+      "priority_boost": 100,
+      "allocation_percent": 45
+    },
+    {
+      "id": "active_cash_fulfillment",
+      "label": "Active Cash Fulfillment",
+      "pack_ids": [
+        "active_cash_microservice",
+        "active_cash_white_label",
+        "active_cash_paid_fulfillment"
+      ],
+      "priority_boost": 70,
+      "allocation_percent": 20
+    },
+    {
+      "id": "passive_products",
+      "label": "Passive Products",
+      "pack_ids": [
+        "passive_income_factory",
+        "passive_distribution_prep"
+      ],
+      "priority_boost": 25,
+      "allocation_percent": 20
+    },
+    {
+      "id": "content_affiliate",
+      "label": "Content + Affiliate",
+      "pack_ids": [
+        "content_affiliate_pilot"
+      ],
+      "priority_boost": 10,
+      "allocation_percent": 15
+    }
+  ],
+  "low_priority_pack_ids": [
+    "price_marketing_online_outreach",
+    "pm_lead_generation_pro",
+    "pm_growth_engine_suite",
+    "price_marketing_scout",
+    "price_marketing_prospect",
+    "digital_product_pilot"
+  ],
+  "low_priority_boost": -50
 }
