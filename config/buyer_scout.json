@@ -1,12 +1,14 @@
 {
-  "version": 4,
-  "policy": "Public-web life-science B2B prospecting only. No Etsy, Price Marketing, Upwork marketplace scouting, generic gig hunting, or autonomous outreach.",
-  "default_query": "biotech, pharmaceutical, CRO, PBM, payer, specialty pharmacy, GPO, health system, or life-science services organizations with current signals of need for market access, pricing/contracting, commercial operations, rebate/chargeback/gross-to-net, pharmacy/payer strategy, clinical development support, vendor evaluation, or B2B research; identify public professional Director, Senior Director, VP, SVP, Head, or C-suite decision-makers and evidence-backed company triggers from recent public sources",
-  "default_buyer_types": "biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers",
-  "default_quantity": 30,
+  "version": 5,
+  "policy": "FIRST CASH BRIDGE public-web buyer scouting. Life-science B2B remains preferred when evidence is stronger, but zero-upfront direct-employer, agency, consultant, creator, B2B research/data/content/AI-workflow and white-label opportunities are allowed. No Etsy, Price Marketing acquisition, paid Upwork bidding/connects, Fiverr, paid marketplaces, pay-to-apply, or autonomous external outreach.",
+  "default_query": "current zero-upfront buyer demand for B2B/contact research, lead lists, market/competitor research, spreadsheet/data cleanup, briefs, documents/presentations, content/copy, audits, repurposing, AI workflow assistance, and white-label digital fulfillment; prefer direct employer Lever/Greenhouse/Ashby/career pages and legitimate agency/consultant/creator overflow; prioritize life-science B2B when its buyer intent is stronger",
+  "default_buyer_types": "direct employers, agencies, consultants, creators, B2B teams, life-science companies/services, online businesses, and small businesses with a free professional application/contact path",
+  "default_quantity": 20,
   "max_quantity": 60,
   "allowed_offer_ids": [
-    "life_science_b2b_prospecting"
+    "life_science_b2b_prospecting",
+    "ai_microservice",
+    "white_label_fulfillment"
   ],
   "scoring": {
     "need_evidence": 3,
@@ -18,14 +20,15 @@
     "watchlist_min": 5
   },
   "rules": [
-    "Every target must be a life-science, healthcare, pharma, biotech, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, or directly adjacent B2B organization.",
-    "Target Director/VP/C-suite or equivalent decision-makers; prioritize Market Access, Pricing/Contracting, Commercial/Market Access Operations, Rebate/Chargeback/GTN, Pharmacy/Payer Strategy, Clinical Development, Business Development, and vendor-management functions.",
-    "Use only public professional evidence and public professional contact paths. Never collect private or sensitive personal data.",
-    "Require at least one source-backed company trigger or need signal and at least one source supporting the person/title.",
-    "Prefer current signals from the last 90 days; older evergreen role/company evidence may support identity but not urgency.",
-    "Prepare research dossiers and personalized outreach drafts only; sending remains behind the human approval gate.",
-    "Do not scout Etsy, digital-product marketplaces, Price Marketing local-business prospects, Upwork, Fiverr, freelancer marketplaces, or generic job boards.",
-    "Do not fabricate budget, authority, email addresses, buyer intent, interviews, replies, contracts, or revenue.",
+    "Require a specific current public need or open professional opportunity; generic company pages, articles, definitions, category pages, and speculative demand do not qualify.",
+    "Prefer direct employer Lever, Greenhouse, Ashby, or employer career pages and legitimate public agency/consultant/creator overflow requests with a free application/contact path.",
+    "Life-science, healthcare, pharma, biotech, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, and adjacent B2B opportunities receive preference when source-backed buyer intent is stronger; do not force every run to be life-science only.",
+    "Use only public professional evidence and public professional contact/application paths. Never collect private or sensitive personal data.",
+    "Require at least one opened source supporting the current need and a free professional application/contact URL. Snippets alone are discovery hints, not verification.",
+    "Prefer current signals from the last 72 hours and normally reject items older than 14 days unless the source explicitly shows the opportunity remains open.",
+    "Prepare research dossiers, tailored applications, proof samples, and fulfillment plans only; external submit/send remains behind the human approval gate.",
+    "Reject Etsy, Price Marketing acquisition, Upwork paid bidding/connects, Fiverr, paid freelancer marketplaces, paid lead services, deposits, application fees, subscriptions, paid training/software, pay-to-work offers, and obvious scams.",
+    "Do not fabricate budget, authority, email addresses, dates, buyer intent, experience, results, interviews, replies, contracts, or revenue.",
     "No draft, proposal, quote, invoice, checkout link, verbal interest, or local queue state is revenue."
   ]
 }
