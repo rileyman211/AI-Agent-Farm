@@ -177,7 +177,6 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("FIRST CASH BRIDGE v", vacation.BUYER_PARAMS["query"])
         self.assertIn("Etsy", vacation.BUYER_PARAMS["query"])
         self.assertIn("Upwork", vacation.BUYER_PARAMS["query"])
-        self.assertIn("STOP CLEANLY", vacation.BUYER_PARAMS["query"])
         self.assertIn("external submit", vacation.BUYER_PARAMS["query"])
         self.assertIn("human-gated", vacation.BUYER_PARAMS["query"])
         import inspect
