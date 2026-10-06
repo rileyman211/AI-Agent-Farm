@@ -190,6 +190,7 @@ class FarmControlPlane:
             lane_bias={
                 'active_cash': 0,
                 'price_marketing_fulfillment': 5,
+                'direct_digital_product': 10,
                 'digital_product_etsy': 12,
                 'content_affiliate': 22,
                 'price_marketing_acquisition': 70,
@@ -339,12 +340,62 @@ class FarmControlPlane:
                 focus_profile=json.loads(focus_path.read_text(encoding='utf-8'))
         except Exception:
             focus_profile={}
-        if str(focus_profile.get('mode') or '').upper()=='LIFE_SCIENCE_ONLY':
+        first_cash_bridge={}
+        try:
+            bridge_path=self.root/'config/first_cash_bridge.json'
+            if bridge_path.is_file():
+                first_cash_bridge=json.loads(bridge_path.read_text(encoding='utf-8'))
+        except Exception:
+            first_cash_bridge={}
+
+        if first_cash_bridge.get('enabled'):
+            passive_pack=pack_ids.get('passive_income_factory') or {}
+            passive_missions=[]
+            for mission in missions:
+                wf_pack=mission.get('workflow_pack') or {}
+                if str(wf_pack.get('pack_id') or '')=='passive_income_factory' or str(mission.get('workflow_id') or '')=='passive_income_factory':
+                    passive_missions.append(mission)
+            passive_statuses={str(x.get('status') or '').upper() for x in passive_missions}
+            if not passive_pack.get('enabled'):
+                direct_state='BLOCKED_INTERNAL'
+                direct_next='Restore/enable the passive_income_factory workflow pack; do not substitute Etsy or a paid marketplace.'
+                direct_blockers=['passive_income_factory pack missing/disabled']
+            elif passive_statuses & {'RUNNING','STARTING','QUEUED','RESEARCHING','BUILDING','REVISING'}:
+                direct_state='ACTIVE'
+                direct_next='Continue the evidence-backed direct-product factory; keep it behind active-cash priority and use only zero-upfront distribution.'
+                direct_blockers=[]
+            elif passive_statuses & {'AWAITING_APPROVAL','WAITING_HUMAN','PAUSED'}:
+                direct_state='WAITING_UPSTREAM'
+                direct_next='Preserve the prepared direct-product work at its human gate and continue other autonomous First Cash Bridge work.'
+                direct_blockers=['Human approval/gate pending on a direct-product mission']
+            else:
+                direct_state='READY_TO_RUN'
+                direct_next='Run the 30% direct-product lane: one evidence-backed buyer problem, buyer-ready product/bundle, owned checkout prep, free distribution, and purchase-to-delivery QA.'
+                direct_blockers=[]
+            direct_lane={
+                'id':'direct_digital_product',
+                'state':direct_state,
+                'next_action':direct_next,
+                'blockers':direct_blockers,
+                'allocation_percent':30,
+                'evidence':{'passive_factory_enabled':bool(passive_pack.get('enabled')),'passive_factory_missions':len(passive_missions)},
+            }
+            cash_lane=next((x for x in lanes if x.get('id')=='active_cash'),None)
+            content_lane=next((x for x in lanes if x.get('id')=='content_affiliate'),None)
+            lanes=[x for x in (cash_lane,direct_lane,content_lane) if x]
+            if cash_lane:
+                cash_lane['focus_mode']='FIRST_CASH_BRIDGE_60'
+                cash_lane['allocation_percent']=60
+                cash_lane['preferred_vertical']='life_science_b2b_when_source_backed_intent_is_stronger'
+            if content_lane:
+                content_lane['focus_mode']='FIRST_CASH_BRIDGE_10'
+                content_lane['allocation_percent']=10
+        elif str(focus_profile.get('mode') or '').upper()=='LIFE_SCIENCE_ONLY':
             lanes=[x for x in lanes if x.get('id')=='active_cash']
             if lanes:
                 lanes[0]['focus_mode']='LIFE_SCIENCE_ONLY'
                 if scout_active:
-                    lanes[0]['next_action']='Continue the life-science B2B Buyer Scout; import only evidence-verified organizations and decision-makers, then prepare personalized outreach locally for human approval.'
+                    lanes[0]['next_action']='Continue the zero-upfront Buyer Scout; import only fresh source-verified current buyer intent with a free professional contact/application path, then prepare truthful buyer-specific application and proof material locally for human approval.'
                 elif cash_summary.get('open_opportunities'):
                     lanes[0]['next_action']='Advance the highest-ranked enabled life-science B2B opportunity and keep all external outreach behind the human approval gate.'
                 else:
@@ -375,5 +426,6 @@ class FarmControlPlane:
                 'summary':{'ready_or_active':sum(x['state'] in {'READY_TO_RUN','READY_TO_PUBLISH','ACTIVE'} for x in lanes),'total_lanes':len(lanes),'operator_required_actions':sum(bool(x.get('operator_required')) for x in priority_queue)},
                 'integration':{'revision_candidates':len(revisions.get('candidates') or []),'client_delivery_packets':len(delivery.get('packets') or []),'affiliate_offers':len(affiliate_offers),'publication_records':len(publications),'active_cash_open':cash_summary.get('open_opportunities',0),'buyer_scout_qualified':scout_summary.get('qualified',0),'buyer_scout_auto_prepared':scout_summary.get('auto_prepared',0)},
                 'evidence_renewal':renewal,
-                'priority_policy':'NON_PRICE_ACTIVE_CASH_FIRST; Price Marketing acquisition is intentionally deprioritized.',
+                'first_cash_bridge':first_cash_bridge,
+                'priority_policy':('FIRST_CASH_BRIDGE_60_30_10_UNTIL_M6; Active cash is dominant; direct product remains second; content/affiliate remains capped; Price Marketing acquisition, Etsy fees, paid Connects and paid channels are intentionally deprioritized.' if first_cash_bridge.get('enabled') else 'NON_PRICE_ACTIVE_CASH_FIRST; Price Marketing acquisition is intentionally deprioritized.'),
                 'truth_boundary':'Live lane state uses host ledgers plus explicit operator checkpoints. External-account gates require intact hashed evidence plus a separate operator attestation no more than 30 days old; ULTRON still does not independently verify external facts or outcomes.'}
