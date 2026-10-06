@@ -23,33 +23,35 @@ WATCHDOG_TASK_NAME = "ULTRON Vacation Watchdog"
 SAFE_LOCAL_AUTO_APPROVE = {
     "active_cash_buyer_scout",
     "active_cash_microservice",
+    "content_affiliate_pilot",
+}
+LIFE_SCIENCE_VACATION_BLOCKED_PACKS = {
+    # FIRST CASH BRIDGE supporting lanes are intentionally allowed:
+    # passive_income_factory / passive_distribution_prep (30%) and
+    # content_affiliate_pilot (10%). Only unrelated legacy acquisition lanes
+    # are suppressed here.
+    "digital_product_pilot",
+    "price_marketing_scout",
+    "price_marketing_online_outreach",
+    "money_opportunity_scout",
 }
 BUYER_PARAMS = {
-    "query": (
-        "LIFE-SCIENCE ONLY: find current public evidence for biotech, pharmaceutical, CRO, PBM, payer, "
-        "specialty-pharmacy, GPO, health-system, and life-science-services organizations that may need "
-        "market-access, pricing/contracting, commercial operations, rebate/chargeback/gross-to-net, "
-        "pharmacy/payer strategy, clinical-development support, vendor research, or B2B research. "
-        "Identify Director, Senior Director, VP, SVP, Head, or C-suite decision-makers. Require a source-backed "
-        "company trigger/need signal plus public professional evidence for the person's role. Prefer signals from "
-        "the last 90 days. Exclude Etsy, Price Marketing local prospecting, Upwork, Fiverr, generic freelance "
-        "marketplaces, and generic job-board hunting. Prepare source-backed dossiers and personalized outreach drafts."
-    ),
-    "buyer_types": "biotech, pharma, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers",
-    "quantity": "30",
-    "auto_prepare_count": "15",
+    "query": "FIRST CASH BRIDGE v36. Find NEW zero-upfront buyer demand for fast-turn digital work ULTRON can prepare: B2B/contact research, lead lists, competitor research, spreadsheet/data cleanup, briefs, presentations/docs, copy/content, audits, repurposing, and AI research help. SEARCH ORDER: specific Lever, Greenhouse, Ashby, employer career/job pages first; then public agency/consultant/creator overflow requests. Ignore generic articles, definitions, category pages, and homepages. Prefer posts within 72h; reject older than 14 days unless explicitly open. Require an OPENED source plus a free professional application/contact URL. Never infer email, phone, date, budget, opening, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition, paid marketplaces, and scams. One opportunity per organization; avoid recently researched buyers unless a materially new opening is visible. Life-science is only a preference when stronger. Rank by payment probability x payout / operator effort / time-to-pay. Empty hours are valid. Draft truthful proof/application packs; external submit stays human-gated.",
+    "buyer_types": "free-to-apply job posters, employers, agencies with overflow, freelancers seeking subcontractors, consultants, creators, online businesses, small-business owners",
+    "quantity": "8",
+    "auto_prepare_count": "5",
 }
 MONEY_PARAMS = {
-    "goal": "Life-science B2B revenue only: identify organizations and decision-makers with evidence-backed needs that fit research, prospect intelligence, market-access/commercial support, or related knowledge-work deliverables",
-    "assets": "ULTRON research/production, source-backed prospect dossiers, personalized outreach drafts, approved email workflow, live Stripe only after a legitimate buyer agrees",
-    "budget": "$0 upfront preferred; never spend without explicit operator approval",
-    "horizon": "Current opportunities and near-term commercial triggers; exclude Etsy, Price Marketing, Upwork, Fiverr, and generic freelance marketplaces",
+    "goal": "Zero-upfront first-dollar cash only: find fresh explicit buyer or hiring intent with a free professional application/contact path for research, lead qualification, documents/presentations, content editing/QA, sales collateral, audits, or landing-page/copy work",
+    "assets": "ULTRON research/production, source-backed buyer dossiers, truthful buyer-specific pitches and proof samples; external submission remains operator-approved",
+    "budget": "$0 upfront; reject Connects, paid bids, ads, listing fees, subscriptions, deposits, inventory, and new paid software",
+    "horizon": "Prefer last 72 hours and current/open opportunities; reject stale or unverifiable demand",
 }
 PASSIVE_PARAMS = {
-    "goal": "Life-science authority and prospecting support only: create reusable research briefs, account-intelligence assets, or educational content that strengthens the life-science B2B pipeline",
-    "audience_hint": "Biotech, pharma, CRO, payer/PBM, specialty-pharmacy, GPO, health-system, and life-science-services decision-makers",
-    "product_constraints": "No Etsy, no generic digital-product marketplace work, no Price Marketing local-business work, no Upwork/Fiverr prospecting",
-    "distribution_constraints": "Keep outputs local or draft-only unless the operator explicitly approves an external publish/send action",
+    "goal": "Support existing First-Dollar Operator passive packages only; move existing work through QA to storefront/distribution preparation and free traffic without spawning duplicates",
+    "audience_hint": "Use the audience already defined by each existing package",
+    "product_constraints": "Do not create duplicate/random products; no Etsy fees, paid ads, paid marketplaces, or new paid software",
+    "distribution_constraints": "Prepare storefront/distribution/free-traffic assets locally; never publish, create accounts, charge, or spend without operator approval",
 }
 
 
@@ -64,6 +66,41 @@ def parse_dt(value: str | None):
         return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except Exception:
         return None
+
+
+def pid_is_alive(pid: int) -> bool:
+    """Best-effort local PID liveness check for watchdog duplicate suppression."""
+    try:
+        pid = int(pid or 0)
+    except Exception:
+        return False
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        try:
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            STILL_ACTIVE = 259
+            handle = ctypes.windll.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_ulong()
+                if not ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                    return False
+                return int(exit_code.value) == STILL_ACTIVE
+            finally:
+                ctypes.windll.kernel32.CloseHandle(handle)
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+    except Exception:
+        return False
 
 
 def request_json(path: str, *, token: str = "", method: str = "GET", payload=None, timeout: int = 25):
@@ -97,6 +134,7 @@ def live_runtime_health() -> dict:
 def live_runtime_ok() -> bool:
     health = live_runtime_health()
     model = str(health.get("model") or "").lower()
+    queue_concurrency = int(health.get("automation_max_concurrency") or 0)
     return (
         bool(health.get("ok"))
         and str(health.get("mode") or "").lower() == "ollama"
@@ -104,6 +142,7 @@ def live_runtime_ok() -> bool:
         and bool(health.get("local_web_research"))
         and bool(health.get("live_research"))
         and (model == "qwen3:8b" or model.startswith("qwen3:8b"))
+        and queue_concurrency >= 2
     )
 
 
@@ -156,6 +195,9 @@ def start_runtime(root: Path):
             | getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
 
+    launch_env = os.environ.copy()
+    launch_env["ULTRON_AUTOMATION_CONCURRENCY"] = "2"
+    launch_env["ULTRON_OPEN_BROWSER"] = "0"
     try:
         if ps1.is_file():
             subprocess.Popen(
@@ -169,6 +211,7 @@ def start_runtime(root: Path):
                 stderr=subprocess.STDOUT,
                 creationflags=creationflags,
                 close_fds=True,
+                env=launch_env,
             )
         else:
             subprocess.Popen(
@@ -179,6 +222,7 @@ def start_runtime(root: Path):
                 stderr=subprocess.STDOUT,
                 creationflags=creationflags,
                 close_fds=True,
+                env=launch_env,
             )
     finally:
         log_handle.close()
@@ -242,7 +286,10 @@ def read_marker(root: Path) -> dict:
     if not path.is_file():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        # Accept UTF-8 with or without BOM. Windows PowerShell's Set-Content may
+        # write UTF-8 BOM files; treating that as an empty marker silently disables
+        # watchdog recovery and auto-approval.
+        return json.loads(path.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
 
@@ -312,6 +359,10 @@ def enqueue(api_token: str, pack_id: str, params: dict, priority: int):
 
 
 OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
+# In-memory suppression for protected jobs that the runtime intentionally refuses to
+# cancel (HTTP 409). The daemon is long-lived, so this prevents a 45-second retry loop
+# without mutating or force-cancelling protected passive work.
+BLOCKED_CANCEL_TERMINAL = set()
 
 
 def enqueue_if_idle(api_token: str, pack_id: str, params: dict, priority: int):
@@ -478,16 +529,21 @@ small,.muted{{color:#82a889}}.warn{{color:#ffd36b}}.bad{{color:#ff8f8f}}
 def install_watchdog_task(root: Path):
     if os.name != "nt":
         return {"installed": False, "reason": "not_windows"}
-    bat = root / "ULTRON_VACATION_WATCHDOG_WINDOWS.bat"
-    if not bat.is_file():
-        return {"installed": False, "reason": "watchdog_bat_missing"}
+    script = root / "ULTRON_VACATION_MODE_WINDOWS.py"
+    if not script.is_file():
+        return {"installed": False, "reason": "watchdog_script_missing"}
+    launcher = Path(sys.executable).with_name("pythonw.exe")
+    if not launcher.is_file():
+        launcher = Path(sys.executable)
 
-    escaped_bat = str(bat).replace("'", "''")
+    escaped_launcher = str(launcher).replace("'", "''")
+    escaped_script = str(script).replace("'", "''")
     ps = (
         "$ErrorActionPreference='Stop';"
         f"$name='{WATCHDOG_TASK_NAME}';"
-        f"$bat='{escaped_bat}';"
-        "$action=New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/d /c ""'+$bat+'""');"
+        f"$launcher='{escaped_launcher}';"
+        f"$script='{escaped_script}';"
+        "$action=New-ScheduledTaskAction -Execute $launcher -Argument ('""'+$script+'"" --daemon');"
         "$triggers=@("
         "(New-ScheduledTaskTrigger -AtLogOn),"
         "(New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) "
@@ -501,7 +557,7 @@ def install_watchdog_task(root: Path):
     try:
         proc = subprocess.run(
             [
-                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
                 "-Command", ps,
             ],
             capture_output=True,
@@ -511,24 +567,25 @@ def install_watchdog_task(root: Path):
         if proc.returncode == 0:
             return {
                 "installed": True,
-                "mode": "wake_logon_5m",
+                "mode": "hidden_pythonw_logon_5m",
                 "returncode": 0,
                 "stdout": (proc.stdout or "")[-1000:],
                 "stderr": (proc.stderr or "")[-1000:],
             }
-    except Exception as exc:
+    except Exception:
         proc = None
 
+    task_run = f'"{launcher}" "{script}" --daemon'
     command = [
         "schtasks.exe", "/Create", "/F",
         "/SC", "MINUTE", "/MO", "5",
         "/TN", WATCHDOG_TASK_NAME,
-        "/TR", f'"{bat}"',
+        "/TR", task_run,
     ]
     fallback = subprocess.run(command, capture_output=True, text=True, timeout=30)
     return {
         "installed": fallback.returncode == 0,
-        "mode": "five_minute_fallback",
+        "mode": "hidden_pythonw_five_minute_fallback",
         "returncode": fallback.returncode,
         "stdout": (fallback.stdout or "")[-1000:],
         "stderr": (fallback.stderr or "")[-1000:],
@@ -622,6 +679,68 @@ def pause_marker_schedules(root: Path, marker: dict):
             pass
 
 
+def cancel_stale_scout_jobs(api_token: str, automation: dict, root: Path):
+    """Prevent one wedged local scout from blocking every later hourly fire.
+
+    The scout is read-only/local until human approval, so cancelling an obviously stale
+    STARTING/RUNNING/PAUSED scout is safer than leaving SKIP_IF_OPEN blocked indefinitely.
+    External-action jobs are not handled here.
+    """
+    now = datetime.now(timezone.utc)
+    cancelled = []
+    for job in automation.get("jobs") or []:
+        if str(job.get("pack_id") or "") != "active_cash_buyer_scout":
+            continue
+        state = str(job.get("state") or "").upper()
+        if state not in {"STARTING", "RUNNING", "PAUSED"}:
+            continue
+        stamp = parse_dt(job.get("started_at") or job.get("updated_at") or job.get("created_at"))
+        if not stamp:
+            continue
+        age_minutes = (now - stamp).total_seconds() / 60.0
+        limit = 50.0 if state in {"STARTING", "RUNNING"} else 15.0
+        if age_minutes < limit:
+            continue
+        try:
+            request_json(f"/api/automation/{job.get('id')}/cancel", token=api_token, method="POST", payload={})
+            cancelled.append(str(job.get("id") or ""))
+            log(root, f"Cancelled stale zero-upfront scout {str(job.get('id') or '')[:8]} ({state}, {age_minutes:.1f}m) so hourly schedule can recover")
+        except Exception as exc:
+            log(root, f"Failed to cancel stale zero-upfront scout {str(job.get('id') or '')[:8]}: {exc}")
+    return cancelled
+
+
+def cancel_blocked_vacation_jobs(api_token: str, automation: dict, root: Path):
+    """Keep Life-Science Vacation Mode from being starved by legacy money/passive/local packs."""
+    cancelled = []
+    for job in automation.get("jobs") or []:
+        pack_id = str(job.get("pack_id") or "")
+        state = str(job.get("state") or "").upper()
+        if pack_id not in LIFE_SCIENCE_VACATION_BLOCKED_PACKS:
+            continue
+        job_id = str(job.get("id") or "")
+        if not job_id or job_id in BLOCKED_CANCEL_TERMINAL:
+            continue
+        if state not in {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}:
+            continue
+        try:
+            request_json(f"/api/automation/{job_id}/cancel", token=api_token, method="POST", payload={})
+            cancelled.append(job_id)
+            log(root, f"Cancelled blocked non-life-science Vacation job {job_id[:8]} ({pack_id}/{state})")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 409:
+                # Protected passive work deliberately requires force=true. Vacation Mode
+                # must not force-cancel it, and retrying the same safe refusal forever is
+                # pointless. Treat this cancellation attempt as terminal for this daemon.
+                BLOCKED_CANCEL_TERMINAL.add(job_id)
+                log(root, f"Protected Vacation job {job_id[:8]} ({pack_id}/{state}) refused cancellation with HTTP 409; preserving it and suppressing repeat attempts")
+            else:
+                log(root, f"Failed to cancel blocked Vacation job {job_id[:8]} ({pack_id}): HTTP {exc.code}")
+        except Exception as exc:
+            log(root, f"Failed to cancel blocked Vacation job {job_id[:8]} ({pack_id}): {exc}")
+    return cancelled
+
+
 def daemon(root: Path):
     marker = read_marker(root)
     if not marker.get("active"):
@@ -629,7 +748,7 @@ def daemon(root: Path):
     own_pid = os.getpid()
     prior_pid = int(marker.get("daemon_pid") or 0)
     heartbeat = parse_dt(marker.get("heartbeat_at"))
-    if prior_pid and prior_pid != own_pid and heartbeat and (datetime.now(timezone.utc) - heartbeat) < timedelta(minutes=2):
+    if prior_pid and prior_pid != own_pid and heartbeat and (datetime.now(timezone.utc) - heartbeat) < timedelta(minutes=2) and pid_is_alive(prior_pid):
         return 0
     marker["daemon_pid"] = own_pid
     marker["daemon_started_at"] = utcnow()
@@ -658,6 +777,11 @@ def daemon(root: Path):
                 api_token = token()
                 state = request_json("/api/state", token=api_token, timeout=15)
                 automation = request_json("/api/automation", token=api_token, timeout=15)
+                stale_cancelled = cancel_stale_scout_jobs(api_token, automation, root)
+                blocked_cancelled = cancel_blocked_vacation_jobs(api_token, automation, root)
+                if stale_cancelled or blocked_cancelled:
+                    automation = request_json("/api/automation", token=api_token, timeout=15)
+                    state = request_json("/api/state", token=api_token, timeout=15)
                 active_cash = request_json("/api/active-cash", token=api_token, timeout=15)
                 passive_publication = request_json("/api/passive-publication", token=api_token, timeout=15)
                 marker["heartbeat_at"] = utcnow()
@@ -726,7 +850,7 @@ def start(root: Path):
 
     print("[5/8] Creating seven-day recurring schedules...")
     schedules = [
-        add_schedule(api_token, name="VACATION: Life-Science Buyer Scout 12h", pack_id="active_cash_buyer_scout", params=BUYER_PARAMS, interval_minutes=720, max_runs=14, priority=100),
+        add_schedule(api_token, name="VACATION: Zero-Upfront Free Application Scout Hourly", pack_id="active_cash_buyer_scout", params=BUYER_PARAMS, interval_minutes=60, max_runs=168, priority=100),
     ]
 
     marker = {
@@ -781,7 +905,7 @@ def start(root: Path):
 
     print("[8/8] Vacation Mode armed.")
     print()
-    print("Life-Science Buyer Scout: every 12 hours // priority 100 // up to 30 found + 15 prepared")
+    print("Zero-Upfront Free Application Scout: hourly // priority 100 // overlap skipped // up to 12 found + 6 prepared")
     print("Local-only QA-passed review gates: AUTO-CONTINUE")
     print("External send/publish/account/spend/payment gates: LOCKED")
     print("Watchdog scheduled-task backup:", "ON" if task_result.get("installed") else "WARNING - task creation failed")
@@ -793,13 +917,37 @@ def start(root: Path):
 
 def stop(root: Path):
     marker = read_marker(root)
+    daemon_pid = 0
     if marker:
+        try:
+            daemon_pid = int(marker.get("daemon_pid") or 0)
+        except Exception:
+            daemon_pid = 0
         pause_marker_schedules(root, marker)
         marker["active"] = False
         marker["ended_at"] = utcnow()
         marker["end_reason"] = "operator_stop"
         write_marker(root, marker)
     remove_watchdog_task()
+    # A fast stop -> start used to race the old daemon's polling loop and briefly create
+    # duplicate watchdogs. Give it a bounded graceful window, then terminate only the
+    # recorded old daemon tree if it is still alive.
+    if daemon_pid and daemon_pid != os.getpid():
+        for _ in range(15):
+            if not pid_is_alive(daemon_pid):
+                break
+            time.sleep(0.2)
+        if pid_is_alive(daemon_pid) and os.name == "nt":
+            try:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(daemon_pid), "/T", "/F"],
+                    capture_output=True, text=True, timeout=10,
+                )
+            except Exception:
+                pass
+        if marker:
+            marker["daemon_pid"] = 0
+            write_marker(root, marker)
     print("[OK] Vacation Mode stopped; Vacation schedules paused; vacation watchdog removed; remote bridge watchdog retained.")
     return 0
 

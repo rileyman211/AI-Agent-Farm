@@ -145,8 +145,6 @@ function Get-BridgeProcesses {
 }
 
 function Ensure-BridgeRunning {
-  Start-KeepAwake
-
   if (-not (Test-Path -LiteralPath $AuthPath)) {
     Write-BridgeLog "Desktop Commander saved device session is missing: $AuthPath. Manual device authorization is required once."
     return 5
@@ -197,32 +195,28 @@ function Ensure-BridgeRunning {
 function Install-BridgeTask {
   $npx = Resolve-NpxPath
   if ($npx) { Save-BridgeState $npx }
-  Start-KeepAwake
-  $taskArgs = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
+  $taskArgs = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
 
-  # Prefer the ScheduledTasks API so the bridge can recover at logon, every
-  # five minutes, after missed runs, and can wake the PC when Windows permits it.
+  # Prefer a hidden logon-only task. ULTRON handles its own runtime recovery;
+  # Desktop Commander should not poll periodically or steal focus from games.
   try {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $taskArgs
-    $triggers = @(
-      (New-ScheduledTaskTrigger -AtLogOn),
-      (New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration (New-TimeSpan -Days 3650))
-    )
-    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null
-    Write-BridgeLog "Installed resilient Desktop Commander watchdog: logon + 2m checks + WakeToRun + failure restart."
+    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 5)
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+    Write-BridgeLog "Installed low-overhead Desktop Commander bridge: hidden launch at logon only; no periodic polling task."
     return (Ensure-BridgeRunning)
   } catch {
     Write-BridgeLog ("ScheduledTasks API registration failed; using schtasks fallback: " + $_.Exception.Message)
   }
 
   $taskCommand = 'powershell.exe ' + $taskArgs
-  & schtasks.exe /Create /F /SC MINUTE /MO 2 /TN $TaskName /TR $taskCommand | Out-Null
+  & schtasks.exe /Create /F /SC ONLOGON /TN $TaskName /TR $taskCommand | Out-Null
   if ($LASTEXITCODE -ne 0) {
-    Write-BridgeLog "Failed to create Desktop Commander Remote watchdog task (exit $LASTEXITCODE)."
+    Write-BridgeLog "Failed to create Desktop Commander Remote logon task (exit $LASTEXITCODE)."
     return 4
   }
-  Write-BridgeLog "Installed Desktop Commander watchdog using 2-minute fallback: $TaskName"
+  Write-BridgeLog "Installed Desktop Commander hidden logon-only fallback: $TaskName"
   return (Ensure-BridgeRunning)
 }
 

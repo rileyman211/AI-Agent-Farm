@@ -31,6 +31,7 @@ class FakeEngine:
         self.store = store
         self.approvals = 0
         self.created = 0
+        self.resumed = []
         self.workspace = FakeWorkspace(store.path.parent)
     def create_mission(self, title, brief, workflow_id='core_handoff', run_mode='auto', inputs=None, trigger=None, token_budget=None, stage_token_limit=None, delivery_recipe_id=None, workflow_pack=None, queue_job_id=None):
         self.created += 1
@@ -39,6 +40,8 @@ class FakeEngine:
         with self.store.lock:
             self.store.state['missions'].insert(0,m); self.store.save()
         return m
+    def start_auto(self, mission_id):
+        self.resumed.append(mission_id)
     def cancel(self, mission_id):
         for m in self.store.state['missions']:
             if m['id']==mission_id: m['status']='CANCELLED'; self.store.save(); return m
@@ -58,6 +61,10 @@ class AutomationTests(unittest.TestCase):
         self.base=base
     def tearDown(self):
         self.q.stop(); self.tmp.cleanup()
+
+    def require_pack_enabled(self, pack_id):
+        if not self.packs.get(pack_id).get('enabled', False):
+            self.skipTest(f'{pack_id} intentionally disabled by current operating profile')
 
     def test_pack_compiles_and_hash_is_stable(self):
         a=self.packs.compile('verified_production', {'subject':'Alpha','instructions':'Build it.'})
@@ -128,6 +135,30 @@ class AutomationTests(unittest.TestCase):
             con.execute("UPDATE jobs SET state='STARTING', mission_id=NULL WHERE id=?", (j['id'],))
         q2=AutomationQueue(self.base/'automation.sqlite3', self.packs, self.engine, self.store)
         self.assertEqual(q2.get_job(j['id'])['state'],'QUEUED')
+        q2.stop()
+
+    def test_restart_resumes_safe_stage_boundary_auto_mission(self):
+        j=self.q.enqueue('verified_production', {'subject':'Boundary','instructions':'Resume safely.'})
+        self.q.tick()
+        job=self.q.get_job(j['id']); mid=job['mission_id']
+        m=next(x for x in self.store.state['missions'] if x['id']==mid)
+        m.update(status='RUNNING', run_mode='auto', step_in_progress=False, active_agent=None, recovery_required=False)
+        self.store.save()
+        self.q.stop(); self.engine.resumed.clear()
+        q2=AutomationQueue(self.base/'automation.sqlite3', self.packs, self.engine, self.store, max_concurrency=1, tick_seconds=.05)
+        self.assertIn(mid, self.engine.resumed)
+        q2.stop()
+
+    def test_restart_does_not_resume_uncertain_active_stage(self):
+        j=self.q.enqueue('verified_production', {'subject':'Active','instructions':'Do not duplicate active work.'})
+        self.q.tick()
+        job=self.q.get_job(j['id']); mid=job['mission_id']
+        m=next(x for x in self.store.state['missions'] if x['id']==mid)
+        m.update(status='RUNNING', run_mode='auto', step_in_progress=True, active_agent='oracle', recovery_required=False)
+        self.store.save()
+        self.q.stop(); self.engine.resumed.clear()
+        q2=AutomationQueue(self.base/'automation.sqlite3', self.packs, self.engine, self.store, max_concurrency=1, tick_seconds=.05)
+        self.assertNotIn(mid, self.engine.resumed)
         q2.stop()
 
     def test_transient_failed_mission_requeues_same_job_once(self):
@@ -217,6 +248,9 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(row['recovery_state'],'RETRY_QUEUED')
 
     def test_approved_passive_factory_queues_same_audience_content_followup_once(self):
+        self.require_pack_enabled('passive_income_factory')
+        self.require_pack_enabled('content_affiliate_pilot')
+        self.require_pack_enabled('passive_distribution_prep')
         j=self.q.enqueue('passive_income_factory', {
             'goal':'build catalog',
             'audience_hint':'choose evidence-backed niche',
@@ -262,6 +296,8 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(len(follow2),1)
 
     def test_passive_distribution_completion_builds_and_recovers_publish_packet(self):
+        self.require_pack_enabled('passive_income_factory')
+        self.require_pack_enabled('passive_distribution_prep')
         factory_job=self.q.enqueue('passive_income_factory', {
             'goal':'build catalog',
             'audience_hint':'choose evidence-backed niche',
@@ -337,6 +373,7 @@ class AutomationTests(unittest.TestCase):
         q2.stop()
 
     def test_passive_followup_requires_approval_and_shipping(self):
+        self.require_pack_enabled('passive_income_factory')
         j=self.q.enqueue('passive_income_factory', {
             'goal':'build catalog','audience_hint':'niche',
             'product_constraints':'digital','distribution_constraints':'no Etsy',

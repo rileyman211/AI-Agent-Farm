@@ -124,6 +124,7 @@ class VacationModeTests(unittest.TestCase):
             "model": "qwen3:8b",
             "local_web_research": True,
             "live_research": True,
+            "automation_max_concurrency": 2,
         }
         with patch.object(vacation, "live_runtime_health", return_value=good):
             self.assertTrue(vacation.live_runtime_ok())
@@ -134,6 +135,7 @@ class VacationModeTests(unittest.TestCase):
             ("model", "qwen3:1.7b"),
             ("local_web_research", False),
             ("live_research", False),
+            ("automation_max_concurrency", 1),
         ):
             bad = dict(good)
             bad[key] = value
@@ -169,12 +171,13 @@ class VacationModeTests(unittest.TestCase):
         remove_vac.assert_called_once()
         remove_bridge.assert_not_called()
 
-    def test_vacation_defaults_are_life_science_only(self):
-        self.assertEqual(vacation.BUYER_PARAMS["quantity"], "30")
-        self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "15")
-        self.assertIn("LIFE-SCIENCE ONLY", vacation.BUYER_PARAMS["query"])
-        self.assertIn("Exclude Etsy", vacation.BUYER_PARAMS["query"])
+    def test_vacation_defaults_are_first_cash_bridge_only(self):
+        self.assertEqual(vacation.BUYER_PARAMS["quantity"], "8")
+        self.assertEqual(vacation.BUYER_PARAMS["auto_prepare_count"], "5")
+        self.assertIn("FIRST CASH BRIDGE v36", vacation.BUYER_PARAMS["query"])
+        self.assertIn("Etsy", vacation.BUYER_PARAMS["query"])
         self.assertIn("Upwork", vacation.BUYER_PARAMS["query"])
+        self.assertIn("Life-science is only a preference", vacation.BUYER_PARAMS["query"])
         import inspect
         start_source = inspect.getsource(vacation.start)
         self.assertNotIn('"money_opportunity_scout"', start_source)
