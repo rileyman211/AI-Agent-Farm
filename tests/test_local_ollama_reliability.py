@@ -40,6 +40,17 @@ class LocalOllamaReliabilityTests(unittest.TestCase):
         self.assertEqual(seen['body']['options']['num_predict'], 4096)
         self.assertEqual(out.text, '{"summary":"ok","writes":[]}')
 
+    def test_ollama_provider_allows_swarm_per_call_model_routing(self):
+        seen = {}
+        def fake_urlopen(req, timeout=0):
+            seen['body'] = json.loads(req.data.decode('utf-8'))
+            return _Resp({'response':'{"summary":"ok","writes":[]}', 'prompt_eval_count':1, 'eval_count':1})
+        with patch.dict(os.environ, {'OLLAMA_MODEL':'qwen3:8b'}, clear=False), patch('engine.providers.urlopen', fake_urlopen):
+            p = OllamaProvider()
+            out = p.generate('return json', context={'model':'qwen3:1.7b'})
+        self.assertEqual(seen['body']['model'], 'qwen3:1.7b')
+        self.assertEqual(out.metadata['model'], 'qwen3:1.7b')
+
     def test_runtime_exposes_bounded_ollama_research_to_both_scout_control_planes(self):
         runtime = (ROOT / 'runtime.py').read_text(encoding='utf-8')
         self.assertIn("LIVE_RESEARCH = (provider.name == 'starnet') or (provider.name == 'ollama' and LOCAL_WEB_RESEARCH)", runtime)
