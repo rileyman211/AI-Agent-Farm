@@ -30,7 +30,7 @@
       "agent_id": "watchdog",
       "label": "CATALOG STRATEGY QA",
       "instructions": "Inspect intelligence/passive_niche_research.md and plans/passive_catalog_strategy.md. PASS only if the buyer is specific, source-backed, commercially plausible, Products 1/2/lead magnet serve the same buyer, each contains concrete reusable assets, and the first-sale route can use owned/direct Stripe without requiring Etsy, Upwork, or a paid marketplace. REVISE generic AI-productivity positioning, weak evidence, custom-service-heavy products, unsupported pricing, or provider/account readiness claims. Write qa/passive_strategy_report.md and name both inspected files.",
-      "on_revise": "strategy",
+      "on_revise": "research",
       "on_pass": "production"
     },
     {
