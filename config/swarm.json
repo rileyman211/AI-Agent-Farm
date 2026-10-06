@@ -3,7 +3,7 @@
   "enabled": true,
   "physical_concurrency": 2,
   "default_model": "qwen3:8b",
-  "light_model": "qwen3:1.7b",
+  "light_model": "qwen3:8b",
   "notes": "Logical workers are specialized identities layered over the five safety roles. Physical LLM concurrency stays bounded separately.",
   "pools": [
     {
@@ -338,5 +338,6 @@
     "price_marketing_prospect",
     "digital_product_pilot"
   ],
-  "low_priority_boost": -50
+  "low_priority_boost": -50,
+  "model_policy": "Production is pinned to qwen3:8b. qwen3:1.7b canary caused model eviction/swap on this host and is not used for worker routing."
 }
