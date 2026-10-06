@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BASE = "http://127.0.0.1:8765"
+PREFIX = "FIRST CASH BRIDGE:"
+MARKER = ROOT / "data" / "first_cash_bridge.json"
+LOG = ROOT / "data" / "first_cash_bridge_runtime.log"
+OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
+
+ACTIVE_CASH_PARAMS = {
+    "query": (
+        "FIRST CASH BRIDGE 60%: find fresh zero-upfront current buyer demand for B2B prospect research, qualified lead lists, "
+        "company/contact research, competitor/market research, spreadsheet/data cleanup, research briefs, AI workflow/research "
+        "assistance, presentations/documents, copy/content, audits, and similar fast-turn knowledge work. Prefer the last 72h and "
+        "reject stale/unverified demand. Require a free professional application/contact path. Reject paid Connects, application "
+        "fees, deposits, paid training/software before earning, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition, "
+        "paid marketplaces, and obvious scams. Prefer source-backed life-science B2B when buyer intent is stronger. Rank by "
+        "probability of payment x payout / human effort / time to payment. Prepare a tailored application, proof when practical, "
+        "$49-$99 starter scope and follow-on path; external action remains human-gated."
+    ),
+    "buyer_types": (
+        "current source-backed employers, agencies, consultants, creators, B2B teams, life-science companies/services, online "
+        "businesses, and small businesses with a free professional application/contact path"
+    ),
+    "quantity": "8",
+    "auto_prepare_count": "5",
+}
+
+PRODUCT_PARAMS = {
+    "goal": (
+        "FIRST CASH BRIDGE 30%: build ONE narrow evidence-backed direct digital product/catalog for a real buyer problem with "
+        "finished buyer-ready assets, entry product, premium/bundle path, landing-page copy, FAQs, delivery instructions, free "
+        "distribution assets, and a tested purchase-to-delivery workflow"
+    ),
+    "audience_hint": (
+        "Choose a narrow current source-backed buyer/problem with observable commercial intent; prefer overlap with validated "
+        "cash-service research when useful; avoid generic AI-productivity, hobbyist, and broad consumer audiences"
+    ),
+    "product_constraints": (
+        "Digital-only, reusable actual buyer files rather than outlines; low support burden; no inventory, paid ads, or paid "
+        "software required before first sale; no fabricated demand, metrics, outcomes, testimonials, guarantees, savings claims, "
+        "page counts, or provider-readiness claims"
+    ),
+    "distribution_constraints": (
+        "Owned/direct landing page plus configured live Stripe and any already-approved PayPal payment links after required "
+        "approval; $0 upfront and free distribution; no Etsy, Upwork dependency, paid marketplace, paid ads, or Price Marketing "
+        "storefront; never invent checkout readiness, publication, sales, settlement, payout, or bank arrival"
+    ),
+}
+
+CONTENT_PARAMS = {
+    "topic": "Free buyer-intent content supporting the currently validated cash-service or direct-product problem",
+    "audience": "The narrow source-backed buyer audience selected by the active-cash/direct-product lanes",
+    "content_id": "FIRST-CASH-BRIDGE-10PCT",
+    "cta_url": "",
+    "evidence": (
+        "FIRST CASH BRIDGE 10% cap until M6. Use only verified public evidence and configured/approved destinations. If no approved "
+        "affiliate program or destination exists, prepare publish-ready drafts and the exact human gate. Never invent access, "
+        "publication, traffic, clicks, commissions, sales, payout, or revenue."
+    ),
+}
+
+SPECS = [
+    {
+        "name": f"{PREFIX} Active Cash 60% Hourly",
+        "pack_id": "active_cash_buyer_scout",
+        "params": ACTIVE_CASH_PARAMS,
+        "interval_minutes": 60,
+        "priority": 100,
+    },
+    {
+        "name": f"{PREFIX} Direct Product 30% Every 2h",
+        "pack_id": "passive_income_factory",
+        "params": PRODUCT_PARAMS,
+        "interval_minutes": 120,
+        "priority": 85,
+    },
+    {
+        "name": f"{PREFIX} Content Affiliate 10% Every 6h",
+        "pack_id": "content_affiliate_pilot",
+        "params": CONTENT_PARAMS,
+        "interval_minutes": 360,
+        "priority": 60,
+    },
+]
+
+
+def request_json(path: str, *, token: str = "", method: str = "GET", payload=None, timeout: int = 20):
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["X-ULTRON-Token"] = token
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8") or "{}")
+
+
+def health_ok() -> bool:
+    try:
+        h = request_json("/api/health", timeout=3)
+        return bool(h.get("ok")) and str(h.get("mode") or "").lower() == "ollama" and bool(h.get("live_research"))
+    except Exception:
+        return False
+
+
+def start_hidden_runtime():
+    if health_ok():
+        return
+    env = dict(os.environ)
+    env.update({
+        "ULTRON_MODE": "ollama",
+        "OLLAMA_MODEL": "qwen3:8b",
+        "OLLAMA_URL": "http://127.0.0.1:11434/api/generate",
+        "OLLAMA_TEMPERATURE": "0.1",
+        "OLLAMA_NUM_CTX": "8192",
+        "ULTRON_AUTOMATION_CONCURRENCY": "2",
+        "ULTRON_COMMANDER_DETERMINISTIC": "1",
+        "ULTRON_LOCAL_WEB_RESEARCH": "1",
+        "ULTRON_WEB_TIMEOUT": "12",
+        "ULTRON_WEB_MAX_BYTES": "750000",
+        "ULTRON_HOST_TOOL_ROUNDS": "6",
+    })
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    handle = LOG.open("a", encoding="utf-8")
+    flags = 0
+    if os.name == "nt":
+        flags = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+    subprocess.Popen(
+        [sys.executable, str(ROOT / "runtime.py")],
+        cwd=str(ROOT),
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=handle,
+        stderr=subprocess.STDOUT,
+        creationflags=flags,
+        close_fds=True,
+    )
+    handle.close()
+    for _ in range(30):
+        if health_ok():
+            return
+        time.sleep(1)
+    raise RuntimeError(f"ULTRON runtime did not become healthy; see {LOG}")
+
+
+def get_token() -> str:
+    value = str(request_json("/api/bootstrap", timeout=5).get("token") or "")
+    if not value:
+        raise RuntimeError("ULTRON bootstrap returned no API token")
+    return value
+
+
+def pause_prior(token: str):
+    snap = request_json("/api/automation", token=token)
+    paused = []
+    for row in snap.get("schedules") or []:
+        if not str(row.get("name") or "").startswith(PREFIX) or not row.get("enabled"):
+            continue
+        sid = str(row.get("id") or "")
+        if sid:
+            request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={})
+            paused.append(sid)
+    return paused
+
+
+def enqueue_if_idle(token: str, spec: dict):
+    snap = request_json("/api/automation", token=token)
+    for row in snap.get("jobs") or []:
+        if str(row.get("pack_id") or "") == spec["pack_id"] and str(row.get("state") or "").upper() in OPEN_STATES:
+            return {"id": row.get("id"), "pack_id": spec["pack_id"], "state": row.get("state"), "reused": True}
+    job = request_json(
+        "/api/automation/enqueue",
+        token=token,
+        method="POST",
+        payload={"pack_id": spec["pack_id"], "params": spec["params"], "inputs": [], "priority": spec["priority"]},
+        timeout=45,
+    )
+    return {"id": job.get("id"), "pack_id": spec["pack_id"], "state": job.get("state"), "reused": False}
+
+
+def add_schedule(token: str, spec: dict):
+    return request_json(
+        "/api/automation/schedules",
+        token=token,
+        method="POST",
+        payload={
+            "name": spec["name"],
+            "pack_id": spec["pack_id"],
+            "params": spec["params"],
+            "kind": "interval",
+            "interval_minutes": spec["interval_minutes"],
+            "enabled": True,
+            "priority": spec["priority"],
+            "overlap_policy": "SKIP_IF_OPEN",
+        },
+        timeout=45,
+    )
+
+
+def main():
+    start_hidden_runtime()
+    token = get_token()
+    paused = pause_prior(token)
+    schedules = [add_schedule(token, spec) for spec in SPECS]
+    initial_jobs = [enqueue_if_idle(token, spec) for spec in SPECS]
+    marker = {
+        "version": 1,
+        "active": True,
+        "mode": "FIRST_CASH_BRIDGE",
+        "activated_at": datetime.now(timezone.utc).isoformat(),
+        "allocation": {"active_cash_services": 60, "direct_digital_products": 30, "content_affiliate_groundwork": 10},
+        "cadence_ratio": "6:3:1 per six-hour window",
+        "schedule_ids": [str(x.get("id") or "") for x in schedules],
+        "initial_jobs": initial_jobs,
+        "paused_prior_schedule_ids": paused,
+        "milestone_gate": "M6_FIRST_VERIFIED_PAYMENT",
+        "prompt_path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
+    }
+    MARKER.parent.mkdir(parents=True, exist_ok=True)
+    MARKER.write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "ok": True,
+        "allocation": marker["allocation"],
+        "cadence_ratio": marker["cadence_ratio"],
+        "schedules": [
+            {
+                "name": x.get("name"),
+                "pack_id": x.get("pack_id"),
+                "interval_minutes": x.get("interval_minutes"),
+                "priority": x.get("priority"),
+                "enabled": x.get("enabled"),
+            }
+            for x in schedules
+        ],
+        "initial_jobs": initial_jobs,
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
