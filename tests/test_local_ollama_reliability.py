@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engine.providers import OllamaProvider
-from engine.hosttools import _public_http_url, HostToolError
+from engine.hosttools import _public_http_url, _clean_bing_url, HostToolError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,6 +64,12 @@ class LocalOllamaReliabilityTests(unittest.TestCase):
             "BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=(provider.name == 'starnet'))",
             runtime,
         )
+
+    def test_bing_redirect_is_unwrapped_before_host_fetch(self):
+        wrapped = 'https://www.bing.com/ck/a?!&&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9idXllci1yZXNlYXJjaA&ntb=1'
+        self.assertEqual(_clean_bing_url(wrapped), 'https://example.com/buyer-research')
+        direct = 'https://example.com/direct'
+        self.assertEqual(_clean_bing_url(direct), direct)
 
     def test_public_web_guard_rejects_localhost(self):
         with self.assertRaises(HostToolError):
