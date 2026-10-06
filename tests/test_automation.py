@@ -9,6 +9,7 @@ from pathlib import Path
 from engine.packs import WorkflowPackRegistry, PackError
 from engine.queueing import AutomationQueue
 from engine.state import StateStore, utcnow
+from engine.swarm import SwarmRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -75,6 +76,15 @@ class AutomationTests(unittest.TestCase):
         with self.assertRaises(PackError): self.packs.compile('verified_production', {'subject':'x'})
         with self.assertRaises(PackError): self.packs.compile('verified_production', {'subject':'x','instructions':'y','evil':'z'})
         with self.assertRaises(PackError): self.packs.compile('automation_handoff_pack', {'subject':'x','instructions':'y'})
+
+    def test_swarm_lane_priority_prefers_first_cash_over_higher_raw_passive_priority(self):
+        self.engine.swarm = SwarmRegistry(ROOT/'config'/'swarm.json')
+        passive = self.q.enqueue('passive_income_factory', {}, priority=80)
+        cash = self.q.enqueue('active_cash_buyer_scout', {}, priority=10)
+        claimed = self.q._claim_next()
+        self.assertEqual(claimed['id'], cash['id'])
+        self.assertEqual(claimed['swarm_lane'], 'life_science_first_cash')
+        self.assertGreater(claimed['effective_priority'], self.q.get_job(passive['id'])['effective_priority'])
 
     def test_queue_launches_one_and_human_gate_frees_concurrency_without_approval(self):
         j1=self.q.enqueue('verified_production', {'subject':'One','instructions':'Do one.'})
