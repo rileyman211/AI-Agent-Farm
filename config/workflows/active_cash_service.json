@@ -23,13 +23,13 @@
       "id": "strategy",
       "agent_id": "vector",
       "label": "FAST-CASH OFFER DESIGN",
-      "instructions": "Read the verified buyer research. Create plans/offer.md. Define one fixed-scope deliverable, completion standard, realistic turnaround, price/range from the host brief, required buyer inputs, exclusions, and a low-friction next step. Prefer work ULTRON can fulfill locally. Never guarantee revenue, approval, sales, replies, or next-day withdrawal."
+      "instructions": "Read the verified buyer research. Create plans/offer.md only. Define one fixed-scope deliverable, completion standard, realistic turnaround, price/range from the host brief, required buyer inputs, exclusions, and a low-friction next step. Prefer work ULTRON can fulfill locally. Do not create, require, or claim future output/ files during this strategy stage; FORGE builds those only after scope QA passes. Never guarantee revenue, approval, sales, replies, or next-day withdrawal."
     },
     {
       "id": "scope_qa",
       "agent_id": "watchdog",
       "label": "OFFER SCOPE QA",
-      "instructions": "Inspect intelligence/buyer_research.md and plans/offer.md. PASS only when the offer is narrow, fulfillable, priced only from supplied/verified context, and does not promise unsupported outcomes. REVISE unclear scope, impossible turnaround, invented price facts, or claims beyond the research. Write qa/active_cash_scope_report.md and name both files in inspected_paths.",
+      "instructions": "Inspect ONLY intelligence/buyer_research.md and plans/offer.md for offer-scope quality. At this point output/ files DO NOT EXIST YET and MUST NOT be requested, inspected, or treated as a reason to REVISE; FORGE creates them after this gate. PASS when the proposed offer itself is narrow, fulfillable, priced only from supplied/verified context, and does not promise unsupported outcomes. REVISE only unclear scope, impossible turnaround, invented price facts, or claims beyond the research. Write qa/active_cash_scope_report.md and name exactly intelligence/buyer_research.md and plans/offer.md in inspected_paths.",
       "on_revise": "strategy",
       "on_pass": "production"
     },
