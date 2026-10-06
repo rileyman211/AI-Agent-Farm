@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import ipaddress
@@ -89,6 +90,27 @@ def _clean_ddg_url(raw: str) -> str:
             return unquote(target)
     return raw
 
+
+def _clean_bing_url(raw: str) -> str:
+    """Unwrap Bing /ck redirect URLs when the real target is embedded in u=a1<base64url>."""
+    raw = html.unescape(str(raw or ''))
+    if raw.startswith('//'):
+        raw = 'https:' + raw
+    parsed = urlparse(raw)
+    host = (parsed.hostname or '').lower()
+    if host.endswith('bing.com') and parsed.path.startswith('/ck/'):
+        token = (parse_qs(parsed.query).get('u') or [''])[0]
+        if token.startswith('a1') and len(token) > 2:
+            try:
+                encoded = token[2:]
+                encoded += '=' * ((4 - len(encoded) % 4) % 4)
+                target = base64.urlsafe_b64decode(encoded.encode('ascii')).decode('utf-8', 'strict').strip()
+                parsed_target = urlparse(target)
+                if parsed_target.scheme in {'http', 'https'} and parsed_target.hostname:
+                    return target
+            except Exception:
+                pass
+    return raw
 
 
 class HostToolBroker:
@@ -191,7 +213,7 @@ class HostToolBroker:
                                 page, re.I | re.S,
                             )
                         for m in matches:
-                            href = _clean_ddg_url(m.group(1)) if backend == 'duckduckgo-html' else html.unescape(m.group(1))
+                            href = _clean_ddg_url(m.group(1)) if backend == 'duckduckgo-html' else _clean_bing_url(m.group(1))
                             title = re.sub(r'<[^>]+>', ' ', m.group(2))
                             title = html.unescape(' '.join(title.split()))[:300]
                             try:
