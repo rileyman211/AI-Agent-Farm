@@ -166,6 +166,50 @@ def get_token() -> str:
     return value
 
 
+def _local_user_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if value or os.name != "nt":
+        return value
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as key:
+            value, _ = winreg.QueryValueEx(key, name)
+        return str(value or "").strip()
+    except Exception:
+        return ""
+
+
+def start_sms_watcher_hidden():
+    """Start critical Twilio alerts only when local SMS credentials are configured."""
+    required = ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "ULTRON_SMS_TO")
+    resolved = {name: _local_user_env(name) for name in required}
+    if not all(resolved.values()):
+        return {"enabled": False, "reason": "Twilio local environment not configured"}
+    watcher = ROOT / "ULTRON_SMS_WATCHER_WINDOWS.py"
+    if not watcher.is_file():
+        return {"enabled": False, "reason": "SMS watcher file missing"}
+    flags = 0
+    if os.name == "nt":
+        flags = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+    watcher_env = dict(os.environ)
+    watcher_env.update(resolved)
+    subprocess.Popen(
+        [sys.executable, str(watcher)],
+        cwd=str(ROOT),
+        env=watcher_env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=flags,
+        close_fds=True,
+    )
+    return {"enabled": True}
+
+
 def configure_schedules(token: str):
     """Reuse exact schedules; replace only stale/mismatched First Cash Bridge schedules."""
     snap = request_json("/api/automation", token=token)
@@ -244,6 +288,7 @@ def add_schedule(token: str, spec: dict):
 def main():
     start_hidden_runtime()
     token = get_token()
+    sms = start_sms_watcher_hidden()
     schedules, paused = configure_schedules(token)
     initial_jobs = [enqueue_if_idle(token, spec) for spec in SPECS]
     marker = {
@@ -258,6 +303,7 @@ def main():
         "paused_prior_schedule_ids": paused,
         "milestone_gate": "M6_FIRST_VERIFIED_PAYMENT",
         "prompt_path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
+        "sms_alerts": sms,
     }
     MARKER.parent.mkdir(parents=True, exist_ok=True)
     MARKER.write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
