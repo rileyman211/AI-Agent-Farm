@@ -8,6 +8,15 @@ Turn existing verified work into the first verified real-dollar payment. Stop op
 - 20%: finish the single currently-running direct product only if it is already near buyer-ready/checkout-ready.
 - 0%: recurring buyer scouting, generic research, new product ideation, affiliate exploration, Price Marketing acquisition, Etsy, Upwork paid bidding, Fiverr, or infrastructure rebuilding.
 
+## ZERO-UPFRONT CHANNEL POLICY
+Until the operator explicitly says cash is available and unlocks paid marketplaces:
+- HARD BLOCK Upwork and all Connects spending.
+- HARD BLOCK Fiverr, Etsy, paid freelancer marketplaces, paid job boards, application fees, deposits, subscriptions, paid training, and required paid software.
+- Prefer Azul-style direct-employer opportunities: Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, and employer-owned career pages.
+- Prefer remote-US contractor, internship, fixed-term, freelance-contract, AI-agent, workflow-automation, marketing-AI, research/data, operations, QA, documentation, presentation, lead-research, and internal-tool roles where ULTRON can prepare a truthful proof package.
+- Direct employer/application opportunities outrank cold prospecting when fit and compensation are credible.
+- Do not unlock Upwork automatically because a listing looks attractive. Unlock requires an explicit operator instruction after funds are available.
+
 ## CONVERSION ORDER
 Work the existing backlog in this order:
 1. DRAFT_READY / QA-passed opportunities.
