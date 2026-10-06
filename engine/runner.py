@@ -22,6 +22,7 @@ from .quality import QualityGate
 from .sales_assets import SalesAssetRenderer
 from .digital_product_builder import build_digital_product_workspace
 from .passive_income_builder import build_passive_income_workspace
+from .passive_phase_quality import evaluate_passive_phase
 from .memory import MemoryStore
 from .evidence import EvidenceLedger
 from .state import StateStore, utcnow
@@ -170,6 +171,7 @@ class WorkflowEngine:
                 mission.setdefault('approval', {'status': 'NOT_REQUESTED'})
                 mission.setdefault('approval_history', [])
                 mission.setdefault('human_revision_count', 0)
+                mission.setdefault('stage_revision_counts', {})
                 mission.setdefault('host_tool_audit', [])
                 mission.setdefault('power_history', [])
                 mission.setdefault('delivery_recipe_id', None)
@@ -245,7 +247,7 @@ class WorkflowEngine:
             'workflow_id': workflow_id, 'workflow_name': workflow.get('name', workflow_id), 'run_mode': run_mode,
             'status': 'QUEUED' if run_mode == 'auto' else 'PAUSED', 'created_at': utcnow(), 'started_at': None,
             'completed_at': None, 'active_agent': None, 'next_stage_id': workflow['stages'][0]['id'],
-            'revision_count': 0, 'max_revisions': int(workflow.get('max_revisions', 2)), 'qa_feedback': '',
+            'revision_count': 0, 'stage_revision_counts': {}, 'max_revisions': int(workflow.get('max_revisions', 2)), 'qa_feedback': '',
             'cancel_requested': False, 'steps': [], 'artifacts': [], 'outbox_file': None,
             'input_files': [], 'workspace_files': [], 'tool_audit': [], 'host_audit': [], 'ingestion': [],
             'provider_events': [], 'host_quality': None, 'evidence_ledger': None, 'memory_candidates': [], 'memories_committed': [],
@@ -1463,9 +1465,21 @@ class WorkflowEngine:
                     decision['instructions'] = host_quality['instructions']
                     decision['host_gate'] = host_quality
                 else:
+                    phase_quality = (
+                        evaluate_passive_phase(self.workspace, mission_id, stage_id)
+                        if str(mission.get('workflow_id') or '') == 'passive_income_factory'
+                        else None
+                    )
                     decision = dict(semantic_decision)
                     decision['semantic_decision'] = semantic_decision['decision']
-                    decision['host_gate'] = None
+                    if phase_quality is not None:
+                        host_quality = phase_quality
+                        decision['decision'] = phase_quality['decision']
+                        decision['reasons'] = phase_quality['reasons']
+                        decision['instructions'] = phase_quality['instructions']
+                        decision['host_gate'] = phase_quality
+                    else:
+                        decision['host_gate'] = None
             else:
                 decision = None
 
@@ -1509,9 +1523,13 @@ class WorkflowEngine:
                             mission['next_stage_id'] = stage.get('on_pass') or self._next_stage_id(workflow, stage_id)
                     else:
                         mission['revision_count'] += 1
+                        stage_counts = mission.setdefault('stage_revision_counts', {})
+                        stage_counts[stage_id] = int(stage_counts.get(stage_id, 0) or 0) + 1
                         self.store.state['metrics']['revisions'] += 1
                         mission['qa_feedback'] = decision.get('instructions', '') or '; '.join(decision.get('reasons', []))
-                        if mission['revision_count'] > mission['max_revisions']:
+                        revision_scope = str(workflow.get('revision_scope') or 'global').lower()
+                        limit_count = stage_counts[stage_id] if revision_scope == 'per_stage' else mission['revision_count']
+                        if limit_count > mission['max_revisions']:
                             mission['status'] = 'FAILED'
                             mission['error'] = 'QA revision limit exceeded'
                             mission['completed_at'] = utcnow()

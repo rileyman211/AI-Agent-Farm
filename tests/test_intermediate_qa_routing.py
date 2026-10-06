@@ -47,6 +47,40 @@ class IntermediateQaReviseProvider(BaseProvider):
             raise AssertionError(f'unexpected stage {stage}')
         return ProviderResult(text=json.dumps(payload),input_tokens=5,output_tokens=5,metadata={'provider':self.name,'model':self.model})
 
+class WrongPhaseQaProvider(BaseProvider):
+    name='starnet'
+    model='TEST'
+    def generate(self,prompt: str,*,context=None)->ProviderResult:
+        stage=(context or {}).get('stage_id')
+        if stage=='research':
+            chunks=[]
+            for i in range(1,5):
+                chunks.append(
+                    f"## Niche {i}\n"
+                    f"Buyer/problem: narrow B2B pain {i}\n"
+                    f"Direct source URL: https://example.com/source-{i}\n"
+                    "Checked: 2026-10-06\n"
+                    "Commercial signal: paid alternative is visible.\n"
+                    "Recurring pain: repeated operational need.\n"
+                    "Distribution access: public buyer community.\n"
+                    "Maintenance burden: low.\n"
+                    "UNKNOWN: conversion rate.\n"
+                )
+            chunks.append("## Chosen Niche\nNiche 2 has the clearest commercial signal.\n")
+            payload={'summary':'valid phase research','writes':[{'path':'intelligence/passive_niche_research.md','content':'\n'.join(chunks)}]}
+        elif stage=='research_qa':
+            payload={
+                'decision':'REVISE',
+                'reasons':['Missing functional Excel files and Stripe landing page implementation'],
+                'instructions':'build Excel and Stripe now',
+                'inspected_paths':['intelligence/passive_niche_research.md'],
+                'writes':[{'path':'qa/passive_research_report.md','content':'wrong-phase revise'}],
+            }
+        else:
+            raise AssertionError(f'unexpected stage {stage}')
+        return ProviderResult(text=json.dumps(payload),input_tokens=5,output_tokens=5,metadata={'provider':self.name,'model':self.model})
+
+
 class IntermediateQaRoutingTests(unittest.TestCase):
     def test_research_qa_revise_routes_back_to_research(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,9 +100,35 @@ class IntermediateQaRoutingTests(unittest.TestCase):
             engine.step(mission['id'])
             current=next(m for m in store.state['missions'] if m['id']==mission['id'])
             self.assertEqual(current['revision_count'],1)
+            self.assertEqual(current['stage_revision_counts'].get('research_qa'),1)
             self.assertEqual(current['next_stage_id'],'research')
             self.assertEqual(current['steps'][-1]['qa']['decision'],'REVISE')
             self.assertFalse(any(s['stage_id']=='strategy' for s in current['steps']))
+
+    def test_host_phase_gate_overrides_wrong_phase_watchdog_revise(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            store=StateStore(base/'data'/'state.json',default_state)
+            permissions=CapabilityRegistry(ROOT/'config'/'agents.json')
+            workflows=WorkflowRegistry(ROOT/'config'/'workflows')
+            artifacts=ArtifactStore(base/'runs',base/'outbox')
+            workspace=WorkspaceManager(base/'runs',permissions)
+            memory=MemoryStore(base/'data'/'memory.sqlite3')
+            evidence=EvidenceLedger(workspace)
+            engine=WorkflowEngine(store,workflows,permissions,artifacts,workspace,WrongPhaseQaProvider(),'starnet',memory=memory,evidence=evidence)
+            mission=engine.create_mission(
+                'phase gate test','Build a source-backed passive catalog.','passive_income_factory','manual',
+                workflow_pack={'pack_id':'passive_income_factory'}
+            )
+            engine.step(mission['id'])
+            engine.step(mission['id'])
+            current=next(m for m in store.state['missions'] if m['id']==mission['id'])
+            qa=current['steps'][-1]['qa']
+            self.assertEqual(qa['semantic_decision'],'REVISE')
+            self.assertEqual(qa['decision'],'PASS')
+            self.assertTrue(qa['host_gate']['phase_host_gate'])
+            self.assertEqual(current['next_stage_id'],'strategy')
+            self.assertEqual(current['revision_count'],0)
 
 if __name__=='__main__':
     unittest.main()
