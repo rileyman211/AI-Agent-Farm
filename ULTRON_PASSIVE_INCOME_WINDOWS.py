@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 import urllib.error
@@ -127,11 +128,14 @@ def main():
             f"// priority {row.get('priority')} // job {str(row.get('job_id') or '')[:8]}"
         )
 
-    print("[5/5] Opening Passive Launch Desk...")
-    try:
-        webbrowser.open(BASE + "/?view=passive")
-    except Exception:
-        pass
+    print("[5/5] Passive Launch Desk handoff...")
+    if str(os.environ.get('ULTRON_NO_BROWSER', '')).strip().lower() not in {'1','true','yes','on'}:
+        try:
+            webbrowser.open(BASE + "/?view=passive")
+        except Exception:
+            pass
+    else:
+        print("      Browser launch suppressed for background operation.")
 
     print()
     print("[SUCCESS] Passive Income Factory queued correctly.")
