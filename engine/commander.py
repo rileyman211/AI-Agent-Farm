@@ -115,6 +115,10 @@ class CommanderBatchRouter:
 
     def _simulation_plan(self, prompt: str, mode: str = 'build_only') -> Dict[str, Any]:
         p = prompt.lower()
+        first_cash_bridge_mode = any(k in p for k in (
+            'first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar',
+            'first verified payment', '60/30/10',
+        ))
         exclusions = self._explicit_lane_exclusions(prompt)
         passive_mode = any(k in p for k in (
             'passive income', 'semi-passive', 'repeatable income', 'sell repeatedly',
@@ -136,7 +140,44 @@ class CommanderBatchRouter:
             'find business and email', 'automate prospecting',
         ))
         jobs = []
-        if online_price_mode:
+        if mode == 'live_money' and first_cash_bridge_mode:
+            jobs.extend([
+                {
+                    'pack_id': 'active_cash_buyer_scout',
+                    'priority': 100,
+                    'params': {
+                        'query': 'FIRST CASH BRIDGE / 60% ACTIVE CASH: find fresh, legitimate, zero-upfront current buyer demand ULTRON can substantially fulfill, especially B2B prospect research, qualified lead lists, company/contact research, competitor/market research, spreadsheet/data cleanup, research briefs, AI workflow/research assistance, presentations/documents, copy/content, audits, and similar fast-turn knowledge work. Prefer source-backed public requests from the last 72 hours and normally reject older than 14 days unless explicitly open. Prefer free professional application/contact paths; reject paid Connects, application fees, deposits, account purchases, paid training, paid software required before earning, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition, and obvious scams. B2B life-science opportunities remain preferred when buyer intent is stronger. Rank for probability of payment x payout / human effort / time to payment. Prepare tailored response/application, proof sample when practical, realistic $49-$99 starter scope with a path to $150-$300+ follow-on work, and exact human gate.',
+                        'buyer_types': 'current source-backed employers, agencies, consultants, creators, B2B teams, life-science companies/services, online businesses, and small businesses with a free professional application/contact path',
+                        'quantity': '8',
+                        'auto_prepare_count': '5',
+                    },
+                    'reason': '60% FIRST CASH BRIDGE lane: prioritize legitimate current buyer demand and productized research/lead services with zero upfront spend.',
+                },
+                {
+                    'pack_id': 'passive_income_factory',
+                    'priority': 85,
+                    'params': {
+                        'goal': '30% FIRST CASH BRIDGE lane: build ONE narrow evidence-backed direct digital product/catalog aimed at a real buyer problem, with finished buyer-ready assets, entry product, premium/bundle path, landing-page copy, FAQs, delivery instructions, free distribution assets, and a tested purchase-to-delivery workflow',
+                        'audience_hint': 'Choose a narrow current source-backed buyer/problem with observable commercial intent; prefer overlap with validated cash-service research when useful and avoid generic AI-productivity, hobbyist, or broad consumer audiences',
+                        'product_constraints': 'Digital-only, reusable, actual buyer-ready files rather than outlines; low support burden; no inventory; no paid ads; no paid software required before first sale; no fabricated demand, metrics, outcomes, testimonials, guarantees, page counts, savings claims, or provider-readiness claims',
+                        'distribution_constraints': 'Owned/direct landing page plus configured live Stripe and any already-approved PayPal payment links after required approval; $0 upfront; free promotional/distribution channels; Etsy, Upwork dependency, paid marketplaces, paid ads, and Price Marketing storefront are excluded; never invent checkout readiness, publication, sales, settlement, payout, or bank arrival',
+                    },
+                    'reason': '30% FIRST CASH BRIDGE lane: create a repeatable direct digital-product asset without letting speculative passive work outrank first-dollar cash.',
+                },
+                {
+                    'pack_id': 'content_affiliate_pilot',
+                    'priority': 60,
+                    'params': {
+                        'topic': '10% FIRST CASH BRIDGE groundwork: free buyer-intent content supporting the currently validated cash-service or direct-product problem',
+                        'audience': 'The narrow source-backed buyer audience selected by the active cash/direct product lanes',
+                        'content_id': 'FIRST-CASH-BRIDGE-10PCT',
+                        'cta_url': '',
+                        'evidence': 'Use only verified public evidence and configured/approved destinations. This lane is capped behind active cash and direct-product work until M6. If no approved affiliate program or destination exists, prepare publish-ready drafts and the exact human gate; never invent access, traffic, clicks, commissions, publication, or revenue.',
+                    },
+                    'reason': '10% FIRST CASH BRIDGE lane: build longer-term free content/affiliate groundwork without starving the first two cash lanes.',
+                },
+            ])
+        elif online_price_mode:
             jobs.append({
                 'pack_id': 'price_marketing_online_outreach',
                 'priority': 100,
@@ -262,8 +303,13 @@ class CommanderBatchRouter:
                 'reason': 'General verified production request.',
             })
         label = 'LIVE MONEY' if mode == 'live_money' else 'BUILD ONLY'
+        summary = (
+            f'FIRST CASH BRIDGE Commander plan with {len(jobs)} lane job(s); durable allocation is 60% active cash / 30% direct product / 10% content until M6.'
+            if mode == 'live_money' and first_cash_bridge_mode
+            else f'{label} Commander plan with {len(jobs)} job(s). External account/payment actions still require explicit gates.'
+        )
         return {
-            'summary': f'{label} Commander plan with {len(jobs)} job(s). External account/payment actions still require explicit gates.',
+            'summary': summary,
             'jobs': jobs[:8],
         }
 
@@ -302,7 +348,8 @@ class CommanderBatchRouter:
         # safe-pack planner to enqueue the real work; worker missions still use the live
         # configured provider. This removes a redundant LLM call before any revenue work starts.
         local_plan = str(__import__('os').environ.get('ULTRON_COMMANDER_DETERMINISTIC', '')).strip().lower() in {'1','true','yes','on'}
-        if getattr(self.provider, 'name', '') == 'simulation' or local_plan:
+        first_cash_bridge = any(k in prompt.lower() for k in ('first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar', 'first verified payment', '60/30/10'))
+        if getattr(self.provider, 'name', '') == 'simulation' or local_plan or first_cash_bridge:
             raw_plan = self._simulation_plan(prompt, mode)
         else:
             request = {
@@ -315,6 +362,7 @@ class CommanderBatchRouter:
                     'Prefer fewer high-value jobs over redundant work.',
                     'Honor explicit operator exclusions. Mentioning an excluded lane does not activate it. If Price Marketing is excluded, schedule no Price Marketing acquisition or service packs. If Etsy is excluded, schedule no Etsy-labeled workflow or marketplace action.',
                     'In LIVE MONEY mode, prefer explicit current buyer/job/outsourcing requests and fast-turn fixed-scope work over generic cold prospects or speculative traffic plays.',
+                    'When FIRST CASH BRIDGE mode is requested, preserve the 60% active-cash / 30% direct-product / 10% content allocation until M6 (first verified payment), and never let passive/content work suppress current buyer-demand work.',
                     'Prefer sources posted or updated within 72 hours; normally reject buyer-intent evidence older than 14 days unless it is explicitly still open/current. Never invent source freshness.',
                     'Marketplace/job-board listings are application paths, not permission to bypass the platform or move a buyer off-platform.',
                     ('LIVE MONEY mode may prepare work intended for publishing/outreach and may choose packs that lead to later external-action gates, but it must never invent connector readiness, approvals, payments, accounts, or sales.' if mode == 'live_money' else 'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.'),
