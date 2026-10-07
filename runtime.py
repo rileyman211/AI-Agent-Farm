@@ -59,7 +59,7 @@ from engine.swarm import SwarmRegistry
 from engine.runtime_lock import RuntimeSingletonLock
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
-from engine.cancel_policy import protected_cancel_requires_force
+from engine.cancel_policy import protected_cancel_requires_force, protected_schedule_pause_requires_force
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / 'frontend'
@@ -108,66 +108,99 @@ power = PowerBroker(DATA / 'power_grants.json')
 host_tools = HostToolBroker(ROOT, RUNS, power)
 action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
 
-def _enforce_direct_employer_focus_config():
-    path = CONFIG / 'workflow_packs.json'
-    disabled = {
-        'money_opportunity_scout', 'price_marketing_scout', 'price_marketing_prospect',
-        'digital_product_pilot', 'price_client_acquisition',
-    }
-    try:
-        data = json.loads(path.read_text(encoding='utf-8-sig'))
-        changed = False
-        for row in data.get('packs', []):
-            if row.get('id') in disabled and row.get('enabled', True):
-                row['enabled'] = False
-                changed = True
-        if changed:
-            tmp = path.with_name('.workflow_packs.focus.tmp')
-            tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-            try:
-                os.replace(tmp, path)
-            except Exception:
-                path.write_text(tmp.read_text(encoding='utf-8'), encoding='utf-8')
-                try:
-                    tmp.unlink()
-                except Exception:
-                    pass
-    except Exception as exc:
-        raise RuntimeError(f'could not enforce direct-employer focus: {exc}') from exc
-
+def _enforce_cash_machine_focus_config():
+    """Normalize only durable cash-machine invariants; never reset strategy at boot."""
     offers_path = CONFIG / 'active_cash_offers.json'
     try:
         offers_data = json.loads(offers_path.read_text(encoding='utf-8-sig'))
-        enabled_offer_ids = {
-            'direct_employer_application',
-            'life_science_b2b_prospecting',
-            'ai_microservice',
-            'white_label_fulfillment',
-        }
-        offers_changed = False
-        for row in offers_data.get('offers', []):
-            should_enable = row.get('id') in enabled_offer_ids
-            if bool(row.get('enabled')) != should_enable:
-                row['enabled'] = should_enable
-                offers_changed = True
-            if not should_enable and float(row.get('cash_priority') or 0) != 0:
-                row['cash_priority'] = 0
-                offers_changed = True
-        if offers_changed:
-            tmp = offers_path.with_name('.active_cash_offers.focus.tmp')
-            tmp.write_text(json.dumps(offers_data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-            try:
-                os.replace(tmp, offers_path)
-            except Exception:
-                offers_path.write_text(tmp.read_text(encoding='utf-8'), encoding='utf-8')
-                try:
-                    tmp.unlink()
-                except Exception:
-                    pass
-    except Exception as exc:
-        raise RuntimeError(f'could not enforce active-cash direct-employer focus: {exc}') from exc
+        changed = False
 
-_enforce_direct_employer_focus_config()
+        blocked = [str(x or '').strip().lower() for x in (offers_data.get('blocked_source_hosts') or []) if str(x or '').strip()]
+        for host in ('upwork.com', 'fiverr.com', 'etsy.com'):
+            if host not in blocked:
+                blocked.append(host)
+                changed = True
+        offers_data['blocked_source_hosts'] = blocked
+
+        policy = (
+            'TODAY CASH / MONETIZATION MODE: convert existing sent applications and replies first; keep the verified live '
+            '$29 Restaurant Direct-Order Starter Kit active for zero-cost owned distribution; use only bounded fresh short-cycle '
+            'opportunity refills when backlog is low. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, '
+            'stale/expired links, legacy $19 promotion, and disabled $49/$149 tiers remain blocked.'
+        )
+        if offers_data.get('policy') != policy:
+            offers_data['policy'] = policy
+            changed = True
+        if int(offers_data.get('version') or 0) < 6:
+            offers_data['version'] = 6
+            changed = True
+
+        enable_priority = {
+            'direct_employer_application': 210,
+            'life_science_b2b_prospecting': 190,
+            'ai_microservice': 135,
+            'white_label_fulfillment': 125,
+            'restaurant_starter_29': 200,
+        }
+        force_disabled = {'direct_digital_product', 'restaurant_growth_49', 'price_marketing_custom_149'}
+
+        for row in offers_data.get('offers', []):
+            oid = str(row.get('id') or '')
+            if oid in enable_priority:
+                if not bool(row.get('enabled')):
+                    row['enabled'] = True
+                    changed = True
+                desired = int(enable_priority[oid])
+                if int(row.get('cash_priority') or 0) != desired:
+                    row['cash_priority'] = desired
+                    changed = True
+            elif oid in force_disabled:
+                if bool(row.get('enabled')):
+                    row['enabled'] = False
+                    changed = True
+                if int(row.get('cash_priority') or 0) != 0:
+                    row['cash_priority'] = 0
+                    changed = True
+
+            if oid == 'restaurant_starter_29':
+                canonical = {
+                    'readiness': 'LIVE_AUTODELIVERY',
+                    'checkout_url': 'https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c',
+                    'stripe_payment_link_id': 'plink_1UNxA8IVP6IwaaNgI4mDu5oC',
+                    'delivery_url': 'https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29',
+                }
+                for key, value in canonical.items():
+                    if row.get(key) != value:
+                        row[key] = value
+                        changed = True
+            elif oid == 'restaurant_growth_49':
+                if row.get('readiness') != 'DISABLED_REBUILD_REQUIRED':
+                    row['readiness'] = 'DISABLED_REBUILD_REQUIRED'
+                    changed = True
+                if row.get('checkout_url'):
+                    row['checkout_url'] = ''
+                    changed = True
+            elif oid == 'price_marketing_custom_149':
+                if row.get('readiness') != 'DISABLED_REVALIDATION_REQUIRED':
+                    row['readiness'] = 'DISABLED_REVALIDATION_REQUIRED'
+                    changed = True
+                if row.get('checkout_url'):
+                    row['checkout_url'] = ''
+                    changed = True
+            elif oid == 'direct_digital_product':
+                if row.get('readiness') != 'RETIRED_LEGACY_19':
+                    row['readiness'] = 'RETIRED_LEGACY_19'
+                    changed = True
+
+        if changed:
+            text = json.dumps(offers_data, ensure_ascii=False, indent=2) + '\n'
+            offers_path.write_text(text, encoding='utf-8')
+            last_good = CONFIG / 'active_cash_offers.last_good.json'
+            last_good.write_text(text, encoding='utf-8')
+    except Exception as exc:
+        raise RuntimeError(f'could not enforce canonical cash-machine focus: {exc}') from exc
+
+_enforce_cash_machine_focus_config()
 workflow_packs = WorkflowPackRegistry(CONFIG / 'workflow_packs.json')
 swarm = SwarmRegistry(CONFIG / 'swarm.json')
 external_actions = ExternalActionBroker(CONFIG / 'connectors.json', DATA / 'external_action_ledger.json', workspace_root_provider=workspace.root)
@@ -918,15 +951,34 @@ class Handler(SimpleHTTPRequestHandler):
                     job = automation.get_job(ident)
                     if protected_cancel_requires_force(job.get('pack_id')) and not bool(data.get('force')):
                         return self.json_response({
-                            'error': 'protected passive automation requires explicit force=true to cancel',
+                            'error': 'protected money/passive automation requires explicit force=true to cancel',
                             'requires_force': True,
                             'pack_id': job.get('pack_id'),
                         }, 409)
-                    return self.json_response(automation.cancel_job(ident))
+                    return self.json_response(automation.cancel_job(ident, force=bool(data.get('force'))))
                 if action == 'enable':
                     return self.json_response(automation.set_schedule_enabled(ident, True))
                 if action == 'pause':
-                    return self.json_response(automation.set_schedule_enabled(ident, False))
+                    schedule = automation.get_schedule(ident)
+                    if (
+                        protected_schedule_pause_requires_force(
+                            schedule.get('pack_id'),
+                            schedule.get('interval_minutes'),
+                        )
+                        and not bool(data.get('force'))
+                    ):
+                        return self.json_response({
+                            'error': 'protected hourly active-cash schedule requires explicit force=true to pause',
+                            'requires_force': True,
+                            'pack_id': schedule.get('pack_id'),
+                        }, 409)
+                    return self.json_response(
+                        automation.set_schedule_enabled(
+                            ident,
+                            False,
+                            force=bool(data.get('force')),
+                        )
+                    )
             except Exception as exc:
                 return self.json_response({'error': str(exc)}, 400)
 
@@ -963,7 +1015,7 @@ class Handler(SimpleHTTPRequestHandler):
                     pack_id = str(((mission or {}).get('workflow_pack') or {}).get('pack_id') or (mission or {}).get('workflow_id') or '')
                     if protected_cancel_requires_force(pack_id) and not bool(data.get('force')):
                         return self.json_response({
-                            'error': 'protected passive mission requires explicit force=true to cancel',
+                            'error': 'protected money/passive mission requires explicit force=true to cancel',
                             'requires_force': True,
                             'pack_id': pack_id,
                         }, 409)
@@ -998,3 +1050,6 @@ if __name__ == '__main__':
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     try:
         server.serve_forever()
+    except KeyboardInterrupt:
+        watcher.stop()
+        print('\nShutting down.')
