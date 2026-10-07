@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "policy": "LIFE-SCIENCE FIRST / ZERO-UPFRONT. Prioritize biotech, pharma, CRO, PBM, payer, specialty-pharmacy, GPO, health-system and adjacent life-science B2B opportunities with current public need signals or free direct-employer application paths. Upwork/Connects, Fiverr, Etsy, paid marketplaces, pay-to-apply, deposits, subscriptions, paid training/software, and Price Marketing acquisition remain blocked.",
+  "version": 10,
+  "policy": "FIRST-CASH DIRECT-EMPLOYER MODE. Prioritize current free-to-apply direct employer/ATS roles, especially life-science/healthcare and adjacent AI, automation, research/data, operations, QA/documentation roles. Every Qualified role must be opened from an employer-controlled ATS/career source and route to offer_id=direct_employer_application. Upwork/Connects, Fiverr, Etsy, paid marketplaces, pay-to-apply, deposits, subscriptions, paid training/software, and speculative company-need research remain blocked.",
   "upwork_locked": true,
   "blocked_source_hosts": [
     "upwork.com",
@@ -20,12 +20,12 @@
     "apply.workable.com",
     "jobs.jobvite.com"
   ],
-  "default_query": "LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.",
-  "default_buyer_types": "biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages",
-  "default_quantity": 12,
-  "max_quantity": 60,
+  "default_query": "FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA, documentation, presentation, API/Python/JavaScript, and adjacent life-science roles where a truthful proof package can be prepared. REQUIRE an opened current role page and direct free application URL. Do not research generic CRO/CDMO/company expansion or infer B2B demand in this lane.",
+  "default_buyer_types": "direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science employers",
+  "default_quantity": 5,
+  "max_quantity": 12,
   "allowed_offer_ids": [
-    "life_science_b2b_prospecting"
+    "direct_employer_application"
   ],
   "scoring": {
     "need_evidence": 3,
@@ -37,16 +37,15 @@
     "watchlist_min": 5
   },
   "rules": [
-    "First priority is life-science B2B or direct-employer demand: biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health-system, and adjacent life-science services.",
-    "Target Director/Senior Director/VP/SVP/Head/C-suite decision-makers for B2B prospecting; for direct-employer opportunities require an actual open role and free company/ATS application path.",
-    "Priority functions include Market Access, Pricing & Contracting, Commercial Operations, GTN/Rebate/Chargeback, Pharmacy/Payer Strategy, Clinical Development, Business Development, Research/Data Operations, and Vendor Management.",
-    "Require a specific current source-backed company trigger, public need, or open role plus a public professional contact/application path. Generic company pages or speculative demand do not qualify.",
-    "Require at least one opened source supporting the need/trigger/role. Search snippets alone are discovery hints, not verification.",
-    "Prefer current signals from the last 90 days; for open roles prefer the last 14 days when available and confirm they remain open.",
-    "Use only public professional evidence and contact/application paths. Never collect private or sensitive personal data.",
-    "Prepare truthful dossiers, outreach/application drafts, proof samples, and fulfillment plans only; external submit/send remains behind the human approval gate.",
-    "HARD BLOCK while upwork_locked=true: Upwork, Connects, Fiverr, Etsy, paid freelancer marketplaces, paid lead services, deposits, application fees, subscriptions, paid training/software, pay-to-work offers, and obvious scams.",
-    "Do not fabricate degrees, employer history, work authorization, availability, budget, authority, email addresses, dates, buyer intent, experience, results, interviews, replies, contracts, or revenue.",
-    "No draft, proposal, quote, invoice, checkout link, verbal interest, or local queue state is revenue."
+    "DIRECT-EMPLOYER/ATS FIRST until first verified payment; do not use speculative B2B company-need research in this scout.",
+    "A candidate must be a specific current open role, not a company, industry article, vendor page, or generic careers homepage.",
+    "Require an OPENED employer or ATS role page and a FREE direct application URL before qualification.",
+    "Preferred sources: Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, and employer-owned career pages.",
+    "Prefer remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science roles.",
+    "Search snippets are discovery hints only. If a role page cannot be opened and confirmed current, SKIP it.",
+    "One role per organization per run unless openings are materially different. Avoid repeats from the prior 72 hours.",
+    "Prepare truthful application/proof-package guidance only. Never invent credentials, degrees, work authorization, availability, experience, results, compensation, or eligibility.",
+    "HARD BLOCK: Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits, subscriptions, paid training/software, pay-to-work offers, and scams.",
+    "Honest zero-result scans are valid. Do not fill quotas with generic company research."
   ]
 }
