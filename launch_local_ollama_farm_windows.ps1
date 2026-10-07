@@ -84,16 +84,43 @@ $env:ULTRON_WEB_TIMEOUT = "12"
 $env:ULTRON_WEB_MAX_BYTES = "750000"
 $env:ULTRON_HOST_TOOL_ROUNDS = "6"
 
-Write-Host "[5/6] Stopping stale ULTRON listener on port 8765..." -ForegroundColor Cyan
-try {
-    $rows = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
-    foreach ($row in $rows) {
+Write-Host "[5/6] Checking existing ULTRON listener on port 8765..." -ForegroundColor Cyan
+$existingRows = @()
+try { $existingRows = @(Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue) } catch {}
+
+if ($existingRows.Count -gt 0 -and $env:ULTRON_FORCE_RESTART -ne '1') {
+    $healthyExisting = $false
+    for ($probe = 1; $probe -le 3; $probe++) {
+        try {
+            $h = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 3
+            $model = [string]$h.model
+            if ($h.ok -and ([string]$h.mode).ToLower() -eq 'ollama' -and ($model -eq 'qwen3:8b' -or $model -like 'qwen3:8b*')) {
+                $healthyExisting = $true
+                break
+            }
+        } catch {}
+        Start-Sleep -Milliseconds 500
+    }
+    if ($healthyExisting) {
+        Write-Host "      Existing ULTRON runtime is healthy. Preserving active agents; no restart needed." -ForegroundColor Green
+        exit 0
+    }
+
+    Write-Host "      Port 8765 is still owned by a live process but HTTP health is busy/unverified." -ForegroundColor Yellow
+    Write-Host "      Preserving that runtime instead of killing active agents." -ForegroundColor Yellow
+    Write-Host "      Set ULTRON_FORCE_RESTART=1 only for an intentional destructive restart." -ForegroundColor Yellow
+    exit 0
+}
+
+if ($existingRows.Count -gt 0 -and $env:ULTRON_FORCE_RESTART -eq '1') {
+    Write-Host "      ULTRON_FORCE_RESTART=1: stopping existing listener intentionally." -ForegroundColor Yellow
+    foreach ($row in $existingRows) {
         if ([int]$row.OwningProcess -gt 0) {
             Stop-Process -Id ([int]$row.OwningProcess) -Force -ErrorAction SilentlyContinue
         }
     }
-} catch {}
-Start-Sleep -Milliseconds 700
+    Start-Sleep -Milliseconds 700
+}
 
 Write-Host "[6/6] Starting ULTRON direct-local farm..." -ForegroundColor Green
 Write-Host "      Commander planning: deterministic" -ForegroundColor DarkGreen
