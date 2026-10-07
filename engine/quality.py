@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, List
+from urllib.parse import urlparse
 
 
 PLACEHOLDER_PATTERNS = [
@@ -18,7 +19,8 @@ class QualityGate:
 
     WATCHDOG remains the semantic reviewer. This gate verifies facts the host can prove directly:
     file presence, hashes, immutable input integrity, review coverage, and obvious unfinished markers.
-    It never upgrades a WATCHDOG REVISE to PASS; it can only keep or downgrade PASS.
+    Normally it only keeps/downgrades WATCHDOG decisions. For direct-employer application packs,
+    it may normalize an empty REVISE to PASS when all host hard checks and truth-boundary checks pass.
     """
 
     def __init__(self, workspace):
@@ -272,15 +274,71 @@ class QualityGate:
                 'role evidence contains employer, role title and a valid direct application URL'
                 if role_contract_ok else 'role evidence is missing employer/role title/direct application URL'
             )
+            truth_boundary_ok = False
+            host_normalization_ok = False
+            human_inputs_ok = False
+            try:
+                root = self.workspace.root(mission_id)
+                fit_text = (root / 'plans' / 'application_fit.md').read_text(encoding='utf-8')
+                cover_text = (root / 'output' / 'cover_letter_draft.md').read_text(encoding='utf-8')
+                proof_text = (root / 'output' / 'proof_project.md').read_text(encoding='utf-8')
+                checklist_text = (root / 'output' / 'application_checklist.md').read_text(encoding='utf-8')
+                human = _json.loads((root / 'plans' / 'human_inputs.json').read_text(encoding='utf-8'))
+                required_human = set(str(x) for x in (human.get('required') or [])) if isinstance(human, dict) else set()
+                human_inputs_ok = {
+                    'education', 'work_authorization', 'sponsorship_need',
+                    'employment_and_internship_history',
+                    'years_and_type_of_relevant_experience',
+                    'software_and_tools_proficiency',
+                }.issubset(required_human)
+                truth_boundary_ok = all([
+                    '## User facts required before claiming fit' in fit_text,
+                    '## Not claimable without separate evidence' in fit_text,
+                    '[HUMAN INPUT REQUIRED:' in cover_text,
+                    'not evidence of healthcare agency employment' in cover_text,
+                    'does not prove a degree' in proof_text,
+                    'ULTRON does not click Submit or certify legal statements' in checklist_text,
+                ])
+                audit_kinds = {
+                    str(x.get('kind') or '')
+                    for x in (mission.get('host_audit') or [])
+                    if isinstance(x, dict)
+                }
+                host_normalization_ok = {
+                    'DIRECT_APPLICATION_HOST_NORMALIZE_FIT',
+                    'DIRECT_APPLICATION_HOST_NORMALIZE_BUILD',
+                }.issubset(audit_kinds)
+            except Exception:
+                truth_boundary_ok = False
+                host_normalization_ok = False
+                human_inputs_ok = False
+            self._check(
+                checks, 'direct_application_human_input_contract', human_inputs_ok,
+                'application plan explicitly gates education, work authorization, sponsorship, experience, and tool proficiency as human-supplied facts'
+                if human_inputs_ok else 'application plan does not explicitly gate all high-risk applicant facts as human input'
+            )
+            self._check(
+                checks, 'direct_application_truth_boundary', truth_boundary_ok,
+                'fit plan, cover letter, proof project and checklist preserve applicant-fact and human-submit boundaries'
+                if truth_boundary_ok else 'application drafts are missing required applicant-fact or human-submit truth boundaries'
+            )
+            self._check(
+                checks, 'direct_application_host_normalization', host_normalization_ok,
+                'host normalized both fit plan and final application drafts from verified role evidence'
+                if host_normalization_ok else 'host normalization audit is missing for fit plan or final application drafts'
+            )
 
         if mission.get('workflow_id') == 'price_marketing_revenue':
             required = [
                 'output/asset_a_service_sheet.md', 'output/asset_b_media_concept.md',
                 'output/asset_c_personalized_pitch.md', 'output/walk_in_script.md', 'output/follow_up_draft.md',
+                'output/outreach_draft_v1.md', 'output/outreach_revised_v2.md',
+                'plans/revision_notes.md', 'intelligence/preapproval_critique.md',
+                'output/final_outreach.md', 'output/approval_packet.md',
             ]
             missing_required = [rel for rel in required if rel not in by_path]
             self._check(checks, 'price_marketing_required_outputs', not missing_required,
-                        'all five Price Marketing sales-pack files exist' if not missing_required else 'missing required Price Marketing outputs: ' + ', '.join(missing_required))
+                        'all required Price Marketing sales-pack and pre-approval revision files exist' if not missing_required else 'missing required Price Marketing outputs: ' + ', '.join(missing_required))
             missing_prov = [rel for rel in required if rel in by_path and 'PROVENANCE:' not in str(by_path[rel].get('preview') or '')]
             self._check(checks, 'price_marketing_provenance', not missing_prov,
                         'all Price Marketing outputs carry explicit provenance' if not missing_prov else 'missing provenance in: ' + ', '.join(missing_prov))
@@ -795,20 +853,76 @@ class QualityGate:
 
         evidence_sources = (mission.get('evidence_ledger') or {}).get('sources', []) or []
         web_sources = [x for x in evidence_sources if x.get('type') == 'web_research']
-        weak_web = [x for x in web_sources if x.get('verification') != 'starnet_web_tool_backed_attestation']
+        accepted_web_verifications = {
+            'starnet_web_tool_backed_attestation',
+            'ultron_host_web_tool_backed_attestation',
+            'ultron_host_web_tool_backed_observation',
+        }
+        def _qa_canonical_url(value):
+            raw = str(value or '').strip()
+            if not raw:
+                return ''
+            try:
+                parsed = urlparse(raw)
+                return parsed._replace(fragment='').geturl()
+            except Exception:
+                return raw.split('#', 1)[0]
+        host_fetch_urls = {
+            _qa_canonical_url(x.get('url'))
+            for x in (mission.get('host_tool_audit') or [])
+            if isinstance(x, dict)
+            and x.get('ok')
+            and str(x.get('tool') or '').lower() == 'web.fetch'
+            and str(x.get('url') or '').strip()
+        }
+        weak_web = [
+            x for x in web_sources
+            if (
+                x.get('verification') not in accepted_web_verifications
+                and _qa_canonical_url(x.get('url')) not in host_fetch_urls
+            )
+        ]
         self._check(
             checks, 'research_evidence_backing', not weak_web,
-            'all recorded web-research sources are backed by observed StarNet web/browser tool activity' if web_sources and not weak_web else ('no external web-research sources were recorded' if not web_sources else f'{len(weak_web)} web source(s) rely on agent attestation without observable StarNet web-tool telemetry'),
+            'all recorded web-research sources are backed by observed provider or ULTRON host web-tool activity'
+            if web_sources and not weak_web
+            else ('no external web-research sources were recorded' if not web_sources else f'{len(weak_web)} web source(s) lack observable provider/host web-tool backing'),
             severity='warning',
         )
 
         hard_failures = [x for x in checks if x['severity'] == 'hard' and not x['ok']]
         watchdog_decision = str(watchdog.get('decision') or 'REVISE').upper()
-        final_decision = 'PASS' if watchdog_decision == 'PASS' and not hard_failures else 'REVISE'
-        reasons = [str(x) for x in (watchdog.get('reasons') or [])]
+        reasons = [str(x) for x in (watchdog.get('reasons') or []) if str(x).strip()]
+        instructions = str(watchdog.get('instructions') or '').strip()
+        direct_application_host_safe = bool(
+            mission.get('workflow_id') == 'direct_employer_application'
+            and not hard_failures
+            and truth_boundary_ok
+            and host_normalization_ok
+            and human_inputs_ok
+        )
+        empty_watchdog_revise = bool(
+            watchdog_decision == 'REVISE'
+            and not reasons
+            and not instructions
+        )
+        host_empty_revise_override = bool(
+            direct_application_host_safe
+            and empty_watchdog_revise
+        )
+        final_decision = 'PASS' if (
+            not hard_failures
+            and (
+                watchdog_decision == 'PASS'
+                or host_empty_revise_override
+            )
+        ) else 'REVISE'
+        if host_empty_revise_override:
+            reasons.append(
+                'HOST GATE: normalized empty WATCHDOG REVISE to PASS because all direct-application hard checks and truth-boundary checks passed.'
+            )
         if hard_failures:
             reasons.extend('HOST GATE: ' + x['detail'] for x in hard_failures)
-        instructions = str(watchdog.get('instructions') or '')
         if hard_failures:
             host_instruction = 'Fix host-verifiable QA failures before requesting PASS: ' + '; '.join(x['detail'] for x in hard_failures)
             instructions = (instructions + ' ' + host_instruction).strip()
@@ -847,6 +961,7 @@ class QualityGate:
             'checks': checks,
             'hard_failures': [x['id'] for x in hard_failures],
             'warnings': [x['id'] for x in checks if x['severity'] == 'warning' and not x['ok']],
+            'host_empty_revise_override': host_empty_revise_override,
             'reasons': reasons,
             'instructions': instructions,
         }
