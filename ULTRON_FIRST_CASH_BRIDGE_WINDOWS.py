@@ -563,12 +563,13 @@ def main():
 
     monetizing = monetization_mode_active()
 
-    # Monetization Mode does not run recurring discovery/product/content schedules.
-    # Vacation Cash Operator refills direct-employer opportunities conditionally only when the conversion backlog is low.
+    # MONETIZATION / VACATION LAW: no recurring First Cash discovery, product, or content schedules.
+    # The Vacation Cash Operator alone may perform a bounded conditional refill when useful backlog is low.
     active_specs = [] if monetizing else SPECS
 
     schedules, paused = configure_schedules(token, active_specs)
 
+    # Never seed discovery merely because a recovery/reload happened while idle.
     initial_jobs = [] if monetizing else [enqueue_if_idle(token, spec) for spec in active_specs]
 
     marker = {
@@ -583,7 +584,7 @@ def main():
 
         "allocation": ({"conversion_existing_opportunities": 80, "live_direct_product_sales": 20, "new_discovery": 0} if monetizing else {"direct_cash_conversion": 60, "direct_digital_products": 25, "owned_content_distribution": 15, "new_discovery": 0}),
 
-        "cadence_ratio": "conversion-first + live $29 checkout; conditional direct-employer refill only; no recurring discovery" if monetizing else "12:5:3 target lane cadence per twelve-hour window",
+        "cadence_ratio": "conversion-first + live $29 checkout; conditional refill only when backlog is low; no recurring discovery" if monetizing else "12:5:3 target lane cadence per twelve-hour window",
 
         "schedule_ids": [str(x.get("id") or "") for x in schedules],
 
