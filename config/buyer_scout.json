@@ -1,6 +1,6 @@
 {
-  "version": 10,
-  "policy": "FIRST-CASH DIRECT-EMPLOYER MODE. Prioritize current free-to-apply direct employer/ATS roles, especially life-science/healthcare and adjacent AI, automation, research/data, operations, QA/documentation roles. Every Qualified role must be opened from an employer-controlled ATS/career source and route to offer_id=direct_employer_application. Upwork/Connects, Fiverr, Etsy, paid marketplaces, pay-to-apply, deposits, subscriptions, paid training/software, and speculative company-need research remain blocked.",
+  "version": 12,
+  "policy": "TODAY CASH / ZERO-UPFRONT MODE: prioritize fresh short-cycle paid freelance, contractor, part-time, paid-test, and strong direct-employer opportunities with a free direct application/contact path. Upwork/Connects, Fiverr, Etsy, paid marketplaces, fees, deposits, subscriptions, paid training/software, stale/expired links, generic careers pages and speculative company research are blocked.",
   "upwork_locked": true,
   "blocked_source_hosts": [
     "upwork.com",
@@ -20,12 +20,14 @@
     "apply.workable.com",
     "jobs.jobvite.com"
   ],
-  "default_query": "FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA, documentation, presentation, API/Python/JavaScript, and adjacent life-science roles where a truthful proof package can be prepared. REQUIRE an opened current role page and direct free application URL. Do not research generic CRO/CDMO/company expansion or infer B2B demand in this lane.",
-  "default_buyer_types": "direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science employers",
+  "default_query": "TODAY CASH SPRINT: find current paid freelance/contract/part-time/paid-test or unusually strong direct-employer opportunities posted or updated recently when freshness is available. Require an OPENED exact employer/buyer role/request page and FREE direct application/contact path. Prioritize AI-assisted copywriting, SEO/content, marketing operations, research/synthesis, lead research, QA/editing, presentations/documents, prompt/workflow design, Wix/web content, and AI evaluation/automation work matching Riley's current resume. Re-open the exact URL before handoff. Reject 404/410, closed/filled/expired, generic careers redirects, no-apply pages, Upwork/Connects, Fiverr, Etsy, paid marketplaces, fees, deposits, subscriptions, paid training/software, and generic company-need research.",
+  "default_buyer_types": "direct employers, agencies, publishers, software/AI companies, marketing teams, and direct buyers with current free application/contact paths for paid freelance, contract, part-time, paid-test, or strong-fit direct employment",
   "default_quantity": 5,
-  "max_quantity": 12,
+  "max_quantity": 5,
   "allowed_offer_ids": [
-    "direct_employer_application"
+    "direct_employer_application",
+    "ai_microservice",
+    "white_label_fulfillment"
   ],
   "scoring": {
     "need_evidence": 3,
@@ -46,6 +48,12 @@
     "One role per organization per run unless openings are materially different. Avoid repeats from the prior 72 hours.",
     "Prepare truthful application/proof-package guidance only. Never invent credentials, degrees, work authorization, availability, experience, results, compensation, or eligibility.",
     "HARD BLOCK: Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits, subscriptions, paid training/software, pay-to-work offers, and scams.",
-    "Honest zero-result scans are valid. Do not fill quotas with generic company research."
+    "Honest zero-result scans are valid. Do not fill quotas with generic company research.",
+    "CURRENT-RUN FRESHNESS REQUIRED: immediately re-open the exact source/application/contact URL before qualification and again before application/proof handoff.",
+    "Reject any page that is 404/410, closed, filled, expired, no longer accepting applications, redirected to a generic careers page, or missing a live Apply/contact action.",
+    "During TODAY CASH SPRINT prefer short-cycle freelance/contract/paid-test work over long full-time hiring cycles.",
+    "Use Riley_Price_AI_Copywriting_Marketing_Resume.pdf as the verified resume profile; do not infer degree, WFM/contact-center, medical-agency, enterprise-brand tenure, Spanish fluency, or other credentials not present.",
+    "A current but obvious poor-fit role is Hold/Skip, not Qualified.",
+    "Existing sent direct freelance applications and follow-ups outrank new discovery."
   ]
 }
