@@ -29,12 +29,33 @@ class StateStore:
             state = self.default_factory()
             self._save_unlocked(state)
             return state
-        try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
-        except Exception:
-            state = self.default_factory()
-            self._save_unlocked(state)
-            return state
+        last_error: Exception | None = None
+        # A large Windows state file may briefly be unavailable to a reader while an
+        # atomic directory-entry replacement completes. Retry before deciding the file
+        # is actually damaged. Never silently replace an existing unreadable production
+        # state with a fresh default; that can erase durable mission history.
+        for attempt in range(12):
+            try:
+                return json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                last_error = exc
+                time.sleep(min(0.02 * (attempt + 1), 0.15))
+        # A fully-written temp from an interrupted atomic save is a safer recovery source
+        # than resetting to defaults. Return the newest valid candidate in memory; a later
+        # normal save will publish it atomically.
+        candidates = sorted(
+            self.path.parent.glob(f".{self.path.name}.*.tmp"),
+            key=lambda p: p.stat().st_mtime if p.exists() else 0,
+            reverse=True,
+        )
+        for candidate in candidates[:12]:
+            try:
+                return json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+        raise RuntimeError(
+            f"refusing to reset unreadable durable state at {self.path}: {last_error}"
+        ) from last_error
 
     def _ensure_event_sequence(self) -> None:
         events = self.state.setdefault("events", [])
@@ -56,7 +77,7 @@ class StateStore:
         tmp.write_text(payload, encoding="utf-8")
         last_error: Optional[OSError] = None
         try:
-            for attempt in range(8):
+            for attempt in range(32):
                 try:
                     os.replace(tmp, self.path)
                     return
@@ -64,20 +85,16 @@ class StateStore:
                     last_error = exc
                     if getattr(exc, "winerror", None) not in {5, 32} and not isinstance(exc, PermissionError):
                         raise
-                    time.sleep(0.025 * (attempt + 1))
+                    # Readers that omit FILE_SHARE_DELETE can briefly block replacement.
+                    # Wait longer than the old eight-attempt window, but never truncate the
+                    # live state as a fallback. Keeping the previous valid snapshot is safer
+                    # than exposing an empty/partial JSON file to another process.
+                    time.sleep(min(0.025 * (attempt + 1), 0.20))
             if last_error is not None:
-                # Some Windows processes open state.json without FILE_SHARE_DELETE. In that
-                # case replacing the directory entry fails even though writing the file is
-                # permitted. Preserve atomic replace as the preferred path, but fall back to
-                # an fsync'd in-place write rather than crashing the runtime.
-                if getattr(last_error, "winerror", None) in {5, 32} or isinstance(last_error, PermissionError):
-                    with self.path.open("w", encoding="utf-8", newline="") as handle:
-                        handle.write(payload)
-                        handle.flush()
-                        os.fsync(handle.fileno())
-                    return
                 raise last_error
         finally:
+            # Failed publication leaves the existing state.json untouched. The temp payload
+            # is disposable because self.state remains in memory and a later save will retry.
             try:
                 if tmp.exists():
                     tmp.unlink()
