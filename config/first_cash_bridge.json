@@ -1,71 +1,59 @@
 {
-  "version": 1,
+  "version": 3,
   "enabled": true,
-  "mode": "FIRST_CASH_BRIDGE",
-  "prompt_path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
-  "objective": "Reach M6 (first verified real-dollar payment) with zero-upfront-cost methods, then preserve the winning acquisition and fulfillment loop.",
+  "mode": "TODAY_CASH_MODE",
+  "prompt_path": "docs/ULTRON_CANONICAL_CASH_MACHINE_PROMPT.md",
+  "objective": "Maximize the probability of a VERIFIED dollar today / in the next few hours without upfront spend.",
+  "priority_order": [
+    "existing submitted applications/replies/followups",
+    "canonical live $29 Restaurant Direct-Order Starter Kit distribution/conversion",
+    "fresh free direct-employer applications only when backlog is low",
+    "paid fulfillment immediately after verified payment"
+  ],
   "allocation": {
-    "active_cash_services": {
-      "percent": 60,
-      "pack_id": "active_cash_buyer_scout",
-      "interval_minutes": 60,
-      "priority": 100,
-      "role": "Productized research/lead services plus zero-fee current buyer demand."
-    },
-    "direct_digital_products": {
-      "percent": 30,
-      "pack_id": "passive_income_factory",
-      "interval_minutes": 120,
-      "priority": 85,
-      "role": "One evidence-backed direct digital product/catalog with owned checkout and free distribution."
-    },
-    "content_affiliate_groundwork": {
-      "percent": 10,
-      "pack_id": "content_affiliate_pilot",
-      "interval_minutes": 360,
-      "priority": 60,
-      "role": "Longer-term free content/affiliate groundwork that cannot displace first-dollar work."
-    }
+    "existing_conversion_and_followup_percent": 60,
+    "live_29_product_distribution_percent": 30,
+    "bounded_fresh_direct_employer_refill_percent": 10
   },
-  "allocation_enforcement": {
-    "method": "cadence_weighting",
-    "ratio": "6:3:1 fires per six-hour window",
-    "overlap_policy": "SKIP_IF_OPEN",
-    "note": "Cadence weights the durable queue without pretending logical agent slots equal physical compute. Active-cash remains highest priority."
+  "direct_employer_rules": {
+    "upwork_locked": true,
+    "paid_marketplaces_locked": true,
+    "must_be_current_open": true,
+    "must_have_free_direct_apply_url": true,
+    "must_have_employer_or_supported_ats_source": true,
+    "reject_expired_or_closed_or_missing_apply": true,
+    "max_backlog_target": 3,
+    "minimum_hours_between_refill_scouts": 12
   },
-  "payment_routes": {
-    "preferred": [
-      "live Stripe",
-      "already-approved PayPal payment links"
-    ],
-    "rule": "Use only configured/verified payment routes. Never invent connector readiness, payment, settlement, payout, or bank arrival."
+  "canonical_product": {
+    "id": "restaurant_starter_29",
+    "price_usd": 29,
+    "checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+    "payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+    "status": "LIVE_AUTODELIVERY"
   },
-  "blocked_until_first_payment": [
-    "Etsy fees/listings",
-    "Upwork paid Connects",
-    "Price Marketing acquisition unless Riley explicitly re-enables it",
+  "blocked": [
+    "Upwork",
+    "Connects",
+    "Fiverr paid routes",
+    "Etsy fees",
     "paid ads",
-    "paid marketplace listings",
-    "new paid software"
+    "paid job boards",
+    "application fees",
+    "deposits",
+    "subscriptions",
+    "legacy $19 product promotion",
+    "disabled $49 Growth promotion",
+    "disabled $149 Custom promotion"
   ],
-  "active_cash_vertical_preference": "B2B life-science research/lead work remains preferred when current source-backed buyer intent is stronger, but it is not allowed to suppress the direct-product or content allocations.",
-  "human_gate_fields": [
-    "ACTION NEEDED",
-    "WHY",
-    "LINK",
-    "INPUT",
-    "TIME",
-    "AFTER"
+  "human_gates": [
+    "personal eligibility/work authorization",
+    "CAPTCHA/2FA/login",
+    "final external job application submission",
+    "cold external outreach send",
+    "contract acceptance",
+    "account/payment authorization",
+    "spending"
   ],
-  "milestones": {
-    "M1": "One verified offer/product ready to sell.",
-    "M2": "Ten legitimate buyer opportunities identified.",
-    "M3": "Five high-quality submissions/offers ready or sent.",
-    "M4": "First buyer reply.",
-    "M5": "First payment request.",
-    "M6": "First verified payment.",
-    "M7": "Fulfillment completed.",
-    "M8": "Repeatable acquisition + fulfillment workflow created."
-  },
-  "stop_condition": "FIRST CASH BRIDGE remains dominant until M6 is verified from real evidence."
+  "truth_boundary": "Prepared work is not submitted work. Checkout is not a sale. Paid is not payout. Payout is not bank arrival."
 }
