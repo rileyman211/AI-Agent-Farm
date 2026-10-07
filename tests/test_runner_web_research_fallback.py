@@ -230,5 +230,50 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
             )
 
 
+    def test_no_approval_internal_workflow_can_complete_locally(self):
+        engine = WorkflowEngine.__new__(WorkflowEngine)
+        class Workspace:
+            def list_files(self, mission_id, include_preview=False):
+                return [{"path": "output/result.json"}]
+        class Artifacts:
+            def ship(self, mission):
+                return "internal-bundle.zip"
+        class Memory:
+            def commit_candidates(self, mission_id, candidates):
+                return []
+        class Store:
+            def __init__(self):
+                self.state = {"metrics": {"memories_committed": 0, "completed": 0, "approval_stale": 0}}
+        class Power:
+            def expire_mission(self, mission_id):
+                return None
+        engine.workspace = Workspace()
+        engine.artifacts = Artifacts()
+        engine.memory = Memory()
+        engine.store = Store()
+        engine.power = Power()
+        mission = {
+            "id": "m1",
+            "policy": {"approval_required": False},
+            "approval": {"status": "NOT_REQUESTED"},
+            "memory_candidates": [],
+            "status": "RUNNING",
+        }
+        engine._complete_locked(mission)
+        self.assertEqual(mission["status"], "COMPLETE")
+        self.assertEqual(mission["approval"]["status"], "NOT_REQUIRED")
+        self.assertEqual(mission["outbox_file"], "internal-bundle.zip")
+
+    def test_approval_required_workflow_still_fails_closed(self):
+        engine = WorkflowEngine.__new__(WorkflowEngine)
+        mission = {
+            "id": "m2",
+            "policy": {"approval_required": True},
+            "approval": {"status": "PENDING"},
+        }
+        with self.assertRaisesRegex(RuntimeError, "fresh Commander approval"):
+            engine._complete_locked(mission)
+
+
 if __name__ == "__main__":
     unittest.main()
