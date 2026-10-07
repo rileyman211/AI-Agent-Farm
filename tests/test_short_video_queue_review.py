@@ -104,6 +104,8 @@ class ShortVideoQueueReviewTests(unittest.TestCase):
 
         self.assertIsNone(second)
         self.assertEqual(mission["status"], "AWAITING_APPROVAL")
+        self.assertEqual(mission["short_video_review"]["status"], "BLOCKED")
+        self.assertIn("ffmpeg unavailable", mission["short_video_review"]["error"])
         self.assertEqual(queue.short_video_review.build.call_count, 1)
         self.assertEqual(len(queue._short_video_review_failures), 1)
         self.assertTrue(any(
