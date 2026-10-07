@@ -234,8 +234,8 @@
     },
     {
       "id": "digital_product_pilot",
-      "label": "Direct Digital Product Pilot",
-      "description": "Build a reviewed direct-sale digital product package for owned channels or approved payment links; no Etsy or marketplace publishing.",
+      "label": "Price Marketing Entry Product Builder",
+      "description": "Build and QA the staged Price Marketing restaurant entry products ($29 Starter first, then $49 Growth). Never claim a tier is live until deliverables, QA, and exact checkout verification exist.",
       "enabled": false,
       "workflow_id": "direct_digital_product",
       "run_mode": "auto",
