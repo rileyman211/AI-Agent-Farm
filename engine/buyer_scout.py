@@ -18,6 +18,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 from .sqlite_utils import connect
 from .state import utcnow
@@ -43,6 +45,60 @@ def _url(value: Any) -> str:
 
 def _list(value: Any) -> list:
     return value if isinstance(value, list) else []
+
+
+def _probe_application_url(value: Any, timeout: float = 8.0) -> Dict[str, Any]:
+    url = _url(value)
+    if not url:
+        return {'ok': False, 'reason': 'invalid_url', 'status': 0, 'final_url': ''}
+    req = Request(
+        url,
+        headers={
+            'User-Agent': 'Mozilla/5.0 ULTRON-LinkVerifier/1.0',
+            'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+        },
+        method='GET',
+    )
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, 'status', 200) or 200)
+            final_url = str(resp.geturl() or url)
+            body = resp.read(180000).decode('utf-8', 'ignore').lower()
+    except HTTPError as exc:
+        return {'ok': False, 'reason': f'http_{int(exc.code)}', 'status': int(exc.code), 'final_url': str(getattr(exc, 'url', '') or url)}
+    except (URLError, TimeoutError, OSError) as exc:
+        return {'ok': False, 'reason': f'open_failed:{type(exc).__name__}', 'status': 0, 'final_url': url}
+    except Exception as exc:
+        return {'ok': False, 'reason': f'open_failed:{type(exc).__name__}', 'status': 0, 'final_url': url}
+
+    if status < 200 or status >= 400:
+        return {'ok': False, 'reason': f'http_{status}', 'status': status, 'final_url': final_url}
+
+    dead_phrases = (
+        'job is no longer available',
+        'this job is no longer available',
+        'position has been filled',
+        'position is no longer available',
+        'no longer accepting applications',
+        'this position has been closed',
+        'job posting has expired',
+        'job has expired',
+        'the page you are looking for does not exist',
+    )
+    if any(phrase in body for phrase in dead_phrases):
+        return {'ok': False, 'reason': 'closed_or_expired_page', 'status': status, 'final_url': final_url}
+
+    try:
+        original = urlparse(url)
+        final = urlparse(final_url)
+        original_path = (original.path or '/').rstrip('/')
+        final_path = (final.path or '/').rstrip('/')
+        if original_path not in {'', '/'} and final_path in {'', '/', '/jobs', '/careers'}:
+            return {'ok': False, 'reason': 'redirected_to_generic_jobs_page', 'status': status, 'final_url': final_url}
+    except Exception:
+        pass
+
+    return {'ok': True, 'reason': 'opened', 'status': status, 'final_url': final_url}
 
 
 class BuyerScoutPolicy:
@@ -513,13 +569,32 @@ class BuyerScoutOS:
         return int(opportunity['id']), True
 
     def _prepare_candidate(self, fingerprint: str):
-        opportunity_id, _ = self._ensure_cash_opportunity(fingerprint)
         with closing(self.db()) as c:
             row = c.execute('SELECT * FROM buyer_scout_candidates WHERE fingerprint=?', (fingerprint,)).fetchone()
         if not row or row['classification'] != 'Qualified':
             return None
         d = dict(row)
         contact = self._parse_json(d.get('public_contact_json'), {})
+        sources_for_probe = self._parse_json(d.get('sources_json'), [])
+        source_for_probe = ''
+        for source in sources_for_probe:
+            source_for_probe = _url(source.get('url') if isinstance(source, dict) else source)
+            if source_for_probe:
+                break
+        if str(contact.get('channel') or '').lower() in {'application', 'ats', 'career_page'}:
+            application_for_probe = _url(contact.get('url')) or source_for_probe
+            probe = _probe_application_url(application_for_probe)
+            if not probe.get('ok'):
+                verification = self._parse_json(d.get('verification_json'), {})
+                verification['host_url_probe'] = probe
+                verification['current_open'] = False
+                with self.lock, closing(self.db()) as c, c:
+                    c.execute(
+                        'UPDATE buyer_scout_candidates SET classification=?,verification_json=?,updated_at=? WHERE fingerprint=?',
+                        ('Skip', json.dumps(verification, sort_keys=True), utcnow(), fingerprint),
+                    )
+                return None
+        opportunity_id, _ = self._ensure_cash_opportunity(fingerprint)
         jobs = []
         try:
             jobs = self.automation.snapshot(job_limit=300).get('jobs') or []
