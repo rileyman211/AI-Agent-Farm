@@ -998,3 +998,44 @@ def stop(root: Path):
                 break
             time.sleep(0.2)
         if pid_is_alive(daemon_pid) and os.name == "nt":
+            try:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(daemon_pid), "/T", "/F"],
+                    capture_output=True, text=True, timeout=10,
+                )
+            except Exception:
+                pass
+        if marker:
+            marker["daemon_pid"] = 0
+            write_marker(root, marker)
+    print("[OK] Vacation Mode stopped; Vacation schedules paused; vacation watchdog removed; remote bridge watchdog retained.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--daemon", action="store_true")
+    parser.add_argument("--stop", action="store_true")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent
+    if args.daemon:
+        return daemon(root)
+    if args.stop:
+        return stop(root)
+    return start(root)
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except urllib.error.HTTPError as exc:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")
+        except Exception:
+            pass
+        print(f"\n[FAILED] ULTRON API returned HTTP {exc.code}: {body or exc.reason}")
+        raise SystemExit(1)
+    except Exception as exc:
+        print(f"\n[FAILED] {exc}")
+        raise SystemExit(1)
