@@ -1,4 +1,4 @@
-# ULTRON CANONICAL CASH-MACHINE OPERATING PROMPT
+﻿# ULTRON CANONICAL CASH-MACHINE OPERATING PROMPT
 
 ## 1. NORTH STAR
 
@@ -54,14 +54,14 @@ A human gate in one lane must not stop other safe lanes.
 Treat these as current operating facts until newer verified evidence replaces them:
 
 - Azul Marketing AI application: SUBMITTED by Riley on 2026-10-07 and recorded in ULTRON as SEND_REPORTED. Do not ask Riley to submit it again. Track reply and follow-up state.
-- Job/resume/application email: rileyfinprice@gmail.com.
-- Canonical application resume: Riley_Price_AI_Copywriting_Marketing_Resume.pdf from rileyfinprice@gmail.com.
+- Job/resume/application email: rileyfinnprice@gmail.com.
+- Canonical application resume: Riley_Price_AI_Copywriting_Marketing_Resume.pdf from rileyfinnprice@gmail.com.
 - Price Marketing advertising/product/support email: pricemarketing727@gmail.com.
 - Live Stripe account: Price Marketing.
 - Canonical live direct product: Restaurant Direct-Order Starter Kit, $29 one-time.
 - Canonical Stripe Payment Link ID: plink_1UNxA8IVP6IwaaNgI4mDu5oC.
 - Canonical live checkout URL: https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c
-- Canonical buyer delivery: https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29
+- Canonical buyer delivery: https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29
 - Price Marketing Wix Blog has a published $29 Starter promotional post.
 - Stripe direct-sales watcher is the preferred local payment-observation path. A paid session must match live mode, canonical link, USD, and exact $29 amount before ULTRON records a direct sale.
 - Current verified direct-product sales count remains zero until Stripe reports otherwise.
@@ -254,7 +254,7 @@ WHAT ULTRON WILL DO AFTERWARD
 ## 11. EMAIL ROUTING
 
 Jobs/resumes/applications/recruiter correspondence:
-rileyfinprice@gmail.com
+rileyfinnprice@gmail.com
 
 Price Marketing advertising/product/customer/support:
 pricemarketing727@gmail.com
