@@ -45,9 +45,10 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         self.assertTrue(any(term in joined for term in ("biotech", "pharma", "life science", "cro", "specialty pharmacy")))
         self.assertNotIn("remote content editor", joined)
         self.assertNotIn("spreadsheet data cleanup", joined)
+        self.assertTrue(any(action["tool"] == "ats.search" for action in actions))
         self.assertTrue(any(action["tool"] == "jobfeed.search" for action in actions))
         for action in actions:
-            self.assertIn(action["tool"], {"jobfeed.search", "web.search"})
+            self.assertIn(action["tool"], {"ats.search", "jobfeed.search", "web.search"})
 
     def test_jobfeed_receipt_counts_as_host_research_and_compacts_jobs(self):
         receipt = {
@@ -150,6 +151,83 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         for action in actions:
             self.assertEqual(action["tool"], "web.search")
             self.assertLessEqual(action["limit"], 8)
+
+
+    def test_direct_employer_only_fallback_uses_direct_ats_first(self):
+        mission = {
+            "workflow_id": "active_cash_buyer_scout",
+            "workflow_pack": {
+                "pack_id": "active_cash_buyer_scout",
+                "params": {
+                    "query": "FIRST-CASH DIRECT EMPLOYER ONLY: find free-to-apply roles on Lever and Greenhouse",
+                    "buyer_types": "life-science direct employers with ATS/career applications",
+                },
+            },
+        }
+        actions = WorkflowEngine._fallback_web_search_actions(mission)
+        self.assertGreaterEqual(len(actions), 2)
+        self.assertEqual(actions[0]["tool"], "ats.search")
+        self.assertTrue(any(x["tool"] == "jobfeed.search" for x in actions))
+        self.assertTrue(all(x["tool"] in {"ats.search", "jobfeed.search", "web.search"} for x in actions))
+
+    def test_ats_receipt_counts_as_research_compacts_and_deep_reads(self):
+        receipt = {
+            "tool": "ats.search", "ok": True, "query": "life science analyst",
+            "source": "direct-ats-registry", "boards_scanned": 7,
+            "jobs": [{
+                "provider": "greenhouse", "company": "Example Bio", "sector": "biotech",
+                "title": "Research Analyst", "url": "https://job-boards.greenhouse.io/example/jobs/123",
+                "application_url": "https://job-boards.greenhouse.io/example/jobs/123",
+                "published_at": "2026-10-07", "job_type": "", "location": "Remote, United States",
+                "excerpt": "", "direct_ats": True
+            }],
+        }
+        self.assertTrue(WorkflowEngine._has_successful_host_web_result([receipt]))
+        compact = WorkflowEngine._compact_host_results_for_prompt([receipt])
+        self.assertEqual(compact[0]["boards_scanned"], 7)
+        self.assertTrue(compact[0]["jobs"][0]["direct_ats"])
+        self.assertEqual(compact[0]["jobs"][0]["application_url"], "https://job-boards.greenhouse.io/example/jobs/123")
+        fetches = WorkflowEngine._fallback_web_fetch_actions([receipt], max_actions=3)
+        self.assertEqual(fetches[0]["tool"], "web.fetch")
+        self.assertEqual(fetches[0]["url"], "https://job-boards.greenhouse.io/example/jobs/123")
+
+    def test_application_pack_fallback_fetches_verified_role_urls(self):
+        mission = {
+            "workflow_id": "direct_employer_application",
+            "workflow_pack": {
+                "pack_id": "direct_employer_application_pack",
+                "params": {
+                    "source_url": "https://job-boards.greenhouse.io/example/jobs/123",
+                    "application_url": "https://job-boards.greenhouse.io/example/jobs/123",
+                },
+            },
+        }
+        actions = WorkflowEngine._fallback_web_search_actions(mission)
+        self.assertEqual(actions, [{
+            "tool": "web.fetch",
+            "url": "https://job-boards.greenhouse.io/example/jobs/123",
+            "max_chars": 6000,
+        }])
+
+    def test_application_pack_required_stage_files_are_explicit(self):
+        mission = {"workflow_id": "direct_employer_application"}
+        expected = {
+            "verify_role": ["intelligence/role_evidence.json"],
+            "fit_plan": ["plans/application_fit.md", "plans/human_inputs.json"],
+            "build": [
+                "output/application_brief.md",
+                "output/resume_tailoring.md",
+                "output/cover_letter_draft.md",
+                "output/proof_project.md",
+                "output/application_checklist.md",
+            ],
+            "qa": ["qa/application_report.md"],
+        }
+        for stage_id, paths in expected.items():
+            self.assertEqual(
+                WorkflowEngine._required_stage_write_paths(mission, {"id": stage_id}),
+                paths,
+            )
 
 
 if __name__ == "__main__":
