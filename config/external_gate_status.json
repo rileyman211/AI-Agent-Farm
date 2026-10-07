@@ -1,66 +1,60 @@
-﻿{
-    "as_of_utc":  "2026-10-07T14:45:28.8011692Z",
-    "github":  {
-                   "ready":  true,
-                   "repository":  "rileyman211/AI-Agent-Farm",
-                   "latest_verified_actions_run":  37176594235,
-                   "latest_verified_actions_conclusion":  "success",
-                   "remote_test_suite":  "158 tests PASS",
-                   "canonical_release_validation":  "244/244 tests PASS on exact v0.50 release ZIP"
-               },
-    "content_channel":  {
-                            "ready":  true,
-                            "platform":  "Wix Blog",
-                            "site":  "Price Marketing",
-                            "post_id":  "5fc0dc7d-6574-481d-ba32-350bd6e777ae",
-                            "title":  "Make your restaurant easier to order from",
-                            "slug":  "make-your-restaurant-easier-to-order-from",
-                            "first_published_at":  "2026-10-04T04:22:37.920Z",
-                            "site_publish_completed":  true,
-                            "note":  "Wix Blog API confirms a published post and the site publish operation succeeded. The API did not return a URL object."
-                        },
-    "etsy":  {
-                 "ready":  false,
-                 "blocker":  "Account-owner onboarding: identity verification, payout bank, billing/setup fee, 2FA, and shop opening.",
-                 "registry_file":  "config/etsy_product_registry.json",
-                 "listing_drafts_file":  "docs/ETSY_LISTING_DRAFTS.md",
-                 "deferred_by_operator":  true,
-                 "deferred_reason":  "Paused until the setup fee is funded."
-             },
-    "affiliate":  {
-                      "ready":  false,
-                      "blocker":  "Wix affiliate application and third-party approval.",
-                      "interim_cta":  "Price Marketing free audit"
-                  },
-    "truth_boundary":  "Never infer a sale, payment, affiliate approval, Etsy readiness, or withdrawable cash from local code or preparation alone.",
-    "active_cash":  {
-                        "ready":  true,
-                        "priority":  "IMMEDIATE",
-                        "target_collected_cash_usd":  30,
-                        "offer":  "Same-Day Promo Pack",
-                        "offer_price_usd":  49,
-                        "fulfillment_workflow":  "active_cash_service",
-                        "primary_offer":  "Quick Marketing Audit",
-                        "primary_offer_price_usd":  35,
-                        "primary_checkout_url":  "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
-                        "secondary_offer":  "Same-Day Promo Pack",
-                        "secondary_offer_price_usd":  49,
-                        "secondary_checkout_url":  "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
-                        "digital_offer":  "Restaurant Growth Marketing Kit",
-                        "digital_offer_price_usd":  49,
-                        "digital_checkout_url":  "https://buy.stripe.com/8x2dRa8Co6sxfNNaKt4F20a",
-                        "starter_offer":  "Restaurant Direct-Order Starter Kit",
-                        "starter_offer_price_usd":  29,
-                        "starter_checkout_url":  "https://buy.stripe.com/4gM28sf0M9EJ7hhdWF4F209",
-                        "custom_offer":  "Price Marketing Custom Launch Pack",
-                        "custom_offer_price_usd":  149,
-                        "custom_checkout_url":  "https://buy.stripe.com/00wfZi7yk8AFbxx8Cl4F20b"
-                    },
-    "stripe_live":  {
-                        "ready":  true,
-                        "account_name":  "Price Marketing",
-                        "livemode":  true,
-                        "canonical_checkout_config":  "config/live_money_channels.json",
-                        "truth_boundary":  "Live checkout readiness does not prove a sale, available balance, payout, or bank arrival."
-                    }
+{
+  "as_of_utc": "2026-10-07T17:35:00Z",
+  "github": {
+    "ready": true,
+    "repository": "rileyman211/AI-Agent-Farm",
+    "latest_verified_actions_run": 37176594235,
+    "latest_verified_actions_conclusion": "success",
+    "remote_test_suite": "158 tests PASS",
+    "canonical_release_validation": "244/244 tests PASS on exact v0.50 release ZIP"
+  },
+  "content_channel": {
+    "ready": true,
+    "platform": "Wix Blog",
+    "site": "Price Marketing",
+    "post_id": "5fc0dc7d-6574-481d-ba32-350bd6e777ae",
+    "title": "Make your restaurant easier to order from",
+    "slug": "make-your-restaurant-easier-to-order-from",
+    "first_published_at": "2026-10-04T04:22:37.920Z",
+    "site_publish_completed": true,
+    "note": "Wix Blog API confirms a published post and the site publish operation succeeded. The API did not return a URL object."
+  },
+  "etsy": {
+    "ready": false,
+    "blocker": "Account-owner onboarding: identity verification, payout bank, billing/setup fee, 2FA, and shop opening.",
+    "registry_file": "config/etsy_product_registry.json",
+    "listing_drafts_file": "docs/ETSY_LISTING_DRAFTS.md",
+    "deferred_by_operator": true,
+    "deferred_reason": "Paused until the setup fee is funded."
+  },
+  "affiliate": {
+    "ready": false,
+    "blocker": "Wix affiliate application and third-party approval.",
+    "interim_cta": "Price Marketing free audit"
+  },
+  "truth_boundary": "Never infer a sale, payment, affiliate approval, Etsy readiness, or withdrawable cash from local code or preparation alone.",
+  "active_cash": {
+    "ready": true,
+    "priority": "IMMEDIATE",
+    "submitted_application": {
+      "name": "Azul Marketing AI Intern",
+      "status": "SEND_REPORTED",
+      "submitted_on": "2026-10-07"
+    },
+    "canonical_direct_product": "Restaurant Direct-Order Starter Kit",
+    "canonical_direct_product_price_usd": 29,
+    "canonical_checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+    "canonical_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+    "growth_49_status": "DISABLED_REBUILD_REQUIRED",
+    "custom_149_status": "DISABLED_REVALIDATION_REQUIRED",
+    "upwork_connects_locked": true
+  },
+  "stripe_live": {
+    "ready": true,
+    "account_name": "Price Marketing",
+    "livemode": true,
+    "canonical_checkout_config": "config/live_money_channels.json",
+    "canonical_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+    "truth_boundary": "Live checkout readiness does not prove a sale, available balance, payout, or bank arrival."
+  }
 }
