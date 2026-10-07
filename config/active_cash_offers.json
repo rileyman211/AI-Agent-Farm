@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "policy": "ZERO-UPFRONT CASH-RECOVERY MODE: prioritize free direct-employer applications plus the new Price Marketing product-led restaurant funnel. The $29/$49/$149 ladder is staged and may not be externally advertised until each tier has deliverables + QA + verified checkout. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits and paid ads remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
@@ -121,13 +121,20 @@
     {
       "id": "restaurant_starter_29",
       "label": "Restaurant Direct-Order Starter Kit",
-      "enabled": false,
-      "cash_priority": 0,
-      "speed_score": 25,
+      "enabled": true,
+      "cash_priority": 70,
+      "speed_score": 45,
       "typical_price": "$29",
       "workflow_pack_id": "digital_product_pilot",
-      "readiness": "BUILD_AND_CHECKOUT_REQUIRED",
-      "source": "config/price_marketing_entry_ladder.json"
+      "readiness": "LIVE_AUTODELIVERY",
+      "source": "config/price_marketing_entry_ladder.json",
+      "checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+      "checkout_provider": "stripe_live",
+      "stripe_product_id": "prod_VOkf1nPG1XKdvI",
+      "stripe_price_id": "price_1UNx9zIVP6IwaaNgTao2qiFQ",
+      "stripe_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+      "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+      "cold_start_action": "Sell only the verified $29 Starter checkout. Successful Stripe checkout redirects to buyer delivery. Do not claim a sale until Stripe settlement evidence is observed."
     },
     {
       "id": "restaurant_growth_49",
@@ -137,8 +144,9 @@
       "speed_score": 24,
       "typical_price": "$49",
       "workflow_pack_id": "digital_product_pilot",
-      "readiness": "BUILD_AND_CHECKOUT_REQUIRED",
-      "source": "config/price_marketing_entry_ladder.json"
+      "readiness": "DISABLED_REBUILD_REQUIRED",
+      "source": "config/price_marketing_entry_ladder.json",
+      "checkout_url": ""
     },
     {
       "id": "price_marketing_custom_149",
@@ -148,8 +156,9 @@
       "speed_score": 34,
       "typical_price": "$149",
       "workflow_pack_id": "price_marketing_fulfillment",
-      "readiness": "SERVICE_SCOPE_AND_CHECKOUT_REQUIRED",
-      "source": "config/price_marketing_entry_ladder.json"
+      "readiness": "DISABLED_REVALIDATION_REQUIRED",
+      "source": "config/price_marketing_entry_ladder.json",
+      "checkout_url": ""
     }
   ]
 }
