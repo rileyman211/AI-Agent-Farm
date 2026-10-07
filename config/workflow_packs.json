@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 39,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -435,16 +435,16 @@
     },
     {
       "id": "content_affiliate_pilot",
-      "label": "Content + Affiliate Pilot",
-      "description": "One source-backed guide, two posts and tracking/checklist drafts. No automatic publishing.",
+      "label": "Owned Content + Direct Product Conversion",
+      "description": "Build source-backed owned-channel buyer education, social drafts, tracking and publish checklists. Supports verified owned-product CTAs without requiring affiliate approval; no automatic publishing.",
       "enabled": true,
       "workflow_id": "content_affiliate_pilot",
       "run_mode": "auto",
       "delivery_recipe_id": null,
-      "token_budget": 45000,
-      "stage_token_limit": 15000,
+      "token_budget": 90000,
+      "stage_token_limit": 24000,
       "title_template": "{topic} — content pilot",
-      "brief_template": "NON-PRICE CONTENT + AFFILIATE PILOT\nTOPIC: {topic}\nAUDIENCE: {audience}\nCONTENT ID: {content_id}\nPRIMARY CTA: {cta_url}\nSUPPLIED EVIDENCE / OFFER RECORDS:\n{evidence}\nProduce reviewed local drafts only. Missing evidence stays UNKNOWN; affiliate account approval must be supplied, never inferred. Never substitute Price Marketing or Etsy when they are excluded.",
+      "brief_template": "OWNED CONTENT / DIRECT PRODUCT CONVERSION PILOT\nTOPIC: {topic}\nAUDIENCE: {audience}\nCONTENT ID: {content_id}\nPRIMARY CTA: {cta_url}\nSUPPLIED EVIDENCE / OFFER RECORDS:\n{evidence}\nProduce reviewed local drafts only. Missing evidence stays UNKNOWN. When supplied evidence states CTA_TYPE=OWNED_DIRECT_PRODUCT and AFFILIATE_STATUS=NOT_APPLICABLE, use the verified owned CTA and DO NOT require affiliate approval or an affiliate disclosure. Affiliate approval is required only for an actual affiliate URL. Preserve any supplied product price exactly. Never call a paid product free; zero-cost/free distribution means no paid distribution spend. Never substitute Etsy, Upwork, or Price Marketing when they are excluded. Do not publish, send, charge, or claim observed sales/traffic without evidence.",
       "parameters": [
         {
           "name": "topic",
@@ -510,14 +510,14 @@
     },
     {
       "id": "active_cash_buyer_scout",
-      "label": "Zero-Upfront Cash Application Scout",
-      "description": "FIRST CASH BRIDGE public-web scouting for current free-to-apply employer, agency, consultant, creator and B2B demand that ULTRON can prepare or fulfill locally; life-science is preferred when evidence is stronger.",
+      "label": "Life-Science First Cash Scout",
+      "description": "Zero-upfront life-science B2B/direct-employer scout with public evidence, no Upwork/Fiverr/Etsy/Price Marketing.",
       "enabled": true,
       "workflow_id": "active_cash_buyer_scout",
       "run_mode": "auto",
       "delivery_recipe_id": null,
-      "token_budget": 175000,
-      "stage_token_limit": 45000,
+      "token_budget": 225000,
+      "stage_token_limit": 50000,
       "title_template": "Free Application Scout — {query}",
       "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Prefer direct ATS/employer listings and legitimate agency/consultant/creator overflow requests. Search snippets are discovery hints only: Qualified/Watchlist requires an opened current source and a free professional apply/contact path. Preserve strict lineage discovery -> qualification -> verification -> shortlist; never introduce a buyer downstream that was absent upstream. Prefer <=72h and normally reject >14d unless the opened source explicitly shows the opportunity remains open. One opportunity per organization; avoid buyers seen in the prior 72h unless a materially new opening exists. Never invent email, phone, dates, pay, budget, opening, experience, results, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Draft truthful application/proof/fulfillment packs only; external submission, login, 2FA, acceptance, invoicing, charging and publishing remain human-gated.",
       "parameters": [
@@ -525,21 +525,21 @@
           "name": "query",
           "label": "Search mission",
           "required": true,
-          "default": "FIRST CASH BRIDGE v38. Find NEW zero-upfront buyer demand for fast-turn work ULTRON can prepare: B2B/contact research, lead lists, competitor/market research, spreadsheet/data cleanup, briefs, presentations/docs, copy/content, audits, repurposing, AI research/workflow help and white-label fulfillment. Search direct Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite and employer career pages first; then legitimate agency/consultant/creator overflow. Qualified/Watchlist requires an OPENED current listing/request plus a free professional apply/contact URL. Prefer <=72h; reject >14d unless explicitly still open. One opportunity per organization and skip buyers seen in prior 72h unless a materially new opening exists. Rank by payment probability x payout / operator effort / time-to-pay. Never infer contact info, dates, pay, budget, opening or intent. Reject all upfront-cost/pay-to-apply routes, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Empty hours are valid. Draft only; external submit stays human-gated.",
+          "default": "LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.",
           "max_length": 1200
         },
         {
           "name": "buyer_types",
           "label": "Buyer types",
           "required": false,
-          "default": "free-to-apply employers, agencies with overflow, consultants, creators, B2B teams, life-science companies/services, online businesses and small businesses with a public professional application/contact path",
+          "default": "biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages",
           "max_length": 800
         },
         {
           "name": "quantity",
           "label": "Max opportunities",
           "required": true,
-          "default": "8",
+          "default": "12",
           "max_length": 3
         },
         {
