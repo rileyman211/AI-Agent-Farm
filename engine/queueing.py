@@ -65,6 +65,8 @@ class AutomationQueue:
         self.passive_publish = PassivePublishPacketBuilder()
         self.short_video_review = ShortVideoReviewBuilder(self.path.parent.parent)
         self._short_video_review_failures: set[str] = set()
+        self._short_video_review_inflight: set[str] = set()
+        self._short_video_review_lock = threading.RLock()
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
@@ -457,11 +459,60 @@ class AutomationQueue:
             return None
         return next((m for m in self.store.state.get('missions', []) if m.get('id') == mission_id), None)
 
-    def _ensure_short_video_review(self, mission: Dict[str, Any]) -> Dict[str, Any] | None:
-        """Render a local review bundle once WATCHDOG/host quality passes.
+    def _short_video_review_worker(self, mission_id: str, fingerprint: str, failure_key: str) -> None:
+        workspace = getattr(self.engine, 'workspace', None)
+        try:
+            mission = self._mission(mission_id)
+            if not mission or workspace is None or not hasattr(workspace, 'root'):
+                return
+            root = workspace.root(mission_id)
+            receipt = self.short_video_review.build(mission, root)
+            review_meta = {
+                'version': 1,
+                'status': receipt.get('status'),
+                'fingerprint': receipt.get('fingerprint'),
+                'video_count': receipt.get('video_count'),
+                'review_root': receipt.get('review_root'),
+                'warnings': receipt.get('warnings') or [],
+                'external_publish_authorized': False,
+            }
+            action = workspace.runtime_write_json(
+                mission_id,
+                'meta/short_video_review.json',
+                review_meta,
+            )
+            with self.store.lock:
+                current = self._mission(mission_id)
+                if current:
+                    current['short_video_review'] = dict(review_meta)
+                    current.setdefault('host_audit', []).append(action)
+                    self.store.save()
+            if not receipt.get('reused'):
+                self.store.event(
+                    'SHORT_VIDEO_REVIEW',
+                    f"{receipt.get('video_count', 0)} rendered video(s) ready for Commander review",
+                    mission_id,
+                    review_root=receipt.get('review_root'),
+                    external_publish_authorized=False,
+                )
+        except Exception as exc:
+            with self._short_video_review_lock:
+                self._short_video_review_failures.add(failure_key)
+            self.store.event(
+                'SHORT_VIDEO_REVIEW',
+                f'local review render blocked: {str(exc)[:500]}',
+                mission_id,
+                pack_id='short_video_media_farm',
+            )
+        finally:
+            with self._short_video_review_lock:
+                self._short_video_review_inflight.discard(failure_key)
 
-        This runs before Commander approval so the operator reviews the actual MP4s.
-        It never approves or publishes anything.
+    def _ensure_short_video_review(self, mission: Dict[str, Any]) -> Dict[str, Any] | None:
+        """Start an idempotent background render once WATCHDOG/host quality passes.
+
+        The scheduler stays responsive while MP4s render. Commander approval remains
+        blocked until the host-owned review receipt reaches READY_FOR_REVIEW.
         """
         if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'short_video_media_farm':
             return None
@@ -469,6 +520,9 @@ class AutomationQueue:
             return None
         if str((mission.get('host_quality') or {}).get('decision') or '').upper() != 'PASS':
             return None
+        existing_meta = mission.get('short_video_review') or {}
+        if str(existing_meta.get('status') or '') == 'READY_FOR_REVIEW':
+            return existing_meta
         workspace = getattr(self.engine, 'workspace', None)
         if workspace is None or not hasattr(workspace, 'root'):
             return None
@@ -478,52 +532,38 @@ class AutomationQueue:
         except Exception:
             fingerprint = str(mission.get('id') or '')
         failure_key = f"{mission.get('id')}:{fingerprint}"
-        if failure_key in self._short_video_review_failures:
-            return None
-        try:
-            receipt = self.short_video_review.build(mission, root)
-        except Exception as exc:
-            self._short_video_review_failures.add(failure_key)
-            self.store.event(
-                'SHORT_VIDEO_REVIEW',
-                f'local review render blocked: {str(exc)[:500]}',
-                mission.get('id'),
-                pack_id='short_video_media_farm',
-            )
-            return None
+        with self._short_video_review_lock:
+            if failure_key in self._short_video_review_failures:
+                return None
+            if failure_key in self._short_video_review_inflight:
+                return {'status': 'RENDERING', 'fingerprint': fingerprint}
+            self._short_video_review_inflight.add(failure_key)
 
-        review_meta = {
-            'version': 1,
-            'status': receipt.get('status'),
-            'fingerprint': receipt.get('fingerprint'),
-            'video_count': receipt.get('video_count'),
-            'review_root': receipt.get('review_root'),
-            'warnings': receipt.get('warnings') or [],
-            'external_publish_authorized': False,
-        }
-        try:
-            action = workspace.runtime_write_json(
-                mission['id'],
-                'meta/short_video_review.json',
-                review_meta,
-            )
-            with self.store.lock:
-                current = self._mission(mission['id'])
-                if current:
-                    current['short_video_review'] = dict(review_meta)
-                    current.setdefault('host_audit', []).append(action)
-                    self.store.save()
-        except Exception:
-            pass
-        if not receipt.get('reused'):
-            self.store.event(
-                'SHORT_VIDEO_REVIEW',
-                f"{receipt.get('video_count', 0)} rendered video(s) ready for Commander review",
-                mission.get('id'),
-                review_root=receipt.get('review_root'),
-                external_publish_authorized=False,
-            )
-        return receipt
+        with self.store.lock:
+            current = self._mission(mission['id'])
+            if current:
+                current['short_video_review'] = {
+                    'version': 1,
+                    'status': 'RENDERING',
+                    'fingerprint': fingerprint,
+                    'external_publish_authorized': False,
+                }
+                self.store.save()
+
+        thread = threading.Thread(
+            target=self._short_video_review_worker,
+            args=(mission['id'], fingerprint, failure_key),
+            name=f"short-video-review-{str(mission['id'])[:8]}",
+            daemon=True,
+        )
+        thread.start()
+        self.store.event(
+            'SHORT_VIDEO_REVIEW',
+            'local MP4 review render started in background',
+            mission.get('id'),
+            pack_id='short_video_media_farm',
+        )
+        return {'status': 'RENDERING', 'fingerprint': fingerprint}
 
     def _reconcile_row(self, con, row):
         mission = self._mission(row['mission_id'])
