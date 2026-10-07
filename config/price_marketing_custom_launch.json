@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "status": "DISABLED_REVALIDATION_REQUIRED",
+  "name": "Price Marketing Custom Launch Intake",
+  "product": "Price Marketing Custom Launch Pack",
+  "price_usd": 149,
+  "stripe_payment_link_id": "",
+  "support_email": "pricemarketing727@gmail.com",
+  "gmail_labels": [
+    "Price Marketing/Custom Launch",
+    "Price Marketing/Needs Review",
+    "Price Marketing/Customer Assets"
+  ],
+  "payment_truth_rule": "Do not treat an email, form submission, or stated intent as payment. Begin paid fulfillment only after observed Stripe payment evidence.",
+  "checkout_intake_fields": [
+    "buyer name",
+    "business name",
+    "phone",
+    "restaurant/ordering or business URL when supplied",
+    "main offer/promotion when supplied"
+  ],
+  "remaining_customer_inputs": [
+    "logo file",
+    "brand colors if applicable",
+    "approved photos",
+    "menu/service details and exact prices used",
+    "destination URL for QR/CTA",
+    "preferred priority asset(s)",
+    "any legally required or brand-specific wording"
+  ],
+  "fulfillment_pipeline": [
+    "verify Stripe payment",
+    "label buyer thread",
+    "collect missing inputs",
+    "draft customization",
+    "internal factual/visual QA",
+    "prepare buyer preview",
+    "human approval before outbound customer send",
+    "customer revision round 1 if requested",
+    "customer revision round 2 if requested",
+    "final QA",
+    "human-approved final delivery"
+  ],
+  "revision_rounds_included": 2,
+  "outbound_rule": "Create drafts only until Riley approves the exact customer-facing message or delivery.",
+  "target_delivery": "2-3 business days after all required customer materials are received",
+  "readiness_issue": "Do not accept new $149 Custom sales until intake and fulfillment are revalidated and canonical policy is updated."
+}
