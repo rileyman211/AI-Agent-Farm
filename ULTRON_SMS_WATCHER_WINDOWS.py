@@ -257,6 +257,28 @@ def alert_cash_events(token: str, state: dict) -> bool:
     except Exception as exc:
         log(f"payment event check skipped: {exc}")
 
+    try:
+        direct = request_json("/api/direct-sales", token=token, timeout=10)
+        seen = set(state.get("direct_sale_notified") or [])
+        for row in direct.get("sales") or []:
+            rid = str(row.get("payment_reference") or row.get("id") or "")
+            if not rid or rid in seen:
+                continue
+            amount = row.get("amount") or ""
+            label = str(row.get("offer_label") or "direct product sale")
+            sid = send_sms(
+                "ULTRON DIRECT SALE VERIFIED\n"
+                f"{label[:180]}{': $' + str(amount) if amount != '' else ''}\n"
+                f"DASHBOARD: {DASHBOARD_URL}\n"
+                "Stripe reported a live paid session; delivery redirect was configured."
+            )
+            log(f"sent DIRECT_SALE ref={rid} twilio_sid={sid}")
+            seen.add(rid)
+            changed = True
+        state["direct_sale_notified"] = sorted(seen)[-500:]
+    except Exception as exc:
+        log(f"direct sale event check skipped: {exc}")
+
     return changed
 
 
