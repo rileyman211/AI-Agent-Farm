@@ -68,21 +68,21 @@
           "name": "quantity",
           "label": "Max prospects",
           "required": true,
-          "default": "30",
+          "default": "12",
           "max_length": 3
         },
         {
           "name": "categories",
           "label": "Category focus",
           "required": false,
-          "default": "restaurants, automotive, contractors, local retail, local services",
+          "default": "independent restaurants, caterers, contractors, home services, salons, barbers, spas, automotive shops, local retailers, professional local services, fitness businesses, pet services, specialty food businesses",
           "max_length": 600
         },
         {
           "name": "auto_prepare_count",
           "label": "Auto-build top sales packs",
           "required": true,
-          "default": "5",
+          "default": "4",
           "max_length": 2
         }
       ]
@@ -234,8 +234,8 @@
     },
     {
       "id": "digital_product_pilot",
-      "label": "Price Marketing Entry Product Builder",
-      "description": "Build and QA the staged Price Marketing restaurant entry products ($29 Starter first, then $49 Growth). Never claim a tier is live until deliverables, QA, and exact checkout verification exist.",
+      "label": "Price Marketing $29 Starter Builder",
+      "description": "Build and QA the $29 Restaurant Direct-Order Starter Kit first. Do not advertise or publish it until its actual deliverables pass QA and the exact $29 checkout is verified live.",
       "enabled": false,
       "workflow_id": "direct_digital_product",
       "run_mode": "auto",
@@ -243,7 +243,7 @@
       "token_budget": 110000,
       "stage_token_limit": 36000,
       "title_template": "{product_name} — digital product pilot",
-      "brief_template": "PRODUCT: {product_name}\nSUPPLIED RESEARCH: {research_notes}\nBuyer: independent restaurants/caterers pursuing direct orders, office lunch orders, and catering sales. Proposed price and demand are not validated until supported by evidence.\nCreate five original coordinated designs: catering_menu, office_lunch_flyer, order_sign, social_post, social_story. Save each in output/ as a separate PDF plus editable SVG. Use buyer-editable photo placeholders and clearly label example menu/pricing content. No unlicensed photography or existing client branding. Never invent Canva links or claim compatibility without testing.\nAlso create output/product_brief.md, listing_draft.md, buyer_instructions.md, license.md, editability_check.md and listing_preview.png. Listing copy must accurately identify editable formats, digital-only delivery, intended use, limitations, and AI usage when applicable. Supplied research is evidence to evaluate, not proof of demand. Keep buyer files free of internal QA notes.\nWATCHDOG must inspect every file, render PDFs, verify SVG editability, and check clipping/readability. Record actual methods/results/limitations in editability_check.md. Missing tools or unverified editability require REVISE. Stop for Commander approval; no publishing, spending, Etsy action, marketplace action, or account creation.\nAlso create output/BUYER_DOWNLOAD.zip containing exactly editable_sources/<design>.svg and pdf_samples/<design>.pdf for each of the five designs, buyer_instructions.txt and license.txt. The host validates this ZIP and requires WATCHDOG to name it. Preserve human review; packaging PASS does not prove usability, sales, publication, or authorization.",
+      "brief_template": "PRICE MARKETING ENTRY LADDER - STAGE 1 ONLY: Build the $29 Restaurant Direct-Order Starter Kit. This is a DIY instant-download product for independent restaurants/caterers. Required Starter scope includes: editable restaurant/catering promotional templates; direct-order layouts; catering/office-lunch layouts; social promotional designs; order/signage layouts; editable SVG source files; PDF samples/previews; commercial-use license for the buyer's business; simple editing instructions; instructions for replacing photos, prices, menu items and offers; QR-code placement instructions (do not claim a working QR is included); direct-order CTA examples; and a what-to-customize-first checklist. Positioning: Everything you need to turn your existing restaurant information into reusable direct-order and catering promotions. No guaranteed sales/revenue/ROI. This build does NOT prove the $29 tier is live. Do not invent/reuse a checkout URL. \n\nPRODUCT: {product_name}\nSUPPLIED RESEARCH: {research_notes}\nBuyer: independent restaurants/caterers pursuing direct orders, office lunch orders, and catering sales. Proposed price and demand are not validated until supported by evidence.\nCreate five original coordinated designs: catering_menu, office_lunch_flyer, order_sign, social_post, social_story. Save each in output/ as a separate PDF plus editable SVG. Use buyer-editable photo placeholders and clearly label example menu/pricing content. No unlicensed photography or existing client branding. Never invent Canva links or claim compatibility without testing.\nAlso create output/product_brief.md, listing_draft.md, buyer_instructions.md, license.md, editability_check.md and listing_preview.png. Listing copy must accurately identify editable formats, digital-only delivery, intended use, limitations, and AI usage when applicable. Supplied research is evidence to evaluate, not proof of demand. Keep buyer files free of internal QA notes.\nWATCHDOG must inspect every file, render PDFs, verify SVG editability, and check clipping/readability. Record actual methods/results/limitations in editability_check.md. Missing tools or unverified editability require REVISE. Stop for Commander approval; no publishing, spending, Etsy action, marketplace action, or account creation.\nAlso create output/BUYER_DOWNLOAD.zip containing exactly editable_sources/<design>.svg and pdf_samples/<design>.pdf for each of the five designs, buyer_instructions.txt and license.txt. The host validates this ZIP and requires WATCHDOG to name it. Preserve human review; packaging PASS does not prove usability, sales, publication, or authorization.",
       "parameters": [
         {
           "name": "product_name",
@@ -435,8 +435,8 @@
     },
     {
       "id": "content_affiliate_pilot",
-      "label": "Owned Content + Direct Product Conversion",
-      "description": "Build source-backed owned-channel buyer education, social drafts, tracking and publish checklists. Supports verified owned-product CTAs without requiring affiliate approval; no automatic publishing.",
+      "label": "Zero-Audience Distribution + Direct Product Conversion",
+      "description": "Prepare source-backed zero-audience distribution drafts for direct products using public professional outreach, owned Wix landing pages after approval, and promotion-permitted community/storefront routes. No owned social following required; no automatic publishing or sending.",
       "enabled": true,
       "workflow_id": "content_affiliate_pilot",
       "run_mode": "auto",
@@ -444,7 +444,7 @@
       "token_budget": 90000,
       "stage_token_limit": 24000,
       "title_template": "{topic} — content pilot",
-      "brief_template": "OWNED CONTENT / DIRECT PRODUCT CONVERSION PILOT\nTOPIC: {topic}\nAUDIENCE: {audience}\nCONTENT ID: {content_id}\nPRIMARY CTA: {cta_url}\nSUPPLIED EVIDENCE / OFFER RECORDS:\n{evidence}\nProduce reviewed local drafts only. Missing evidence stays UNKNOWN. When supplied evidence states CTA_TYPE=OWNED_DIRECT_PRODUCT and AFFILIATE_STATUS=NOT_APPLICABLE, use the verified owned CTA and DO NOT require affiliate approval or an affiliate disclosure. Affiliate approval is required only for an actual affiliate URL. Preserve any supplied product price exactly. Never call a paid product free; zero-cost/free distribution means no paid distribution spend. Never substitute Etsy, Upwork, or Price Marketing when they are excluded. Do not publish, send, charge, or claim observed sales/traffic without evidence.",
+      "brief_template": "ZERO-AUDIENCE DISTRIBUTION / DIRECT PRODUCT CONVERSION PILOT\nTOPIC: {topic}\nAUDIENCE: {audience}\nCONTENT ID: {content_id}\nPRIMARY CTA: {cta_url}\nSUPPLIED EVIDENCE / OFFER RECORDS:\n{evidence}\nThe operator does NOT have an owned social following/community, so do not make follower growth or an owned social account a prerequisite. Prioritize local drafts that can support: (1) direct professional restaurant/catering outreach, (2) the existing Wix destination after explicit publish approval, (3) promotion-permitted community threads only after current rules are verified, and (4) optional no-upfront storefront listing copy after human account/payout setup. Produce reviewed local drafts only. Missing evidence stays UNKNOWN. Preserve any verified product price exactly, but if a new tier is still BUILDING do not quote it externally or invent a checkout. Never call a paid product free; zero-cost/free distribution means no paid distribution spend. Never substitute Etsy, Upwork, paid ads, or affiliate-first monetization. Do not publish, send, create accounts, accept terms, charge, or claim observed sales/traffic without evidence.",
       "parameters": [
         {
           "name": "topic",
@@ -519,7 +519,7 @@
       "token_budget": 150000,
       "stage_token_limit": 35000,
       "title_template": "Free Application Scout — {query}",
-      "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Prefer direct ATS/employer listings and legitimate agency/consultant/creator overflow requests. Search snippets are discovery hints only: Qualified/Watchlist requires an opened current source and a free professional apply/contact path. Preserve strict lineage discovery -> qualification -> verification -> shortlist; never introduce a buyer downstream that was absent upstream. Prefer <=72h and normally reject >14d unless the opened source explicitly shows the opportunity remains open. One opportunity per organization; avoid buyers seen in the prior 72h unless a materially new opening exists. Never invent email, phone, dates, pay, budget, opening, experience, results, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Draft truthful application/proof/fulfillment packs only; external submission, login, 2FA, acceptance, invoicing, charging and publishing remain human-gated.",
+      "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Prefer direct ATS/employer role pages only. Do not substitute agency overflow, speculative consulting demand, generic company research, or marketplace gigs. Search snippets are discovery hints only: Qualified/Watchlist requires an opened current source and a free professional apply/contact path. Preserve strict lineage discovery -> qualification -> verification -> shortlist; never introduce a buyer downstream that was absent upstream. Prefer <=72h and normally reject >14d unless the opened source explicitly shows the opportunity remains open. One opportunity per organization; avoid buyers seen in the prior 72h unless a materially new opening exists. Never invent email, phone, dates, pay, budget, opening, experience, results, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Draft truthful application/proof packages only; external submission, login, 2FA, acceptance, invoicing, charging and publishing remain human-gated.",
       "parameters": [
         {
           "name": "query",
