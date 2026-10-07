@@ -9,6 +9,7 @@ from engine.runner import WorkflowEngine
 class _Workspace:
     def __init__(self, root):
         self._root = Path(root)
+
     def root(self, mission_id):
         return self._root
 
@@ -25,6 +26,25 @@ class CashLineageGuardTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_discovery_requires_opened_source_and_application_urls(self):
+        mission = {
+            'id': 'm1',
+            'workflow_id': 'active_cash_buyer_scout',
+            'host_tool_audit': [
+                {'tool': 'web.fetch', 'ok': True, 'url': 'https://example.com/jobs/123'},
+                {'tool': 'web.fetch', 'ok': True, 'url': 'https://apply.example.com/123'},
+            ],
+        }
+        payload = {'writes': [{'path': 'intelligence/buyer_discovery.json', 'content': json.dumps({'candidates': [
+            {'buyer_name': 'Verified Bio', 'sources': ['https://example.com/jobs/123'], 'public_contact': {'url': 'https://apply.example.com/123'}},
+            {'buyer_name': 'Invented Bio', 'sources': ['https://invented.invalid/jobs/9'], 'public_contact': {'url': 'https://invented.invalid/apply/9'}},
+        ]})}]}
+        out, changed = self.engine._sanitize_cash_discovery_payload(mission, 'discover', payload)
+        self.assertEqual(changed, 1)
+        body = json.loads(out['writes'][0]['content'])
+        self.assertEqual([x['buyer_name'] for x in body['candidates']], ['Verified Bio'])
+        self.assertEqual(body['host_rejections'][0]['buyer_name'], 'Invented Bio')
 
     def test_verify_cannot_invent_when_upstream_empty(self):
         (self.root / 'intelligence' / 'buyer_discovery.json').write_text(json.dumps({'candidates': []}), encoding='utf-8')
