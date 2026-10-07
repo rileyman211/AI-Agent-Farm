@@ -746,10 +746,12 @@ class WorkflowEngine:
             return payload, 0
         candidates = []
         # Small local models sometimes emit {"writes": {"file.md": "content"}}
-        # instead of the canonical writes array. Treat that dict as a file map and
-        # still enforce the exact stage allowlist below.
+        # or even {"plans/file.md": {...structured body...}} at the top level instead
+        # of the canonical writes array. Treat those shapes as candidate file maps;
+        # the exact stage allowlist below still prevents arbitrary writes.
         if isinstance(writes_value, dict) and not ({'path', 'content'} <= set(writes_value)):
             candidates.append(writes_value)
+        candidates.append(payload)
         direct = payload.get('output')
         if isinstance(direct, dict):
             candidates.append(direct)
@@ -781,7 +783,11 @@ class WorkflowEngine:
         seen=set()
         for mapping in candidates:
             for raw_path, content in mapping.items():
-                if not isinstance(content,str) or not content.strip():
+                if isinstance(content, (dict, list)):
+                    content = json.dumps(content, ensure_ascii=False, indent=2)
+                elif not isinstance(content, str):
+                    continue
+                if not content.strip():
                     continue
                 path=str(raw_path or '').replace('\\','/').lstrip('./')
                 if '/' not in path:

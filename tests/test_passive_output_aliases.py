@@ -42,6 +42,30 @@ class PassiveOutputAliasTests(unittest.TestCase):
             "intelligence/passive_niche_research.md",
         )
 
+    def test_top_level_structured_strategy_file_is_serialized_to_write(self):
+        payload = {
+            "plans/passive_catalog_strategy.md": {
+                "PRIMARY BUYER": "Independent consultants",
+                "EVIDENCE": "Opened source URL",
+                "ASSUMPTIONS / UNKNOWN": "Pricing unknown",
+                "PRODUCT 1": {"name": "Discovery toolkit"},
+                "PRODUCT 2": {"name": "Strategy bundle"},
+                "LEAD MAGNET": {"name": "Checklist"},
+                "BUNDLE": {"name": "Suite"},
+                "SAME PRIMARY BUYER": "Independent consultants",
+                "$0-UPFRONT FIRST-SALE PATH": "Owned/direct route",
+                "PLANNED CHECKOUT / FULFILLMENT AFTER APPROVAL": "Stripe only after approval",
+            },
+            "memory_candidates": [{"lesson": "ignore this non-file key"}],
+        }
+        normalized, count = WorkflowEngine._normalize_passive_output_aliases(
+            self.mission(), "strategy", payload
+        )
+        self.assertEqual(count, 1)
+        self.assertEqual(normalized["writes"][0]["path"], "plans/passive_catalog_strategy.md")
+        self.assertIsInstance(normalized["writes"][0]["content"], str)
+        self.assertIn('"PRIMARY BUYER": "Independent consultants"', normalized["writes"][0]["content"])
+
     def test_canonical_writes_take_precedence(self):
         payload = {
             "writes": [{"path": "output/product_1.md", "content": "canonical"}],
