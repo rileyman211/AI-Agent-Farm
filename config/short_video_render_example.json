@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "videos": [
+    {
+      "id": "ultron_001",
+      "title": "I gave my AI farm one job",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "scenes": [
+        {
+          "duration_seconds": 1.5,
+          "text": "I gave 5 AI agents one job.",
+          "voiceover": "I gave five AI agents one job.",
+          "asset_path": ""
+        },
+        {
+          "duration_seconds": 4.0,
+          "text": "Then the queue failed.",
+          "voiceover": "Then the queue failed, which was actually useful because it exposed the exact recovery loop."
+        },
+        {
+          "duration_seconds": 4.5,
+          "text": "Here is the fix.",
+          "voiceover": "I changed the workflow so the farm stops repeating dead work and routes the failure into a bounded repair step."
+        }
+      ]
+    }
+  ]
+}

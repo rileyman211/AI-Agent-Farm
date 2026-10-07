@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "updated_at": "2026-10-07",
+  "status": "HYPOTHESES_REQUIRING_FRESH_RESEARCH",
+  "channel": "AI Agent Farm / Build in Public",
+  "topics": [
+    {
+      "id": "sv-001",
+      "working_title": "I gave 5 AI agents one job. Here is what broke.",
+      "pillar": "agent_experiments",
+      "angle": "Show the real queue/failure loop, then the bounded fix.",
+      "monetization_hypothesis": "Build trust first; later point to an owned agent-workflow starter pack."
+    },
+    {
+      "id": "sv-002",
+      "working_title": "My AI farm had a failure loop. This is how I stopped it.",
+      "pillar": "agent_experiments",
+      "angle": "Failure-first engineering story with a concrete before/after workflow.",
+      "monetization_hypothesis": "Owned workflow templates or implementation guide after product validation."
+    },
+    {
+      "id": "sv-003",
+      "working_title": "Can a local AI model actually run useful business tasks?",
+      "pillar": "ai_workflows",
+      "angle": "Test local inference against one real bounded task and report the observed result.",
+      "monetization_hypothesis": "Relevant approved local-AI tooling affiliate or owned setup guide, never both unless the CTA remains clear."
+    },
+    {
+      "id": "sv-004",
+      "working_title": "Why most AI-agent demos are not actually autonomous",
+      "pillar": "ai_workflows",
+      "angle": "Explain approvals, external actions, truth boundaries, and failure recovery using the farm as the example.",
+      "monetization_hypothesis": "Lead magnet or owned automation checklist."
+    },
+    {
+      "id": "sv-005",
+      "working_title": "I tried replacing a paid AI API with a local model",
+      "pillar": "build_in_public",
+      "angle": "Show the motivation, setup, limitations, and actual observed tradeoffs without inventing savings.",
+      "monetization_hypothesis": "Approved tool affiliate only if genuinely relevant; otherwise owned setup notes/product."
+    },
+    {
+      "id": "sv-006",
+      "working_title": "I am building an AI agent that helps make this exact video",
+      "pillar": "build_in_public",
+      "angle": "Recursive behind-the-scenes episode covering research, script, render manifest, QA, and local render.",
+      "monetization_hypothesis": "Directly supports the future owned short-video workflow pack."
+    },
+    {
+      "id": "sv-007",
+      "working_title": "Can an AI farm make its first verified dollar?",
+      "pillar": "build_in_public",
+      "angle": "Document the experiment with strict click/sale/payout truth boundaries and no guaranteed-income framing.",
+      "monetization_hypothesis": "Audience growth plus future owned product; do not manufacture a revenue event."
+    }
+  ],
+  "rules": [
+    "Seeds are starting hypotheses, not evidence of demand.",
+    "Fresh platform/topic research must happen before production.",
+    "Observed results must remain distinct from projections or goals.",
+    "Do not publish a revenue claim unless supported by recorded evidence."
+  ]
+}
