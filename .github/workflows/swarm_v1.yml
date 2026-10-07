@@ -18,5 +18,20 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Compile swarm integration
         run: python -m py_compile engine/swarm.py engine/providers.py engine/runner.py engine/runtime_lock.py runtime.py
-      - name: Run swarm and queue regressions
-        run: python -m unittest tests.test_swarm tests.test_local_ollama_reliability tests.test_automation tests.test_runtime_singleton tests.test_state_compaction tests.test_content_research_routing tests.test_passive_output_aliases tests.test_evidence_host_fetch tests.test_state_store_concurrency -v
+      - name: Run swarm, cash-scout, queue and evidence regressions
+        run: >-
+          python -m unittest
+          tests.test_swarm
+          tests.test_local_ollama_reliability
+          tests.test_automation
+          tests.test_runtime_singleton
+          tests.test_state_compaction
+          tests.test_content_research_routing
+          tests.test_passive_output_aliases
+          tests.test_evidence_host_fetch
+          tests.test_state_store_concurrency
+          tests.test_cash_lineage_guard
+          tests.test_runner_web_research_fallback
+          tests.test_life_science_focus
+          tests.test_life_science_passive_coexistence
+          -v
