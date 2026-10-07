@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "policy": "ZERO-UPFRONT CASH-RECOVERY MODE: prioritize free direct-employer applications plus the new Price Marketing product-led restaurant funnel. The $29/$49/$149 ladder is staged and may not be externally advertised until each tier has deliverables + QA + verified checkout. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits and paid ads remain blocked.",
+  "policy": "FIRST-CASH DIRECT-EMPLOYER / LIFE-SCIENCE MODE: prioritize free direct-employer applications first, then source-backed life-science B2B work. Price Marketing, restaurant-product acquisition, Etsy, Upwork/Connects, Fiverr, paid marketplaces, application fees, deposits and paid ads are disabled from automatic routing for now.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
@@ -121,8 +121,8 @@
     {
       "id": "restaurant_starter_29",
       "label": "Restaurant Direct-Order Starter Kit",
-      "enabled": true,
-      "cash_priority": 70,
+      "enabled": false,
+      "cash_priority": 0,
       "speed_score": 45,
       "typical_price": "$29",
       "workflow_pack_id": "digital_product_pilot",
