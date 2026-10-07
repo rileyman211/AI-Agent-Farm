@@ -1,0 +1,42 @@
+{
+  "id": "direct_employer_application",
+  "name": "Direct Employer Application Pack",
+  "description": "Verify one current direct-employer role and build a truthful local application/proof package without submission.",
+  "max_revisions": 2,
+  "require_approval": true,
+  "stages": [
+    {
+      "id": "verify_role",
+      "agent_id": "oracle",
+      "label": "ROLE PAGE VERIFICATION",
+      "instructions": "Use the supplied employer, role title, source URL, application URL and evidence. If host web evidence is present, treat it as primary current evidence. Do not invent requirements or applicant facts. You MUST write intelligence/role_evidence.json with employer, role_title, source_url, application_url, current_status, location, employment_type, responsibilities[], requirements[], preferred_qualifications[], evidence[], unknowns[], checked_at."
+    },
+    {
+      "id": "fit_plan",
+      "agent_id": "vector",
+      "label": "TRUTHFUL FIT + INPUT PLAN",
+      "instructions": "Read intelligence/role_evidence.json. Build a requirement-by-requirement fit plan that separates VERIFIED PROJECT EVIDENCE, USER FACT REQUIRED, UNKNOWN, and NOT CLAIMABLE. Never infer degrees, employment history, work authorization, years of experience, certifications, compensation expectations, or location. You MUST write plans/application_fit.md and plans/human_inputs.json. human_inputs.json must list only the missing user-supplied facts needed before a real application."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "APPLICATION + PROOF PACKAGE BUILD",
+      "instructions": "Read intelligence/role_evidence.json, plans/application_fit.md and plans/human_inputs.json. Produce truthful drafts only. Use the supplied ULTRON project proof context only when relevant, and describe it as a local/GitHub software project without invented users, revenue, production scale, or business outcomes. You MUST write all five files: output/application_brief.md, output/resume_tailoring.md, output/cover_letter_draft.md, output/proof_project.md, output/application_checklist.md. The cover letter must clearly mark any applicant-specific fact still requiring human input instead of inventing it."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "APPLICATION TRUTH / COMPLETENESS QA",
+      "instructions": [
+        "Inspect intelligence/role_evidence.json, plans/application_fit.md, plans/human_inputs.json, output/application_brief.md, output/resume_tailoring.md, output/cover_letter_draft.md, output/proof_project.md and output/application_checklist.md. PASS only if the role/application URL is source-backed, all five output files physically exist, claims are traceable to role evidence or supplied project context, and applicant-only facts are clearly marked as human input. Reject invented credentials, fake outcomes, fake employment history, fake eligibility, or any claim that an application was submitted. You MUST write qa/application_report.md."
+      ],
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "COMMANDER-APPROVED APPLICATION PACKAGE"
+    }
+  ]
+}
