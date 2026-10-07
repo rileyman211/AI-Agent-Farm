@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "policy": "FIRST-CASH DIRECT-EMPLOYER / LIFE-SCIENCE MODE: prioritize free direct-employer applications first, then source-backed life-science B2B work. Price Marketing, restaurant-product acquisition, Etsy, Upwork/Connects, Fiverr, paid marketplaces, application fees, deposits and paid ads are disabled from automatic routing for now.",
+  "version": 5,
+  "policy": "CASH-CONVERSION MODE: prioritize existing submitted/direct-employer opportunities and the verified live $29 Restaurant Direct-Order Starter Kit. Use conditional direct-employer refill only when backlog is low. Price Marketing owned zero-cost distribution is allowed. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits and paid ads remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
@@ -95,7 +95,8 @@
       "canonical_product": "Restaurant Direct-Order Marketing Kit",
       "canonical_price_usd": 19,
       "legacy_fallback": true,
-      "replacement": "config/price_marketing_entry_ladder.json"
+      "replacement": "config/price_marketing_entry_ladder.json",
+      "readiness": "RETIRED_LEGACY_19"
     },
     {
       "id": "content_affiliate",
@@ -116,7 +117,7 @@
       "typical_price": "$29-$149 entry -> $450+ upsell",
       "workflow_pack_id": "price_client_acquisition",
       "price_marketing_acquisition": true,
-      "cold_start_action": "Use the canonical $29/$49/$149 restaurant entry ladder. Build/QA missing tier deliverables first. Do not quote unfinished tiers. Once ready, lead cold restaurant prospects with a relevant low-ticket product or one personalized preview, then upsell to Price Marketing services only after fit/interest."
+      "cold_start_action": "Use zero-cost owned distribution and prepared marketing around the verified $29 Starter only. Do not promote $49/$149 or paid ads. Cold external sends remain human-gated."
     },
     {
       "id": "restaurant_starter_29",
@@ -134,7 +135,7 @@
       "stripe_price_id": "price_1UNx9zIVP6IwaaNgTao2qiFQ",
       "stripe_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
       "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
-      "cold_start_action": "Sell only the verified $29 Starter checkout. Successful Stripe checkout redirects to buyer delivery. Do not claim a sale until Stripe settlement evidence is observed."
+      "cold_start_action": "Promote only the verified $29 Starter through zero-cost owned/distribution channels. Do not record revenue until verified live Stripe payment evidence exists."
     },
     {
       "id": "restaurant_growth_49",
