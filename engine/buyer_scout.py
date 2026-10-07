@@ -68,6 +68,7 @@ class BuyerScoutPolicy:
         self.watchlist_min = float(scoring.get('watchlist_min', 5))
         self.allowed_offers = set(self.config.get('allowed_offer_ids') or [])
         self.blocked_source_hosts = {str(x).strip().lower() for x in (self.config.get('blocked_source_hosts') or []) if str(x).strip()}
+        self.preferred_source_hosts = {str(x).strip().lower() for x in (self.config.get('preferred_source_hosts') or []) if str(x).strip()}
         self.upwork_locked = bool(self.config.get('upwork_locked'))
 
     def policy_hash(self) -> str:
@@ -169,6 +170,13 @@ class BuyerScoutPolicy:
         contact_channel = _text(contact.get('channel'), 80).lower()
         contact_ref = _text(contact.get('reference'), 1000)
         contact_url = _url(contact.get('url'))
+        if (
+            direct_role
+            and not application_url
+            and contact_channel in {'application', 'ats', 'career_page'}
+            and contact_url
+        ):
+            application_url = contact_url
         if direct_role and application_url:
             contact_channel = contact_channel or 'ats'
             contact_ref = contact_ref or role_title or 'direct application'
@@ -183,7 +191,37 @@ class BuyerScoutPolicy:
             u = _url(raw.get('url') if isinstance(raw, dict) else raw)
             if u:
                 verification_sources.append(u)
-        verified = bool(verification) and verdict in {'qualified', 'pass', 'keep', 'confirmed', 'verified'} and bool(verification_sources or _list(verification.get('checks_attempted')))
+        checks_attempted = [
+            _text(x, 300).lower()
+            for x in _list(verification.get('checks_attempted'))
+            if _text(x, 300)
+        ]
+        verified = bool(verification) and verdict in {
+            'qualified', 'pass', 'keep', 'confirmed', 'verified', 'current', 'open'
+        } and bool(verification_sources or checks_attempted)
+        try:
+            application_host = (urlparse(application_url).hostname or '').lower() if application_url else ''
+        except Exception:
+            application_host = ''
+        trusted_ats = bool(
+            application_host
+            and any(
+                application_host == host or application_host.endswith('.' + host)
+                for host in self.preferred_source_hosts
+            )
+        )
+        current_open = verification.get('current_open') is True
+        if (
+            not current_open
+            and direct_role
+            and trusted_ats
+            and verified_verdict
+            and bool(application_url)
+            and bool(verification_sources or checks_attempted)
+        ):
+            current_open = True
+        if direct_role and not current_open:
+            verified = False
 
         host_notes = []
         direct_application = (
@@ -228,6 +266,8 @@ class BuyerScoutPolicy:
             host_notes.append('candidate is marked do-not-contact')
         if verdict in {'reject', 'rejected', 'skip', 'failed', 'expired', 'not_current', 'not-current', 'unverified'}:
             host_notes.append('adversarial verification rejected or expired the opportunity')
+        if direct_role and not current_open:
+            host_notes.append('direct role lacks explicit current_open=true verification from the latest opened role-page check')
 
         if host_notes:
             classification = 'Skip'
@@ -461,9 +501,20 @@ class BuyerScoutOS:
         if not row or row['classification'] != 'Qualified':
             return None
         d = dict(row)
-        if d.get('pack_job_id'):
-            return d['pack_job_id']
         contact = self._parse_json(d.get('public_contact_json'), {})
+        jobs = []
+        try:
+            jobs = self.automation.snapshot(job_limit=300).get('jobs') or []
+        except Exception:
+            jobs = []
+        existing_job_id = d.get('pack_job_id')
+        existing_job = next((x for x in jobs if x.get('id') == existing_job_id), None) if existing_job_id else None
+        if existing_job and str(existing_job.get('state') or '') in {'QUEUED','STARTING','RUNNING','WAITING_HUMAN','COMPLETE'}:
+            return existing_job_id
+        if existing_job_id and existing_job is None:
+            # Snapshot may be bounded; avoid creating a duplicate when the host cannot
+            # currently prove the old job is terminal.
+            return existing_job_id
         sources = self._parse_json(d.get('sources_json'), [])
         verification = self._parse_json(d.get('verification_json'), {})
         source_url = ''
@@ -486,6 +537,19 @@ class BuyerScoutOS:
                 'verification': verification,
                 'cash_fit_score': float(d.get('cash_fit_score') or 0),
             }
+            base_idem = f'buyer-scout-application:{fingerprint}'
+            retry_jobs = [
+                x for x in jobs
+                if str(x.get('idempotency_key') or '').startswith(base_idem + ':retry-')
+            ]
+            retry_no = len(retry_jobs)
+            if existing_job and str(existing_job.get('state') or '') in {'FAILED','CANCELLED','SKIPPED'}:
+                if retry_no >= 2:
+                    return existing_job_id
+                retry_no += 1
+                idempotency_key = f'{base_idem}:retry-{retry_no}'
+            else:
+                idempotency_key = base_idem
             job = self.automation.enqueue('direct_employer_application_pack', {
                 'employer': d['buyer_name'],
                 'role_title': _text(verification.get('role_title') or verification.get('title'), 300) or d.get('need_statement') or _text(contact.get('reference'), 300) or 'Verified direct-employer role',
@@ -498,7 +562,7 @@ class BuyerScoutOS:
                     'and GitHub-backed source control. Use only role-relevant technical/project evidence and do not '
                     'claim external users, revenue, production scale, or business outcomes.'
                 ),
-            }, [], priority=110, idempotency_key=f'buyer-scout-application:{fingerprint}')
+            }, [], priority=110, idempotency_key=idempotency_key)
             with self.lock, closing(self.db()) as c, c:
                 c.execute('UPDATE buyer_scout_candidates SET pack_job_id=?,updated_at=? WHERE fingerprint=?', (job['id'], utcnow(), fingerprint))
             if opportunity_id:
@@ -584,19 +648,68 @@ class BuyerScoutOS:
                 except Exception as exc:
                     with self.lock, closing(self.db()) as c, c:
                         c.execute('UPDATE buyer_scout_runs SET state=?,error=?,updated_at=? WHERE id=?', ('NEEDS_ATTENTION', _text(exc, 2000), utcnow(), run['id']))
-        job_map = {x.get('id'): x for x in self.automation.snapshot(job_limit=300).get('jobs') or []}
+        latest_jobs = self.automation.snapshot(job_limit=300).get('jobs') or []
+        job_map = {x.get('id'): x for x in latest_jobs}
         with closing(self.db()) as c:
-            pack_rows = [dict(x) for x in c.execute('SELECT opportunity_id,pack_job_id FROM buyer_scout_candidates WHERE opportunity_id IS NOT NULL AND pack_job_id IS NOT NULL')]
+            pack_rows = [dict(x) for x in c.execute(
+                'SELECT fingerprint,opportunity_id,pack_job_id FROM buyer_scout_candidates WHERE opportunity_id IS NOT NULL AND pack_job_id IS NOT NULL'
+            )]
         for candidate in pack_rows:
             job = job_map.get(candidate.get('pack_job_id'))
-            if not job or job.get('state') not in {'WAITING_HUMAN', 'COMPLETE'}:
-                continue
             try:
                 opp = self.active_cash.get(int(candidate['opportunity_id']))
-                if opp.get('status') == 'PREPARING_LOCAL':
-                    self.active_cash.update_status({'id': int(candidate['opportunity_id']), 'status': 'DRAFT_READY', 'note': 'Buyer-specific local package reached the human review gate. No outreach has been sent.'})
             except Exception:
-                pass
+                continue
+
+            # Manual/host recovery may create a new application-pack job after an older
+            # child failed. Adopt the newest successful/review-ready job for the exact
+            # source URL so the opportunity does not remain stuck on a stale failed id.
+            if not job or job.get('state') not in {'WAITING_HUMAN', 'COMPLETE'}:
+                source_url = str(opp.get('source_url') or '').strip()
+                matches = []
+                if source_url:
+                    for candidate_job in latest_jobs:
+                        if str(candidate_job.get('pack_id') or '') != 'direct_employer_application_pack':
+                            continue
+                        if str(candidate_job.get('state') or '') not in {'WAITING_HUMAN', 'COMPLETE'}:
+                            continue
+                        try:
+                            params = json.loads(candidate_job.get('params_json') or '{}')
+                        except Exception:
+                            params = {}
+                        if source_url in {
+                            str(params.get('source_url') or '').strip(),
+                            str(params.get('application_url') or '').strip(),
+                        }:
+                            matches.append(candidate_job)
+                if matches:
+                    matches.sort(key=lambda x: str(x.get('updated_at') or ''), reverse=True)
+                    job = matches[0]
+                    with self.lock, closing(self.db()) as c, c:
+                        c.execute(
+                            'UPDATE buyer_scout_candidates SET pack_job_id=?,updated_at=? WHERE fingerprint=?',
+                            (job.get('id'), utcnow(), candidate['fingerprint'])
+                        )
+
+            if job and job.get('state') in {'WAITING_HUMAN', 'COMPLETE'}:
+                try:
+                    if opp.get('status') == 'PREPARING_LOCAL':
+                        self.active_cash.update_status({
+                            'id': int(candidate['opportunity_id']),
+                            'status': 'DRAFT_READY',
+                            'note': 'Buyer-specific local package reached the human review gate. No outreach has been sent.'
+                        })
+                except Exception:
+                    pass
+                continue
+
+            # Bounded automatic recovery: failed/cancelled local package jobs get up to
+            # two fresh retries. _prepare_candidate uses unique retry idempotency keys.
+            if job and str(job.get('state') or '') in {'FAILED','CANCELLED','SKIPPED'}:
+                try:
+                    self._prepare_candidate(candidate['fingerprint'])
+                except Exception:
+                    pass
     def _run_public(self, row: Dict[str, Any]):
         row = dict(row)
         row['counts'] = self._parse_json(row.pop('counts_json', '{}'), {})
