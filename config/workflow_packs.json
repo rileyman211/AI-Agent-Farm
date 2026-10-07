@@ -1,5 +1,5 @@
 {
-  "version": 40,
+  "version": 41,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -782,6 +782,56 @@
           "required": false,
           "default": "No Etsy; non-Price-Marketing; $0 upfront preferred; legitimate digital-product delivery; operator approval required for account/publish/payment actions",
           "max_length": 1800
+        }
+      ]
+    },
+    {
+      "id": "short_video_media_farm",
+      "label": "Owned AI Short-Video Media Farm",
+      "description": "Research, script, package, and QA original owned short-form media for YouTube Shorts, TikTok, Instagram Reels, and Facebook Reels with a direct-product/affiliate/sponsor/platform monetization ladder. No auto-publishing.",
+      "enabled": true,
+      "workflow_id": "short_video_media_farm",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 120000,
+      "stage_token_limit": 34000,
+      "title_template": "Short-Video Media Farm — {channel_angle}",
+      "brief_template": "OWNED AI SHORT-VIDEO MEDIA FARM\\nCHANNEL ANGLE: {channel_angle}\\nPLATFORMS: {platforms}\\nBATCH SIZE: {batch_size}\\nPRIMARY MONETIZATION CTA: {primary_cta}\\nEXTRA NOTES: {notes}\\n\\nRead config/short_video_media.json and docs/SHORT_VIDEO_MEDIA_FARM_PROMPT.md as host-owned policy. Build original owned media, not clip-repost spam. Default toward real AI Agent Farm / build-in-public material when it fits. Prefer one 65-90 second master plus a 20-40 second derivative per strong idea. Research current platform rules before making eligibility claims. Monetization priority: owned product/direct checkout -> approved relevant affiliate -> sponsor/UGC -> platform programs once actually eligible. NO AUTO-PUBLISH, NO AUTO-SPEND, NO ACCOUNT CREATION, NO FAKE METRICS OR INCOME CLAIMS. Stop for Commander approval.",
+      "parameters": [
+        {
+          "name": "channel_angle",
+          "label": "Channel angle",
+          "required": false,
+          "default": "AI Agent Farm / build in public: AI agents, automations, useful workflows, transparent experiments",
+          "max_length": 1000
+        },
+        {
+          "name": "platforms",
+          "label": "Platforms",
+          "required": false,
+          "default": "YouTube Shorts, TikTok, Instagram Reels, Facebook Reels",
+          "max_length": 500
+        },
+        {
+          "name": "batch_size",
+          "label": "Batch size",
+          "required": false,
+          "default": "7",
+          "max_length": 3
+        },
+        {
+          "name": "primary_cta",
+          "label": "Primary monetization CTA",
+          "required": false,
+          "default": "Build toward an owned digital product or toolkit with approved direct checkout; use affiliate links only after program approval",
+          "max_length": 1200
+        },
+        {
+          "name": "notes",
+          "label": "Extra notes",
+          "required": false,
+          "default": "Start with $0-upfront tools where practical. Optimize for originality, retention, useful information, and repeatable series.",
+          "max_length": 3000
         }
       ]
     }
