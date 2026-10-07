@@ -1,5 +1,5 @@
 {
-  "version": 39,
+  "version": 40,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -510,14 +510,14 @@
     },
     {
       "id": "active_cash_buyer_scout",
-      "label": "Life-Science First Cash Scout",
-      "description": "Zero-upfront life-science B2B/direct-employer scout with public evidence, no Upwork/Fiverr/Etsy/Price Marketing.",
+      "label": "First-Cash Direct Employer Scout",
+      "description": "Current free direct-employer/ATS role scout with opened-source verification; no speculative company-demand research.",
       "enabled": true,
       "workflow_id": "active_cash_buyer_scout",
       "run_mode": "auto",
       "delivery_recipe_id": null,
-      "token_budget": 225000,
-      "stage_token_limit": 50000,
+      "token_budget": 150000,
+      "stage_token_limit": 35000,
       "title_template": "Free Application Scout — {query}",
       "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Prefer direct ATS/employer listings and legitimate agency/consultant/creator overflow requests. Search snippets are discovery hints only: Qualified/Watchlist requires an opened current source and a free professional apply/contact path. Preserve strict lineage discovery -> qualification -> verification -> shortlist; never introduce a buyer downstream that was absent upstream. Prefer <=72h and normally reject >14d unless the opened source explicitly shows the opportunity remains open. One opportunity per organization; avoid buyers seen in the prior 72h unless a materially new opening exists. Never invent email, phone, dates, pay, budget, opening, experience, results, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Draft truthful application/proof/fulfillment packs only; external submission, login, 2FA, acceptance, invoicing, charging and publishing remain human-gated.",
       "parameters": [
@@ -525,29 +525,76 @@
           "name": "query",
           "label": "Search mission",
           "required": true,
-          "default": "LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.",
+          "default": "FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Require an opened current role page and direct free application URL. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science roles. Do not use generic company/CRO/CDMO research or inferred B2B demand.",
           "max_length": 1200
         },
         {
           "name": "buyer_types",
           "label": "Buyer types",
           "required": false,
-          "default": "biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages",
+          "default": "direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science employers",
           "max_length": 800
         },
         {
           "name": "quantity",
           "label": "Max opportunities",
           "required": true,
-          "default": "12",
+          "default": "5",
           "max_length": 3
         },
         {
           "name": "auto_prepare_count",
           "label": "Auto-prepare top verified opportunities",
           "required": true,
-          "default": "5",
+          "default": "3",
           "max_length": 2
+        }
+      ]
+    },
+    {
+      "id": "direct_employer_application_pack",
+      "label": "Direct Employer Application Pack",
+      "description": "Build a truthful role-specific application, resume-tailoring, cover-letter and ULTRON proof-project package for one verified free direct-employer opening.",
+      "enabled": true,
+      "workflow_id": "direct_employer_application",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 110000,
+      "stage_token_limit": 30000,
+      "title_template": "Application Pack — {employer} — {role_title}",
+      "brief_template": "DIRECT EMPLOYER APPLICATION PREP.\nEMPLOYER: {employer}\nROLE: {role_title}\nSOURCE URL: {source_url}\nDIRECT APPLICATION URL: {application_url}\nVERIFIED SCOUT EVIDENCE:\n{evidence}\n\nPORTFOLIO / PROOF CONTEXT:\n{proof_context}\n\nBuild local application drafts only. Never submit, log in, accept terms, answer legal/eligibility questions, or invent applicant facts. Treat legal name, email/phone, location, work authorization, education, employment history, years of experience, certifications, availability and compensation expectations as human-only unless explicitly supplied.",
+      "parameters": [
+        {
+          "name": "employer",
+          "required": true,
+          "max_length": 240
+        },
+        {
+          "name": "role_title",
+          "required": true,
+          "max_length": 300
+        },
+        {
+          "name": "source_url",
+          "required": true,
+          "max_length": 1000
+        },
+        {
+          "name": "application_url",
+          "required": true,
+          "max_length": 1000
+        },
+        {
+          "name": "evidence",
+          "required": false,
+          "default": "Verified by Buyer Scout; see supplied source URL and application URL.",
+          "max_length": 6000
+        },
+        {
+          "name": "proof_context",
+          "required": false,
+          "default": "ULTRON / AI Agent Farm: a local Python multi-agent orchestration project using Ollama, durable automation queues, host-owned QA gates, failure recovery, direct public research tools, and GitHub-backed source control. Use only features supported by the project; do not claim external users, revenue, scale, or production outcomes.",
+          "max_length": 3000
         }
       ]
     },
