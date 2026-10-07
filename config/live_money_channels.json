@@ -1,105 +1,66 @@
-﻿{
-    "version":  1,
-    "updated_at_utc":  "2026-10-07T14:45:28.7933969Z",
-    "canonical_payment_provider":  "stripe_live",
-    "stripe":  {
-                   "ready":  true,
-                   "account_name":  "Price Marketing",
-                   "account_context":  "acct_1UMcsxIVP6IwaaNg",
-                   "livemode":  true,
-                   "offers":  [
-                                  {
-                                      "id":  "quick_marketing_audit_35",
-                                      "label":  "Quick Marketing Audit",
-                                      "price_usd":  35,
-                                      "product_id":  "prod_VNTMwMHgwoGVK1",
-                                      "price_id":  "price_1UMiQRIVP6IwaaNg0xtcoehf",
-                                      "payment_link_id":  "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
-                                      "payment_url":  "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
-                                      "fulfillment":  "Website/Google/CTA review plus 3 priority fixes; digital delivery within 24 hours after required business details are confirmed.",
-                                      "priority":  100,
-                                      "intake":  {
-                                                     "business_name_required":  true,
-                                                     "website_or_google_profile_required":  true,
-                                                     "focus_optional":  true
-                                                 }
-                                  },
-                                  {
-                                      "id":  "same_day_promo_pack_49",
-                                      "label":  "Same-Day Promo Pack",
-                                      "price_usd":  49,
-                                      "product_id":  "prod_VNTNF5PRjGEumA",
-                                      "price_id":  "price_1UMiQTIVP6IwaaNgFdzqAdMW",
-                                      "payment_link_id":  "plink_1UMiQgIVP6IwaaNg9bQArla0",
-                                      "payment_url":  "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
-                                      "fulfillment":  "One flyer, one square social post, one verified QR/CTA graphic, and one revision.",
-                                      "priority":  95,
-                                      "intake":  {
-                                                     "business_name_required":  true,
-                                                     "website_or_business_page_required":  true,
-                                                     "promotion_goal_required":  true
-                                                 }
-                                  },
-                                  {
-                                      "id":  "restaurant_starter_29",
-                                      "label":  "Restaurant Direct-Order Starter Kit",
-                                      "price_usd":  29,
-                                      "product_id":  "prod_VOj30swi3the5k",
-                                      "price_id":  "price_1UNvc4IVP6IwaaNgqD3UAx43",
-                                      "payment_link_id":  "plink_1UNvcHIVP6IwaaNgBscVu4DR",
-                                      "payment_url":  "https://buy.stripe.com/4gM28sf0M9EJ7hhdWF4F209",
-                                      "fulfillment":  "Auto-delivery to hidden Price Marketing Starter fulfillment page with private base-kit ZIP.",
-                                      "priority":  98,
-                                      "auto_delivery":  true
-                                  },
-                                  {
-                                      "id":  "restaurant_growth_49",
-                                      "label":  "Restaurant Growth Marketing Kit",
-                                      "price_usd":  49,
-                                      "product_id":  "prod_VOj4e3A0ITqxqA",
-                                      "price_id":  "price_1UNvc6IVP6IwaaNgrm0i6ZqP",
-                                      "payment_link_id":  "plink_1UNvcJIVP6IwaaNgRexzTh0q",
-                                      "payment_url":  "https://buy.stripe.com/8x2dRa8Co6sxfNNaKt4F20a",
-                                      "fulfillment":  "Auto-delivery to hidden Price Marketing Growth fulfillment center with base kit plus expanded Growth assets.",
-                                      "priority":  100,
-                                      "auto_delivery":  true
-                                  },
-                                  {
-                                      "id":  "price_marketing_custom_launch_149",
-                                      "label":  "Price Marketing Custom Launch Pack",
-                                      "price_usd":  149,
-                                      "product_id":  "prod_VOj4HcZmTr9Sfz",
-                                      "price_id":  "price_1UNvc7IVP6IwaaNgzMaHWM2J",
-                                      "payment_link_id":  "plink_1UNvcLIVP6IwaaNgLfT0uKt1",
-                                      "payment_url":  "https://buy.stripe.com/00wfZi7yk8AFbxx8Cl4F20b",
-                                      "fulfillment":  "Paid custom service: checkout intake plus buyer-supplied approved logo/photos/menu details; up to 6 finished promotional assets and supporting copy, with up to 2 revision rounds.",
-                                      "priority":  96,
-                                      "auto_delivery":  false
-                                  }
-                              ]
-               },
-    "wix_fallback":  {
-                         "ready":  true,
-                         "note":  "Previously created active Wix payment links remain available as a fallback checkout route."
-                     },
-    "truth_boundary":  "Live checkout links do not prove a sale, available balance, payout, or bank arrival. The paid $19 download is delivered through a private signed Wix Media URL rather than a public repository path.",
-    "digital_product_fulfillment":  {
-                                        "status":  "READY",
-                                        "site":  "Price Marketing on pricemarketing727@gmail.com",
-                                        "starter_offer_id":  "restaurant_starter_29",
-                                        "starter_price_usd":  29,
-                                        "starter_payment_link_id":  "plink_1UNvcHIVP6IwaaNgBscVu4DR",
-                                        "starter_payment_url":  "https://buy.stripe.com/4gM28sf0M9EJ7hhdWF4F209",
-                                        "growth_offer_id":  "restaurant_growth_49",
-                                        "growth_price_usd":  49,
-                                        "growth_payment_link_id":  "plink_1UNvcJIVP6IwaaNgRexzTh0q",
-                                        "growth_payment_url":  "https://buy.stripe.com/8x2dRa8Co6sxfNNaKt4F20a",
-                                        "custom_offer_id":  "price_marketing_custom_launch_149",
-                                        "custom_price_usd":  149,
-                                        "custom_payment_link_id":  "plink_1UNvcLIVP6IwaaNgLfT0uKt1",
-                                        "custom_payment_url":  "https://buy.stripe.com/00wfZi7yk8AFbxx8Cl4F20b",
-                                        "base_media_file_id":  "df2f28_082c6a9d60b94511953a8a703a6af2eb.zip",
-                                        "private_delivery":  true,
-                                        "truth_boundary":  "Configured live checkout and fulfillment do not prove a completed payment, buyer download, available payout balance, or bank arrival."
-                                    }
+{
+  "version": 2,
+  "updated_at_utc": "2026-10-07T17:35:00Z",
+  "canonical_payment_provider": "stripe_live",
+  "stripe": {
+    "ready": true,
+    "account_name": "Price Marketing",
+    "account_context": "acct_1UMcsxIVP6IwaaNg",
+    "livemode": true,
+    "offers": [
+      {
+        "id": "restaurant_starter_29",
+        "label": "Restaurant Direct-Order Starter Kit",
+        "status": "LIVE_AUTODELIVERY",
+        "enabled": true,
+        "price_usd": 29,
+        "product_id": "prod_VOkf1nPG1XKdvI",
+        "price_id": "price_1UNx9zIVP6IwaaNgTao2qiFQ",
+        "payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+        "payment_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+        "fulfillment": "Successful checkout redirects to the verified buyer-delivery folder.",
+        "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+        "priority": 100,
+        "auto_delivery": true
+      },
+      {
+        "id": "restaurant_growth_49",
+        "label": "Restaurant Growth Marketing Kit",
+        "status": "DISABLED_REBUILD_REQUIRED",
+        "enabled": false,
+        "price_usd": 49,
+        "payment_link_id": "",
+        "payment_url": "",
+        "priority": 0
+      },
+      {
+        "id": "price_marketing_custom_launch_149",
+        "label": "Price Marketing Custom Launch Pack",
+        "status": "DISABLED_REVALIDATION_REQUIRED",
+        "enabled": false,
+        "price_usd": 149,
+        "payment_link_id": "",
+        "payment_url": "",
+        "priority": 0
+      }
+    ],
+    "canonical_offer_id": "restaurant_starter_29"
+  },
+  "wix_fallback": {
+    "ready": true,
+    "note": "Previously created active Wix payment links remain available as a fallback checkout route."
+  },
+  "truth_boundary": "Only the canonical $29 Starter is approved for new promotion. Live checkout does not prove a sale, available balance, payout, or bank arrival.",
+  "digital_product_fulfillment": {
+    "status": "PARTIAL_LIVE",
+    "site": "Price Marketing on pricemarketing727@gmail.com",
+    "starter_offer_id": "restaurant_starter_29",
+    "starter_price_usd": 29,
+    "starter_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
+    "starter_payment_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+    "starter_delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+    "growth_status": "DISABLED_REBUILD_REQUIRED",
+    "custom_status": "DISABLED_REVALIDATION_REQUIRED",
+    "truth_boundary": "Only exact verified live Stripe payment evidence may create a sale record."
+  }
 }
