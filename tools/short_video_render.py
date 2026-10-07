@@ -209,7 +209,7 @@ def materialize(video: Video, root: Path) -> dict[str, Any]:
         frame_paths.append(frame_path)
         concat_lines.append(f"file '{frame_path.relative_to(video_dir).as_posix()}'")
         concat_lines.append(f"duration {scene.duration_seconds:.3f}")
-    concat_lines.append(f"file '{frame_paths[-1].as_posix()}'")
+    concat_lines.append(f"file '{frame_paths[-1].relative_to(video_dir).as_posix()}'")
     concat_path.write_text("\n".join(concat_lines) + "\n", encoding="utf-8")
 
     voiceover_path = video_dir / "voiceover.txt"
