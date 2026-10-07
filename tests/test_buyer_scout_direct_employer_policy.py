@@ -47,6 +47,47 @@ class DirectEmployerPolicyTests(unittest.TestCase):
         self.assertIn("blocked source host", notes)
         self.assertIn("upwork/connects are locked", notes)
 
+    def test_sparse_verified_greenhouse_role_is_recovered_as_qualified(self):
+        row = self.policy.normalize({
+            "buyer_name": "Precision Medicine Group",
+            "buyer_type": "direct_employer_role",
+            "offer_id": "direct_employer_application",
+            "role_title": "Program Coordinator, Medical Communications",
+            "role_url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004",
+            "application_url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004",
+            "component_scores": {
+                "need_evidence": 3,
+                "ability_to_pay": 2,
+                "public_contact_path": 2,
+                "offer_fit": 2,
+                "near_term_signal": 1,
+            },
+            "verification": {
+                "final_verdict": "verified",
+                "checks_attempted": ["URL accessibility", "Free application confirmation", "Current opening verification"],
+                "sources": [{"url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004", "label": "Greenhouse ATS listing"}],
+                "application_url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004",
+            },
+        })
+        self.assertEqual(row["classification"], "Qualified")
+        self.assertEqual(row["public_contact"]["channel"], "ats")
+        self.assertEqual(row["public_contact"]["url"], row["application_url"])
+        self.assertTrue(row["sources"])
+        self.assertTrue(row["need_evidence"])
+        self.assertEqual(row["proposed_deliverable"], "Role-specific application and proof package")
+
+    def test_two_roles_at_same_employer_have_distinct_fingerprints(self):
+        base = {
+            "buyer_name": "Precision Medicine Group",
+            "buyer_type": "direct_employer_role",
+            "offer_id": "direct_employer_application",
+        }
+        a = dict(base, role_title="Assistant Account Executive, Market Access Marketing",
+                 application_url="https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6183041004")
+        b = dict(base, role_title="Program Coordinator, Medical Communications",
+                 application_url="https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004")
+        self.assertNotEqual(self.policy.fingerprint(a), self.policy.fingerprint(b))
+
 
 if __name__ == "__main__":
     unittest.main()
