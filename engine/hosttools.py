@@ -295,8 +295,9 @@ class HostToolBroker:
             'communications','marketing','sales operations','customer operations','workforce'
         )
         remote_terms = ('remote','united states - remote','remote - united states','remote, united states')
-        early_terms = ('analyst','associate','coordinator','specialist','manager','engineer')
-        senior_terms = ('vice president','vp,','svp','chief ','senior director','executive director')
+        early_terms = ('analyst','associate','coordinator','specialist','assistant','engineer')
+        senior_terms = ('vice president','vp,','svp','chief ','director','senior manager','executive director')
+        credential_heavy_terms = ('scientist','physician','medical director','medical science liaison','regulatory affairs','regulatory operations','clinical operations','pharmacovigilance')
         headers = {
             'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-ATSResearch/0.50; +http://127.0.0.1)',
             'Accept': 'application/json,text/plain;q=0.9,*/*;q=0.2',
@@ -351,12 +352,19 @@ class HostToolBroker:
                     role_score = sum(1 for term in role_terms if term in hay)
                     token_score = sum(1 for term in tokens if term in hay)
                     remote_score = 3 if any(term in hay for term in remote_terms) else 0
-                    early_score = 2 if any(term in title.lower() for term in early_terms) else 0
-                    senior_penalty = 4 if any(term in title.lower() for term in senior_terms) else 0
-                    foreign_location = any(term in location.lower() for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
-                    if 'remote' in query and foreign_location and 'united states' not in location.lower():
+                    early_score = 10 if any(term in title.lower() for term in early_terms) else 0
+                    senior_penalty = 18 if any(term in title.lower() for term in senior_terms) else 0
+                    credential_penalty = 10 if any(term in title.lower() for term in credential_heavy_terms) else 0
+                    loc_lower = location.lower().strip()
+                    foreign_location = any(term in loc_lower for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
+                    remote_non_us = (
+                        'remote' in query and 'remote' in loc_lower
+                        and 'united states' not in loc_lower
+                        and loc_lower not in {'remote', 'remote (u.s.)', 'remote (us)', 'remote - us', 'remote, us'}
+                    )
+                    if 'remote' in query and (foreign_location or remote_non_us) and 'united states' not in loc_lower:
                         continue
-                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty
+                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty - credential_penalty
                     if role_score < 1:
                         continue
                     rows.append({
@@ -387,12 +395,19 @@ class HostToolBroker:
                     role_score = sum(1 for term in role_terms if term in hay)
                     token_score = sum(1 for term in tokens if term in hay)
                     remote_score = 3 if 'remote' in hay else 0
-                    early_score = 2 if any(term in title.lower() for term in early_terms) else 0
-                    senior_penalty = 4 if any(term in title.lower() for term in senior_terms) else 0
-                    foreign_location = any(term in location.lower() for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
-                    if 'remote' in query and foreign_location and 'united states' not in location.lower():
+                    early_score = 10 if any(term in title.lower() for term in early_terms) else 0
+                    senior_penalty = 18 if any(term in title.lower() for term in senior_terms) else 0
+                    credential_penalty = 10 if any(term in title.lower() for term in credential_heavy_terms) else 0
+                    loc_lower = location.lower().strip()
+                    foreign_location = any(term in loc_lower for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
+                    remote_non_us = (
+                        'remote' in query and 'remote' in loc_lower
+                        and 'united states' not in loc_lower
+                        and loc_lower not in {'remote', 'remote (u.s.)', 'remote (us)', 'remote - us', 'remote, us'}
+                    )
+                    if 'remote' in query and (foreign_location or remote_non_us) and 'united states' not in loc_lower:
                         continue
-                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty
+                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty - credential_penalty
                     if role_score < 1:
                         continue
                     rows.append({
