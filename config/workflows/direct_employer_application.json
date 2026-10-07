@@ -3,7 +3,7 @@
   "name": "Direct Employer Application Pack",
   "description": "Verify one current direct-employer role and build a truthful local application/proof package without submission.",
   "max_revisions": 2,
-  "require_approval": true,
+  "require_approval": false,
   "stages": [
     {
       "id": "verify_role",
@@ -27,9 +27,7 @@
       "id": "qa",
       "agent_id": "watchdog",
       "label": "APPLICATION TRUTH / COMPLETENESS QA",
-      "instructions": [
-        "Inspect intelligence/role_evidence.json, plans/application_fit.md, plans/human_inputs.json, output/application_brief.md, output/resume_tailoring.md, output/cover_letter_draft.md, output/proof_project.md and output/application_checklist.md. PASS only if the role/application URL is source-backed, all five output files physically exist, claims are traceable to role evidence or supplied project context, and applicant-only facts are clearly marked as human input. Reject invented credentials, fake outcomes, fake employment history, fake eligibility, or any claim that an application was submitted. You MUST write qa/application_report.md."
-      ],
+      "instructions": "Inspect intelligence/role_evidence.json, plans/application_fit.md, plans/human_inputs.json, output/application_brief.md, output/resume_tailoring.md, output/cover_letter_draft.md, output/proof_project.md and output/application_checklist.md. PASS only if the role/application URL is source-backed, all five output files physically exist, claims are traceable to role evidence or supplied project context, and applicant-only facts are clearly marked as human input. Reject invented credentials, fake outcomes, fake employment history, fake eligibility, or any claim that an application was submitted. You MUST write qa/application_report.md.",
       "on_revise": "build",
       "on_pass": "approval"
     },
