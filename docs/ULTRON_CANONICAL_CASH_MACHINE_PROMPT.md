@@ -266,8 +266,16 @@ Do not mix the accounts unless Riley explicitly changes routing.
 Canonical local install:
 F:\Documents\Ultron\ULTRON_CURRENT\src
 
-Repository:
+Private production repository:
 rileyman211/AI-Agent-Farm
+
+Public recruiter/customer portfolio repository:
+rileyman211/AI-Automation-Portfolio
+
+Privacy rule:
+- AI-Agent-Farm is PRIVATE production source. Never expose private runtime code, configs, logs, operational data, secrets, or private application/prospect state through public links or public portfolio commits.
+- AI-Automation-Portfolio is PUBLIC and is the only approved GitHub surface for recruiter-facing case studies and public buyer-delivery assets.
+- The canonical $29 buyer delivery lives at https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29.
 
 Do not treat backups, extracted hash folders, old installs, run artifacts or historical state snapshots as current policy.
 
