@@ -54,3 +54,26 @@ Safety behavior:
 
 The batch will research the seed hypotheses, build the production packet, run WATCHDOG QA, and stop at the normal Commander approval gate.
 
+## Automatic WATCHDOG-approved review bundles
+
+When a \`short_video_media_farm\` mission reaches \`AWAITING_APPROVAL\` with host quality \`PASS\`, ULTRON now starts a background local render automatically. The automation queue stays responsive while FFmpeg renders.
+
+Review batches are written to:
+
+\`data\short_video_reviews\<mission_id>\`
+
+Each video folder contains:
+- the rendered \`.mp4\`;
+- timed \`captions.srt\`;
+- \`platform_caption_packet.md\`;
+- \`destinations.json\` for YouTube Shorts, TikTok, Instagram Reels, and Facebook Reels;
+- \`review.json\` with duration, narration mode, and truth-boundary status.
+
+The batch root contains \`README.md\` and host-owned \`review_receipt.json\`.
+
+Commander approval is blocked until the review receipt is \`READY_FOR_REVIEW\`. A render problem leaves the mission at \`AWAITING_APPROVAL\` with review status \`BLOCKED\`; it never converts the mission into a fake completion or a publish action.
+
+On Windows, narration mode defaults to \`auto\`: ULTRON tries the built-in Windows SAPI voice and falls back to a silent review MP4 if SAPI is unavailable. Set \`ULTRON_SHORT_VIDEO_NARRATION=none\` to force silent review renders or \`windows-sapi\` to explicitly request Windows narration.
+
+Publishing remains a separate human-gated action. A rendered review asset is not evidence of upload, views, monetization, payout, or bank arrival.
+

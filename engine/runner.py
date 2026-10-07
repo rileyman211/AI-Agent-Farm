@@ -19,6 +19,7 @@ from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
 from .recipes import ActionRecipeRegistry, RecipeError
 from .quality import QualityGate
+from .short_video_review import validate_short_video_review_for_approval
 from .sales_assets import SalesAssetRenderer
 from .digital_product_builder import build_digital_product_workspace
 from .passive_income_builder import build_passive_income_workspace
@@ -512,6 +513,7 @@ class WorkflowEngine:
                 raise RuntimeError('mission is not awaiting Commander approval')
             if (mission.get('host_quality') or {}).get('decision') != 'PASS':
                 raise RuntimeError('host quality gate must PASS before approval')
+            validate_short_video_review_for_approval(mission)
             snapshot = self._approval_snapshot(mission)
             if not snapshot.get('outputs'):
                 raise RuntimeError('cannot approve a mission with no physical output files')
