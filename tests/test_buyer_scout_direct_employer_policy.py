@@ -11,10 +11,10 @@ class DirectEmployerPolicyTests(unittest.TestCase):
 
     def candidate(self, url):
         return {
-            "buyer_name": "Example AI Company",
-            "buyer_type": "direct employer",
-            "offer_id": "ai_microservice",
-            "public_need_statement": "Open remote contractor role building AI workflow automation.",
+            "buyer_name": "Example Biotech Company",
+            "buyer_type": "biotech direct employer",
+            "offer_id": "direct_employer_application",
+            "public_need_statement": "Open remote contractor role supporting life-science market research and commercial operations.",
             "need_evidence": ["Employer page says the role is open and accepts applications."],
             "proposed_deliverable": "Truthful application draft plus project proof package.",
             "why_now": "Current open role.",
@@ -38,6 +38,7 @@ class DirectEmployerPolicyTests(unittest.TestCase):
         row = self.policy.normalize(self.candidate("https://jobs.lever.co/example/abc123"))
         self.assertEqual(row["classification"], "Qualified")
         self.assertEqual(row["public_contact"]["channel"], "application")
+        self.assertEqual(row["offer_id"], "direct_employer_application")
 
     def test_upwork_is_hard_blocked_while_locked(self):
         row = self.policy.normalize(self.candidate("https://www.upwork.com/jobs/~0123456789"))
