@@ -28,6 +28,77 @@ class QualityGate:
     def _check(checks: List[Dict[str, Any]], check_id: str, ok: bool, detail: str, *, severity='hard'):
         checks.append({'id': check_id, 'ok': bool(ok), 'severity': severity, 'detail': str(detail)})
 
+    @staticmethod
+    def _content_affiliate_claim_violations(mission: Dict[str, Any], by_path: Dict[str, Dict[str, Any]]) -> List[str]:
+        """Return host-verifiable risky commercial claims for owned-content conversion runs.
+
+        This is intentionally narrow. It does not attempt semantic fact-checking; it blocks
+        claim shapes that are unsafe without explicit evidence and exact product statements
+        that contradict the Commander-supplied offer record.
+        """
+        if str(mission.get('workflow_id') or '') != 'content_affiliate_pilot':
+            return []
+        params = (mission.get('workflow_pack') or {}).get('params') or {}
+        evidence = str(params.get('evidence') or mission.get('brief') or '')
+        evidence_l = evidence.lower()
+        paid_product = bool(
+            re.search(r'\bproduct price is\s*\$?\d', evidence, re.I)
+            or re.search(r'\b(?:usd\s*)?\$?\d+(?:\.\d{1,2})?\b[^\n]{0,80}\b(?:one[- ]time|product|kit)\b', evidence, re.I)
+            or 'product is not free' in evidence_l
+        )
+        qr_not_included = bool(
+            ('working qr codes are not included' in evidence_l)
+            or ('photos and working qr codes are not included' in evidence_l)
+            or ('buyers replace placeholders' in evidence_l and 'qr' in evidence_l)
+        )
+        output_paths = (
+            'output/guide.md', 'output/social_post_1.md', 'output/social_post_2.md',
+            'output/tracking_plan.md', 'output/publishing_checklist.md',
+        )
+        quantified_outcome = re.compile(
+            r'\b(?:save|gain|recover|reduce|cut|increase|boost|grow|improve|raise|lower)\b'
+            r'[^\n]{0,70}(?:\$\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\+?\s*(?:%|hours?|hrs?|minutes?|mins?|days?|weeks?|months?|years?|dollars?))',
+            re.I,
+        )
+        outcome_claims = (
+            re.compile(r'\b(?:boost|increase|grow|improve|drive|raise|generate)\s+(?:your\s+)?(?:direct\s+|walk[- ]in\s+)?(?:orders?|sales|revenue|conversions?|traffic|growth)\b', re.I),
+            re.compile(r'\bsave\s+(?:time|money)(?:\s+and\s+(?:time|money))?\b', re.I),
+            re.compile(r'\bimmediate\s+customer\s+conversion\b', re.I),
+            re.compile(r'\border\s+lift\b', re.I),
+            re.compile(r'\bdirect[- ]order\s+growth\b', re.I),
+            re.compile(r'\bjust\s+results\b', re.I),
+        )
+        paid_free_terms = re.compile(r'\b(?:free|zero[- ]cost)\s+(?:marketing\s+)?(?:kit|toolkit|product|bundle|download|templates?|assets?)\b', re.I)
+        qr_claims = (
+            re.compile(r'\bqr[- ]?code[- ]enabled\b', re.I),
+            re.compile(r'\bqr[- ]?code[- ]ready\b', re.I),
+            re.compile(r'\breusable\s+qr\s+codes?\b', re.I),
+            re.compile(r'\b(?:includes?|comes\s+with|contains?)\b[^\n]{0,60}\b(?:working\s+)?qr\s+codes?\b', re.I),
+        )
+        violations=[]
+        for rel in output_paths:
+            text=str((by_path.get(rel) or {}).get('preview') or '')
+            if not text:
+                continue
+            if quantified_outcome.search(text):
+                violations.append(f'{rel}: unsupported quantified outcome claim')
+            if any(p.search(text) for p in outcome_claims):
+                violations.append(f'{rel}: unsupported performance/order-improvement claim')
+            if paid_product:
+                for line in text.splitlines():
+                    low=line.lower()
+                    if paid_free_terms.search(line):
+                        negated_free = re.search(
+                            r'\bnot\s+(?:a\s+)?free\s+(?:marketing\s+)?(?:kit|toolkit|product|bundle|download|templates?|assets?)\b',
+                            line, re.I,
+                        )
+                        if not negated_free:
+                            violations.append(f'{rel}: paid product described as free/zero-cost')
+                            break
+            if qr_not_included and any(p.search(text) for p in qr_claims):
+                violations.append(f'{rel}: working/included QR capability implied although not included')
+        return sorted(set(violations))
+
     def evaluate(self, mission: Dict[str, Any], watchdog: Dict[str, Any]) -> Dict[str, Any]:
         mission_id = mission['id']
         files = self.workspace.list_files(mission_id, include_preview=True)
@@ -51,6 +122,14 @@ class QualityGate:
             f'WATCHDOG explicitly named {len(covered)} output file(s)' if coverage_ok else 'WATCHDOG did not explicitly name any physical output file in inspected_paths',
             severity=('warning' if mission.get('workflow_id') == 'passive_income_factory' else 'hard'),
         )
+
+        if mission.get('workflow_id') == 'content_affiliate_pilot':
+            claim_violations = self._content_affiliate_claim_violations(mission, by_path)
+            self._check(
+                checks, 'content_affiliate_claim_truth', not claim_violations,
+                'owned-content copy contains no host-detectable unsupported commercial/product claims'
+                if not claim_violations else '; '.join(claim_violations[:12]),
+            )
 
         if mission.get('workflow_id') == 'active_cash_service':
             required = [
@@ -146,6 +225,53 @@ class QualityGate:
                 json_ok = False
             self._check(checks, 'buyer_scout_json_contract', json_ok,
                         'final buyer shortlist is valid structured JSON' if json_ok else 'output/buyer_shortlist.json is not valid buyer shortlist JSON')
+
+        if mission.get('workflow_id') == 'direct_employer_application':
+            required = [
+                'intelligence/role_evidence.json',
+                'plans/application_fit.md',
+                'plans/human_inputs.json',
+                'output/application_brief.md',
+                'output/resume_tailoring.md',
+                'output/cover_letter_draft.md',
+                'output/proof_project.md',
+                'output/application_checklist.md',
+            ]
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'direct_application_required_files', not missing,
+                'all direct-employer application evidence/plan/output files exist'
+                if not missing else 'missing direct-employer application files: ' + ', '.join(missing)
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'direct_application_watchdog_coverage', not uncovered,
+                'WATCHDOG explicitly inspected all direct-employer application files'
+                if not uncovered else 'WATCHDOG did not name every application file: ' + ', '.join(uncovered)
+            )
+            role_contract_ok = False
+            try:
+                import json as _json
+                from urllib.parse import urlparse as _urlparse
+                role_path = self.workspace.root(mission_id) / 'intelligence' / 'role_evidence.json'
+                if role_path.is_file() and role_path.stat().st_size <= 1_000_000:
+                    role = _json.loads(role_path.read_text(encoding='utf-8'))
+                    app_url = str(role.get('application_url') or '').strip() if isinstance(role, dict) else ''
+                    parsed = _urlparse(app_url)
+                    role_contract_ok = bool(
+                        isinstance(role, dict)
+                        and str(role.get('employer') or '').strip()
+                        and str(role.get('role_title') or '').strip()
+                        and parsed.scheme in {'http', 'https'}
+                        and parsed.netloc
+                    )
+            except Exception:
+                role_contract_ok = False
+            self._check(
+                checks, 'direct_application_role_evidence_contract', role_contract_ok,
+                'role evidence contains employer, role title and a valid direct application URL'
+                if role_contract_ok else 'role evidence is missing employer/role title/direct application URL'
+            )
 
         if mission.get('workflow_id') == 'price_marketing_revenue':
             required = [
