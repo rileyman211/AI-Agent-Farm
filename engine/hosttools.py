@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import ipaddress
+import json
 import os
 import re
 import shlex
@@ -90,6 +92,27 @@ def _clean_ddg_url(raw: str) -> str:
     return raw
 
 
+def _clean_bing_url(raw: str) -> str:
+    """Unwrap Bing /ck redirect URLs when the real target is embedded in u=a1<base64url>."""
+    raw = html.unescape(str(raw or ''))
+    if raw.startswith('//'):
+        raw = 'https:' + raw
+    parsed = urlparse(raw)
+    host = (parsed.hostname or '').lower()
+    if host.endswith('bing.com') and parsed.path.startswith('/ck/'):
+        token = (parse_qs(parsed.query).get('u') or [''])[0]
+        if token.startswith('a1') and len(token) > 2:
+            try:
+                encoded = token[2:]
+                encoded += '=' * ((4 - len(encoded) % 4) % 4)
+                target = base64.urlsafe_b64decode(encoded.encode('ascii')).decode('utf-8', 'strict').strip()
+                parsed_target = urlparse(target)
+                if parsed_target.scheme in {'http', 'https'} and parsed_target.hostname:
+                    return target
+            except Exception:
+                pass
+    return raw
+
 
 class HostToolBroker:
     """Executes model-requested host tools only after a host-owned power decision.
@@ -143,6 +166,259 @@ class HostToolBroker:
         keep = ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'LANG')
         return {k: v for k, v in os.environ.items() if k.upper() in keep}
 
+    @staticmethod
+    def _plain_text(value: Any, limit: int = 1000) -> str:
+        raw = html.unescape(str(value or ''))
+        raw = re.sub(r'<[^>]+>', ' ', raw)
+        return ' '.join(raw.split())[:limit]
+
+    def _jobfeed_search(self, query: str, limit: int) -> list[Dict[str, Any]]:
+        """Read a fixed allowlist of public job feeds and normalize current listings."""
+        query = ' '.join(str(query or '').split()).strip().lower()
+        tokens = [x for x in re.findall(r'[a-z0-9+#.-]{3,}', query) if x not in {'remote','current','public','zero-upfront','free-to-apply','hiring','buyer','demand'}]
+        sector_terms = ('biotech','biotechnology','pharma','pharmaceutical','biopharma','life science','lifescience','cro','cdmo','medtech','specialty pharmacy','market access','health system','health systems','clinical ai')
+        task_terms = ('research','analyst','analytics','intelligence','market','insights','data','operations','content','commercial','strategy','workflow','automation','ai','sales')
+        strong_task_terms = ('research','analyst','analytics','intelligence','market','insights','data','operations','content','commercial','strategy','workflow','automation','ai')
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-LocalResearch/0.50; +http://127.0.0.1)',
+            'Accept': 'application/json,text/plain;q=0.9,*/*;q=0.2',
+        }
+        feeds = [
+            ('jobicy', 'https://jobicy.com/api/v2/remote-jobs?count=50'),
+            ('himalayas', 'https://himalayas.app/jobs/api'),
+        ]
+        normalized = []
+        for provider, raw_url in feeds:
+            try:
+                url = _public_http_url(raw_url)
+                req = Request(url, method='GET', headers=headers)
+                with urlopen(req, timeout=self.web_timeout) as resp:
+                    data = resp.read(self.max_web_bytes + 1)
+                if len(data) > self.max_web_bytes:
+                    data = data[:self.max_web_bytes]
+                payload = json.loads(data.decode('utf-8', 'replace'))
+            except Exception:
+                continue
+            rows = payload.get('jobs') if isinstance(payload, dict) else []
+            if not isinstance(rows, list):
+                continue
+            for row in rows[:250]:
+                if not isinstance(row, dict):
+                    continue
+                if provider == 'jobicy':
+                    title = self._plain_text(row.get('jobTitle'), 240)
+                    company = self._plain_text(row.get('companyName'), 180)
+                    url = str(row.get('url') or '').strip()
+                    published = str(row.get('pubDate') or '')[:80]
+                    job_type = ', '.join(str(x) for x in (row.get('jobType') or [])) if isinstance(row.get('jobType'), list) else str(row.get('jobType') or '')
+                    location = self._plain_text(row.get('jobGeo'), 180)
+                    categories = ' '.join(str(x) for x in (row.get('jobIndustry') or [])) if isinstance(row.get('jobIndustry'), list) else str(row.get('jobIndustry') or '')
+                    excerpt = self._plain_text(row.get('jobExcerpt') or row.get('jobDescription'), 700)
+                else:
+                    title = self._plain_text(row.get('title'), 240)
+                    company = self._plain_text(row.get('companyName'), 180)
+                    url = str(row.get('applicationLink') or row.get('guid') or '').strip()
+                    published = str(row.get('pubDate') or '')[:80]
+                    job_type = self._plain_text(row.get('employmentType'), 120)
+                    loc = row.get('locationRestrictions') or []
+                    location = ', '.join(str(x) for x in loc[:8]) if isinstance(loc, list) else self._plain_text(loc, 180)
+                    cats = (row.get('categories') or []) + (row.get('parentCategories') or []) if isinstance(row.get('categories'), list) else []
+                    categories = ' '.join(str(x).replace('-', ' ') for x in cats)
+                    excerpt = self._plain_text(row.get('excerpt') or row.get('description'), 700)
+                if not title or not company or not url.startswith(('http://','https://')):
+                    continue
+                identity_hay = f'{company} {title} {categories}'.lower()
+                title_hay = str(title).lower()
+                hay = f'{identity_hay} {excerpt}'.lower()
+                def hits(terms, text):
+                    return sum(1 for term in terms if re.search(r'(?<![a-z0-9])' + re.escape(term) + r'(?![a-z0-9])', text, re.I))
+                identity_sector_score = hits(sector_terms, identity_hay)
+                sector_score = hits(sector_terms, hay)
+                task_score = hits(task_terms, hay)
+                title_task_score = hits(strong_task_terms, title_hay)
+                token_score = hits(tokens, hay)
+                contract_score = 2 if any(term in str(job_type).lower() for term in ('contract','freelance','part-time','part time')) else 0
+                score = identity_sector_score * 8 + sector_score * 3 + title_task_score * 5 + task_score + token_score + contract_score
+                # Life-science first-cash mode should not admit generic remote jobs merely
+                # because a long description mentions the sector or a task word. Require a
+                # strong sector identity and a title that maps to work this farm can prepare.
+                if any(term in query for term in ('biotech','pharma','life science','lifescience','cro','specialty pharmacy','market access')):
+                    if (identity_sector_score < 1 and sector_score < 2) or title_task_score < 1:
+                        continue
+                elif score < 2:
+                    continue
+                normalized.append({
+                    'provider': provider,
+                    'company': company,
+                    'title': title,
+                    'url': url,
+                    'published_at': published,
+                    'job_type': job_type[:160],
+                    'location': location[:220],
+                    'excerpt': excerpt,
+                    'score': score,
+                })
+        # De-duplicate by application URL, then rank relevance before recency string.
+        best = {}
+        for row in normalized:
+            old = best.get(row['url'])
+            if old is None or int(row.get('score') or 0) > int(old.get('score') or 0):
+                best[row['url']] = row
+        rows = sorted(best.values(), key=lambda x: (int(x.get('score') or 0), str(x.get('published_at') or '')), reverse=True)
+        return rows[:limit]
+
+    def _ats_search(self, query: str, limit: int) -> Dict[str, Any]:
+        """Query a small operator-controlled registry of direct public ATS boards."""
+        query = ' '.join(str(query or '').split()).strip().lower()
+        registry_path = self.project_root / 'config' / 'life_science_ats_sources.json'
+        if not registry_path.is_file():
+            return {'jobs': [], 'boards_scanned': 0, 'board_errors': ['registry missing']}
+        try:
+            registry = json.loads(registry_path.read_text(encoding='utf-8-sig'))
+        except Exception as exc:
+            return {'jobs': [], 'boards_scanned': 0, 'board_errors': [f'registry invalid: {exc}']}
+        sources = registry.get('sources') or []
+        if not isinstance(sources, list):
+            sources = []
+        tokens = [
+            x for x in re.findall(r'[a-z0-9+#.-]{3,}', query)
+            if x not in {
+                'life-science','life','science','current','free-to-apply','direct-employer',
+                'employer','roles','role','pages','page','find','opened','application','apply',
+                'biotech','pharma','cro','cdmo','payer','pbm','healthcare'
+            }
+        ]
+        role_terms = (
+            'analyst','analytics','research','data','operations','commercial','market access',
+            'market','intelligence','insights','strategy','project','program','coordinator',
+            'associate','quality','regulatory','business','automation','ai','engineer',
+            'communications','marketing','sales operations','customer operations','workforce'
+        )
+        remote_terms = ('remote','united states - remote','remote - united states','remote, united states')
+        early_terms = ('analyst','associate','coordinator','specialist','manager','engineer')
+        senior_terms = ('vice president','vp,','svp','chief ','senior director','executive director')
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-ATSResearch/0.50; +http://127.0.0.1)',
+            'Accept': 'application/json,text/plain;q=0.9,*/*;q=0.2',
+        }
+        rows = []
+        errors = []
+        scanned = 0
+        for source in sources[:24]:
+            if not isinstance(source, dict):
+                continue
+            provider = str(source.get('provider') or '').strip().lower()
+            slug = str(source.get('slug') or '').strip()
+            company = self._plain_text(source.get('company'), 180)
+            sector = self._plain_text(source.get('sector'), 120)
+            if not provider or not slug or not company:
+                continue
+            try:
+                if provider == 'greenhouse':
+                    raw_url = f'https://boards-api.greenhouse.io/v1/boards/{quote_plus(slug)}/jobs'
+                elif provider == 'lever':
+                    raw_url = f'https://api.lever.co/v0/postings/{quote_plus(slug)}?mode=json'
+                else:
+                    continue
+                url = _public_http_url(raw_url)
+                req = Request(url, method='GET', headers=headers)
+                with urlopen(req, timeout=self.web_timeout) as resp:
+                    data = resp.read(self.max_web_bytes + 1)
+                if len(data) > self.max_web_bytes:
+                    data = data[:self.max_web_bytes]
+                payload = json.loads(data.decode('utf-8', 'replace'))
+                scanned += 1
+            except Exception as exc:
+                errors.append(f'{company} ({provider}): {str(exc)[:180]}')
+                continue
+
+            if provider == 'greenhouse':
+                jobs = payload.get('jobs') if isinstance(payload, dict) else []
+                if not isinstance(jobs, list):
+                    jobs = []
+                for job in jobs[:300]:
+                    if not isinstance(job, dict):
+                        continue
+                    title = self._plain_text(job.get('title'), 240)
+                    loc_value = (job.get('location') or {}).get('name') if isinstance(job.get('location'), dict) else job.get('location')
+                    location = self._plain_text(loc_value, 200)
+                    job_url = str(job.get('absolute_url') or '').strip()
+                    updated = str(job.get('updated_at') or '')[:100]
+                    excerpt = self._plain_text(job.get('content'), 900) if job.get('content') else ''
+                    if not title or not job_url.startswith(('http://','https://')):
+                        continue
+                    hay = f'{title} {location} {excerpt}'.lower()
+                    role_score = sum(1 for term in role_terms if term in hay)
+                    token_score = sum(1 for term in tokens if term in hay)
+                    remote_score = 3 if any(term in hay for term in remote_terms) else 0
+                    early_score = 2 if any(term in title.lower() for term in early_terms) else 0
+                    senior_penalty = 4 if any(term in title.lower() for term in senior_terms) else 0
+                    foreign_location = any(term in location.lower() for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
+                    if 'remote' in query and foreign_location and 'united states' not in location.lower():
+                        continue
+                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty
+                    if role_score < 1:
+                        continue
+                    rows.append({
+                        'provider': 'greenhouse', 'company': company, 'sector': sector,
+                        'title': title, 'url': job_url, 'application_url': job_url,
+                        'published_at': updated, 'job_type': '', 'location': location,
+                        'excerpt': excerpt, 'score': score, 'direct_ats': True,
+                    })
+            elif provider == 'lever':
+                jobs = payload if isinstance(payload, list) else []
+                for job in jobs[:300]:
+                    if not isinstance(job, dict):
+                        continue
+                    title = self._plain_text(job.get('text'), 240)
+                    cats = job.get('categories') or {}
+                    if not isinstance(cats, dict):
+                        cats = {}
+                    location = self._plain_text(cats.get('location'), 200)
+                    commitment = self._plain_text(cats.get('commitment'), 120)
+                    workplace = self._plain_text(job.get('workplaceType'), 120)
+                    job_url = str(job.get('hostedUrl') or '').strip()
+                    apply_url = str(job.get('applyUrl') or job_url).strip()
+                    created = str(job.get('createdAt') or '')[:100]
+                    excerpt = self._plain_text(job.get('descriptionPlain') or job.get('description'), 900)
+                    if not title or not job_url.startswith(('http://','https://')):
+                        continue
+                    hay = f'{title} {location} {commitment} {workplace} {excerpt}'.lower()
+                    role_score = sum(1 for term in role_terms if term in hay)
+                    token_score = sum(1 for term in tokens if term in hay)
+                    remote_score = 3 if 'remote' in hay else 0
+                    early_score = 2 if any(term in title.lower() for term in early_terms) else 0
+                    senior_penalty = 4 if any(term in title.lower() for term in senior_terms) else 0
+                    foreign_location = any(term in location.lower() for term in ('india','singapore','united kingdom','germany','france','australia','canada','spain','turkey','italy','netherlands','poland','portugal','ireland','mexico','brazil','argentina'))
+                    if 'remote' in query and foreign_location and 'united states' not in location.lower():
+                        continue
+                    score = role_score * 5 + token_score + remote_score + early_score - senior_penalty
+                    if role_score < 1:
+                        continue
+                    rows.append({
+                        'provider': 'lever', 'company': company, 'sector': sector,
+                        'title': title, 'url': job_url,
+                        'application_url': apply_url if apply_url.startswith(('http://','https://')) else job_url,
+                        'published_at': created, 'job_type': commitment or workplace,
+                        'location': location, 'excerpt': excerpt, 'score': score, 'direct_ats': True,
+                    })
+        best = {}
+        for row in rows:
+            key = row.get('application_url') or row.get('url')
+            old = best.get(key)
+            if old is None or int(row.get('score') or 0) > int(old.get('score') or 0):
+                best[key] = row
+        ranked = sorted(
+            best.values(),
+            key=lambda x: (int(x.get('score') or 0), str(x.get('published_at') or '')),
+            reverse=True,
+        )
+        return {
+            'jobs': ranked[:max(1, min(int(limit or 12), 20))],
+            'boards_scanned': scanned,
+            'board_errors': errors[:12],
+        }
+
     def execute(self, agent_id: str, mission_id: str, action: Dict[str, Any]) -> Dict[str, Any]:
         grant = self.power.effective(agent_id, mission_id)
         tier = grant.get('tier', 'NORMAL')
@@ -151,18 +427,48 @@ class HostToolBroker:
 
         # Public read-only research is a separate hard-bounded capability. It is allowed at
         # NORMAL power only when the operator explicitly launched local web research mode.
-        if tool in {'web.search', 'web.fetch'}:
+        if tool in {'web.search', 'web.fetch', 'jobfeed.search', 'ats.search'}:
             if not self.web_enabled:
                 raise HostToolError('local public-web research is disabled')
             headers = {
                 'User-Agent': 'Mozilla/5.0 (compatible; ULTRON-LocalResearch/0.50; +http://127.0.0.1)',
                 'Accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.2',
             }
+            if tool == 'jobfeed.search':
+                query = str(action.get('query') or '').strip()[:500]
+                if not query:
+                    raise HostToolError('jobfeed.search requires query')
+                limit = max(1, min(int(action.get('limit') or 12), 20))
+                jobs = self._jobfeed_search(query, limit)
+                return {**base, 'ok': True, 'query': query, 'jobs': jobs, 'source': 'jobicy+himalayas'}
+
+            if tool == 'ats.search':
+                query = str(action.get('query') or '').strip()[:500]
+                if not query:
+                    raise HostToolError('ats.search requires query')
+                limit = max(1, min(int(action.get('limit') or 12), 20))
+                result = self._ats_search(query, limit)
+                return {
+                    **base, 'ok': True, 'query': query,
+                    'jobs': result.get('jobs') or [],
+                    'source': 'direct-ats-registry',
+                    'boards_scanned': int(result.get('boards_scanned') or 0),
+                    'board_errors': result.get('board_errors') or [],
+                }
+
             if tool == 'web.search':
                 query = str(action.get('query') or '').strip()[:500]
                 if not query:
                     raise HostToolError('web.search requires query')
                 limit = max(1, min(int(action.get('limit') or 8), 12))
+                # Search engines sometimes ignore site: operators. Treat explicit site:
+                # constraints as a host-side allowlist so noisy unrelated results never
+                # become model evidence.
+                site_hosts = {
+                    x.lower().strip('.')
+                    for x in re.findall(r'(?i)(?:^|\s)site:([a-z0-9.-]+)', query)
+                    if x.strip('.')
+                }
 
                 # Public-search HTML endpoints occasionally return a challenge/empty page.
                 # Try a bounded fallback rather than treating an empty parser result as evidence.
@@ -191,13 +497,23 @@ class HostToolBroker:
                                 page, re.I | re.S,
                             )
                         for m in matches:
-                            href = _clean_ddg_url(m.group(1)) if backend == 'duckduckgo-html' else html.unescape(m.group(1))
+                            href = _clean_ddg_url(m.group(1)) if backend == 'duckduckgo-html' else _clean_bing_url(m.group(1))
                             title = re.sub(r'<[^>]+>', ' ', m.group(2))
                             title = html.unescape(' '.join(title.split()))[:300]
                             try:
                                 href = _public_http_url(href)
                             except Exception:
                                 continue
+                            if site_hosts:
+                                try:
+                                    result_host = (urlparse(href).hostname or '').lower().strip('.')
+                                except Exception:
+                                    result_host = ''
+                                if not any(
+                                    result_host == allowed or result_host.endswith('.' + allowed)
+                                    for allowed in site_hosts
+                                ):
+                                    continue
                             if not any(x.get('url') == href for x in rows):
                                 rows.append({'title': title, 'url': href})
                             if len(rows) >= limit:
