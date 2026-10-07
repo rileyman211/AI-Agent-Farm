@@ -112,6 +112,73 @@ class WorkflowEngine:
         self._workers: Dict[str, threading.Thread] = {}
         self._migrate_state()
 
+    @staticmethod
+    def _bounded_state_text(value, limit: int) -> str:
+        text = str(value or '')
+        if len(text) <= limit:
+            return text
+        return text[:limit] + '\n...[terminal mission history truncated; full artifacts/evidence remain in workspace]'
+
+    def _compact_terminal_mission_state(self, mission: Dict[str, Any]) -> None:
+        """Shrink redundant terminal history without touching active/recoverable missions.
+
+        Workspace artifacts, manifests, tool-write hashes, evidence references, approvals,
+        worker identity, token counts, timestamps, and short summaries remain available.
+        Large provider/tool payloads duplicated in state.json are reduced after terminal state.
+        """
+        if str(mission.get('status') or '') not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+            return
+        for step in mission.get('steps') or []:
+            if step.get('raw_output'):
+                step['raw_output'] = self._bounded_state_text(step.get('raw_output'), 4000)
+            if step.get('output'):
+                step['output'] = self._bounded_state_text(step.get('output'), 6000)
+            step.pop('host_tool_results', None)
+            step.pop('provider_metadata', None)
+            if isinstance(step.get('provider_events'), list):
+                step['provider_events'] = step['provider_events'][-10:]
+            qa = step.get('qa')
+            if isinstance(qa, dict):
+                compact_qa = {
+                    k: qa.get(k) for k in ('decision', 'semantic_decision', 'wrong_phase_semantic_override') if k in qa
+                }
+                compact_qa['reasons'] = [self._bounded_state_text(x, 500) for x in (qa.get('reasons') or [])[:8]]
+                compact_qa['instructions'] = self._bounded_state_text(qa.get('instructions'), 2000)
+                compact_qa['inspected_paths'] = list(qa.get('inspected_paths') or [])[:30]
+                step['qa'] = compact_qa
+
+        compact_audit = []
+        for row in (mission.get('host_tool_audit') or [])[-60:]:
+            if not isinstance(row, dict):
+                continue
+            keep = {
+                k: row.get(k) for k in (
+                    'ts', 'agent_id', 'mission_id', 'tier', 'tool', 'grant_id', 'ok',
+                    'query', 'url', 'source', 'sha256', 'content_type', 'truncated',
+                    'max_chars', 'host_fallback', 'host_deep_read', 'error'
+                ) if k in row
+            }
+            if 'query' in keep:
+                keep['query'] = self._bounded_state_text(keep['query'], 500)
+            if 'error' in keep:
+                keep['error'] = self._bounded_state_text(keep['error'], 800)
+            if isinstance(row.get('results'), list):
+                keep['results'] = [
+                    {k: item.get(k) for k in ('title', 'url') if k in item}
+                    for item in row['results'][:8] if isinstance(item, dict)
+                ]
+            if isinstance(row.get('content'), str):
+                keep['content_preview'] = self._bounded_state_text(row.get('content'), 800)
+            compact_audit.append(keep)
+        mission['host_tool_audit'] = compact_audit
+        if isinstance(mission.get('provider_events'), list):
+            mission['provider_events'] = mission['provider_events'][-40:]
+        if isinstance(mission.get('power_history'), list):
+            mission['power_history'] = mission['power_history'][-30:]
+        if isinstance(mission.get('memory_candidates'), list):
+            mission['memory_candidates'] = mission['memory_candidates'][-10:]
+        mission['state_history_compacted'] = True
+
     def _migrate_state(self):
         recovered = []
         with self.store.lock:
@@ -201,6 +268,7 @@ class WorkflowEngine:
                     mission['recovery_required'] = True
                     mission['recovery_note'] = 'Runtime restarted during an active stage. Review the workspace before RESUME/STEP to avoid duplicate side effects.'
                     recovered.append(mission['id'])
+                self._compact_terminal_mission_state(mission)
             if recovered:
                 st['metrics']['recovered_missions'] += len(recovered)
             self.store.save()
@@ -1367,6 +1435,7 @@ class WorkflowEngine:
                     self.store.state['metrics']['failed'] += 1
                     self.store.state['metrics']['budget_failures'] += 1
                     self.artifacts.write_manifest(mission)
+                    self._compact_terminal_mission_state(mission)
                     self.store.save()
                     terminal_mission = mission
                 else:
@@ -1589,6 +1658,8 @@ class WorkflowEngine:
                 mission['active_worker'] = None
                 mission['step_in_progress'] = False
                 self.artifacts.write_manifest(mission)
+                if terminal and mission.get('status') in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                    self._compact_terminal_mission_state(mission)
                 self.store.save()
 
             if qa_gate:
@@ -2546,6 +2617,8 @@ class WorkflowEngine:
         mission['step_in_progress'] = False
         self.store.state['metrics']['cancelled'] += 1
         self.power.expire_mission(mission['id'])
+        self.artifacts.write_manifest(mission)
+        self._compact_terminal_mission_state(mission)
         self.store.save()
         self.store.event('CONTROL', 'mission cancelled', mission['id'])
 
@@ -2564,6 +2637,7 @@ class WorkflowEngine:
                     self.store.state['metrics']['budget_failures'] += 1
                 self.power.expire_mission(mission_id)
                 self.artifacts.write_manifest(mission)
+                self._compact_terminal_mission_state(mission)
             for agent in self.store.state.get('agents', []):
                 if agent.get('mission_id') == mission_id:
                     agent.update(status='ERROR', mission_id=None, step=None, provider_run_id=None)

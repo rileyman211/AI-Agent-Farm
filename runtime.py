@@ -55,6 +55,7 @@ from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
 from engine.swarm import SwarmRegistry
+from engine.runtime_lock import RuntimeSingletonLock
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
 
@@ -73,6 +74,11 @@ _configured_api_token = os.environ.get('ULTRON_API_TOKEN', '').strip()
 if _configured_api_token and len(_configured_api_token) < 16:
     raise RuntimeError('ULTRON_API_TOKEN must be at least 16 characters when explicitly configured')
 API_TOKEN = _configured_api_token or secrets.token_urlsafe(32)
+
+# Acquire the singleton before provider/state/queue construction. A port bind at the
+# bottom of this module is too late: a duplicate runtime can otherwise mutate live
+# durable state before failing to listen on 8765.
+RUNTIME_SINGLETON = RuntimeSingletonLock(DATA / 'runtime.singleton.lock')
 
 PROTECTED_PASSIVE_PACKS = frozenset({
     'passive_income_factory',
@@ -275,6 +281,9 @@ class Handler(SimpleHTTPRequestHandler):
                 'provider_bridge': provider.name,
                 'local_web_research': LOCAL_WEB_RESEARCH,
                 'live_research': LIVE_RESEARCH,
+                'automation_max_concurrency': automation.max_concurrency,
+                'logical_swarm': swarm.enabled,
+                'swarm_logical_slots': swarm.summary().get('logical_slots', 0),
                 'event_stream': True, 'workspace_tools': True, 'semantic_ingestion': True,
                 'native_provider_projection': provider.name == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'watcher': watcher.status(),
             })
