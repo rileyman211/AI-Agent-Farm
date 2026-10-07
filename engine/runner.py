@@ -179,6 +179,25 @@ class WorkflowEngine:
             mission['memory_candidates'] = mission['memory_candidates'][-10:]
         mission['state_history_compacted'] = True
 
+    @staticmethod
+    def _revision_route(mission: Dict[str, Any], workflow: Dict[str, Any], stage: Dict[str, Any], decision: Dict[str, Any]) -> str | None:
+        """Route QA revisions to the stage that can actually repair the defect."""
+        default_route = stage.get('on_revise') or WorkflowEngine._next_stage_id(workflow, str(stage.get('id') or ''))
+        if str(mission.get('workflow_id') or '') != 'content_affiliate_pilot' or str(stage.get('id') or '') != 'qa':
+            return default_route
+        reasons = ' '.join(str(x) for x in (decision.get('reasons') or []))
+        issue_text = (str(decision.get('instructions') or '') + ' ' + reasons).lower()
+        evidence_terms = (
+            'citation', 'citations', 'source', 'sources', 'evidence', 'unsupported claim',
+            'validate statistics', 'indexed', 'verification', 'verify claim', 'substantiat'
+        )
+        strategy_terms = ('primary cta', 'multiple competing primary cta', 'search intent', 'audience problem')
+        if any(term in issue_text for term in evidence_terms):
+            return 'research'
+        if any(term in issue_text for term in strategy_terms):
+            return 'strategy'
+        return default_route
+
     def _migrate_state(self):
         recovered = []
         with self.store.lock:
@@ -694,6 +713,8 @@ class WorkflowEngine:
         # fallback again here duplicated the same three searches every run.
         if workflow_id == 'active_cash_buyer_scout':
             return stage_id == 'discover'
+        if workflow_id == 'content_affiliate_pilot':
+            return stage_id == 'research'
         return workflow_id in {'price_marketing_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
 
     @staticmethod
@@ -1635,7 +1656,7 @@ class WorkflowEngine:
                             self.store.state['metrics']['failed'] += 1
                             terminal = True
                         else:
-                            mission['next_stage_id'] = stage.get('on_revise') or self._next_stage_id(workflow, stage_id)
+                            mission['next_stage_id'] = self._revision_route(mission, workflow, stage, decision)
                 else:
                     next_id = self._next_stage_id(workflow, stage_id)
                     if agent_id == 'shipper' and next_id == 'complete':
