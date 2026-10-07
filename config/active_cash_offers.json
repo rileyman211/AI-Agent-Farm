@@ -134,7 +134,7 @@
       "stripe_product_id": "prod_VOkf1nPG1XKdvI",
       "stripe_price_id": "price_1UNx9zIVP6IwaaNgTao2qiFQ",
       "stripe_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
-      "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+      "delivery_url": "https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29",
       "cold_start_action": "Promote only the verified $29 Starter through zero-cost owned/distribution channels. Do not record revenue until verified live Stripe payment evidence exists."
     },
     {
