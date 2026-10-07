@@ -51,6 +51,22 @@ def _write_srt(video, target: Path) -> None:
     target.write_text("\n".join(rows).rstrip() + "\n", encoding="utf-8")
 
 
+def validate_short_video_review_for_approval(mission: dict[str, Any]) -> None:
+    """Require a real local MP4 review bundle before approving this lane.
+
+    Non-video missions are intentionally ignored.
+    """
+    if str((mission.get("workflow_pack") or {}).get("pack_id") or "") != "short_video_media_farm":
+        return
+    review = mission.get("short_video_review") or {}
+    if str(review.get("status") or "") != "READY_FOR_REVIEW":
+        raise RuntimeError(
+            "short-video MP4 review bundle must be READY_FOR_REVIEW before Commander approval"
+        )
+    if bool(review.get("external_publish_authorized")):
+        raise RuntimeError("short-video review bundle may not pre-authorize external publishing")
+
+
 class ShortVideoReviewBuilder:
     """Host-owned local review renderer for WATCHDOG/quality-approved video missions."""
 
