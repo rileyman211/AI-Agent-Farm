@@ -27,7 +27,7 @@
       "id": "qa",
       "agent_id": "watchdog",
       "label": "VIDEO + MONETIZATION QA",
-      "instructions": "Inspect the research, strategy, and all six required output files. Write qa/short_video_report.md. REVISE for unsupported platform or earnings claims, repetitive/mass-produced concepts, copied scripts, unlicensed media/music, fake testimonials/results, misleading financial claims, missing disclosure flags, weak hooks, unclear CTA, invalid render_manifest.json, platform adaptation that merely duplicates the same file without purpose, or a monetization plan that depends on an unverified affiliate/account approval. Confirm the batch contains substantive original commentary or utility. PASS means the production packet is ready for operator review; it does not mean anything was published, monetized, or rendered.",
+      "instructions": "Inspect the research, strategy, and all six required output files. Write qa/short_video_report.md. REVISE for unsupported platform or earnings claims, repetitive/mass-produced concepts, copied scripts, unlicensed media/music, fabricated metrics/results or fake testimonials, misleading financial claims, missing disclosure flags, weak hooks, unclear CTA, invalid render_manifest.json, platform adaptation that merely duplicates the same file without purpose, or a monetization plan that depends on an unverified affiliate/account approval. Confirm the batch contains substantive original commentary or utility. PASS means the production packet is ready for operator review; it does not mean anything was published, monetized, or rendered.",
       "on_revise": "production",
       "on_pass": "approval"
     },
