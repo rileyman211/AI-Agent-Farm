@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.passive_phase_quality import evaluate_passive_phase, materialize_passive_research, passive_research_source_candidates, semantic_revise_is_wrong_phase
+from engine.passive_phase_quality import evaluate_passive_phase, materialize_passive_research, passive_research_source_candidates, sanitize_passive_strategy_text, semantic_revise_is_wrong_phase
 from engine.permissions import CapabilityRegistry
 from engine.workspace import WorkspaceManager
 
@@ -112,6 +112,19 @@ Why this beats a generic ChatGPT answer: structured reusable fields, scoring rul
         )
         report = evaluate_passive_phase(self.workspace, self.mid, "scope_qa")
         self.assertEqual(report["decision"], "PASS", report)
+
+    def test_strategy_sanitizer_removes_unsupported_percentages_but_keeps_discount(self):
+        raw = """## EVIDENCE
+- Source A: 68% adoption claim
+- Source B: 72% outcome claim
+## BUNDLE
+- Pricing: $97 (15% discount for bundle)
+"""
+        clean = sanitize_passive_strategy_text(raw)
+        self.assertNotIn("68%", clean)
+        self.assertNotIn("72%", clean)
+        self.assertIn("15% discount", clean)
+        self.assertIn("omitted pending direct source verification", clean)
 
     def test_strategy_gate_allows_pricing_discount_and_planned_stripe_before_keyword(self):
         self.write("oracle", "intelligence/passive_niche_research.md", "verified research placeholder")
