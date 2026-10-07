@@ -147,7 +147,10 @@ class BuyerScoutPolicy:
         verified = bool(verification) and verdict in {'qualified', 'pass', 'keep', 'confirmed', 'verified'} and bool(verification_sources or _list(verification.get('checks_attempted')))
 
         host_notes = []
-        if offer_id not in self.allowed_offers:
+        direct_application = contact_channel in {'application', 'ats', 'career_page'} and bool(contact_url)
+        if direct_application:
+            offer_id = 'direct_employer_application'
+        if not direct_application and offer_id not in self.allowed_offers:
             host_notes.append('offer is not allowed in the non-Price buyer scout')
         if not need:
             host_notes.append('no specific public need statement')
@@ -421,11 +424,54 @@ class BuyerScoutOS:
             return d['pack_job_id']
         contact = self._parse_json(d.get('public_contact_json'), {})
         sources = self._parse_json(d.get('sources_json'), [])
+        verification = self._parse_json(d.get('verification_json'), {})
         source_url = ''
         for source in sources:
             source_url = _url(source.get('url') if isinstance(source, dict) else source)
             if source_url:
                 break
+
+        # Verified ATS/career-page roles get a dedicated application pack. They are not
+        # consulting-service pitches, but they still need local preparation before a human
+        # can apply. Keep submission/login/legal answers behind the human gate.
+        if str(contact.get('channel') or '').lower() in {'application', 'ats', 'career_page'}:
+            application_url = _url(contact.get('url')) or source_url
+            if not application_url:
+                return None
+            evidence = {
+                'need_statement': d.get('need_statement') or '',
+                'deliverable': d.get('deliverable') or '',
+                'sources': sources,
+                'verification': verification,
+                'cash_fit_score': float(d.get('cash_fit_score') or 0),
+            }
+            job = self.automation.enqueue('direct_employer_application_pack', {
+                'employer': d['buyer_name'],
+                'role_title': d.get('need_statement') or _text(contact.get('reference'), 300) or 'Verified direct-employer role',
+                'source_url': source_url or application_url,
+                'application_url': application_url,
+                'evidence': json.dumps(evidence, ensure_ascii=False, indent=2)[:6000],
+                'proof_context': (
+                    'ULTRON / AI Agent Farm is a local Python multi-agent orchestration project using Ollama, '
+                    'durable automation queues, host-owned QA gates, failure recovery, direct public research tools, '
+                    'and GitHub-backed source control. Use only role-relevant technical/project evidence and do not '
+                    'claim external users, revenue, production scale, or business outcomes.'
+                ),
+            }, [], priority=110, idempotency_key=f'buyer-scout-application:{fingerprint}')
+            with self.lock, closing(self.db()) as c, c:
+                c.execute('UPDATE buyer_scout_candidates SET pack_job_id=?,updated_at=? WHERE fingerprint=?', (job['id'], utcnow(), fingerprint))
+            if opportunity_id:
+                try:
+                    current = self.active_cash.get(int(opportunity_id))
+                    if current.get('status') == 'IDENTIFIED':
+                        self.active_cash.update_status({
+                            'id': int(opportunity_id),
+                            'status': 'PREPARING_LOCAL',
+                            'note': 'Verified direct-employer role; local application/proof package queued. No application has been submitted.'
+                        })
+                except Exception:
+                    pass
+            return job['id']
         offers = {x['id']: x for x in self.active_cash.snapshot().get('offers', [])}
         offer = offers.get(d['offer_id']) or {}
         pack_id = offer.get('workflow_pack_id')
