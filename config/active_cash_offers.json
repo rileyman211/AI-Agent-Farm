@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "policy": "TODAY CASH / MONETIZATION MODE: convert existing sent applications and replies first, keep the verified live $29 Starter active for zero-cost owned distribution, and use only bounded fresh short-cycle opportunity refills when backlog is low. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, fees, stale/expired links and legacy disabled tiers remain blocked.",
+  "policy": "TODAY CASH / MONETIZATION MODE: convert existing sent applications and replies first; keep the verified live $29 Restaurant Direct-Order Starter Kit active for zero-cost owned distribution; use only bounded fresh short-cycle opportunity refills when backlog is low. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, stale/expired links, legacy $19 promotion, and disabled $49/$149 tiers remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
@@ -122,8 +122,8 @@
     {
       "id": "restaurant_starter_29",
       "label": "Restaurant Direct-Order Starter Kit",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 200,
       "speed_score": 45,
       "typical_price": "$29",
       "workflow_pack_id": "digital_product_pilot",
