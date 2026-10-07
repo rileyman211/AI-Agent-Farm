@@ -206,8 +206,8 @@ class CommanderBatchTests(unittest.TestCase):
         plan=router.plan(prompt, mode='live_money')
         ids=[x['pack_id'] for x in plan['jobs']]
         self.assertEqual(ids, ['active_cash_buyer_scout', 'money_opportunity_scout'])
-        self.assertEqual(plan['jobs'][0]['params']['quantity'], '8')
-        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '8')
+        self.assertEqual(plan['jobs'][0]['params']['quantity'], '5')
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '3')
 
     def test_tonight_cash_urgency_overrides_passive_income_flywheel(self):
         router=self.make()
@@ -218,23 +218,25 @@ class CommanderBatchTests(unittest.TestCase):
         ids=[x['pack_id'] for x in plan['jobs']]
         self.assertEqual(ids, ['active_cash_buyer_scout', 'money_opportunity_scout'])
         self.assertEqual(plan['jobs'][0]['priority'], 100)
-        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '8')
-        self.assertIn('TONIGHT CASH SPRINT', plan['jobs'][0]['params']['query'])
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '3')
+        self.assertIn('DIRECT EMPLOYER ONLY', plan['jobs'][0]['params']['query'])
         self.assertEqual(plan['jobs'][1]['params']['horizon'], 'Tonight first; next 24 hours second')
 
-    def test_first_cash_bridge_fans_out_three_weighted_lanes(self):
+    def test_first_cash_bridge_uses_today_cash_two_lane_plan(self):
         router=self.make()
         plan=router.plan(
-            'ULTRON FIRST-CASH BRIDGE MODE. Generate the first verified payment. Use 60/30/10 allocation, exclude Price Marketing and Etsy.',
+            'ULTRON FIRST-CASH BRIDGE MODE. Generate the first verified payment. Use 60/25/15 allocation, exclude Price Marketing and Etsy.',
             mode='live_money',
         )
         ids=[x['pack_id'] for x in plan['jobs']]
-        self.assertEqual(ids, ['active_cash_buyer_scout', 'passive_income_factory', 'content_affiliate_pilot'])
-        self.assertEqual([x['priority'] for x in plan['jobs']], [100, 85, 60])
-        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '5')
-        self.assertIn('60%', plan['jobs'][0]['reason'])
-        self.assertIn('30%', plan['jobs'][1]['reason'])
-        self.assertIn('10%', plan['jobs'][2]['reason'])
+        self.assertEqual(ids, ['active_cash_buyer_scout', 'content_affiliate_pilot'])
+        self.assertEqual([x['priority'] for x in plan['jobs']], [100, 90])
+        self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '3')
+        self.assertIn('TODAY CASH', plan['jobs'][0]['params']['query'])
+        self.assertIn('short-cycle', plan['jobs'][0]['reason'])
+        self.assertIn('$29', plan['jobs'][1]['params']['topic'])
+        self.assertIn('cNi6oIbOA2ch7hh4m54F20c', plan['jobs'][1]['params']['cta_url'])
+        self.assertNotIn('digital_product_pilot', ids)
         self.assertNotIn('price_marketing_scout', ids)
         self.assertNotIn('money_opportunity_scout', ids)
 
@@ -259,8 +261,8 @@ class CommanderBatchTests(unittest.TestCase):
         self.assertEqual(plan['jobs'][0]['pack_id'], 'active_cash_buyer_scout')
         self.assertEqual(plan['jobs'][0]['priority'], 100)
         query=plan['jobs'][0]['params']['query'].lower()
-        self.assertIn('72 hours', query)
-        self.assertIn('14 days', query)
+        self.assertIn('direct employer only', query)
+        self.assertIn('free application url', query)
         self.assertEqual(plan['jobs'][0]['params']['auto_prepare_count'], '3')
 
     def test_commander_clamps_oversized_scout_jobs_to_reliable_batch(self):
@@ -273,8 +275,8 @@ class CommanderBatchTests(unittest.TestCase):
         scouts={x['pack_id']:x for x in plan['jobs'] if x['pack_id'] in {'price_marketing_scout','active_cash_buyer_scout'}}
         self.assertEqual(scouts['price_marketing_scout']['params']['quantity'],'8')
         self.assertEqual(scouts['price_marketing_scout']['params']['auto_prepare_count'],'8')
-        self.assertEqual(scouts['active_cash_buyer_scout']['params']['quantity'],'8')
-        self.assertEqual(scouts['active_cash_buyer_scout']['params']['auto_prepare_count'],'8')
+        self.assertEqual(scouts['active_cash_buyer_scout']['params']['quantity'],'5')
+        self.assertEqual(scouts['active_cash_buyer_scout']['params']['auto_prepare_count'],'3')
 
     def test_deterministic_commander_scout_defaults_are_bounded(self):
         router=self.make()
@@ -282,6 +284,9 @@ class CommanderBatchTests(unittest.TestCase):
         scouts=[x for x in plan['jobs'] if x['pack_id'] in {'price_marketing_scout','active_cash_buyer_scout'}]
         self.assertTrue(scouts)
         self.assertTrue(all(int(x['params']['quantity']) <= 8 for x in scouts))
+        active=[x for x in scouts if x['pack_id']=='active_cash_buyer_scout']
+        self.assertTrue(all(int(x['params']['quantity']) <= 5 for x in active))
+        self.assertTrue(all(int(x['params']['auto_prepare_count']) <= 3 for x in active))
         self.assertTrue(all(int(x['params']['auto_prepare_count']) <= int(x['params']['quantity']) for x in scouts))
 
     def test_local_deterministic_mode_skips_starnet_planner_call(self):
