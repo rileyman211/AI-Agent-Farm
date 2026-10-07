@@ -1,8 +1,6 @@
-[Reading 105 lines from start (total: 105 lines, 0 remaining)]
-
 {
   "version": 2,
-  "policy": "Life-science B2B prospecting is the only automatic money lane. Etsy/digital products, Price Marketing, generic Upwork/gig scouting, and other legacy lanes remain installed but disabled.",
+  "policy": "Life-science B2B prospecting is the only automatic active-cash offer lane. Passive content/product lanes are managed separately by the swarm and do not change this offer registry.",
   "offers": [
     {
       "id": "life_science_b2b_prospecting",
@@ -105,5 +103,3 @@
     }
   ]
 }
-
-[executed on device: Rileys (f381c7c3-3bd1-4990-976c-5d6dd6f7d001)]
