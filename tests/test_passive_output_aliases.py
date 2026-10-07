@@ -53,6 +53,45 @@ class PassiveOutputAliasTests(unittest.TestCase):
         self.assertEqual(count, 0)
         self.assertEqual(normalized["writes"][0]["content"], "canonical")
 
+    def test_production_file_map_under_writes_becomes_canonical_array(self):
+        payload = {
+            "writes": {
+                "product_1.md": "PROVENANCE: test\nProduct one",
+                "product_2.md": "PROVENANCE: test\nProduct two",
+                "not_allowed.md": "must be dropped",
+            }
+        }
+        normalized, count = WorkflowEngine._normalize_passive_output_aliases(
+            self.mission(), "production", payload
+        )
+        self.assertEqual(count, 2)
+        self.assertIsInstance(normalized["writes"], list)
+        self.assertEqual(
+            {row["path"] for row in normalized["writes"]},
+            {"output/product_1.md", "output/product_2.md"},
+        )
+
+    def test_content_file_map_under_writes_becomes_canonical_array(self):
+        payload = {
+            "writes": {
+                "guide.md": "PROVENANCE: source\nGuide",
+                "social_post_1.md": "PROVENANCE: source\nPost",
+                "evil.md": "must be dropped",
+            }
+        }
+        mission = {
+            "workflow_id": "content_affiliate_pilot",
+            "workflow_pack": {"pack_id": "content_affiliate_pilot"},
+        }
+        normalized, count = WorkflowEngine._normalize_passive_output_aliases(
+            mission, "drafts", payload
+        )
+        self.assertEqual(count, 2)
+        self.assertEqual(
+            {row["path"] for row in normalized["writes"]},
+            {"output/guide.md", "output/social_post_1.md"},
+        )
+
     def test_other_workflows_are_untouched(self):
         payload = {"summary": {"output": {"product_1.md": "x"}}}
         normalized, count = WorkflowEngine._normalize_passive_output_aliases(
@@ -75,10 +114,11 @@ class PassiveOutputAliasTests(unittest.TestCase):
             "brief": "Build products",
         }
         actions = WorkflowEngine._fallback_web_search_actions(mission)
-        self.assertEqual(len(actions), 3)
+        self.assertEqual(len(actions), 4)
         self.assertTrue(all(row["tool"] == "web.search" for row in actions))
         joined = " ".join(row["query"] for row in actions).lower()
-        self.assertIn("b2b prospect researchers", joined)
+        self.assertIn("procurement", joined)
+        self.assertIn("competitive intelligence", joined)
 
 
 if __name__ == "__main__":

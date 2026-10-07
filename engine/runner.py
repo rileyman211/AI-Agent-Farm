@@ -738,9 +738,18 @@ class WorkflowEngine:
         workflow_id = str(mission.get('workflow_id') or '')
         if workflow_id not in {'passive_income_factory', 'content_affiliate_pilot'}:
             return payload, 0
-        if not isinstance(payload, dict) or payload.get('writes'):
+        if not isinstance(payload, dict):
+            return payload, 0
+        writes_value = payload.get('writes')
+        if isinstance(writes_value, list):
+            # Canonical action envelopes already have the required list shape.
             return payload, 0
         candidates = []
+        # Small local models sometimes emit {"writes": {"file.md": "content"}}
+        # instead of the canonical writes array. Treat that dict as a file map and
+        # still enforce the exact stage allowlist below.
+        if isinstance(writes_value, dict) and not ({'path', 'content'} <= set(writes_value)):
+            candidates.append(writes_value)
         direct = payload.get('output')
         if isinstance(direct, dict):
             candidates.append(direct)
@@ -2647,8 +2656,16 @@ class WorkflowEngine:
         with self.store.lock:
             mission = self._mission(mission_id)
             if mission and mission.get('status') not in {'FAILED', 'CANCELLED', 'COMPLETE'}:
+                error_text = str(exc)
+                for step in reversed(mission.get('steps') or []):
+                    if step.get('status') == 'RUNNING':
+                        step['status'] = 'FAILED'
+                        step['completed_at'] = utcnow()
+                        if not str(step.get('output') or '').strip():
+                            step['output'] = self._bounded_state_text(f'[Stage aborted: {error_text}]', 1200)
+                        break
                 mission['status'] = 'FAILED'
-                mission['error'] = str(exc)
+                mission['error'] = error_text
                 mission['completed_at'] = utcnow()
                 mission['active_agent'] = None
                 mission['active_worker'] = None

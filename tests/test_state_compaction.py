@@ -1,4 +1,6 @@
+import threading
 import unittest
+from types import SimpleNamespace
 
 from engine.runner import WorkflowEngine
 
@@ -70,6 +72,42 @@ class TerminalStateCompactionTests(unittest.TestCase):
         self.assertEqual(mission['steps'][0]['raw_output'], before_raw)
         self.assertEqual(len(mission['host_tool_audit']), before_audit)
         self.assertIn('host_tool_results', mission['steps'][0])
+
+    def test_fail_closes_running_step_in_history(self):
+        mission = self.sample('RUNNING')
+        mission['steps'][0]['status'] = 'RUNNING'
+        mission['steps'][0]['output'] = ''
+        mission['steps'][0]['raw_output'] = ''
+        mission['active_agent'] = 'forge'
+        mission['active_worker'] = 'passive_build_06'
+        mission['step_in_progress'] = True
+        events = []
+
+        class FakeStore:
+            def __init__(self):
+                self.lock = threading.RLock()
+                self.state = {
+                    'missions': [mission],
+                    'agents': [],
+                    'metrics': {'failed': 0, 'budget_failures': 0},
+                }
+            def save(self):
+                return None
+            def event(self, *args, **kwargs):
+                events.append((args, kwargs))
+
+        self.engine.store = FakeStore()
+        self.engine.power = SimpleNamespace(expire_mission=lambda _mid: None)
+        self.engine.artifacts = SimpleNamespace(write_manifest=lambda _mission: 'manifest.json')
+        self.engine._fail('m1', RuntimeError('writes must be an array'))
+        step = mission['steps'][0]
+        self.assertEqual(mission['status'], 'FAILED')
+        self.assertEqual(step['status'], 'FAILED')
+        self.assertIsNotNone(step['completed_at'])
+        self.assertIn('writes must be an array', step['output'])
+        self.assertFalse(mission['step_in_progress'])
+        self.assertIsNone(mission['active_worker'])
+        self.assertTrue(events)
 
 
 if __name__ == '__main__':
