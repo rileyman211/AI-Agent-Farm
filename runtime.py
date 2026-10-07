@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -55,8 +56,10 @@ from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
 from engine.swarm import SwarmRegistry
+from engine.runtime_lock import RuntimeSingletonLock
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
+from engine.cancel_policy import protected_cancel_requires_force
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / 'frontend'
@@ -74,16 +77,10 @@ if _configured_api_token and len(_configured_api_token) < 16:
     raise RuntimeError('ULTRON_API_TOKEN must be at least 16 characters when explicitly configured')
 API_TOKEN = _configured_api_token or secrets.token_urlsafe(32)
 
-PROTECTED_PASSIVE_PACKS = frozenset({
-    'passive_income_factory',
-    'passive_distribution_prep',
-    'content_affiliate_pilot',
-})
-
-
-def protected_cancel_requires_force(pack_id: str | None) -> bool:
-    return str(pack_id or '').strip() in PROTECTED_PASSIVE_PACKS
-
+# Acquire the singleton before provider/state/queue construction. A port bind at the
+# bottom of this module is too late: a duplicate runtime can otherwise mutate live
+# durable state before failing to listen on 8765.
+RUNTIME_SINGLETON = RuntimeSingletonLock(DATA / 'runtime.singleton.lock')
 
 def default_state():
     return {
@@ -110,6 +107,67 @@ evidence = EvidenceLedger(workspace)
 power = PowerBroker(DATA / 'power_grants.json')
 host_tools = HostToolBroker(ROOT, RUNS, power)
 action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
+
+def _enforce_direct_employer_focus_config():
+    path = CONFIG / 'workflow_packs.json'
+    disabled = {
+        'money_opportunity_scout', 'price_marketing_scout', 'price_marketing_prospect',
+        'digital_product_pilot', 'price_client_acquisition',
+    }
+    try:
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+        changed = False
+        for row in data.get('packs', []):
+            if row.get('id') in disabled and row.get('enabled', True):
+                row['enabled'] = False
+                changed = True
+        if changed:
+            tmp = path.with_name('.workflow_packs.focus.tmp')
+            tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            try:
+                os.replace(tmp, path)
+            except Exception:
+                path.write_text(tmp.read_text(encoding='utf-8'), encoding='utf-8')
+                try:
+                    tmp.unlink()
+                except Exception:
+                    pass
+    except Exception as exc:
+        raise RuntimeError(f'could not enforce direct-employer focus: {exc}') from exc
+
+    offers_path = CONFIG / 'active_cash_offers.json'
+    try:
+        offers_data = json.loads(offers_path.read_text(encoding='utf-8-sig'))
+        enabled_offer_ids = {
+            'direct_employer_application',
+            'life_science_b2b_prospecting',
+            'ai_microservice',
+            'white_label_fulfillment',
+        }
+        offers_changed = False
+        for row in offers_data.get('offers', []):
+            should_enable = row.get('id') in enabled_offer_ids
+            if bool(row.get('enabled')) != should_enable:
+                row['enabled'] = should_enable
+                offers_changed = True
+            if not should_enable and float(row.get('cash_priority') or 0) != 0:
+                row['cash_priority'] = 0
+                offers_changed = True
+        if offers_changed:
+            tmp = offers_path.with_name('.active_cash_offers.focus.tmp')
+            tmp.write_text(json.dumps(offers_data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            try:
+                os.replace(tmp, offers_path)
+            except Exception:
+                offers_path.write_text(tmp.read_text(encoding='utf-8'), encoding='utf-8')
+                try:
+                    tmp.unlink()
+                except Exception:
+                    pass
+    except Exception as exc:
+        raise RuntimeError(f'could not enforce active-cash direct-employer focus: {exc}') from exc
+
+_enforce_direct_employer_focus_config()
 workflow_packs = WorkflowPackRegistry(CONFIG / 'workflow_packs.json')
 swarm = SwarmRegistry(CONFIG / 'swarm.json')
 external_actions = ExternalActionBroker(CONFIG / 'connectors.json', DATA / 'external_action_ledger.json', workspace_root_provider=workspace.root)
@@ -168,6 +226,27 @@ for _opp in morning_launch.get('items', []):
         })
 morning_launch['jobs'] = morning_jobs
 buyer_scout = BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=LIVE_RESEARCH)
+
+def _buyer_scout_reconcile_loop():
+    # Import completed scout missions and queue downstream local application/proof
+    # packs without requiring a dashboard/status request. This is intentionally
+    # lightweight and read-mostly; external submissions remain human-gated.
+    while True:
+        try:
+            buyer_scout.snapshot()
+        except Exception as exc:
+            try:
+                store.event('BUYER_SCOUT_RECONCILE', f'background reconcile deferred: {str(exc)[:300]}')
+            except Exception:
+                pass
+        time.sleep(15)
+
+threading.Thread(
+    target=_buyer_scout_reconcile_loop,
+    name='buyer-scout-reconcile',
+    daemon=True,
+).start()
+
 cash_closer = CashCloserDesk(DATA / 'cash_closer.sqlite3', active_cash, buyer_scout, automation, RUNS)
 outreach_bridge = OutreachConnectorBridge(DATA / 'outreach_bridge.sqlite3', active_cash, cash_closer)
 connector_work = ConnectorWorkQueue(DATA / 'connector_work.sqlite3', outreach_bridge)
@@ -919,6 +998,3 @@ if __name__ == '__main__':
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     try:
         server.serve_forever()
-    except KeyboardInterrupt:
-        watcher.stop()
-        print('\nShutting down.')
