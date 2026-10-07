@@ -873,33 +873,82 @@ class WorkflowEngine:
         return payload, len(normalized)
 
 
-    def _recent_buyer_exclusions(self, *, hours: int = 72, limit: int = 24) -> list[str]:
-        """Return recently seen buyer organizations so hourly discovery avoids repeat research."""
+    def _recent_buyer_exclusions(self, *, hours: int = 72, limit: int = 40) -> Dict[str, list[str]]:
+        """Return recent history without suppressing distinct direct-employer roles.
+
+        B2B buyer discovery benefits from organization-level de-duplication, but a direct
+        employer can have several materially different open roles at once. For
+        direct_employer_role rows, exclude only the exact role/application URL that was
+        already processed. This keeps hourly scouts from re-reading the same job while
+        still allowing a new job at the same employer.
+        """
         db = self.store.path.parent / 'buyer_scout.sqlite3'
+        empty = {'buyer_names': [], 'role_urls': []}
         if not db.is_file():
-            return []
+            return empty
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=max(1, int(hours)))).isoformat()
         try:
             con = sqlite3.connect(str(db), timeout=0.5)
+            con.row_factory = sqlite3.Row
             try:
                 rows = con.execute(
-                    'SELECT buyer_name FROM buyer_scout_candidates WHERE updated_at >= ? ORDER BY updated_at DESC LIMIT ?',
-                    (cutoff, max(1, min(100, int(limit)))),
+                    '''SELECT buyer_name,buyer_type,public_contact_json,sources_json,verification_json
+                       FROM buyer_scout_candidates
+                       WHERE updated_at >= ?
+                       ORDER BY updated_at DESC
+                       LIMIT ?''',
+                    (cutoff, max(1, min(150, int(limit)))),
                 ).fetchall()
             finally:
                 con.close()
         except Exception:
-            return []
-        out = []
-        seen = set()
+            return empty
+
+        buyer_names = []
+        role_urls = []
+        seen_buyers = set()
+        seen_urls = set()
+
+        def add_url(value):
+            url = str(value or '').strip()
+            if not url.startswith(('http://', 'https://')):
+                return
+            key = url.rstrip('/').lower()
+            if key in seen_urls:
+                return
+            seen_urls.add(key)
+            role_urls.append(url[:1000])
+
         for row in rows:
-            name = ' '.join(str(row[0] or '').split()).strip()
-            key = re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
-            if not name or not key or key in seen:
+            buyer_type = str(row['buyer_type'] or '').strip().lower()
+            if buyer_type == 'direct_employer_role':
+                try:
+                    contact = json.loads(row['public_contact_json'] or '{}')
+                except Exception:
+                    contact = {}
+                try:
+                    verification = json.loads(row['verification_json'] or '{}')
+                except Exception:
+                    verification = {}
+                try:
+                    sources = json.loads(row['sources_json'] or '[]')
+                except Exception:
+                    sources = []
+                add_url(contact.get('url') if isinstance(contact, dict) else '')
+                add_url(verification.get('application_url') if isinstance(verification, dict) else '')
+                if isinstance(sources, list):
+                    for source in sources:
+                        add_url(source.get('url') if isinstance(source, dict) else source)
                 continue
-            seen.add(key)
-            out.append(name[:120])
-        return out
+
+            name = ' '.join(str(row['buyer_name'] or '').split()).strip()
+            key = re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
+            if not name or not key or key in seen_buyers:
+                continue
+            seen_buyers.add(key)
+            buyer_names.append(name[:120])
+
+        return {'buyer_names': buyer_names, 'role_urls': role_urls}
 
     @staticmethod
     def _fallback_web_search_actions(mission: Dict[str, Any]) -> list[Dict[str, Any]]:
@@ -949,52 +998,3 @@ class WorkflowEngine:
             # not explicitly in direct-employer-only mode. Direct employer mode should
             # search actual ATS role pages across plausible fit categories instead of
             # drifting back into generic biotech/CRO research.
-            life_science_cash = broad_cash and life_terms >= 3 and not direct_employer_only
-            life_science = any(marker in combined_lower for marker in (
-                'life-science hourly prospecting', 'life science hourly prospecting',
-                'life-science only', 'life science only', 'life-science b2b scout',
-            )) or (life_terms >= 3 and not broad_cash)
-            if direct_employer_only:
-                try:
-                    rotation = int(str(utcnow())[11:13]) % 6
-                except Exception:
-                    rotation = 0
-                feed_query = 'remote AI automation marketing research data operations QA documentation Python JavaScript contract internship'
-                query_sets = [
-                    [
-                        'site:jobs.lever.co remote AI automation contract',
-                        'site:job-boards.greenhouse.io remote research data contract',
-                    ],
-                    [
-                        'site:jobs.ashbyhq.com remote AI operations contract',
-                        'site:jobs.lever.co remote marketing AI contract',
-                    ],
-                    [
-                        'site:job-boards.greenhouse.io remote QA documentation contract',
-                        'site:jobs.lever.co remote Python API contract',
-                    ],
-                    [
-                        'site:apply.workable.com remote research operations contract',
-                        'site:jobs.smartrecruiters.com remote data operations contract',
-                    ],
-                    [
-                        'site:jobs.lever.co remote life science research contract',
-                        'site:job-boards.greenhouse.io remote biotech operations contract',
-                    ],
-                    [
-                        'site:jobs.ashbyhq.com remote automation internship',
-                        'site:jobs.lever.co remote research internship',
-                    ],
-                ]
-                special_actions = [
-                    {'tool': 'ats.search', 'query': feed_query, 'limit': 12},
-                    {'tool': 'jobfeed.search', 'query': feed_query, 'limit': 8},
-                ]
-                queries = query_sets[rotation]
-            elif life_science_cash:
-                try:
-                    rotation = int(str(utcnow())[11:13]) % 6
-                except Exception:
-                    rotation = 0
-                feed_query = 'biotech pharma life science clinical CRO specialty pharmacy market access commercial insights research analyst intelligence data operations'
-                query_sets = [
