@@ -205,6 +205,22 @@ def materialize_passive_research(payload: Dict[str, Any], host_results: list[Dic
     return "\n".join(sections)
 
 
+def sanitize_passive_strategy_text(text: str) -> str:
+    """Remove unsupported percentage evidence while preserving clearly labeled pricing/discount assumptions."""
+    out = []
+    for line in str(text or '').splitlines():
+        if not PERCENT_RE.search(line):
+            out.append(line)
+            continue
+        lower = line.lower()
+        if any(marker in lower for marker in ('pricing', 'price', 'discount', 'assumed', 'assumption')):
+            out.append(line)
+            continue
+        prefix = '- ' if line.lstrip().startswith('-') else ''
+        out.append(prefix + 'Quantified adoption/outcome claim omitted pending direct source verification.')
+    return '\n'.join(out).strip() + ('\n' if str(text or '').endswith('\n') else '')
+
+
 def _strategy_has_unsupported_percentage(text: str) -> bool:
     """Reject outcome-style percentages while allowing clearly labeled pricing assumptions/discounts."""
     lower = str(text or '').lower()
