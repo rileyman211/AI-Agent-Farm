@@ -18,14 +18,17 @@ class LifeScienceFocusTests(unittest.TestCase):
         )
         self.assertIn("upwork.com", data.get("blocked_source_hosts") or [])
 
-    def test_buyer_scout_allows_first_cash_offers_and_blocks_paid_marketplaces(self):
+    def test_buyer_scout_uses_free_direct_employer_mode_and_blocks_paid_marketplaces(self):
         data = json.loads((ROOT / "config" / "buyer_scout.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["allowed_offer_ids"], ["life_science_b2b_prospecting"])
+        self.assertEqual(data["allowed_offer_ids"], [])
+        self.assertIn("direct employer", data["default_query"].lower())
         self.assertIn("life-science", data["default_query"].lower())
+        self.assertIn("jobs.lever.co", data.get("preferred_source_hosts") or [])
         joined = " ".join(data.get("rules") or []).lower()
         self.assertIn("upwork", joined)
         self.assertIn("fiverr", joined)
         self.assertIn("etsy", joined)
+        self.assertIn("honest zero-result", joined)
 
     def test_workflow_writes_all_required_contract_files(self):
         data = json.loads((ROOT / "config" / "workflows" / "active_cash_buyer_scout.json").read_text(encoding="utf-8"))
@@ -39,8 +42,10 @@ class LifeScienceFocusTests(unittest.TestCase):
         ):
             self.assertIn(path, text)
         self.assertIn("life-science", text.lower())
-        self.assertIn("public professional", text.lower())
+        self.assertIn("direct employer", text.lower())
+        self.assertIn("ats", text.lower())
         self.assertIn("upwork", text.lower())
+        self.assertIn("honest empty", text.lower())
 
     def test_first_cash_pack_enablement(self):
         data = json.loads((ROOT / "config" / "workflow_packs.json").read_text(encoding="utf-8"))
