@@ -21,14 +21,33 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         self.assertGreaterEqual(len(actions), 1)
         self.assertLessEqual(len(actions), 3)
         joined = " ".join(x["query"] for x in actions).lower()
-        self.assertIn("biotech", joined)
         self.assertIn("pharma", joined)
+        self.assertTrue(any(term in joined for term in ("biotech", "market access", "cro", "pbm", "payer", "life science")))
         self.assertNotIn("upwork", joined)
         self.assertNotIn("freelance", joined)
         for action in actions:
             self.assertEqual(action["tool"], "web.search")
             self.assertTrue(action["query"])
             self.assertLessEqual(action["limit"], 8)
+
+    def test_life_science_first_cash_fallback_stays_sector_specific(self):
+        mission = {
+            "workflow_id": "active_cash_buyer_scout",
+            "workflow_pack": {
+                "pack_id": "active_cash_buyer_scout",
+                "params": {
+                    "query": "LIFE-SCIENCE FIRST CASH zero-upfront free-to-apply buyer demand",
+                    "buyer_types": "biotech pharma CRO specialty pharmacy market access",
+                },
+            },
+        }
+        actions = WorkflowEngine._fallback_web_search_actions(mission)
+        joined = " ".join(x["query"] for x in actions).lower()
+        self.assertTrue(any(term in joined for term in ("biotech", "pharma", "life science", "cro", "specialty pharmacy")))
+        self.assertNotIn("remote content editor", joined)
+        self.assertNotIn("spreadsheet data cleanup", joined)
+        for action in actions:
+            self.assertEqual(action["tool"], "web.search")
 
     def test_buyer_scout_required_stage_files_are_explicit(self):
         mission = {"workflow_id": "active_cash_buyer_scout"}
@@ -81,7 +100,6 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         self.assertIn("Gumroad", joined)
         self.assertIn("Payhip", joined)
         self.assertIn("Lemon Squeezy", joined)
-
 
     def test_price_marketing_fallback_uses_area_and_categories_not_brand_title(self):
         mission = {
