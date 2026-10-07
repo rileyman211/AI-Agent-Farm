@@ -1,0 +1,61 @@
+name: Direct Employer Yield CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/quality.py"
+      - "engine/buyer_scout.py"
+      - "engine/runner.py"
+      - "runtime.py"
+      - "config/active_cash_offers.json"
+      - "config/workflow_packs.json"
+      - "config/buyer_scout.json"
+      - "config/workflows/direct_employer_application.json"
+      - "tests/test_direct_application_quality_gate.py"
+      - "tests/test_direct_employer_application_prepare.py"
+      - "tests/test_buyer_scout_direct_employer_policy.py"
+      - "tests/test_buyer_scout_shortlist_rehydration.py"
+      - "tests/test_life_science_focus.py"
+      - ".github/workflows/direct-employer-yield.yml"
+  pull_request:
+    paths:
+      - "engine/quality.py"
+      - "engine/buyer_scout.py"
+      - "engine/runner.py"
+      - "runtime.py"
+      - "config/**"
+      - "tests/test_direct_application_quality_gate.py"
+      - "tests/test_direct_employer_application_prepare.py"
+      - "tests/test_buyer_scout_direct_employer_policy.py"
+      - "tests/test_buyer_scout_shortlist_rehydration.py"
+      - "tests/test_life_science_focus.py"
+  workflow_dispatch:
+
+jobs:
+  yield-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile core runtime
+        run: python -m compileall -q engine runtime.py
+
+      - name: Run direct-employer yield regression suite
+        run: >-
+          python -m unittest
+          tests.test_direct_application_quality_gate
+          tests.test_direct_employer_application_prepare
+          tests.test_buyer_scout_direct_employer_policy
+          tests.test_buyer_scout_shortlist_rehydration
+          tests.test_life_science_focus
+          -q
