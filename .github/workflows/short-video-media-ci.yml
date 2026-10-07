@@ -5,11 +5,13 @@ on:
       - 'tools/short_video_render.py'
       - 'engine/short_video_review.py'
       - 'engine/queueing.py'
+      - 'engine/runner.py'
       - 'tools/short_video_batch_launcher.py'
       - 'tools/short_video_sapi.ps1'
       - 'tests/test_short_video_render.py'
       - 'tests/test_short_video_review.py'
       - 'tests/test_short_video_queue_review.py'
+      - 'tests/test_short_video_approval_gate.py'
       - 'tests/test_short_video_batch_launcher.py'
       - 'tests/test_short_video_media_farm.py'
       - 'config/short_video_media.json'
@@ -49,8 +51,8 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
           ffmpeg -version | head -n 1
-      - run: python -m py_compile tools/short_video_render.py tools/short_video_batch_launcher.py engine/short_video_review.py engine/queueing.py
-      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render tests.test_short_video_batch_launcher tests.test_short_video_review tests.test_short_video_queue_review -v
+      - run: python -m py_compile tools/short_video_render.py tools/short_video_batch_launcher.py engine/short_video_review.py engine/queueing.py engine/runner.py
+      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render tests.test_short_video_batch_launcher tests.test_short_video_review tests.test_short_video_queue_review tests.test_short_video_approval_gate -v
       - name: Validate example render manifest
         run: python tools/short_video_render.py config/short_video_render_example.json --mode validate
       - name: Materialize example render plan
