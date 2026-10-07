@@ -118,6 +118,8 @@ class CommanderBatchRouter:
         first_cash_bridge_mode = any(k in p for k in (
             'first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar',
             'first verified payment', '60/25/15', '60/30/10',
+            'today cash', 'cash today', 'money today', 'today sprint',
+            'next couple hours', 'next few hours',
         ))
         exclusions = self._explicit_lane_exclusions(prompt)
         passive_mode = any(k in p for k in (
@@ -146,35 +148,24 @@ class CommanderBatchRouter:
                     'pack_id': 'active_cash_buyer_scout',
                     'priority': 100,
                     'params': {
-                        'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
-                        'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
-                        'quantity': '8',
-                        'auto_prepare_count': '5',
+                        'query': 'TODAY CASH SPRINT: find only fresh current paid freelance, contract, part-time, paid-test, internship/fixed-term, or unusually strong direct-employer opportunities with a FREE direct application/contact path. Re-open the exact page in the current run. Prefer AI-assisted copywriting, SEO/content, marketing operations, research/synthesis, QA/editing, presentations/documents, prompt/workflow design, Wix/web content, AI evaluation/automation. Reject Upwork/Connects, Fiverr, Etsy, paid marketplaces, fees, stale/expired/closed links, generic careers pages, and obvious hard-requirement mismatches against the current verified resume.',
+                        'buyer_types': 'direct employers, agencies, publishers, software/AI companies, marketing teams, and direct buyers with current free application/contact paths for paid short-cycle work',
+                        'quantity': '5',
+                        'auto_prepare_count': '3',
                     },
-                    'reason': '60% FIRST CASH BRIDGE lane: prioritize legitimate current buyer demand and productized research/lead services with zero upfront spend.',
-                },
-                {
-                    'pack_id': 'passive_income_factory',
-                    'priority': 85,
-                    'params': {
-                        'goal': '25% FIRST CASH BRIDGE lane: build ONE narrow evidence-backed direct digital product/catalog aimed at a real buyer problem, with finished buyer-ready assets, entry product, premium/bundle path, landing-page copy, FAQs, delivery instructions, free distribution assets, and a tested purchase-to-delivery workflow',
-                        'audience_hint': 'Choose a narrow current source-backed buyer/problem with observable commercial intent; prefer overlap with validated cash-service research when useful and avoid generic AI-productivity, hobbyist, or broad consumer audiences',
-                        'product_constraints': 'Digital-only, reusable, actual buyer-ready files rather than outlines; low support burden; no inventory; no paid ads; no paid software required before first sale; no fabricated demand, metrics, outcomes, testimonials, guarantees, page counts, savings claims, or provider-readiness claims',
-                        'distribution_constraints': 'Owned/direct landing page plus configured live Stripe and any already-approved PayPal payment links after required approval; $0 upfront; free promotional/distribution channels; Etsy, Upwork dependency, paid marketplaces, paid ads, and Price Marketing storefront are excluded; never invent checkout readiness, publication, sales, settlement, payout, or bank arrival',
-                    },
-                    'reason': '25% FIRST CASH BRIDGE lane: create a repeatable direct digital-product asset without letting speculative passive work outrank first-dollar cash.',
+                    'reason': 'TODAY CASH lane: fresh short-cycle paid opportunities only; every link must revalidate before handoff.',
                 },
                 {
                     'pack_id': 'content_affiliate_pilot',
-                    'priority': 60,
+                    'priority': 90,
                     'params': {
-                        'topic': '15% OWNED CONTENT lane: free buyer-intent content supporting the currently validated cash-service or direct-product problem',
-                        'audience': 'The narrow source-backed buyer audience selected by the active cash/direct product lanes',
-                        'content_id': 'FIRST-CASH-BRIDGE-15PCT-OWNED',
-                        'cta_url': '',
-                        'evidence': 'Use only verified public evidence and approved owned destinations. Point content to the operator own services/direct products when available. Affiliate approval is not required and affiliate-first monetization is locked during cash recovery. Prepare publish-ready drafts and the exact human gate; never invent access, traffic, clicks, commissions, publication, or revenue.',
+                        'topic': 'TODAY CASH OWNED PRODUCT DISTRIBUTION: improve zero-cost conversion/distribution for the already-live $29 Restaurant Direct-Order Starter Kit',
+                        'audience': 'Independent restaurant and catering operators reachable through owned/public zero-cost channels',
+                        'content_id': 'TODAY-CASH-STARTER-29',
+                        'cta_url': 'https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c'.replace('hh4F20c','hh4F20c'),
+                        'evidence': 'Canonical live product is ONLY the $29 Restaurant Direct-Order Starter Kit. Payment Link ID plink_1UNxA8IVP6IwaaNgI4mDu5oC. Buyer delivery is verified. $49 Growth and $149 Custom are disabled. Legacy $19 is retired. Improve owned Wix/blog/email/social/contact-form conversion assets only. No paid ads, fake urgency, unsupported ROI, invented traffic, or external cold send without human approval.',
                     },
-                    'reason': '15% FIRST CASH BRIDGE lane: build owned buyer-intent distribution for direct offers/products without requiring affiliate approval.',
+                    'reason': 'TODAY CASH lane: convert the live owned $29 product instead of building more products.',
                 },
             ])
         elif online_price_mode:
@@ -195,12 +186,12 @@ class CommanderBatchRouter:
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
                 'params': {
-                    'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
-                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
-                    'quantity': '8',
-                    'auto_prepare_count': '8',
+                    'query': 'FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Require an OPENED current role page and direct free application URL. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science or healthcare roles. Do not use generic company/CRO/CDMO research, inferred B2B demand, agency-overflow speculation, Upwork, Fiverr, Etsy, paid marketplaces, or pay-to-apply.',
+                    'buyer_types': 'direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science/healthcare employers',
+                    'quantity': '5',
+                    'auto_prepare_count': '3',
                 },
-                'reason': 'TONIGHT CASH SPRINT: find buyers already asking for work and prepare every verified fast-turn opportunity in the batch for human-approved response.',
+                'reason': 'TONIGHT CASH SPRINT: find verified current direct-employer openings and prepare the top truthful application/proof handoffs for human submission.',
             })
             jobs.append({
                 'pack_id': 'money_opportunity_scout',
@@ -230,12 +221,12 @@ class CommanderBatchRouter:
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
                 'params': {
-                    'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
-                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
-                    'quantity': '8',
+                    'query': 'FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Require an OPENED current role page and direct free application URL. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science or healthcare roles. Do not use generic company/CRO/CDMO research, inferred B2B demand, agency-overflow speculation, Upwork, Fiverr, Etsy, paid marketplaces, or pay-to-apply.',
+                    'buyer_types': 'direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science/healthcare employers',
+                    'quantity': '5',
                     'auto_prepare_count': '3',
                 },
-                'reason': 'Prioritize source-backed buyers who are already asking for work and prepare the top current opportunities for human-approved response.',
+                'reason': 'Prioritize source-backed current employer openings and prepare the top application-ready opportunities for human submission.',
             })
             jobs.append({
                 'pack_id': 'money_opportunity_scout',
@@ -265,12 +256,12 @@ class CommanderBatchRouter:
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 95,
                 'params': {
-                    'query': 'current public job posts, freelance requests, agency overflow/capacity requests, creator/consultant help requests, and small-business posts from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that request a fast-turn digital deliverable ULTRON can fulfill',
-                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
-                    'quantity': '8',
+                    'query': 'FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Require an OPENED current role page and direct free application URL. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science or healthcare roles. Do not use generic company/CRO/CDMO research, inferred B2B demand, agency-overflow speculation, Upwork, Fiverr, Etsy, paid marketplaces, or pay-to-apply.',
+                    'buyer_types': 'direct employers with current free ATS/career applications; especially AI/automation, marketing operations, research/data, operations, QA/documentation, and life-science/healthcare employers',
+                    'quantity': '5',
                     'auto_prepare_count': '3',
                 },
-                'reason': 'Find source-backed current buyers and prepare local proof packages.',
+                'reason': 'Find source-backed current employer openings and prepare local application/proof packages.',
             })
         if not urgent_live_money and any(k in p for k in ('content', 'affiliate', 'blog', 'post')) and not any(j.get('pack_id') in {'content_affiliate_pilot','passive_income_factory'} for j in jobs):
             jobs.append({
@@ -304,7 +295,7 @@ class CommanderBatchRouter:
             })
         label = 'LIVE MONEY' if mode == 'live_money' else 'BUILD ONLY'
         summary = (
-            f'FIRST CASH BRIDGE Commander plan with {len(jobs)} lane job(s); durable allocation is 60% direct cash / 25% direct product / 15% owned content until M6.'
+            f'TODAY CASH Commander plan with {len(jobs)} focused lane job(s): fresh short-cycle paid opportunities plus conversion of the already-live $29 owned product.'
             if mode == 'live_money' and first_cash_bridge_mode
             else f'{label} Commander plan with {len(jobs)} job(s). External account/payment actions still require explicit gates.'
         )
@@ -348,7 +339,7 @@ class CommanderBatchRouter:
         # safe-pack planner to enqueue the real work; worker missions still use the live
         # configured provider. This removes a redundant LLM call before any revenue work starts.
         local_plan = str(__import__('os').environ.get('ULTRON_COMMANDER_DETERMINISTIC', '')).strip().lower() in {'1','true','yes','on'}
-        first_cash_bridge = any(k in prompt.lower() for k in ('first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar', 'first verified payment', '60/25/15', '60/30/10'))
+        first_cash_bridge = any(k in prompt.lower() for k in ('first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar', 'first verified payment', '60/25/15', '60/30/10', 'today cash', 'cash today', 'money today', 'today sprint', 'next couple hours', 'next few hours'))
         if getattr(self.provider, 'name', '') == 'simulation' or local_plan or first_cash_bridge:
             raw_plan = self._simulation_plan(prompt, mode)
         else:
@@ -362,7 +353,7 @@ class CommanderBatchRouter:
                     'Prefer fewer high-value jobs over redundant work.',
                     'Honor explicit operator exclusions. Mentioning an excluded lane does not activate it. If Price Marketing is excluded, schedule no Price Marketing acquisition or service packs. If Etsy is excluded, schedule no Etsy-labeled workflow or marketplace action.',
                     'In LIVE MONEY mode, prefer explicit current buyer/job/outsourcing requests and fast-turn fixed-scope work over generic cold prospects or speculative traffic plays.',
-                    'When FIRST CASH BRIDGE mode is requested, preserve the 60% direct-cash / 25% direct-product / 15% owned-content allocation until M6 (first verified payment). Work existing closer/conversion backlog before broad discovery; affiliate approval is not required for owned content.',
+                    'When TODAY CASH / FIRST CASH mode is requested, work existing sent/reply/closer backlog first, then the already-live $29 owned product, then at most a bounded fresh short-cycle scout. Do not rebuild products, revive legacy $19/$49/$149 offers, or run broad recurring discovery.',
                     'Prefer sources posted or updated within 72 hours; normally reject buyer-intent evidence older than 14 days unless it is explicitly still open/current. Never invent source freshness.',
                     'Marketplace/job-board listings are application paths, not permission to bypass the platform or move a buyer off-platform.',
                     ('LIVE MONEY mode may prepare work intended for publishing/outreach and may choose packs that lead to later external-action gates, but it must never invent connector readiness, approvals, payments, accounts, or sales.' if mode == 'live_money' else 'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.'),
@@ -412,16 +403,18 @@ class CommanderBatchRouter:
             # should not ask a small/local model to serialize dozens of researched records.
             if pack_id in {'price_marketing_scout', 'active_cash_buyer_scout'}:
                 params = dict(params)
+                max_quantity = 5 if pack_id == 'active_cash_buyer_scout' else 8
+                max_prepare = 3 if pack_id == 'active_cash_buyer_scout' else max_quantity
                 try:
-                    requested_quantity = int(params.get('quantity') or 8)
+                    requested_quantity = int(params.get('quantity') or max_quantity)
                 except Exception:
-                    requested_quantity = 8
-                params['quantity'] = str(max(1, min(8, requested_quantity)))
+                    requested_quantity = max_quantity
+                params['quantity'] = str(max(1, min(max_quantity, requested_quantity)))
                 try:
                     requested_prepare = int(params.get('auto_prepare_count') or 0)
                 except Exception:
                     requested_prepare = 0
-                params['auto_prepare_count'] = str(max(0, min(int(params['quantity']), requested_prepare)))
+                params['auto_prepare_count'] = str(max(0, min(int(params['quantity']), max_prepare, requested_prepare)))
             compiled = self.packs.compile(pack_id, params)
             priority = max(0, min(100, int(item.get('priority') or 50)))
             validated.append({
