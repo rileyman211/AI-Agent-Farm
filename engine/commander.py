@@ -117,7 +117,7 @@ class CommanderBatchRouter:
         p = prompt.lower()
         first_cash_bridge_mode = any(k in p for k in (
             'first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar',
-            'first verified payment', '60/30/10',
+            'first verified payment', '60/25/15', '60/30/10',
         ))
         exclusions = self._explicit_lane_exclusions(prompt)
         passive_mode = any(k in p for k in (
@@ -146,8 +146,8 @@ class CommanderBatchRouter:
                     'pack_id': 'active_cash_buyer_scout',
                     'priority': 100,
                     'params': {
-                        'query': 'FIRST CASH BRIDGE / 60% ACTIVE CASH: find fresh, legitimate, zero-upfront current buyer demand ULTRON can substantially fulfill, especially B2B prospect research, qualified lead lists, company/contact research, competitor/market research, spreadsheet/data cleanup, research briefs, AI workflow/research assistance, presentations/documents, copy/content, audits, and similar fast-turn knowledge work. Prefer source-backed public requests from the last 72 hours and normally reject older than 14 days unless explicitly open. Prefer free professional application/contact paths; reject paid Connects, application fees, deposits, account purchases, paid training, paid software required before earning, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition, and obvious scams. B2B life-science opportunities remain preferred when buyer intent is stronger. Rank for probability of payment x payout / human effort / time to payment. Prepare tailored response/application, proof sample when practical, realistic $49-$99 starter scope with a path to $150-$300+ follow-on work, and exact human gate.',
-                        'buyer_types': 'current source-backed employers, agencies, consultants, creators, B2B teams, life-science companies/services, online businesses, and small businesses with a free professional application/contact path',
+                        'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
+                        'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
                         'quantity': '8',
                         'auto_prepare_count': '5',
                     },
@@ -157,24 +157,24 @@ class CommanderBatchRouter:
                     'pack_id': 'passive_income_factory',
                     'priority': 85,
                     'params': {
-                        'goal': '30% FIRST CASH BRIDGE lane: build ONE narrow evidence-backed direct digital product/catalog aimed at a real buyer problem, with finished buyer-ready assets, entry product, premium/bundle path, landing-page copy, FAQs, delivery instructions, free distribution assets, and a tested purchase-to-delivery workflow',
+                        'goal': '25% FIRST CASH BRIDGE lane: build ONE narrow evidence-backed direct digital product/catalog aimed at a real buyer problem, with finished buyer-ready assets, entry product, premium/bundle path, landing-page copy, FAQs, delivery instructions, free distribution assets, and a tested purchase-to-delivery workflow',
                         'audience_hint': 'Choose a narrow current source-backed buyer/problem with observable commercial intent; prefer overlap with validated cash-service research when useful and avoid generic AI-productivity, hobbyist, or broad consumer audiences',
                         'product_constraints': 'Digital-only, reusable, actual buyer-ready files rather than outlines; low support burden; no inventory; no paid ads; no paid software required before first sale; no fabricated demand, metrics, outcomes, testimonials, guarantees, page counts, savings claims, or provider-readiness claims',
                         'distribution_constraints': 'Owned/direct landing page plus configured live Stripe and any already-approved PayPal payment links after required approval; $0 upfront; free promotional/distribution channels; Etsy, Upwork dependency, paid marketplaces, paid ads, and Price Marketing storefront are excluded; never invent checkout readiness, publication, sales, settlement, payout, or bank arrival',
                     },
-                    'reason': '30% FIRST CASH BRIDGE lane: create a repeatable direct digital-product asset without letting speculative passive work outrank first-dollar cash.',
+                    'reason': '25% FIRST CASH BRIDGE lane: create a repeatable direct digital-product asset without letting speculative passive work outrank first-dollar cash.',
                 },
                 {
                     'pack_id': 'content_affiliate_pilot',
                     'priority': 60,
                     'params': {
-                        'topic': '10% FIRST CASH BRIDGE groundwork: free buyer-intent content supporting the currently validated cash-service or direct-product problem',
+                        'topic': '15% OWNED CONTENT lane: free buyer-intent content supporting the currently validated cash-service or direct-product problem',
                         'audience': 'The narrow source-backed buyer audience selected by the active cash/direct product lanes',
-                        'content_id': 'FIRST-CASH-BRIDGE-10PCT',
+                        'content_id': 'FIRST-CASH-BRIDGE-15PCT-OWNED',
                         'cta_url': '',
-                        'evidence': 'Use only verified public evidence and configured/approved destinations. This lane is capped behind active cash and direct-product work until M6. If no approved affiliate program or destination exists, prepare publish-ready drafts and the exact human gate; never invent access, traffic, clicks, commissions, publication, or revenue.',
+                        'evidence': 'Use only verified public evidence and approved owned destinations. Point content to the operator own services/direct products when available. Affiliate approval is not required and affiliate-first monetization is locked during cash recovery. Prepare publish-ready drafts and the exact human gate; never invent access, traffic, clicks, commissions, publication, or revenue.',
                     },
-                    'reason': '10% FIRST CASH BRIDGE lane: build longer-term free content/affiliate groundwork without starving the first two cash lanes.',
+                    'reason': '15% FIRST CASH BRIDGE lane: build owned buyer-intent distribution for direct offers/products without requiring affiliate approval.',
                 },
             ])
         elif online_price_mode:
@@ -195,8 +195,8 @@ class CommanderBatchRouter:
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
                 'params': {
-                    'query': 'TONIGHT CASH SPRINT: current public buyer requests, freelance/job posts, agency overflow/capacity requests, creator/consultant help requests, and small-business requests from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that have a public professional application/contact path and request a fast-turn digital deliverable ULTRON can complete tonight: lead research/qualification, presentation or document cleanup, landing-page/copy work, website/marketing audit, simple promotional graphics, sales collateral, structured research, content/copy, or similar knowledge work. Rank for fastest credible path to a paid engagement, not long hiring cycles.',
-                    'buyer_types': 'buyers with an explicit current need and a public professional application/contact path; small agencies, consultants, creators, online businesses, small-business owners, and current job/freelance posters',
+                    'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
+                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
                     'quantity': '8',
                     'auto_prepare_count': '8',
                 },
@@ -230,8 +230,8 @@ class CommanderBatchRouter:
                 'pack_id': 'active_cash_buyer_scout',
                 'priority': 100,
                 'params': {
-                    'query': 'current public job posts, freelance requests, agency overflow/capacity requests, creator/consultant help requests, and small-business posts from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that request a fast-turn deliverable ULTRON can fulfill: marketing/website audit, promo graphic, sales collateral, lead research or qualification, copy/content, document or presentation cleanup, landing-page copy/spec, or similar digital knowledge work',
-                    'buyer_types': 'job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners',
+                    'query': 'LIFE-SCIENCE FIRST CASH: find current public opportunities in biotech, pharma, CRO, PBM, payer, specialty pharmacy, GPO, health systems, and life-science services. Prioritize either (a) source-backed B2B needs in market access, pricing/contracting, commercial operations, GTN/rebate/chargeback, pharmacy/payer strategy, clinical-development support, vendor research, market/competitive intelligence, data/research operations, or (b) free direct-employer contractor/intern/fixed-term roles on the company career site or ATS. Require a current public source and a public professional contact/application path. No Upwork, Fiverr, Etsy, Price Marketing, paid bidding, or pay-to-apply.',
+                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
                     'quantity': '8',
                     'auto_prepare_count': '3',
                 },
@@ -266,7 +266,7 @@ class CommanderBatchRouter:
                 'priority': 95,
                 'params': {
                     'query': 'current public job posts, freelance requests, agency overflow/capacity requests, creator/consultant help requests, and small-business posts from preferably the last 72 hours (normally no older than 14 days unless still explicitly open) that request a fast-turn digital deliverable ULTRON can fulfill',
-                    'buyer_types': 'job posters, small agencies, freelancers, consultants, creators, online businesses, small-business owners',
+                    'buyer_types': 'biotech companies, pharmaceutical companies, CROs, PBMs, payers, specialty pharmacies, GPOs, health systems, life-science service providers, and their direct employer/ATS pages',
                     'quantity': '8',
                     'auto_prepare_count': '3',
                 },
@@ -304,7 +304,7 @@ class CommanderBatchRouter:
             })
         label = 'LIVE MONEY' if mode == 'live_money' else 'BUILD ONLY'
         summary = (
-            f'FIRST CASH BRIDGE Commander plan with {len(jobs)} lane job(s); durable allocation is 60% active cash / 30% direct product / 10% content until M6.'
+            f'FIRST CASH BRIDGE Commander plan with {len(jobs)} lane job(s); durable allocation is 60% direct cash / 25% direct product / 15% owned content until M6.'
             if mode == 'live_money' and first_cash_bridge_mode
             else f'{label} Commander plan with {len(jobs)} job(s). External account/payment actions still require explicit gates.'
         )
@@ -348,7 +348,7 @@ class CommanderBatchRouter:
         # safe-pack planner to enqueue the real work; worker missions still use the live
         # configured provider. This removes a redundant LLM call before any revenue work starts.
         local_plan = str(__import__('os').environ.get('ULTRON_COMMANDER_DETERMINISTIC', '')).strip().lower() in {'1','true','yes','on'}
-        first_cash_bridge = any(k in prompt.lower() for k in ('first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar', 'first verified payment', '60/30/10'))
+        first_cash_bridge = any(k in prompt.lower() for k in ('first cash bridge', 'first-cash bridge', 'first dollar', 'first-dollar', 'first verified payment', '60/25/15', '60/30/10'))
         if getattr(self.provider, 'name', '') == 'simulation' or local_plan or first_cash_bridge:
             raw_plan = self._simulation_plan(prompt, mode)
         else:
@@ -362,7 +362,7 @@ class CommanderBatchRouter:
                     'Prefer fewer high-value jobs over redundant work.',
                     'Honor explicit operator exclusions. Mentioning an excluded lane does not activate it. If Price Marketing is excluded, schedule no Price Marketing acquisition or service packs. If Etsy is excluded, schedule no Etsy-labeled workflow or marketplace action.',
                     'In LIVE MONEY mode, prefer explicit current buyer/job/outsourcing requests and fast-turn fixed-scope work over generic cold prospects or speculative traffic plays.',
-                    'When FIRST CASH BRIDGE mode is requested, preserve the 60% active-cash / 30% direct-product / 10% content allocation until M6 (first verified payment), and never let passive/content work suppress current buyer-demand work.',
+                    'When FIRST CASH BRIDGE mode is requested, preserve the 60% direct-cash / 25% direct-product / 15% owned-content allocation until M6 (first verified payment). Work existing closer/conversion backlog before broad discovery; affiliate approval is not required for owned content.',
                     'Prefer sources posted or updated within 72 hours; normally reject buyer-intent evidence older than 14 days unless it is explicitly still open/current. Never invent source freshness.',
                     'Marketplace/job-board listings are application paths, not permission to bypass the platform or move a buyer off-platform.',
                     ('LIVE MONEY mode may prepare work intended for publishing/outreach and may choose packs that lead to later external-action gates, but it must never invent connector readiness, approvals, payments, accounts, or sales.' if mode == 'live_money' else 'No outreach sends, invoices, charging, publishing, marketplace account actions, spending, or approvals.'),
