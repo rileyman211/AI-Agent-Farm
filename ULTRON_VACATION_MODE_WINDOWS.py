@@ -18,6 +18,7 @@ from pathlib import Path
 BASE = "http://127.0.0.1:8765"
 DAYS = 7
 MARKER_REL = Path("data") / "vacation_mode.json"
+MONETIZATION_MARKER_REL = Path("data") / "monetization_mode.json"
 STATUS_REL = Path("active_cash") / "VACATION_STATUS.html"
 LOG_REL = Path("data") / "vacation_mode.log"
 WATCHDOG_TASK_NAME = "ULTRON Vacation Watchdog"
@@ -175,25 +176,17 @@ def start_runtime(root: Path):
     if live_runtime_ok():
         return
 
-    # A healthy simulation/StarNet/stale runtime is not sufficient for unattended
-    # money work. Stop only the local 8765 listener, then launch the explicit
-    # direct-Ollama + public-web runtime with ExecutionPolicy Bypass.
-    if os.name == "nt":
-        try:
-            probe = subprocess.run(
-                [
-                    "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                    "-Command",
-                    "Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | "
-                    "ForEach-Object { if ($_.OwningProcess -gt 0) { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }",
-                ],
-                cwd=str(root),
-                capture_output=True,
-                text=True,
-                timeout=20,
-            )
-        except Exception:
-            pass
+    # Never kill a live listener merely because the HTTP health endpoint is
+    # temporarily slow while Ollama/agents are working. Preserve the process and
+    # let the next watchdog cycle re-check it. Destructive restarts are explicit.
+    if runtime_listener_alive():
+        for _ in range(6):
+            if live_runtime_ok():
+                return
+            time.sleep(2)
+        if runtime_listener_alive():
+            log(root, "ULTRON listener is alive but health is busy/unverified; preserving active agents instead of restarting")
+            return
 
     ps1 = root / "launch_local_ollama_farm_windows.ps1"
     bat = root / "ULTRON_LIVE_WINDOWS.bat"
@@ -343,6 +336,17 @@ def write_marker(root: Path, data: dict):
                 tmp.unlink()
         except OSError:
             pass
+
+
+def monetization_mode_active(root: Path) -> bool:
+    path = root / MONETIZATION_MARKER_REL
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return bool(data.get("active")) and str(data.get("mode") or "").upper() == "MONETIZATION_MODE"
+    except Exception:
+        return False
 
 
 def pause_prior_vacation_schedules(api_token: str):
@@ -758,6 +762,16 @@ def cancel_blocked_vacation_jobs(api_token: str, automation: dict, root: Path):
 
 
 def daemon(root: Path):
+    if monetization_mode_active(root):
+        marker = read_marker(root)
+        if marker.get("active"):
+            marker["active"] = False
+            marker["ended_at"] = utcnow()
+            marker["end_reason"] = "monetization_mode_active"
+            write_marker(root, marker)
+        remove_watchdog_task()
+        log(root, "Vacation watchdog refused to run because Monetization Mode is active")
+        return 0
     marker = read_marker(root)
     if not marker.get("active"):
         return 0
@@ -774,6 +788,15 @@ def daemon(root: Path):
     try:
         while True:
             marker = read_marker(root)
+            if monetization_mode_active(root):
+                pause_marker_schedules(root, marker)
+                marker["active"] = False
+                marker["ended_at"] = utcnow()
+                marker["end_reason"] = "monetization_mode_active"
+                write_marker(root, marker)
+                remove_watchdog_task()
+                log(root, "Vacation watchdog stopped because Monetization Mode became active")
+                break
             if not marker.get("active"):
                 break
             end = parse_dt(marker.get("end_at"))
@@ -826,6 +849,21 @@ def daemon(root: Path):
 
 
 def start(root: Path):
+    if monetization_mode_active(root):
+        existing = read_marker(root)
+        if existing.get("active"):
+            try:
+                api_token = token()
+                pause_marker_schedules(root, existing)
+            except Exception:
+                pass
+            existing["active"] = False
+            existing["ended_at"] = utcnow()
+            existing["end_reason"] = "monetization_mode_active"
+            write_marker(root, existing)
+        remove_watchdog_task()
+        print("[LOCKED] Monetization Mode is active; Vacation Mode will not start buyer scouting or recurring research.")
+        return 0
     existing = read_marker(root)
     hb = parse_dt(existing.get("heartbeat_at"))
     end = parse_dt(existing.get("end_at"))
@@ -960,41 +998,3 @@ def stop(root: Path):
                 break
             time.sleep(0.2)
         if pid_is_alive(daemon_pid) and os.name == "nt":
-            try:
-                subprocess.run(
-                    ["taskkill.exe", "/PID", str(daemon_pid), "/T", "/F"],
-                    capture_output=True, text=True, timeout=10,
-                )
-            except Exception:
-                pass
-        if marker:
-            marker["daemon_pid"] = 0
-            write_marker(root, marker)
-    print("[OK] Vacation Mode stopped; Vacation schedules paused; vacation watchdog removed; remote bridge watchdog retained.")
-    return 0
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--daemon", action="store_true")
-    parser.add_argument("--stop", action="store_true")
-    args = parser.parse_args()
-    root = Path(__file__).resolve().parent
-    if args.daemon:
-        return daemon(root)
-    if args.stop:
-        return stop(root)
-    return start(root)
-
-
-if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except urllib.error.HTTPError as exc:
-        body = ""
-        try:
-            body = exc.read().decode("utf-8", "replace")
-        except Exception:
-            pass
-        print(f"\n[FAILED] ULTRON API returned HTTP {exc.code}: {body or exc.reason}")
-        raise SystemExit(1)
