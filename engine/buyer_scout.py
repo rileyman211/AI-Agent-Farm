@@ -210,16 +210,34 @@ class BuyerScoutPolicy:
                 for host in self.preferred_source_hosts
             )
         )
-        current_open = verification.get('current_open') is True
-        if (
-            not current_open
-            and direct_role
-            and trusted_ats
-            and verified_verdict
-            and bool(application_url)
-            and bool(verification_sources or checks_attempted)
-        ):
-            current_open = True
+        # Direct-employer roles must be explicitly re-opened and confirmed current.
+        # A trusted ATS hostname alone is NOT freshness evidence. Accept either the
+        # canonical current_open=true flag OR an equivalent verifier record that says
+        # final_verdict=verified/current/open and explicitly records a current/open-source
+        # check. This preserves strict freshness while tolerating verifier schema variants.
+        explicit_current_check = any(
+            phrase in check
+            for check in checks_attempted
+            for phrase in (
+                'current opening verification',
+                'current/open status',
+                'confirmed current',
+                'confirmed open',
+                'opened source',
+                'opened ats source',
+                'role still open',
+                'current role',
+            )
+        )
+        current_open = bool(
+            verification.get('current_open') is True
+            or (
+                trusted_ats
+                and verified_verdict
+                and explicit_current_check
+                and bool(application_url)
+            )
+        )
         if direct_role and not current_open:
             verified = False
 
