@@ -512,6 +512,12 @@ class WorkflowEngine:
                 raise RuntimeError('mission is not awaiting Commander approval')
             if (mission.get('host_quality') or {}).get('decision') != 'PASS':
                 raise RuntimeError('host quality gate must PASS before approval')
+            if str((mission.get('workflow_pack') or {}).get('pack_id') or '') == 'short_video_media_farm':
+                review = mission.get('short_video_review') or {}
+                if str(review.get('status') or '') != 'READY_FOR_REVIEW':
+                    raise RuntimeError('short-video MP4 review bundle must be READY_FOR_REVIEW before Commander approval')
+                if bool(review.get('external_publish_authorized')):
+                    raise RuntimeError('short-video review bundle may not pre-authorize external publishing')
             snapshot = self._approval_snapshot(mission)
             if not snapshot.get('outputs'):
                 raise RuntimeError('cannot approve a mission with no physical output files')
