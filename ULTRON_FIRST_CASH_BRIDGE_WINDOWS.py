@@ -6,6 +6,8 @@ import json
 
 import os
 
+import sqlite3
+
 import subprocess
 
 import sys
@@ -31,6 +33,15 @@ MARKER = ROOT / "data" / "first_cash_bridge.json"
 MONETIZATION_MARKER = ROOT / "data" / "monetization_mode.json"
 
 LOG = ROOT / "data" / "first_cash_bridge_runtime.log"
+
+AUTOMATION_DB = ROOT / "data" / "automation.sqlite3"
+CORE_CODE_FILES = (
+    ROOT / "engine" / "runner.py",
+    ROOT / "engine" / "queueing.py",
+    ROOT / "engine" / "buyer_scout.py",
+    ROOT / "engine" / "hosttools.py",
+    ROOT / "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py",
+)
 
 OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 
@@ -402,6 +413,40 @@ def monetization_mode_active() -> bool:
 
 
 
+def schedule_circuit_quarantined(schedule_id: str, *, db_path: Path | None = None, code_files=None) -> bool:
+    """Keep a host-code-tripped schedule disabled until core code changes after the trip."""
+    sid = str(schedule_id or "").strip()
+    db = Path(db_path) if db_path is not None else AUTOMATION_DB
+    files = tuple(code_files or CORE_CODE_FILES)
+    if not sid or not db.is_file():
+        return False
+    try:
+        con = sqlite3.connect(str(db), timeout=1.0)
+        try:
+            row = con.execute(
+                "SELECT ts FROM scheduler_events WHERE schedule_id=? AND kind='CIRCUIT_BREAKER' ORDER BY id DESC LIMIT 1",
+                (sid,),
+            ).fetchone()
+        finally:
+            con.close()
+        if not row or not row[0]:
+            return False
+        tripped = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+        if tripped.tzinfo is None:
+            tripped = tripped.replace(tzinfo=timezone.utc)
+        mtimes = [
+            datetime.fromtimestamp(Path(path).stat().st_mtime, timezone.utc)
+            for path in files
+            if Path(path).is_file()
+        ]
+        if not mtimes:
+            return True
+        return max(mtimes) <= tripped
+    except Exception:
+        # Fail safe: if quarantine state cannot be read, do not invent a quarantine.
+        return False
+
+
 def configure_schedules(token: str, specs: list[dict]):
 
     """Reuse requested schedules and pause other First Cash Bridge schedules."""
@@ -409,6 +454,12 @@ def configure_schedules(token: str, specs: list[dict]):
     snap = request_json("/api/automation", token=token)
 
     existing = list(snap.get("schedules") or [])
+
+    requested_pack_ids = {
+        str(spec.get("pack_id") or "")
+        for spec in specs
+        if str(spec.get("pack_id") or "")
+    }
 
     keep_ids = set()
 
@@ -418,7 +469,11 @@ def configure_schedules(token: str, specs: list[dict]):
 
     for spec in specs:
 
-        exact = [row for row in existing if str(row.get("name") or "") == spec["name"]]
+        exact = sorted(
+            [row for row in existing if str(row.get("name") or "") == spec["name"]],
+            key=lambda row: str(row.get("updated_at") or row.get("created_at") or ""),
+            reverse=True,
+        )
 
         valid = next((
 
@@ -441,7 +496,12 @@ def configure_schedules(token: str, specs: list[dict]):
 
             if not valid.get("enabled"):
 
-                valid = request_json(f"/api/automation/{sid}/enable", token=token, method="POST", payload={})
+                if schedule_circuit_quarantined(sid):
+                    valid = dict(valid)
+                    valid["quarantined"] = True
+                    valid["quarantine_reason"] = "host-code circuit breaker remains active until core code changes"
+                else:
+                    valid = request_json(f"/api/automation/{sid}/enable", token=token, method="POST", payload={})
 
             configured.append(valid)
 
@@ -471,7 +531,10 @@ def configure_schedules(token: str, specs: list[dict]):
 
             and row.get("enabled")
 
-            and str(row.get("name") or "").startswith(PREFIX)
+            and (
+                str(row.get("name") or "").startswith(PREFIX)
+                or str(row.get("pack_id") or "") in requested_pack_ids
+            )
 
         ):
 
@@ -563,14 +626,26 @@ def main():
 
     monetizing = monetization_mode_active()
 
-    # MONETIZATION / VACATION LAW: no recurring First Cash discovery, product, or content schedules.
-    # The Vacation Cash Operator alone may perform a bounded conditional refill when useful backlog is low.
+    # MONETIZATION LAW: recurring discovery schedules are OFF. Existing submitted
+    # applications and live conversion assets outrank new scouting. Conditional
+    # direct-employer refill is handled elsewhere only when actionable backlog drops
+    # below the canonical threshold; a recovery/reload must never recreate hourly scouts.
     active_specs = [] if monetizing else SPECS
 
     schedules, paused = configure_schedules(token, active_specs)
 
     # Never seed discovery merely because a recovery/reload happened while idle.
-    initial_jobs = [] if monetizing else [enqueue_if_idle(token, spec) for spec in active_specs]
+    # A circuit-broken pack must also stay quiet until code changes clear quarantine.
+    quarantined_pack_ids = {
+        str(row.get("pack_id") or "")
+        for row in schedules
+        if row.get("quarantined")
+    }
+    initial_jobs = [] if monetizing else [
+        enqueue_if_idle(token, spec)
+        for spec in active_specs
+        if str(spec.get("pack_id") or "") not in quarantined_pack_ids
+    ]
 
     marker = {
 
@@ -584,7 +659,7 @@ def main():
 
         "allocation": ({"conversion_existing_opportunities": 80, "live_direct_product_sales": 20, "new_discovery": 0} if monetizing else {"direct_cash_conversion": 60, "direct_digital_products": 25, "owned_content_distribution": 15, "new_discovery": 0}),
 
-        "cadence_ratio": "conversion-first + live $29 checkout; conditional refill only when backlog is low; no recurring discovery" if monetizing else "12:5:3 target lane cadence per twelve-hour window",
+        "cadence_ratio": "conversion-first + live $29 checkout; no recurring discovery schedules; direct-employer refill is conditional only when actionable backlog is below threshold" if monetizing else "12:5:3 target lane cadence per twelve-hour window",
 
         "schedule_ids": [str(x.get("id") or "") for x in schedules],
 
