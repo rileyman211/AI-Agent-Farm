@@ -29,7 +29,7 @@ class DirectSaleIntakeRouter:
         self.automation = automation
         self.store = store
         self.lock = threading.RLock()
-        self.config = json.loads(self.config_path.read_text(encoding='utf-8'))
+        self.config = json.loads(self.config_path.read_text(encoding='utf-8-sig'))
         self.offers = {
             str(x.get('stripe_payment_link_id') or ''): x
             for x in self.config.get('offers', [])
