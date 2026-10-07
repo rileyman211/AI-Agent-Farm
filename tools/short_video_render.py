@@ -212,6 +212,10 @@ def materialize(video: Video, root: Path) -> dict[str, Any]:
     concat_lines.append(f"file '{frame_paths[-1].as_posix()}'")
     concat_path.write_text("\n".join(concat_lines) + "\n", encoding="utf-8")
 
+    voiceover_path = video_dir / "voiceover.txt"
+    voiceover_text = "\n\n".join(s.voiceover for s in video.scenes if s.voiceover).strip()
+    voiceover_path.write_text((voiceover_text + "\n") if voiceover_text else "", encoding="utf-8")
+
     output_path = video_dir / f"{video.video_id}.mp4"
     command = [
         "ffmpeg", "-y",
@@ -227,7 +231,10 @@ def materialize(video: Video, root: Path) -> dict[str, Any]:
     plan = {
         "video_id": video.video_id,
         "title": video.title,
+        "fps": video.fps,
         "output_path": str(output_path),
+        "concat_path": str(concat_path),
+        "voiceover_path": str(voiceover_path),
         "frame_count": len(frame_paths),
         "duration_seconds": round(sum(s.duration_seconds for s in video.scenes), 3),
         "ffmpeg_command": command,
@@ -237,14 +244,56 @@ def materialize(video: Video, root: Path) -> dict[str, Any]:
     return plan
 
 
-def render(plan: dict[str, Any]) -> dict[str, Any]:
+def _windows_sapi_audio(plan: dict[str, Any]) -> Path:
+    if sys.platform != "win32":
+        raise RenderManifestError("windows-sapi narration is only available on Windows")
+    powershell = shutil.which("powershell.exe") or shutil.which("powershell")
+    if not powershell:
+        raise RenderManifestError("PowerShell is required for windows-sapi narration")
+    helper = Path(__file__).with_name("short_video_sapi.ps1")
+    if not helper.exists():
+        raise RenderManifestError(f"missing Windows narration helper: {helper}")
+    text_path = Path(plan["voiceover_path"]).resolve()
+    if not text_path.read_text(encoding="utf-8").strip():
+        raise RenderManifestError(f"no voiceover text available for {plan['video_id']}")
+    wav_path = text_path.with_name("narration.wav")
+    proc = subprocess.run(
+        [
+            powershell, "-NoLogo", "-NoProfile", "-NonInteractive",
+            "-ExecutionPolicy", "Bypass", "-File", str(helper),
+            "-TextFile", str(text_path), "-OutputWav", str(wav_path),
+        ],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0 or not wav_path.exists() or wav_path.stat().st_size == 0:
+        tail = (proc.stderr or proc.stdout or "")[-4000:]
+        raise RenderManifestError(f"Windows SAPI narration failed for {plan['video_id']}: {tail}")
+    return wav_path
+
+
+def render(plan: dict[str, Any], narration: str = "none") -> dict[str, Any]:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RenderManifestError(
             "ffmpeg is not installed or is not on PATH; validation/materialization succeeded but MP4 rendering is blocked"
         )
-    command = list(plan["ffmpeg_command"])
-    command[0] = ffmpeg
+    if narration == "windows-sapi":
+        audio_path = _windows_sapi_audio(plan)
+        command = [
+            ffmpeg, "-y",
+            "-f", "concat", "-safe", "0", "-i", str(Path(plan["concat_path"]).resolve()),
+            "-i", str(audio_path),
+            "-shortest",
+            "-af", "apad",
+            "-vf", f"fps={int(plan['fps'])},format=yuv420p",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart",
+            str(Path(plan["output_path"]).resolve()),
+        ]
+    else:
+        command = list(plan["ffmpeg_command"])
+        command[0] = ffmpeg
     proc = subprocess.run(command, capture_output=True, text=True)
     output_path = Path(plan["output_path"])
     if proc.returncode != 0 or not output_path.exists() or output_path.stat().st_size == 0:
@@ -263,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("data/short_video_renders"))
     parser.add_argument("--mode", choices=("validate", "materialize", "render"), default="validate")
     parser.add_argument("--video-id", default=None, help="Optional single video id")
+    parser.add_argument("--narration", choices=("none", "windows-sapi"), default="none")
     args = parser.parse_args(argv)
 
     try:
@@ -293,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             for video in videos:
                 plan = materialize(video, args.output_dir)
-                summary["videos"].append(render(plan) if args.mode == "render" else plan)
+                summary["videos"].append(render(plan, args.narration) if args.mode == "render" else plan)
 
         print(json.dumps(summary, indent=2))
         return 0
