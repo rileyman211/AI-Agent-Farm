@@ -109,6 +109,10 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("No restart needed.", text)
         self.assertIn("attempt -le 20", text)
         self.assertIn("Pruned duplicate no-sleep keepers", text)
+        self.assertIn("Pruned duplicate Desktop Commander Remote processes", text)
+        self.assertIn("Install-StartupFallback", text)
+        self.assertIn("ULTRON_Remote_Bridge.vbs", text)
+        self.assertIn("current-user Startup folder; no periodic polling task", text)
         self.assertIn("Resolve-CachedDesktopCommanderEntry", text)
         self.assertIn("Resolve-NodePath", text)
         self.assertIn("direct hidden start through cached CLI", text)
@@ -123,6 +127,10 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("runtime_listener_alive", text)
         self.assertIn("listener is alive; preserving active agents", text)
         self.assertIn("Runtime listener is absent; restarting ULTRON", text)
+        launcher = (root / "launch_local_ollama_farm_windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("Preserving active agents; no restart needed.", launcher)
+        self.assertIn("ULTRON_FORCE_RESTART", launcher)
+        self.assertIn("Preserving that runtime instead of killing active agents.", launcher)
 
     def test_vacation_requires_live_ollama_8b_web_runtime(self):
         good = {
@@ -160,7 +168,8 @@ class VacationModeTests(unittest.TestCase):
             "local_web_research": True,
             "live_research": True,
         }
-        with patch.object(vacation, "read_marker", return_value={}), \
+        with patch.object(vacation, "monetization_mode_active", return_value=False), \
+             patch.object(vacation, "read_marker", return_value={}), \
              patch.object(vacation, "start_runtime"), \
              patch.object(vacation, "live_runtime_health", return_value=live), \
              patch.object(vacation, "live_runtime_ok", return_value=True), \
