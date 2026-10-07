@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "lane_id": "short_video_media_farm",
+  "updated_at": "2026-10-07",
+  "mission": "Build original owned short-form media that compounds audience, direct-product sales, approved affiliate revenue, sponsor/UGC opportunities, and later platform monetization.",
+  "channel_positioning": {
+    "default_name": "AI Agent Farm / Build in Public",
+    "promise": "Real AI-agent and automation experiments, useful workflows, and transparent results without fake income claims.",
+    "content_pillars": [
+      "AI agent experiments: what the farm tried, what failed, what changed, and what actually worked",
+      "Practical AI-tool and automation workflows viewers can copy",
+      "Evidence-backed build-in-public side-business experiments and postmortems"
+    ]
+  },
+  "format_system": {
+    "master_target_seconds": "65-90",
+    "short_derivative_seconds": "20-40",
+    "hook_window_seconds": "1-2",
+    "default_batch_size": 7,
+    "principle": "One researched idea should yield a master plus platform-appropriate derivatives, not low-value duplicate spam."
+  },
+  "platforms": [
+    {
+      "id": "youtube_shorts",
+      "role": "Discovery, search shelf, Shopping/fan funding when eligible, later Shorts ad/Premium revenue",
+      "policy_check_required": true,
+      "notes": "Original/non-repetitious content and commercial rights required. Review current YPP thresholds before making eligibility claims. Realistic meaningfully altered/generated media requires AI-use disclosure review."
+    },
+    {
+      "id": "tiktok",
+      "role": "Fast discovery, search-led topics, Creator Rewards/Subscriptions when eligible",
+      "policy_check_required": true,
+      "notes": "Creator Rewards favors high-quality original videos longer than one minute. Verify current account/location thresholds before claiming eligibility. Review AI-generated content labeling requirements before posting."
+    },
+    {
+      "id": "instagram_reels",
+      "role": "Distribution, profile trust, DMs, brand/UGC discovery, owned-link funnel",
+      "policy_check_required": true,
+      "notes": "Treat direct platform monetization as account/region dependent. Prioritize original media and an owned CTA."
+    },
+    {
+      "id": "facebook_reels",
+      "role": "Additional distribution and potential Content Monetization when invited/eligible",
+      "policy_check_required": true,
+      "notes": "Original content is prioritized; low-value reposts/minor edits can be deprioritized or demonetized."
+    }
+  ],
+  "monetization_priority": [
+    "Owned digital products or templates sold through an approved direct checkout",
+    "Approved and relevant affiliate offers with clear disclosure",
+    "Sponsor/UGC/creative-service opportunities once proof of quality exists",
+    "Platform fan funding, shopping, subscriptions, and ad/Premium programs when eligible"
+  ],
+  "guardrails": {
+    "auto_publish": false,
+    "auto_create_accounts": false,
+    "auto_spend": false,
+    "auto_accept_terms": false,
+    "fabricated_metrics": false,
+    "unlicensed_third_party_clips": false,
+    "fake_income_claims": false,
+    "celebrity_or_real_person_deepfakes_without_required_review": false
+  },
+  "operator_metrics": [
+    "qualified_views",
+    "average_watch_time",
+    "completion_rate",
+    "shares",
+    "saves",
+    "comments",
+    "profile_visits",
+    "link_clicks",
+    "email_optins",
+    "confirmed_sales",
+    "confirmed_commissions",
+    "sponsor_or_ugc_inquiries"
+  ]
+}
