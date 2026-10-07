@@ -1,0 +1,121 @@
+{
+  "version": 4,
+  "status": "PARTIAL_LIVE",
+  "account_email": "pricemarketing727@gmail.com",
+  "canonical_site": "https://pricemarketing727.wixsite.com/my-site-1",
+  "campaign_site": "https://pricemarketing727.wixsite.com/my-site-1?utm_source=ultron&utm_medium=email&utm_campaign=restaurant_entry",
+  "goal": "Get the first observed paid conversion through the verified $29 Restaurant Direct-Order Starter Kit or a direct paid assignment; scale only observed winners.",
+  "audience": "Independent local businesses with one verified, sellable growth friction: restaurants/food, contractors/home services, salons/beauty/wellness, automotive, retail, professional local services, fitness, pet services and similar owner-operated businesses.",
+  "geography": "St. Petersburg and Pinellas County first.",
+  "daily_operating_target": {
+    "research_candidates": 12,
+    "qualified_shortlist": 6,
+    "prepare_initial_outreach": 4,
+    "recommended_human_approved_sends": "3-5 high-quality contacts/day after final revision QA",
+    "personalized_previews": "0 by default; maximum 2/day only when a real preview materially strengthens the pitch"
+  },
+  "scoring_priority": [
+    "active independent business",
+    "one verified friction tied to calls, estimates, bookings, orders, repeat visits or local discovery",
+    "public business contact path",
+    "short decision path",
+    "one concrete first project Price Marketing can actually fulfill",
+    "evidence strong enough to personalize without insulting the prospect"
+  ],
+  "offer_routing": {
+    "default": "$29 Restaurant Direct-Order Starter Kit",
+    "only_live_restaurant_product": "restaurant_starter_29",
+    "growth_49": "DISABLED_REBUILD_REQUIRED - DO NOT PROMOTE",
+    "custom_149": "DISABLED_REVALIDATION_REQUIRED - DO NOT PROMOTE",
+    "higher_ticket": "Introduce larger Price Marketing services only after a reply, purchase, or clearly evidenced need; never imply disabled entry tiers are live."
+  },
+  "channel_order": [
+    "official website contact form",
+    "official business social DM",
+    "in-person / walk-in for high-fit local prospects",
+    "cold commercial email only after physical postal-address gate is resolved",
+    "no cold SMS/text"
+  ],
+  "sequence": {
+    "initial": {
+      "timing": "Day 0 during normal local business hours",
+      "subject_options": [
+        "Quick idea for [Business Name]",
+        "[Business Name] catering/direct-order idea",
+        "Small marketing idea for [Business Name]"
+      ],
+      "max_words": 80
+    },
+    "followup_day3": {
+      "timing": "72 hours after an observed initial send if no reply",
+      "max_words": 50
+    },
+    "followup_day7": {
+      "timing": "4 days after Day-3 follow-up if no reply",
+      "max_words": 45,
+      "final": true,
+      "rules": [
+        "Final note only; explicitly state there will be no more follow-ups unless they respond."
+      ]
+    }
+  },
+  "templates": {
+    "initial": "Subject: Quick idea for [Business Name]\n\nHey [Name/there] - I noticed [ONE VERIFIED OBSERVATION]. That looked like a good fit for the $29 Restaurant Direct-Order Starter Kit I built for reusable direct-order/catering promos.\n\nYou can see the live kit here: https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c\n\nIf it is not relevant, just let me know and I will not follow up.\n\nRiley\nPrice Marketing\n727-337-8964\n[POSTAL_ADDRESS_REQUIRED_BEFORE_COMMERCIAL_EMAIL_SEND]",
+    "initial_custom_fit": "DISABLED TEMPLATE - $149 Custom is not currently approved for sale. Use the live $29 Starter or propose a separately scoped service only after a real reply/need.",
+    "initial_with_real_preview": "Subject: Quick idea for [Business Name]\n\nHey [Name/there] - I noticed [ONE VERIFIED OBSERVATION], so I made one real preview for [Business Name]. If the direction is useful, the live $29 Starter Kit is here: https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c\n\nIf it is not relevant, just let me know and I will not follow up.\n\nRiley\nPrice Marketing\n727-337-8964\n[POSTAL_ADDRESS_REQUIRED_BEFORE_COMMERCIAL_EMAIL_SEND]",
+    "followup_day3": "Hey - just following up once in case this got buried. The live $29 Starter Kit is meant to make recurring direct-order/catering promos easier to customize and reuse.\n\nhttps://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c\n\nRiley",
+    "followup_day7": "Last note from me - I will leave the live $29 Starter Kit here in case it becomes useful later:\n\nhttps://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c\n\nI will not keep following up unless you reply.\n\nRiley",
+    "local_initial": "Hey [Name/there] - Riley with Price Marketing. I noticed [ONE VERIFIED OBSERVATION]. Rather than pitch a pile of marketing services, I would start with one concrete project: [ONE CONCRETE FIRST PROJECT]. If useful, I can show you exactly what I would change before anything moves forward. [VERTICAL LANDING PAGE]",
+    "social_dm": "Hey - Riley with Price Marketing. I noticed [ONE VERIFIED OBSERVATION]. I have one specific idea for [Business Name]: [ONE CONCRETE FIRST PROJECT]. Want me to send the short version?"
+  },
+  "personalization_rules": [
+    "Use exactly one verified observation in the first email.",
+    "Observation must be useful and non-insulting: describe an opportunity, not that the business is bad at marketing.",
+    "Do not mention review counts, website quality or social weakness unless it directly supports the offer and is current.",
+    "Do not list all three prices in the first email; lead with one best-fit offer to reduce choice overload.",
+    "Do not claim you made a preview unless the file actually exists and passed QA.",
+    "Do not claim results, savings, ROI, customers or demand without evidence.",
+    "No attachments by default; use the Wix page."
+  ],
+  "response_routing": {
+    "positive_or_question": "Prepare a concise reply answering the question and recommend one next action.",
+    "price_objection": "Do not invent a cheaper tier; either keep the $29 Starter or scope a different service only after real discussion.",
+    "wants_done_for_you": "Do not route to disabled $149 Custom. Prepare a human-reviewed custom service scope only after actual buyer needs are known.",
+    "larger_marketing_need": "After discovery, consider Price Marketing $450+ services if the larger need is real.",
+    "decline_or_opt_out": "Record opt-out and stop immediately.",
+    "no_reply": "Day 3, Day 7 final, then stop."
+  },
+  "tracking": {
+    "metrics": [
+      "qualified prospects",
+      "approved sends",
+      "delivered/observed sends",
+      "replies",
+      "positive replies",
+      "Wix visits when observable",
+      "Stripe paid conversions",
+      "revenue collected by tier",
+      "segment/hook/offer combination"
+    ],
+    "truth_boundary": "Prepared is not sent. Sent is not replied. Click is not paid. Revenue requires observed payment evidence."
+  },
+  "compliance_gate": {
+    "human_approval_required_for_send": true,
+    "bulk_autosend_enabled": false,
+    "public_business_contacts_only": true,
+    "opt_out_language_required": true,
+    "physical_postal_address": "HUMAN INPUT REQUIRED before commercial email sending at scale; never invent one.",
+    "quiet_hours": "Do not send workplaces at night; prepare drafts and queue for normal local business hours.",
+    "cold_email_send_enabled": false,
+    "email_block_reason": "No valid physical postal address on file yet.",
+    "primary_channels_until_address": [
+      "official website contact forms",
+      "business social DMs",
+      "in-person / walk-in local outreach",
+      "email draft preparation only"
+    ]
+  },
+  "local_growth_site": "https://pricemarketing727.wixsite.com/my-site-1?localgrowth=1&utm_source=ultron&utm_medium=email&utm_campaign=local_growth",
+  "revision_system": "config/price_marketing_revision_system.json",
+  "custom_launch_intake": "DISABLED_REVALIDATION_REQUIRED"
+}
