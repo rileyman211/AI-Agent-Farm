@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "policy": "CASH-CONVERSION MODE: prioritize existing submitted/direct-employer opportunities and the verified live $29 Restaurant Direct-Order Starter Kit. Use conditional direct-employer refill only when backlog is low. Price Marketing owned zero-cost distribution is allowed. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits and paid ads remain blocked.",
+  "version": 6,
+  "policy": "TODAY CASH / MONETIZATION MODE: convert existing sent applications and replies first, keep the verified live $29 Starter active for zero-cost owned distribution, and use only bounded fresh short-cycle opportunity refills when backlog is low. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, fees, stale/expired links and legacy disabled tiers remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
