@@ -22,6 +22,7 @@ from .quality import QualityGate
 from .sales_assets import SalesAssetRenderer
 from .digital_product_builder import build_digital_product_workspace
 from .passive_income_builder import build_passive_income_workspace
+from .passive_phase_quality import evaluate_passive_phase, passive_research_source_candidates, materialize_passive_research, sanitize_passive_strategy_text, semantic_revise_is_wrong_phase
 from .memory import MemoryStore
 from .evidence import EvidenceLedger
 from .state import StateStore, utcnow
@@ -170,6 +171,7 @@ class WorkflowEngine:
                 mission.setdefault('approval', {'status': 'NOT_REQUESTED'})
                 mission.setdefault('approval_history', [])
                 mission.setdefault('human_revision_count', 0)
+                mission.setdefault('stage_revision_counts', {})
                 mission.setdefault('host_tool_audit', [])
                 mission.setdefault('power_history', [])
                 mission.setdefault('delivery_recipe_id', None)
@@ -245,7 +247,7 @@ class WorkflowEngine:
             'workflow_id': workflow_id, 'workflow_name': workflow.get('name', workflow_id), 'run_mode': run_mode,
             'status': 'QUEUED' if run_mode == 'auto' else 'PAUSED', 'created_at': utcnow(), 'started_at': None,
             'completed_at': None, 'active_agent': None, 'next_stage_id': workflow['stages'][0]['id'],
-            'revision_count': 0, 'max_revisions': int(workflow.get('max_revisions', 2)), 'qa_feedback': '',
+            'revision_count': 0, 'stage_revision_counts': {}, 'max_revisions': int(workflow.get('max_revisions', 2)), 'qa_feedback': '',
             'cancel_requested': False, 'steps': [], 'artifacts': [], 'outbox_file': None,
             'input_files': [], 'workspace_files': [], 'tool_audit': [], 'host_audit': [], 'ingestion': [],
             'provider_events': [], 'host_quality': None, 'evidence_ledger': None, 'memory_candidates': [], 'memories_committed': [],
@@ -644,7 +646,8 @@ class WorkflowEngine:
     @staticmethod
     def _normalize_passive_output_aliases(mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         """Compatibility bridge for small local models that emit file maps under summary/output."""
-        if str(mission.get('workflow_id') or '') != 'passive_income_factory':
+        workflow_id = str(mission.get('workflow_id') or '')
+        if workflow_id not in {'passive_income_factory', 'content_affiliate_pilot'}:
             return payload, 0
         if not isinstance(payload, dict) or payload.get('writes'):
             return payload, 0
@@ -658,16 +661,22 @@ class WorkflowEngine:
             if isinstance(nested, dict):
                 candidates.append(nested)
             candidates.append(summary)
-        allowed = {
-            'research': {'intelligence/passive_niche_research.md'},
-            'strategy': {'plans/passive_catalog_strategy.md'},
-            'production': {
-                'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
-                'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
-                'output/lead_magnet.md', 'output/content_cluster.md',
-                'output/fulfillment_plan.md', 'output/storefront_bundle.md',
-            },
-        }.get(str(stage_id or ''), set())
+        if workflow_id == 'content_affiliate_pilot':
+            allowed = {
+                'output/guide.md', 'output/social_post_1.md', 'output/social_post_2.md',
+                'output/tracking_plan.md', 'output/publishing_checklist.md',
+            } if str(stage_id or '') == 'drafts' else set()
+        else:
+            allowed = {
+                'research': {'intelligence/passive_niche_research.md'},
+                'strategy': {'plans/passive_catalog_strategy.md'},
+                'production': {
+                    'output/product_1.md', 'output/product_1_quick_start.md', 'output/product_1_sales_page.md',
+                    'output/product_2.md', 'output/product_2_quick_start.md', 'output/product_2_sales_page.md',
+                    'output/lead_magnet.md', 'output/content_cluster.md',
+                    'output/fulfillment_plan.md', 'output/storefront_bundle.md',
+                },
+            }.get(str(stage_id or ''), set())
         if not allowed:
             return payload, 0
         normalized=[]
@@ -678,7 +687,7 @@ class WorkflowEngine:
                     continue
                 path=str(raw_path or '').replace('\\','/').lstrip('./')
                 if '/' not in path:
-                    if stage_id == 'production':
+                    if workflow_id == 'content_affiliate_pilot' or stage_id == 'production':
                         path=f'output/{path}'
                     elif stage_id == 'research':
                         path=f'intelligence/{path}'
@@ -741,10 +750,22 @@ class WorkflowEngine:
             params = (mission.get('workflow_pack') or {}).get('params') or {}
             mission_query = ' '.join(str(params.get('query') or '').split())[:500]
             buyer_types = ' '.join(str(params.get('buyer_types') or '').split())[:240]
-            life_science = any(
-                term in (mission_query + ' ' + buyer_types).lower()
-                for term in ('life-science', 'life science', 'biotech', 'pharma', 'cro', 'payer', 'pbm', 'specialty pharmacy')
-            )
+            combined_lower = (mission_query + ' ' + buyer_types).lower()
+            broad_cash = any(marker in combined_lower for marker in (
+                'first cash bridge', 'zero-upfront', 'free application', 'free-to-apply',
+                'freelance', 'agency overflow', 'small-business requests',
+            ))
+            life_terms = sum(term in combined_lower for term in (
+                'life-science', 'life science', 'biotech', 'pharma', 'cro', 'cdmo',
+                'payer', 'pbm', 'specialty pharmacy', 'market access',
+            ))
+            # Specialized mode is explicit, or strongly life-science-dominant without broad
+            # first-cash language. Merely preferring biotech/pharma inside a broad cash prompt
+            # must not collapse the whole search into pharma news.
+            life_science = any(marker in combined_lower for marker in (
+                'life-science hourly prospecting', 'life science hourly prospecting',
+                'life-science only', 'life science only', 'life-science b2b scout',
+            )) or (life_terms >= 3 and not broad_cash)
             if life_science:
                 # Rotate trigger families by UTC hour so an hourly scout does not repeat the
                 # identical search forever. Avoid a bare year token because HTML search engines
@@ -788,13 +809,46 @@ class WorkflowEngine:
                 queries = query_sets[rotation]
             else:
                 # Zero-upfront mode searches explicit current buyer/hiring intent rather than generic company triggers.
-                queries = [
-                    mission_query or 'freelance contract content editor presentation designer lead research remote hiring',
-                    'freelance contract B2B content editor presentation designer research assistant hiring remote apply',
-                    'agency overflow subcontractor copywriter presentation designer lead generation research contractor hiring',
-                    'site:reddit.com/r/forhire hiring content editor presentation research lead generation contract',
-                    'site:craigslist.org freelance remote presentation content research marketing contract gig',
+                # Broad first-cash mode must search for explicit buyer/hiring intent, not
+                # Commander labels such as "FIRST CASH BRIDGE" (which search engines can
+                # misread as dictionary vocabulary). Keep queries concrete and action-oriented.
+                try:
+                    rotation = int(str(utcnow())[11:13]) % 6
+                except Exception:
+                    rotation = 0
+                query_sets = [
+                    [
+                        'site:jobs.lever.co remote research contract',
+                        'site:job-boards.greenhouse.io remote research contract',
+                        '"remote contract research analyst" apply hiring',
+                    ],
+                    [
+                        'site:jobs.ashbyhq.com remote content contract',
+                        'site:jobs.lever.co remote content editor contract',
+                        '"remote freelance content editor" apply hiring',
+                    ],
+                    [
+                        'site:job-boards.greenhouse.io remote sales operations contract',
+                        'site:jobs.ashbyhq.com remote operations contract',
+                        '"remote contract spreadsheet data cleanup" apply hiring',
+                    ],
+                    [
+                        'site:jobs.smartrecruiters.com remote lead generation contract',
+                        'site:apply.workable.com remote market research contract',
+                        'site:jobs.jobvite.com remote research marketing contract',
+                    ],
+                    [
+                        'site:jobs.lever.co remote presentation document contract',
+                        'site:job-boards.greenhouse.io remote copywriter content contract',
+                        'site:jobs.ashbyhq.com remote research operations contract',
+                    ],
+                    [
+                        'site:apply.workable.com remote data analyst contract',
+                        'site:jobs.smartrecruiters.com remote content operations contract',
+                        'site:jobs.lever.co remote AI research contract',
+                    ],
                 ]
+                queries = query_sets[rotation]
         elif kind == 'passive_income_factory':
             # Use concrete commercial-intent probes rather than Commander instructions.
             # Instruction verbs such as "Choose" can dominate HTML search ranking and
@@ -873,12 +927,33 @@ class WorkflowEngine:
                 parsed = urlparse(url)
                 host = (parsed.hostname or '').lower().strip('.')
                 path = (parsed.path or '/').strip('/')
-                if host == 'wikipedia.org' or host.endswith('.wikipedia.org') or host == 'britannica.com' or host.endswith('.britannica.com'):
+                blocked_hosts = (
+                    'wikipedia.org', 'britannica.com', 'merriam-webster.com',
+                    'dictionary.cambridge.org', 'dictionary.com', 'upwork.com',
+                    'fiverr.com', 'etsy.com', 'freelancer.com', 'freelancer.in',
+                    'indeed.com', 'linkedin.com',
+                )
+                if any(host == blocked or host.endswith('.' + blocked) for blocked in blocked_hosts):
                     continue
-                # Trigger discovery should deep-read a specific article/press/detail page,
-                # not a generic organization homepage. Targeted role verification can still
-                # explicitly fetch a leadership page later.
+                # Auto deep-read only pages whose title/path carries useful buyer, hiring,
+                # application, or trigger intent. This rejects dictionary pages, generic
+                # product/company pages, and staffing-location SEO pages even when Bing ranks
+                # them above an actual job/article. The model may still explicitly fetch a
+                # different public page later when it has a concrete reason.
                 if not path:
+                    continue
+                title = ' '.join(str(rows[rank].get('title') or '').lower().split())
+                haystack = title + ' ' + path.lower()
+                intent_pattern = re.compile(
+                    r'\b(?:jobs?|careers?|hiring|apply|application|contracts?|freelance|opening|vacancy|role|request|rfp|projects?|gig|news|press|release|announcement|partnership|funding|launch|trial|approval|acquisition|expansion|licensing|reimbursement)\b',
+                    re.I,
+                )
+                if not intent_pattern.search(haystack):
+                    continue
+                segments = [seg for seg in path.lower().split('/') if seg]
+                if len(segments) <= 1 and any(token in path.lower() for token in ('jobs', 'careers', 'remote-jobs', 'search')):
+                    continue
+                if any(seg in ('locations', 'our-locations', 'offices', 'office') for seg in segments) and not any(seg in path.lower() for seg in ('job', 'career', 'apply')):
                     continue
                 seen.add(url)
                 actions.append({'tool': 'web.fetch', 'url': url, 'max_chars': 4000})
@@ -924,6 +999,195 @@ class WorkflowEngine:
             if len(compact) >= 12:
                 break
         return compact
+
+    def _canonicalize_empty_cash_json_payload(self, mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]):
+        """Repair only clearly-empty malformed cash-scout JSON writes.
+
+        Small local models sometimes emit literal \\n escapes or unescaped prose quotes inside an
+        otherwise empty JSON structure. For empty runs there are no buyer facts to reconstruct,
+        so canonicalizing the known empty contract is safe and prevents pointless QA loops.
+        Non-empty malformed evidence is never guessed or repaired here.
+        """
+        if str(mission.get('workflow_id') or '') != 'active_cash_buyer_scout':
+            return payload, 0
+        contracts = {
+            'discover': ('intelligence/buyer_discovery.json', ('candidates',)),
+            'qualify': ('plans/buyer_qualification.json', ('qualified', 'watchlist')),
+            'verify': ('intelligence/buyer_verification.json', ('verifications',)),
+            'shortlist': ('output/buyer_shortlist.json', ('qualified', 'watchlist')),
+        }
+        spec = contracts.get(str(stage_id or ''))
+        if not spec:
+            return payload, 0
+        expected_path, empty_keys = spec
+        writes = payload.get('writes') or []
+        if not isinstance(writes, list):
+            return payload, 0
+        changed = 0
+        out_writes = []
+        for write in writes:
+            if not isinstance(write, dict) or str(write.get('path') or '').replace('\\','/') != expected_path:
+                out_writes.append(write)
+                continue
+            content = str(write.get('content') or '')
+            try:
+                parsed = json.loads(content)
+                if isinstance(parsed, dict):
+                    normalized = dict(write)
+                    normalized['content'] = json.dumps(parsed, ensure_ascii=False, indent=2)
+                    out_writes.append(normalized)
+                    continue
+            except Exception:
+                pass
+            clearly_empty = all(
+                re.search(r'"' + re.escape(key) + r'"\s*:\s*\[\s*\]', content, re.I | re.S)
+                for key in empty_keys
+            )
+            if not clearly_empty:
+                out_writes.append(write)
+                continue
+            if stage_id == 'discover':
+                body = {
+                    'candidates': [],
+                    'search_summary': 'No qualified opportunities retained. The model emitted malformed empty discovery JSON; authoritative search details remain in the host-tool audit and stage artifact.',
+                }
+            elif stage_id == 'qualify':
+                body = {'qualified': [], 'watchlist': [], 'skips': []}
+            elif stage_id == 'verify':
+                body = {'verifications': []}
+            else:
+                body = {'qualified': [], 'watchlist': [], 'skips': []}
+            normalized = dict(write)
+            normalized['content'] = json.dumps(body, ensure_ascii=False, indent=2)
+            out_writes.append(normalized)
+            changed += 1
+        if not changed:
+            return payload, 0
+        out = dict(payload)
+        out['writes'] = out_writes
+        return out, changed
+
+    def _sanitize_cash_shortlist_payload(self, mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]):
+        """Deterministically demote unsupported cash-scout rows before they reach QA.
+
+        The model may occasionally retain a weak row in qualified/watchlist even after
+        verification disproves the opening or application path. Fixing that at the payload
+        boundary prevents pointless QA revision loops while preserving the rejected row in
+        skips for auditability. The sanitization happens before agent writes are executed, so
+        tracked-write hashes remain internally consistent.
+        """
+        if str(mission.get('workflow_id') or '') != 'active_cash_buyer_scout' or str(stage_id or '') != 'shortlist':
+            return payload, 0
+        writes = payload.get('writes') or []
+        if not isinstance(writes, list):
+            return payload, 0
+        changed = 0
+        new_writes = []
+        empty_upstream = False
+        upstream_skips = []
+        allowed_names = set()
+        discovery_names = set()
+        verification_names = set()
+        def _buyer_key(value):
+            return re.sub(r'[^a-z0-9]+', ' ', str(value or '').lower()).strip()
+        try:
+            root = self.workspace.root(mission['id'])
+            dpath = root / 'intelligence' / 'buyer_discovery.json'
+            if dpath.is_file() and dpath.stat().st_size <= 2_000_000:
+                ddata = json.loads(dpath.read_text(encoding='utf-8'))
+                for row in (ddata.get('candidates') if isinstance(ddata, dict) and isinstance(ddata.get('candidates'), list) else []):
+                    if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                        discovery_names.add(_buyer_key(row.get('buyer_name')))
+            qpath = root / 'plans' / 'buyer_qualification.json'
+            if qpath.is_file() and qpath.stat().st_size <= 2_000_000:
+                qdata = json.loads(qpath.read_text(encoding='utf-8'))
+                if isinstance(qdata, dict):
+                    qqualified = qdata.get('qualified') if isinstance(qdata.get('qualified'), list) else []
+                    qwatchlist = qdata.get('watchlist') if isinstance(qdata.get('watchlist'), list) else []
+                    upstream_skips = qdata.get('skips') if isinstance(qdata.get('skips'), list) else []
+                    empty_upstream = not qqualified and not qwatchlist
+                    for row in qqualified + qwatchlist:
+                        if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                            allowed_names.add(_buyer_key(row.get('buyer_name')))
+            vpath = root / 'intelligence' / 'buyer_verification.json'
+            if vpath.is_file() and vpath.stat().st_size <= 2_000_000:
+                vdata = json.loads(vpath.read_text(encoding='utf-8'))
+                for row in (vdata.get('verifications') if isinstance(vdata, dict) and isinstance(vdata.get('verifications'), list) else []):
+                    if isinstance(row, dict) and _buyer_key(row.get('buyer_name')):
+                        verification_names.add(_buyer_key(row.get('buyer_name')))
+        except Exception:
+            empty_upstream = False
+            upstream_skips = []
+            allowed_names = set()
+            discovery_names = set()
+            verification_names = set()
+        for write in writes:
+            if not isinstance(write, dict) or str(write.get('path') or '').replace('\\','/') != 'output/buyer_shortlist.json':
+                new_writes.append(write)
+                continue
+            try:
+                body = json.loads(str(write.get('content') or ''))
+            except Exception:
+                if empty_upstream:
+                    updated = dict(write)
+                    updated['content'] = json.dumps({'qualified': [], 'watchlist': [], 'skips': upstream_skips}, ensure_ascii=False, indent=2)
+                    new_writes.append(updated)
+                    changed += 1
+                else:
+                    new_writes.append(write)
+                continue
+            if not isinstance(body, dict):
+                new_writes.append(write)
+                continue
+            skips = list(body.get('skips') or []) if isinstance(body.get('skips'), list) else []
+            kept_qualified = []
+            kept_watchlist = []
+            for bucket, dest in (('qualified', kept_qualified), ('watchlist', kept_watchlist)):
+                rows = body.get(bucket) if isinstance(body.get(bucket), list) else []
+                for raw in rows:
+                    if not isinstance(raw, dict):
+                        continue
+                    verification = raw.get('verification') if isinstance(raw.get('verification'), dict) else {}
+                    contact = raw.get('public_contact') if isinstance(raw.get('public_contact'), dict) else {}
+                    sources = raw.get('sources') if isinstance(raw.get('sources'), list) else []
+                    contact_ok = bool(str(contact.get('url') or '').strip() or str(contact.get('reference') or '').strip())
+                    source_ok = bool(sources)
+                    current = verification.get('current_open_verification')
+                    zero = verification.get('zero_upfront_verification')
+                    app = verification.get('application_path_verification')
+                    name_key = _buyer_key(raw.get('buyer_name'))
+                    lineage_ok = bool(
+                        name_key
+                        and name_key in discovery_names
+                        and name_key in allowed_names
+                        and name_key in verification_names
+                    )
+                    if bucket == 'qualified':
+                        supported = lineage_ok and source_ok and contact_ok and current is True and zero is True and app is True
+                    else:
+                        supported = lineage_ok and source_ok and contact_ok and current is not False and zero is not False and app is not False
+                    if supported:
+                        dest.append(raw)
+                        continue
+                    demoted = dict(raw)
+                    demoted['classification'] = 'Skip'
+                    notes = demoted.get('host_notes') if isinstance(demoted.get('host_notes'), list) else []
+                    notes = list(notes)
+                    notes.append('host sanitizer demoted row: missing/failed current-open, zero-upfront, source, or public application-path evidence')
+                    demoted['host_notes'] = notes
+                    skips.append(demoted)
+                    changed += 1
+            body['qualified'] = kept_qualified
+            body['watchlist'] = kept_watchlist
+            body['skips'] = skips
+            updated = dict(write)
+            updated['content'] = json.dumps(body, ensure_ascii=False, indent=2)
+            new_writes.append(updated)
+        if not changed:
+            return payload, 0
+        out = dict(payload)
+        out['writes'] = new_writes
+        return out, changed
 
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
@@ -1048,12 +1312,17 @@ class WorkflowEngine:
                     'source_urls_opened_successfully': list(dict.fromkeys(x for x in opened if x)),
                     'source_failures': failures,
                 }
+            payload, host_tool_results, passive_research_materialized = self._prepare_passive_research_materialization(
+                mission, stage_id, agent_id, payload, host_tool_results
+            )
+            step_rec['host_tool_results'] = host_tool_results
+            step_rec['passive_research_host_materialized'] = passive_research_materialized
             payload, passive_alias_writes = self._normalize_passive_output_aliases(mission, stage_id, payload)
             step_rec['passive_output_alias_writes'] = passive_alias_writes
-            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout':
-                # Hourly prospect scans should not create durable cross-mission memory. Small
-                # local models occasionally inject unrelated lessons (for example old Stripe/
-                # Wix notes) even when the workflow did not ask for memory.
+            if str(mission.get('workflow_id') or '') in {'active_cash_buyer_scout', 'content_affiliate_pilot'}:
+                # Repeating autonomous scouting/content lanes should not create durable
+                # cross-mission memory from incidental local-model suggestions. Small models
+                # have injected unrelated Stripe/Wix lessons into otherwise unrelated runs.
                 payload.pop('memory_candidates', None)
             result, payload, scope_repairs = self._repair_role_scoped_writes(
                 prompt, provider_context, mission, stage, agent_id, result, payload
@@ -1063,6 +1332,8 @@ class WorkflowEngine:
                 prompt, provider_context, mission, stage, agent_id, result, payload
             )
             step_rec['required_write_repair_attempts'] = required_write_repairs
+            payload, shortlist_demotions = self._sanitize_cash_shortlist_payload(mission, stage_id, payload)
+            step_rec['cash_shortlist_host_demotions'] = shortlist_demotions
 
             stage_tokens = int(result.input_tokens or 0) + int(result.output_tokens or 0)
             with self.store.lock:
@@ -1148,7 +1419,21 @@ class WorkflowEngine:
                     self.store.event('POLICY', f'{agent_id} raw external action request blocked; use host-defined action_recipes unless legacy raw actions are explicitly enabled', mission_id)
             if agent_id == 'shipper' and mission.get('delivery_recipe_id') and not requested_recipes:
                 raise RuntimeError(f"SHIPPING did not propose the Commander-selected delivery recipe {mission.get('delivery_recipe_id')}")
-            tool_actions = self._execute_writes(mission, stage, agent_id, payload.get('writes', []))
+            writes_for_host = payload.get('writes', [])
+            if (
+                (mission.get('workflow_pack') or {}).get('pack_id') == 'passive_income_factory'
+                and agent_id == 'vector'
+                and stage_id == 'strategy'
+                and isinstance(writes_for_host, list)
+            ):
+                normalized_writes = []
+                for row in writes_for_host:
+                    if isinstance(row, dict) and str(row.get('path') or '').replace('\\', '/') == 'plans/passive_catalog_strategy.md':
+                        row = dict(row)
+                        row['content'] = sanitize_passive_strategy_text(str(row.get('content') or ''))
+                    normalized_writes.append(row)
+                writes_for_host = normalized_writes
+            tool_actions = self._execute_writes(mission, stage, agent_id, writes_for_host)
             if mission.get('workflow_id') == 'price_marketing_revenue' and agent_id == 'forge':
                 rendered = self.sales_renderer.render(self.workspace.root(mission_id))
                 if rendered:
@@ -1199,9 +1484,32 @@ class WorkflowEngine:
                     decision['instructions'] = host_quality['instructions']
                     decision['host_gate'] = host_quality
                 else:
+                    phase_quality = (
+                        evaluate_passive_phase(self.workspace, mission_id, stage_id)
+                        if str(mission.get('workflow_id') or '') == 'passive_income_factory'
+                        else None
+                    )
                     decision = dict(semantic_decision)
                     decision['semantic_decision'] = semantic_decision['decision']
-                    decision['host_gate'] = None
+                    if phase_quality is not None:
+                        host_quality = phase_quality
+                        wrong_phase_semantic = semantic_revise_is_wrong_phase(stage_id, semantic_decision)
+                        if phase_quality['decision'] != 'PASS':
+                            decision['decision'] = phase_quality['decision']
+                            decision['reasons'] = phase_quality['reasons']
+                            decision['instructions'] = phase_quality['instructions']
+                        elif semantic_decision['decision'] == 'REVISE' and not wrong_phase_semantic:
+                            decision['decision'] = 'REVISE'
+                            decision['reasons'] = semantic_decision.get('reasons', [])
+                            decision['instructions'] = semantic_decision.get('instructions', '')
+                        else:
+                            decision['decision'] = 'PASS'
+                            decision['reasons'] = phase_quality['reasons']
+                            decision['instructions'] = phase_quality['instructions']
+                        decision['wrong_phase_semantic_override'] = bool(wrong_phase_semantic and phase_quality['decision'] == 'PASS')
+                        decision['host_gate'] = phase_quality
+                    else:
+                        decision['host_gate'] = None
             else:
                 decision = None
 
@@ -1245,9 +1553,13 @@ class WorkflowEngine:
                             mission['next_stage_id'] = stage.get('on_pass') or self._next_stage_id(workflow, stage_id)
                     else:
                         mission['revision_count'] += 1
+                        stage_counts = mission.setdefault('stage_revision_counts', {})
+                        stage_counts[stage_id] = int(stage_counts.get(stage_id, 0) or 0) + 1
                         self.store.state['metrics']['revisions'] += 1
                         mission['qa_feedback'] = decision.get('instructions', '') or '; '.join(decision.get('reasons', []))
-                        if mission['revision_count'] > mission['max_revisions']:
+                        revision_scope = str(workflow.get('revision_scope') or 'global').lower()
+                        limit_count = stage_counts[stage_id] if revision_scope == 'per_stage' else mission['revision_count']
+                        if limit_count > mission['max_revisions']:
                             mission['status'] = 'FAILED'
                             mission['error'] = 'QA revision limit exceeded'
                             mission['completed_at'] = utcnow()
@@ -1605,15 +1917,24 @@ class WorkflowEngine:
                 # search burst cannot burn every host-tool round.
                 current_year = str(utcnow())[:4]
                 normalized_actions = []
+                prohibited_hosts = ('upwork.com', 'fiverr.com', 'etsy.com', 'freelancer.com', 'freelancer.in')
                 for action in actions[:8]:
                     if not isinstance(action, dict):
                         continue
                     action = dict(action)
-                    if str(action.get('tool') or '').lower() == 'web.search':
+                    tool_name = str(action.get('tool') or '').lower()
+                    if tool_name == 'web.search':
                         query = ' '.join(str(action.get('query') or '').split())
                         query = re.sub(r'\b20\d{2}\b', current_year, query)
                         query = re.sub(r'(?i)\bpam\b', 'PBM', query)
+                        if re.search(r'(?i)\b(?:upwork|fiverr|etsy|freelancer(?:\.com|\.in)?)\b', query):
+                            continue
                         action['query'] = query[:500]
+                    elif tool_name == 'web.fetch':
+                        raw_url = str(action.get('url') or '').strip()
+                        fetch_host = (urlparse(raw_url).hostname or '').lower().strip('.')
+                        if any(fetch_host == h or fetch_host.endswith('.' + h) for h in prohibited_hosts):
+                            continue
                     normalized_actions.append(action)
                     if len(normalized_actions) >= 5:
                         break
@@ -1679,6 +2000,83 @@ class WorkflowEngine:
             },
         )
         return combined, final_payload, all_results
+
+    def _prepare_passive_research_materialization(
+        self, mission: Dict[str, Any], stage_id: str, agent_id: str,
+        payload: Dict[str, Any], host_tool_results: list[Dict[str, Any]],
+    ) -> tuple[Dict[str, Any], list[Dict[str, Any]], bool]:
+        if (
+            str(mission.get('workflow_id') or '') != 'passive_income_factory'
+            or stage_id != 'research'
+            or agent_id != 'oracle'
+        ):
+            return payload, host_tool_results, False
+
+        candidates = passive_research_source_candidates(payload, host_tool_results)
+        fetched_urls = {
+            str(x.get('url') or '')
+            for x in host_tool_results or []
+            if isinstance(x, dict) and x.get('tool') == 'web.fetch' and x.get('ok')
+        }
+        added = []
+        for item in candidates:
+            if len(fetched_urls) >= 4:
+                break
+            url = str(item.get('url') or '').strip()
+            if not url or url in fetched_urls:
+                continue
+            try:
+                receipt = self.host_tools.execute(agent_id, mission['id'], {'tool':'web.fetch','url':url})
+            except Exception as exc:
+                receipt = {
+                    'ts': utcnow(), 'agent_id': agent_id, 'mission_id': mission['id'],
+                    'tier': self.power.effective(agent_id, mission['id']).get('tier','NORMAL'),
+                    'tool': 'web.fetch', 'ok': False, 'url': url, 'error': str(exc)[:500],
+                }
+            receipt['_passive_query'] = item.get('query') or ''
+            receipt['_passive_title'] = item.get('title') or ''
+            receipt['_passive_buyer'] = item.get('buyer') or ''
+            added.append(receipt)
+            if receipt.get('ok') and receipt.get('url'):
+                fetched_urls.add(str(receipt.get('url')))
+
+        if added:
+            host_tool_results = list(host_tool_results or []) + added
+            with self.store.lock:
+                self.store.state['metrics']['host_tool_requests'] += len(added)
+                for row in added:
+                    mission.setdefault('host_tool_audit', []).append(row)
+                    if row.get('ok'):
+                        self.store.state['metrics']['host_tool_execs'] += 1
+                    else:
+                        self.store.state['metrics']['host_tool_denials'] += 1
+                self.store.save()
+            for row in added:
+                self.store.event(
+                    'HOSTTOOL',
+                    f"{agent_id} passive research auto-fetch -> {'OK' if row.get('ok') else 'DENIED'}",
+                    mission['id'],
+                    tier=row.get('tier'),
+                    error=row.get('error'),
+                )
+
+        materialized = materialize_passive_research(
+            payload, host_tool_results, datetime.now(timezone.utc).date().isoformat()
+        )
+        if not materialized:
+            return payload, host_tool_results, False
+
+        writes = payload.get('writes')
+        if not isinstance(writes, list):
+            writes = []
+        writes = [
+            x for x in writes
+            if not (isinstance(x, dict) and str(x.get('path') or '').replace('\\','/') == 'intelligence/passive_niche_research.md')
+        ]
+        writes.append({'path':'intelligence/passive_niche_research.md','content':materialized})
+        payload['writes'] = writes
+        payload['passive_research_host_materialized'] = True
+        return payload, host_tool_results, True
 
     def _invalid_write_paths(self, agent_id: str, writes) -> list[str]:
         if not isinstance(writes, list):
@@ -2094,6 +2492,9 @@ class WorkflowEngine:
             payload = self._json_from_text(text)
         except Exception as exc:
             raise RuntimeError(f'{agent_id} returned invalid action JSON: {exc}') from exc
+        writes = payload.get('writes')
+        if isinstance(writes, dict) and str(writes.get('path') or '').strip() and 'content' in writes:
+            payload['writes'] = [writes]
         if agent_id != 'watchdog':
             payload.setdefault('summary', '')
             payload.setdefault('writes', [])
