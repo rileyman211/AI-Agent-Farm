@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'tools/short_video_render.py'
+      - 'tools/short_video_sapi.ps1'
       - 'tests/test_short_video_render.py'
       - 'tests/test_short_video_media_farm.py'
       - 'config/short_video_media.json'
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'tools/short_video_render.py'
+      - 'tools/short_video_sapi.ps1'
       - 'tests/test_short_video_render.py'
       - 'tests/test_short_video_media_farm.py'
       - 'config/short_video_media.json'
@@ -33,9 +35,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m py_compile tools/short_video_render.py
       - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render -v
       - name: Validate example render manifest
         run: python tools/short_video_render.py config/short_video_render_example.json --mode validate
       - name: Materialize example render plan
         run: python tools/short_video_render.py config/short_video_render_example.json --mode materialize --output-dir /tmp/ultron_short_video
+      - name: Render real example MP4
+        run: |
+          python tools/short_video_render.py config/short_video_render_example.json --mode render --output-dir /tmp/ultron_short_video
+          test -s /tmp/ultron_short_video/ultron_001/ultron_001.mp4
