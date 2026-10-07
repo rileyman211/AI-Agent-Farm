@@ -3,14 +3,17 @@ on:
   push:
     paths:
       - 'tools/short_video_render.py'
+      - 'tools/short_video_batch_launcher.py'
       - 'tools/short_video_sapi.ps1'
       - 'tests/test_short_video_render.py'
+      - 'tests/test_short_video_batch_launcher.py'
       - 'tests/test_short_video_media_farm.py'
       - 'config/short_video_media.json'
       - 'config/short_video_render_example.json'
       - 'config/workflows/short_video_media_farm.json'
       - 'config/workflow_packs.json'
       - 'ULTRON_SHORT_VIDEO_RENDER_WINDOWS.bat'
+      - 'ULTRON_SHORT_VIDEO_FIRST_BATCH_WINDOWS.bat'
       - '.github/workflows/short-video-media-ci.yml'
   pull_request:
     paths:
@@ -35,9 +38,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m py_compile tools/short_video_render.py
-      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render -v
+      - name: Ensure FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+      - run: python -m py_compile tools/short_video_render.py tools/short_video_batch_launcher.py
+      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render tests.test_short_video_batch_launcher -v
       - name: Validate example render manifest
         run: python tools/short_video_render.py config/short_video_render_example.json --mode validate
       - name: Materialize example render plan
