@@ -713,6 +713,8 @@ class WorkflowEngine:
         # fallback again here duplicated the same three searches every run.
         if workflow_id == 'active_cash_buyer_scout':
             return stage_id == 'discover'
+        if workflow_id == 'direct_employer_application':
+            return stage_id == 'verify_role'
         if workflow_id == 'content_affiliate_pilot':
             return stage_id == 'research'
         return workflow_id in {'price_marketing_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
@@ -738,7 +740,7 @@ class WorkflowEngine:
             if tool == 'web.search':
                 if any(isinstance(x, dict) and str(x.get('url') or '').strip() for x in (row.get('results') or [])):
                     return True
-            elif tool == 'jobfeed.search':
+            elif tool in {'jobfeed.search', 'ats.search'}:
                 if any(isinstance(x, dict) and str(x.get('url') or '').strip() for x in (row.get('jobs') or [])):
                     return True
             elif tool == 'web.fetch':
@@ -909,7 +911,18 @@ class WorkflowEngine:
         kind = workflow_id or pack_id
         special_actions = []
 
-        if kind == 'active_cash_buyer_scout':
+        if kind == 'direct_employer_application':
+            params = (mission.get('workflow_pack') or {}).get('params') or {}
+            source_url = str(params.get('source_url') or '').strip()
+            application_url = str(params.get('application_url') or '').strip()
+            seen_urls = set()
+            for url in (source_url, application_url):
+                if not url.startswith(('http://', 'https://')) or url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                special_actions.append({'tool': 'web.fetch', 'url': url[:1000], 'max_chars': 6000})
+            queries = []
+        elif kind == 'active_cash_buyer_scout':
             params = (mission.get('workflow_pack') or {}).get('params') or {}
             mission_query = ' '.join(str(params.get('query') or '').split())[:500]
             buyer_types = ' '.join(str(params.get('buyer_types') or '').split())[:240]
@@ -922,15 +935,57 @@ class WorkflowEngine:
                 'life-science', 'life science', 'biotech', 'pharma', 'cro', 'cdmo',
                 'payer', 'pbm', 'specialty pharmacy', 'market access',
             ))
-            # Keep life-science first-cash missions inside the sector. They need current
-            # hiring/buyer intent rather than generic remote-content searches, while pure
-            # life-science intelligence missions can still use business-trigger research.
-            life_science_cash = broad_cash and life_terms >= 3
+            direct_employer_only = any(marker in combined_lower for marker in (
+                'direct employer only', 'direct-employer only', 'ats/career applications',
+                'direct free application', 'free-to-apply roles on lever',
+            ))
+            # Keep life-science first-cash missions inside the sector only when they are
+            # not explicitly in direct-employer-only mode. Direct employer mode should
+            # search actual ATS role pages across plausible fit categories instead of
+            # drifting back into generic biotech/CRO research.
+            life_science_cash = broad_cash and life_terms >= 3 and not direct_employer_only
             life_science = any(marker in combined_lower for marker in (
                 'life-science hourly prospecting', 'life science hourly prospecting',
                 'life-science only', 'life science only', 'life-science b2b scout',
             )) or (life_terms >= 3 and not broad_cash)
-            if life_science_cash:
+            if direct_employer_only:
+                try:
+                    rotation = int(str(utcnow())[11:13]) % 6
+                except Exception:
+                    rotation = 0
+                feed_query = 'remote AI automation marketing research data operations QA documentation Python JavaScript contract internship'
+                query_sets = [
+                    [
+                        'site:jobs.lever.co remote AI automation contract',
+                        'site:job-boards.greenhouse.io remote research data contract',
+                    ],
+                    [
+                        'site:jobs.ashbyhq.com remote AI operations contract',
+                        'site:jobs.lever.co remote marketing AI contract',
+                    ],
+                    [
+                        'site:job-boards.greenhouse.io remote QA documentation contract',
+                        'site:jobs.lever.co remote Python API contract',
+                    ],
+                    [
+                        'site:apply.workable.com remote research operations contract',
+                        'site:jobs.smartrecruiters.com remote data operations contract',
+                    ],
+                    [
+                        'site:jobs.lever.co remote life science research contract',
+                        'site:job-boards.greenhouse.io remote biotech operations contract',
+                    ],
+                    [
+                        'site:jobs.ashbyhq.com remote automation internship',
+                        'site:jobs.lever.co remote research internship',
+                    ],
+                ]
+                special_actions = [
+                    {'tool': 'ats.search', 'query': feed_query, 'limit': 12},
+                    {'tool': 'jobfeed.search', 'query': feed_query, 'limit': 8},
+                ]
+                queries = query_sets[rotation]
+            elif life_science_cash:
                 try:
                     rotation = int(str(utcnow())[11:13]) % 6
                 except Exception:
@@ -943,58 +998,3 @@ class WorkflowEngine:
                         '"life sciences" "contract" "competitive intelligence" remote',
                     ],
                     [
-                        'site:jobs.ashbyhq.com biotech remote contract operations research',
-                        'site:jobs.lever.co pharma remote market access contract analyst',
-                        '"biotech" "freelance" "market research" hiring',
-                    ],
-                    [
-                        'site:job-boards.greenhouse.io CRO remote contract research analyst',
-                        'site:jobs.lever.co life sciences remote commercial insights contract',
-                        '"pharma" "contract" "competitive intelligence analyst" remote',
-                    ],
-                    [
-                        'site:apply.workable.com biotech remote research contract',
-                        'site:jobs.smartrecruiters.com pharma remote research contract',
-                        '"specialty pharmacy" remote contract analyst research',
-                    ],
-                    [
-                        'site:jobs.lever.co biotech remote content research contract',
-                        'site:job-boards.greenhouse.io life science remote data analyst contract',
-                        '"life sciences" "consultant" "market intelligence" remote hiring',
-                    ],
-                    [
-                        'site:jobs.ashbyhq.com pharma remote AI workflow contract',
-                        'site:jobs.lever.co biotech remote sales operations contract',
-                        '"CRO" "contract" "market intelligence" remote',
-                    ],
-                ]
-                special_actions = [{'tool': 'jobfeed.search', 'query': feed_query, 'limit': 12}]
-                queries = query_sets[rotation][:2]
-            elif life_science:
-                # Rotate trigger families by UTC hour so an hourly scout does not repeat the
-                # identical search forever. Avoid a bare year token because HTML search engines
-                # can over-weight it and return generic calendar/year pages.
-                try:
-                    rotation = int(str(utcnow())[11:13]) % 6
-                except Exception:
-                    rotation = 0
-                query_sets = [
-                    [
-                        'biotech FDA approval',
-                        'pharma commercial launch',
-                        'biotech phase 3 results',
-                    ],
-                    [
-                        'pharma licensing partnership',
-                        'biotech acquisition funding',
-                        'pharma business development licensing',
-                    ],
-                    [
-                        'CRO CDMO expansion',
-                        'biotech CRO partnership clinical trial',
-                        'CDMO manufacturing expansion',
-                    ],
-                    [
-                        'specialty pharmacy partnership contract',
-                        'PBM formulary contract',
-                        'payer pharmaceutical reimbursement partnership',
