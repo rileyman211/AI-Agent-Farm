@@ -195,7 +195,7 @@ def operator_runbook():
     return operator_runbookp()
 
 
-_TRANSIENT_BACKUP_SUFFIXES = ('-wal', '-shm', '-journal', '.tmp')
+_TRANSIENT_BACKUP_SUFFIXES = ('-wal', '-shm', '-journal', '.tmp', '.lock')
 
 def _backup_candidate(path: Path):
     name = path.name.lower()
