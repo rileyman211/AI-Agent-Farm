@@ -78,14 +78,23 @@ class BuyerScoutPolicy:
     def fingerprint(candidate: Dict[str, Any]) -> str:
         name = _text(candidate.get('buyer_name'), 240).lower()
         contact = candidate.get('public_contact') if isinstance(candidate.get('public_contact'), dict) else {}
-        ref = _text(contact.get('reference') or contact.get('url'), 600).lower()
+        role_title = _text(candidate.get('role_title'), 300).lower()
+        application_url = _url(candidate.get('application_url')) or _url(candidate.get('role_url'))
+        ref = _text(contact.get('reference') or contact.get('url') or application_url or role_title, 1000).lower()
         offer = _text(candidate.get('offer_id'), 80).lower()
         source = ''
         for raw in _list(candidate.get('sources')):
             source = _url(raw.get('url') if isinstance(raw, dict) else raw)
             if source:
                 break
-        return hashlib.sha256(f'{name}|{ref}|{offer}|{source}'.encode('utf-8')).hexdigest()[:32]
+        if not source:
+            verification = candidate.get('verification') if isinstance(candidate.get('verification'), dict) else {}
+            for raw in _list(verification.get('sources')):
+                source = _url(raw.get('url') if isinstance(raw, dict) else raw)
+                if source:
+                    break
+        source = source or application_url
+        return hashlib.sha256(f'{name}|{role_title}|{ref}|{offer}|{source}'.encode('utf-8')).hexdigest()[:32]
 
     def score(self, candidate: Dict[str, Any]):
         raw = candidate.get('component_scores') if isinstance(candidate.get('component_scores'), dict) else {}
@@ -123,22 +132,52 @@ class BuyerScoutPolicy:
             raise BuyerScoutError('buyer_name is required')
         buyer_type = _text(candidate.get('buyer_type'), 120) or 'unknown'
         offer_id = _text(candidate.get('offer_id'), 80)
+        role_title = _text(candidate.get('role_title'), 300)
+        application_url = _url(candidate.get('application_url')) or _url(candidate.get('role_url'))
+        verification = candidate.get('verification') if isinstance(candidate.get('verification'), dict) else {}
+        verdict = _text(verification.get('final_verdict'), 80).lower()
+        verified_verdict = verdict in {'qualified', 'pass', 'keep', 'confirmed', 'verified', 'current', 'open'}
+        direct_role = buyer_type.lower() == 'direct_employer_role' or offer_id == 'direct_employer_application'
+        if application_url and (direct_role or verified_verdict):
+            direct_role = True
+            offer_id = 'direct_employer_application'
         need = _text(candidate.get('public_need_statement'), 3000)
+        if direct_role and not need:
+            need = role_title or f'Current direct-employer opening at {name}'
         need_evidence = [_text(x, 1200) for x in _list(candidate.get('need_evidence')) if _text(x, 1200)][:20]
+        if direct_role and verified_verdict and not need_evidence:
+            need_evidence = ['Verified current employer/ATS role and direct application path']
         deliverable = _text(candidate.get('proposed_deliverable'), 2000)
+        if direct_role and not deliverable:
+            deliverable = 'Role-specific application and proof package'
         why_now = _text(candidate.get('why_now'), 1200)
+        if direct_role and verified_verdict and not why_now:
+            why_now = 'Verified current direct-employer opening'
         sources = self._sources(candidate)
+        if not sources:
+            seen_source_urls = set()
+            for raw in _list(verification.get('sources')):
+                url = _url(raw.get('url') if isinstance(raw, dict) else raw)
+                if url and url not in seen_source_urls:
+                    seen_source_urls.add(url)
+                    sources.append({'url': url, 'label': _text(raw.get('label') if isinstance(raw, dict) else '', 500)})
+            for url, label in ((application_url, 'Direct application'), (_url(candidate.get('role_url')), 'Role page')):
+                if url and url not in seen_source_urls:
+                    seen_source_urls.add(url)
+                    sources.append({'url': url, 'label': label})
         contact = candidate.get('public_contact') if isinstance(candidate.get('public_contact'), dict) else {}
         contact_channel = _text(contact.get('channel'), 80).lower()
         contact_ref = _text(contact.get('reference'), 1000)
         contact_url = _url(contact.get('url'))
+        if direct_role and application_url:
+            contact_channel = contact_channel or 'ats'
+            contact_ref = contact_ref or role_title or 'direct application'
+            contact_url = contact_url or application_url
         score, component_scores = self.score(candidate)
         try:
             expected = max(0.0, min(100000.0, float(candidate.get('expected_value') or 0)))
         except Exception:
             expected = 0.0
-        verification = candidate.get('verification') if isinstance(candidate.get('verification'), dict) else {}
-        verdict = _text(verification.get('final_verdict'), 80).lower()
         verification_sources = []
         for raw in _list(verification.get('sources')):
             u = _url(raw.get('url') if isinstance(raw, dict) else raw)
@@ -147,7 +186,9 @@ class BuyerScoutPolicy:
         verified = bool(verification) and verdict in {'qualified', 'pass', 'keep', 'confirmed', 'verified'} and bool(verification_sources or _list(verification.get('checks_attempted')))
 
         host_notes = []
-        direct_application = contact_channel in {'application', 'ats', 'career_page'} and bool(contact_url)
+        direct_application = (
+            contact_channel in {'application', 'ats', 'career_page'} and bool(contact_url)
+        ) or (direct_role and bool(application_url))
         if direct_application:
             offer_id = 'direct_employer_application'
         if not direct_application and offer_id not in self.allowed_offers:
