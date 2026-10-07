@@ -1,0 +1,40 @@
+{
+  "id": "short_video_media_farm",
+  "name": "Owned AI Short-Video Media Farm",
+  "description": "Evidence-led owned-media lane that researches monetizable short-video concepts, builds original production packets, and QA-checks originality, rights, disclosures, CTAs, and monetization. External publishing remains approval-gated.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "TREND + MONETIZATION RESEARCH",
+      "instructions": "Read config/short_video_media.json and supplied evidence first. Create intelligence/short_video_opportunities.md. Use fresh read-only research when available to identify current audience questions, recurring formats, platform rules, monetization eligibility, affiliate/sponsor/product angles, and rights/disclosure constraints. Record source URL and checked date for time-sensitive claims. Prefer topics that can support a durable owned product, an approved affiliate offer, or sponsor/UGC demand instead of relying only on ad-share. Do not fabricate trend data, revenue, RPM, account eligibility, approvals, views, or results."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "CHANNEL + SERIES STRATEGY",
+      "instructions": "Create plans/channel_strategy.md. Choose one coherent channel promise and up to three repeatable content pillars. Default toward the operator's real build-in-public advantage: AI agents/automation experiments, useful AI-tool workflows, and evidence-backed side-business experiments. Define a 30-day testing thesis, the primary CTA, monetization ladder, platform adaptation rules, and stop/scale criteria. Do not mix unrelated niches just to chase virality. No guaranteed-income framing."
+    },
+    {
+      "id": "production",
+      "agent_id": "forge",
+      "label": "ORIGINAL VIDEO PRODUCTION PACKET",
+      "instructions": "Create output/production_batch.md, output/render_manifest.json, output/platform_captions.md, output/monetization_map.md, output/30_day_calendar.md, and output/tracking_plan.md. Build the requested batch as ORIGINAL concepts, not compilations or lightly edited third-party clips. For each concept include: working title, audience pain/question, 1-2 second hook, 65-90 second master script when the idea supports it, one 20-40 second derivative, scene-by-scene visual plan, on-screen text, voiceover, B-roll or generated-visual instructions, sound/music rights note, platform-specific caption/CTA, AI disclosure flag, and the metric that determines whether to iterate. The render manifest must be valid JSON and must never claim an MP4 exists unless a real renderer produced it. Use only owned/licensed/public-domain/generated assets with commercially usable rights. Any realistic synthetic portrayal of a real person/event/place must be flagged for platform disclosure review."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "VIDEO + MONETIZATION QA",
+      "instructions": "Inspect the research, strategy, and all six required output files. Write qa/short_video_report.md. REVISE for unsupported platform or earnings claims, repetitive/mass-produced concepts, copied scripts, unlicensed media/music, fake testimonials/results, misleading financial claims, missing disclosure flags, weak hooks, unclear CTA, invalid render_manifest.json, platform adaptation that merely duplicates the same file without purpose, or a monetization plan that depends on an unverified affiliate/account approval. Confirm the batch contains substantive original commentary or utility. PASS means the production packet is ready for operator review; it does not mean anything was published, monetized, or rendered.",
+      "on_revise": "production",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED OWNED-MEDIA PACKAGE"
+    }
+  ]
+}
