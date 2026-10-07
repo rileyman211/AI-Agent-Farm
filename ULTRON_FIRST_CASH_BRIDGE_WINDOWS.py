@@ -475,7 +475,7 @@ def configure_schedules(token: str, specs: list[dict]):
 
         ):
 
-            request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={})
+            request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={"force": True})
 
             paused.append(sid)
 
