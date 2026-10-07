@@ -1,40 +1,66 @@
-{
-  "version": 1,
-  "currency": "USD",
-  "offers": [
-    {
-      "offer_id": "quick_marketing_audit_35",
-      "label": "Quick Marketing Audit",
-      "stripe_payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
-      "expected_amount_cents": 3500,
-      "fulfillment_pack_id": "active_cash_paid_fulfillment",
-      "required_intake_keys": [
-        "website"
-      ],
-      "scope": "Paid Quick Marketing Audit: review the supplied website or Google profile, identify the highest-impact website/Google/CTA conversion gaps, and deliver three prioritized fixes. Stay inside the purchased audit scope."
-    },
-    {
-      "offer_id": "same_day_promo_pack_49",
-      "label": "Same-Day Promo Pack",
-      "stripe_payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0",
-      "expected_amount_cents": 4900,
-      "fulfillment_pack_id": "active_cash_paid_fulfillment",
-      "required_intake_keys": [
-        "website",
-        "promo"
-      ],
-      "scope": "Paid Same-Day Promo Pack: create one promotional flyer, one square social post, one verified QR/CTA graphic using the buyer's supplied destination, and one revision. Use the buyer's submitted business/promotion context and do not expand scope."
-    },
-    {
-      "offer_id": "restaurant_direct_order_kit_19",
-      "label": "Restaurant Direct-Order Marketing Kit",
-      "stripe_payment_link_id": "plink_1UMiQiIVP6IwaaNgb3QVE3fm",
-      "expected_amount_cents": 1900,
-      "fulfillment_pack_id": "",
-      "required_intake_keys": [],
-      "scope": "Digital buyer package. Stripe is configured to redirect successful buyers to the private signed Wix Media download.",
-      "external_delivery_configured": true
-    }
-  ],
-  "truth_boundary": "A direct-sale receipt may be recorded only from an observed successful LIVE Stripe payment with an exact known Payment Link ID and exact expected amount. Recording payment does not prove funds are available for payout, bank arrival, buyer download, or buyer acceptance."
+﻿{
+    "version":  1,
+    "currency":  "USD",
+    "offers":  [
+                   {
+                       "offer_id":  "quick_marketing_audit_35",
+                       "label":  "Quick Marketing Audit",
+                       "stripe_payment_link_id":  "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
+                       "expected_amount_cents":  3500,
+                       "fulfillment_pack_id":  "active_cash_paid_fulfillment",
+                       "required_intake_keys":  [
+                                                    "website"
+                                                ],
+                       "scope":  "Paid Quick Marketing Audit: review the supplied website or Google profile, identify the highest-impact website/Google/CTA conversion gaps, and deliver three prioritized fixes. Stay inside the purchased audit scope."
+                   },
+                   {
+                       "offer_id":  "same_day_promo_pack_49",
+                       "label":  "Same-Day Promo Pack",
+                       "stripe_payment_link_id":  "plink_1UMiQgIVP6IwaaNg9bQArla0",
+                       "expected_amount_cents":  4900,
+                       "fulfillment_pack_id":  "active_cash_paid_fulfillment",
+                       "required_intake_keys":  [
+                                                    "website",
+                                                    "promo"
+                                                ],
+                       "scope":  "Paid Same-Day Promo Pack: create one promotional flyer, one square social post, one verified QR/CTA graphic using the buyer\u0027s supplied destination, and one revision. Use the buyer\u0027s submitted business/promotion context and do not expand scope."
+                   },
+                   {
+                       "offer_id":  "restaurant_starter_29",
+                       "label":  "Restaurant Direct-Order Starter Kit",
+                       "stripe_payment_link_id":  "plink_1UNvcHIVP6IwaaNgBscVu4DR",
+                       "expected_amount_cents":  2900,
+                       "fulfillment_pack_id":  "",
+                       "required_intake_keys":  [
+
+                                                ],
+                       "scope":  "Digital Starter buyer package. Stripe redirects successful buyers to the hidden Price Marketing Starter fulfillment page, which provides the private Wix base-kit ZIP and corrected quick-start instructions.",
+                       "external_delivery_configured":  true
+                   },
+                   {
+                       "offer_id":  "restaurant_growth_49",
+                       "label":  "Restaurant Growth Marketing Kit",
+                       "stripe_payment_link_id":  "plink_1UNvcJIVP6IwaaNgRexzTh0q",
+                       "expected_amount_cents":  4900,
+                       "fulfillment_pack_id":  "",
+                       "required_intake_keys":  [
+
+                                                ],
+                       "scope":  "Digital Growth buyer package. Stripe redirects successful buyers to the hidden Price Marketing Growth fulfillment center with the private base kit plus Growth playbook, calendar, worksheets, checklists, export guide and editable campaign variations.",
+                       "external_delivery_configured":  true
+                   },
+                   {
+                       "offer_id":  "price_marketing_custom_launch_149",
+                       "label":  "Price Marketing Custom Launch Pack",
+                       "stripe_payment_link_id":  "plink_1UNvcLIVP6IwaaNgLfT0uKt1",
+                       "expected_amount_cents":  14900,
+                       "fulfillment_pack_id":  "active_cash_paid_fulfillment",
+                       "required_intake_keys":  [
+
+                                                ],
+                       "scope":  "Paid custom service. Stripe checkout collects customer/business name, phone, website/business page, optional ordering link, and main offer. Buyer then sends approved logo/photos and any additional menu details to pricemarketing727@gmail.com. Target delivery is 2-3 business days after required materials are received.",
+                       "external_delivery_configured":  false
+                   }
+               ],
+    "truth_boundary":  "A direct-sale receipt may be recorded only from an observed successful LIVE Stripe payment with an exact known Payment Link ID and exact expected amount. Checkout readiness does not prove a sale, withdrawable balance, bank arrival, download completion, or customer acceptance."
 }
