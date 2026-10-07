@@ -48,6 +48,8 @@ class ShortVideoQueueReviewTests(unittest.TestCase):
         queue.store = _Store(mission)
         queue.engine = type("Engine", (), {"workspace": _Workspace()})()
         queue._short_video_review_failures = set()
+        queue._short_video_review_inflight = set()
+        queue._short_video_review_lock = threading.RLock()
         queue.short_video_review = Mock()
         queue.short_video_review._fingerprint.return_value = "fingerprint-1"
         return queue
@@ -71,12 +73,18 @@ class ShortVideoQueueReviewTests(unittest.TestCase):
             "reused": False,
         }
 
-        receipt = queue._ensure_short_video_review(mission)
+        with patch("engine.queueing.threading.Thread") as thread_cls:
+            thread = thread_cls.return_value
+            result = queue._ensure_short_video_review(mission)
 
-        self.assertEqual(receipt["video_count"], 7)
+        self.assertEqual(result["status"], "RENDERING")
         self.assertEqual(mission["status"], "AWAITING_APPROVAL")
-        self.assertEqual(mission["short_video_review"]["status"], "READY_FOR_REVIEW")
+        self.assertEqual(mission["short_video_review"]["status"], "RENDERING")
         self.assertFalse(mission["short_video_review"]["external_publish_authorized"])
+        thread.start.assert_called_once()
+
+        queue._short_video_review_worker("m1", "fingerprint-1", "m1:fingerprint-1")
+        self.assertEqual(mission["short_video_review"]["status"], "READY_FOR_REVIEW")
         self.assertEqual(len(mission["host_audit"]), 1)
         self.assertTrue(any(e["kind"] == "SHORT_VIDEO_REVIEW" for e in queue.store.events))
 
@@ -91,16 +99,17 @@ class ShortVideoQueueReviewTests(unittest.TestCase):
         queue = self._queue(mission)
         queue.short_video_review.build.side_effect = RuntimeError("ffmpeg unavailable")
 
-        first = queue._ensure_short_video_review(mission)
+        queue._short_video_review_worker("m2", "fingerprint-1", "m2:fingerprint-1")
         second = queue._ensure_short_video_review(mission)
 
-        self.assertIsNone(first)
         self.assertIsNone(second)
         self.assertEqual(mission["status"], "AWAITING_APPROVAL")
         self.assertEqual(queue.short_video_review.build.call_count, 1)
         self.assertEqual(len(queue._short_video_review_failures), 1)
-        self.assertEqual(queue.store.events[0]["kind"], "SHORT_VIDEO_REVIEW")
-        self.assertIn("blocked", queue.store.events[0]["message"])
+        self.assertTrue(any(
+            e["kind"] == "SHORT_VIDEO_REVIEW" and "blocked" in e["message"]
+            for e in queue.store.events
+        ))
 
     def test_non_video_missions_are_ignored(self):
         mission = {
