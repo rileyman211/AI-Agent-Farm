@@ -19,6 +19,7 @@ LOCK_PATH = ROOT / "data" / "vacation_cash_operator.lock"
 POLL_SECONDS = 300
 SCOUT_COOLDOWN_HOURS = 12
 BACKLOG_TARGET = 3
+CANONICAL_SCOUT_NAME = "TODAY CASH: Fresh Short-Cycle Opportunity Refill"
 SAFE_LOCAL_AUTO_APPROVE = {
     "active_cash_buyer_scout",
     "active_cash_microservice",
@@ -27,18 +28,18 @@ SAFE_LOCAL_AUTO_APPROVE = {
 OPEN_JOB_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 DIRECT_EMPLOYER_PARAMS = {
     "query": (
-        "ZERO-UPFRONT DIRECT-EMPLOYER VACATION FALLBACK. Find current free-to-apply remote-US contractor, internship, "
-        "fixed-term, AI-agent, workflow-automation, MCP/connectors, API/Python/JavaScript, marketing-AI, research/data, "
-        "operations, QA, documentation, presentation, lead-research, and internal-tool roles. Search direct employer ATS/"
-        "career pages first: Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, and employer-owned careers. "
-        "Require a current open role and free application URL. HARD BLOCK Upwork/Connects, Fiverr, Etsy, paid marketplaces, "
-        "application fees, deposits, subscriptions, paid training/software, Price Marketing acquisition, and scams. "
-        "Prepare truthful proof/application materials only; external submit remains human-gated."
+        "TODAY CASH / ZERO-UPFRONT FALLBACK. Find fresh paid freelance, contractor, part-time, paid-test, internship/fixed-term, "
+        "or unusually strong direct-employer opportunities that match Riley's verified AI-assisted copywriting, marketing operations, "
+        "research/automation, content/SEO, editing/QA, lead-research, Wix/web, prompt/workflow and marketing-asset skills. "
+        "Prefer employer-controlled ATS/career pages and direct buyer/agency job-request pages. Re-open the exact source/application/contact URL "
+        "in the current run and require a live FREE Apply/contact action. Reject 404/410, closed/filled/expired, generic careers redirects, "
+        "Upwork/Connects, Fiverr, Etsy, paid marketplaces, fees, deposits, subscriptions, paid training/software and scams. "
+        "Do not infer degree, WFM/contact-center, medical-agency, enterprise-brand, Spanish or other credentials not present in the verified resume. "
+        "Prepare truthful proof/application materials only; external submit/send remains human-gated."
     ),
     "buyer_types": (
-        "direct employers, startups, agencies hiring contractors, AI/automation teams, marketing-operations teams, "
-        "research/data teams, life-science companies with direct career pages, and other organizations with a free direct ATS "
-        "or employer application path"
+        "direct employers, agencies, publishers, software/AI companies, marketing teams and direct buyers with a fresh free "
+        "application/contact path for paid short-cycle freelance, contractor, part-time, paid-test or strong-fit direct employment"
     ),
     "quantity": "5",
     "auto_prepare_count": "3",
@@ -124,7 +125,7 @@ def listener_alive() -> bool:
 def start_runtime_hidden():
     if listener_alive():
         return
-    launcher = ROOT / "ULTRON_MONETIZATION_MODE_WINDOWS.py"
+    runtime = ROOT / "runtime.py"
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     exe = str(pythonw if pythonw.is_file() else Path(sys.executable))
     flags = 0
@@ -134,9 +135,24 @@ def start_runtime_hidden():
             | getattr(subprocess, "DETACHED_PROCESS", 0)
             | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         )
+    env = dict(os.environ)
+    env.update({
+        "ULTRON_MODE": "ollama",
+        "OLLAMA_MODEL": "qwen3:8b",
+        "OLLAMA_URL": "http://127.0.0.1:11434/api/generate",
+        "OLLAMA_TEMPERATURE": "0.1",
+        "OLLAMA_NUM_CTX": "8192",
+        "ULTRON_AUTOMATION_CONCURRENCY": "2",
+        "ULTRON_COMMANDER_DETERMINISTIC": "1",
+        "ULTRON_LOCAL_WEB_RESEARCH": "1",
+        "ULTRON_WEB_TIMEOUT": "12",
+        "ULTRON_WEB_MAX_BYTES": "750000",
+        "ULTRON_HOST_TOOL_ROUNDS": "6",
+    })
     subprocess.Popen(
-        [exe, str(launcher)],
+        [exe, str(runtime)],
         cwd=str(ROOT),
+        env=env,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -221,7 +237,82 @@ def active_scout_exists(automation: dict) -> bool:
     return False
 
 
+def ensure_canonical_hourly_scout(token: str, automation: dict, ledger: dict):
+    schedules = list(automation.get("schedules") or [])
+    valid = []
+    for schedule in schedules:
+        if str(schedule.get("pack_id") or "") != "active_cash_buyer_scout":
+            continue
+        if int(schedule.get("interval_minutes") or 0) != 60:
+            continue
+        if str(schedule.get("overlap_policy") or "SKIP_IF_OPEN") != "SKIP_IF_OPEN":
+            continue
+        try:
+            params = json.loads(str(schedule.get("params_json") or "{}"))
+        except Exception:
+            params = {}
+        query = str(params.get("query") or "").upper()
+        if "DIRECT EMPLOYER" not in query and "DIRECT-EMPLOYER" not in query:
+            continue
+        valid.append(schedule)
+
+    chosen = next((x for x in valid if str(x.get("name") or "") == CANONICAL_SCOUT_NAME), None)
+    if chosen is None and valid:
+        chosen = valid[0]
+
+    if chosen is None:
+        chosen = request_json(
+            "/api/automation/schedules",
+            token=token,
+            method="POST",
+            payload={
+                "name": CANONICAL_SCOUT_NAME,
+                "pack_id": "active_cash_buyer_scout",
+                "params": DIRECT_EMPLOYER_PARAMS,
+                "kind": "interval",
+                "interval_minutes": 60,
+                "enabled": True,
+                "priority": 100,
+                "overlap_policy": "SKIP_IF_OPEN",
+            },
+            timeout=30,
+        )
+        log(f"created canonical hourly scout schedule id={chosen.get('id')}")
+    elif not bool(chosen.get("enabled")):
+        sid = str(chosen.get("id") or "")
+        chosen = request_json(f"/api/automation/{sid}/enable", token=token, method="POST", payload={}, timeout=20)
+        log(f"re-enabled canonical hourly scout schedule id={sid}")
+
+    chosen_id = str(chosen.get("id") or "")
+    for schedule in schedules:
+        sid = str(schedule.get("id") or "")
+        if (
+            sid and sid != chosen_id
+            and str(schedule.get("pack_id") or "") == "active_cash_buyer_scout"
+            and bool(schedule.get("enabled"))
+        ):
+            request_json(f"/api/automation/{sid}/pause", token=token, method="POST", payload={"force": True}, timeout=20)
+            log(f"paused duplicate active-cash scout schedule id={sid}")
+
+    ledger["canonical_hourly_scout_present"] = bool(chosen_id)
+    ledger["canonical_hourly_scout_id"] = chosen_id
+    return chosen
+
+
 def maybe_refill_direct_employer(token: str, automation: dict, active_cash: dict, closer: dict, payments: dict, ledger: dict):
+    # The canonical hourly schedule owns recurring scout cadence. Vacation mode
+    # is only a fallback when no enabled hourly direct-employer schedule exists.
+    for schedule in automation.get("schedules") or []:
+        if (
+            str(schedule.get("pack_id") or "") == "active_cash_buyer_scout"
+            and bool(schedule.get("enabled"))
+            and int(schedule.get("interval_minutes") or 0) <= 60
+            and str(schedule.get("overlap_policy") or "SKIP_IF_OPEN") == "SKIP_IF_OPEN"
+        ):
+            ledger["canonical_hourly_scout_present"] = True
+            return None
+    ledger["canonical_hourly_scout_present"] = False
+
     backlog = current_backlog(active_cash, closer, payments)
     ledger["backlog_count"] = backlog
     if backlog >= BACKLOG_TARGET or active_scout_exists(automation):
@@ -260,7 +351,10 @@ def tick(ledger: dict):
     active_cash = request_json("/api/active-cash", token=token)
     closer = request_json("/api/cash-closer", token=token)
     payments = request_json("/api/payment-router", token=token)
+    direct_sales = request_json("/api/direct-sales", token=token)
 
+    ensure_canonical_hourly_scout(token, automation, ledger)
+    automation = request_json("/api/automation", token=token)
     auto_count = auto_continue_local(token, state, ledger)
     maybe_refill_direct_employer(token, automation, active_cash, closer, payments, ledger)
 
@@ -277,6 +371,14 @@ def tick(ledger: dict):
         "last_autoapproved_count": auto_count,
         "closer_summary": closer.get("summary") or {},
         "payment_summary": payments.get("summary") or {},
+        "direct_sales_summary": direct_sales.get("summary") or {},
+        "live_direct_product": {
+            "product_id": "restaurant_starter_29",
+            "price_usd": 29,
+            "checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+            "wix_blog_post_id": "21f2979c-21c5-4436-b8c3-4cc30f71cf1b",
+            "distribution_channel": "Price Marketing Wix Blog"
+        },
         "last_error": "",
     })
 
