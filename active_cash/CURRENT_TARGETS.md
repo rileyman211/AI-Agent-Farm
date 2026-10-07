@@ -1,53 +1,55 @@
-# Active Cash — Zero-Upfront Direct-Employer Target Board
+# ULTRON TODAY CASH BOARD
 
-Last refreshed: 2026-10-06
+Last refreshed: 2026-10-07
 
-## Operating rule
+## Goal
 
-Until the operator explicitly says cash is available and unlocks paid marketplaces:
+Make the next verified dollar as quickly as practical today without upfront spend.
 
-- **DO NOT use Upwork or spend Connects.**
-- Do not spend money on Fiverr, Etsy, paid job boards, application fees, deposits, subscriptions, paid training, or required paid software.
-- Prioritize free direct-employer / direct-client applications and contractor roles.
-- Best source order: Lever → Greenhouse → Ashby → SmartRecruiters → Workable → Jobvite → employer career pages → legitimate agency/direct-client overflow with a free contact path.
-- Prefer remote-US contractor, internship, fixed-term, freelance-contract, AI-agent, workflow-automation, marketing-AI, research/data, operations, QA, documentation, presentation, lead-research, and internal-tool work.
-- Prepare proof/application materials locally; external submission remains human-gated.
+## Current live lanes
 
-## 1. Azul — Marketing AI Intern (Remote Contractor)
+### 1. Azul - Marketing AI Intern
+Status: SUBMITTED / OUTREACH_REPORTED
+Submitted by Riley: 2026-10-07
+Action now: monitor employer reply and 48-hour follow-up timing.
+Do NOT ask Riley to submit again.
 
-**Status:** READY FOR HUMAN APPLICATION  
-**Channel:** Direct employer / Lever  
-**Compensation:** $20–$25/hour (employer-posted)  
-**Application:** https://jobs.lever.co/azul/f94d4087-2dee-4d69-8596-883ff17efde2/apply  
-**Prepared package:** Desktop → `APPLY NOW - Azul Marketing AI`
+### 2. Restaurant Direct-Order Starter Kit - $29
+Status: LIVE_AUTODELIVERY
+Canonical checkout:
+https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c
 
-Why it is the current model target:
-- no Connects or paid bid;
-- direct employer application;
-- remote U.S. contractor structure;
-- strong overlap with AI agents, workflow automation, connectors/APIs, Python/JavaScript, prompts, and internal tools;
-- ULTRON already created a QA-passed project/proof package.
+Use Price Marketing zero-cost owned distribution and truthful buyer-facing promotion.
+Do not count revenue until Stripe reports a verified live paid session.
 
-**Human-only gate:** resume/CV, personal contact information, work-authorization answer, 40-hour availability answer, and final submit.
+### 3. Fresh direct-employer fallback
+Run only when actionable backlog is below target.
+Require:
+- current open role;
+- employer-controlled or supported ATS page;
+- free direct application;
+- current_open verification;
+- no Upwork / Connects / Fiverr / Etsy / paid route;
+- no dead/expired application URL.
 
-## Future fallback discovery profile
+Preferred: Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, employer career pages.
 
-Only after the current conversion backlog is exhausted, ULTRON may search for more opportunities fitting the direct-employer pattern above. Recurring scouting remains OFF in Monetization Mode unless deliberately re-enabled.
+## Explicitly retired from live queue
 
-## Parked marketplace backlog
+- all historical Upwork jobs/proposals;
+- expired marketplace listings;
+- legacy $19 restaurant product;
+- $49 Growth until rebuilt + QA;
+- $149 Custom until revalidated;
+- recurring 60/30/10 or 60/25/15 discovery loops.
 
-All previously prepared Upwork opportunities are retained only as archived research/proposal material.
+Historical files may remain archived for reference only and must never be surfaced as current work.
 
-**Status for every Upwork item:** `PARKED_NO_CONNECTS`
+## Cash truth
 
-Do not reverify, bid, buy Connects, or submit any Upwork application until the operator explicitly unlocks Upwork after cash is available.
-
-## Truth boundary
-
-- Listing found ≠ application.
-- Prepared application ≠ submitted application.
-- Application ≠ interview.
-- Interview ≠ contract.
-- Contract ≠ completed work.
-- Completed work ≠ payment.
-- Payment ≠ payout/bank-arrived cash.
+Application submitted != interview.
+Interview != contract.
+Checkout != sale.
+Sale != available balance.
+Available balance != payout.
+Payout != bank arrival.
