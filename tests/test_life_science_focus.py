@@ -20,10 +20,7 @@ class LifeScienceFocusTests(unittest.TestCase):
 
     def test_buyer_scout_allows_first_cash_offers_and_blocks_paid_marketplaces(self):
         data = json.loads((ROOT / "config" / "buyer_scout.json").read_text(encoding="utf-8"))
-        self.assertEqual(
-            data["allowed_offer_ids"],
-            ["life_science_b2b_prospecting", "ai_microservice", "white_label_fulfillment"],
-        )
+        self.assertEqual(data["allowed_offer_ids"], ["life_science_b2b_prospecting"])
         self.assertIn("life-science", data["default_query"].lower())
         joined = " ".join(data.get("rules") or []).lower()
         self.assertIn("upwork", joined)
