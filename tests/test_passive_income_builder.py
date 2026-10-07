@@ -6,7 +6,7 @@ from pathlib import Path
 
 import fitz
 
-from engine.passive_income_builder import build_passive_income_workspace
+from engine.passive_income_builder import build_passive_income_workspace, MINIMUM_MD_BYTES
 
 
 class PassiveIncomeBuilderTests(unittest.TestCase):
@@ -60,6 +60,38 @@ class PassiveIncomeBuilderTests(unittest.TestCase):
                 self.assertIn('seller/storefront_bundle.md',names)
                 self.assertIn('seller/passive_catalog_strategy.md',names)
                 self.assertIsNone(zf.testzip())
+
+    def test_host_hardens_thin_outputs_without_commercial_promises(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            out=root/'output'; plans=root/'plans'
+            out.mkdir(parents=True); plans.mkdir(parents=True)
+            plans.joinpath('passive_catalog_strategy.md').write_text(str({
+                'PRIMARY BUYER':'independent consultants',
+                'PRODUCT 1':{'name':'Discovery Toolkit'},
+                'PRODUCT 2':{'name':'Decision Scorecard'},
+                'LEAD MAGNET':{'name':'Discovery Checklist'},
+            }),encoding='utf-8')
+            for name in MINIMUM_MD_BYTES:
+                body='PROVENANCE: test\n# Thin file\nReusable working material.\n'
+                if name in {'product_1_sales_page.md','product_2_sales_page.md'}:
+                    body += 'No hidden fees. Instant digital download. Delivered instantly after payment confirmation.\n'
+                out.joinpath(name).write_text(body,encoding='utf-8')
+
+            build_passive_income_workspace(root,{})
+            for name,minimum in MINIMUM_MD_BYTES.items():
+                p=out/name
+                self.assertGreaterEqual(p.stat().st_size,minimum,name)
+                text=p.read_text(encoding='utf-8').lower()
+                self.assertNotIn('no hidden fees',text)
+                self.assertNotIn('money-back guarantee',text)
+                self.assertNotIn('satisfaction guarantee',text)
+                self.assertNotIn('pre-configured stripe',text)
+                self.assertNotIn('backed by',text)
+
+            self.assertIn('Interview Planning Worksheet',(out/'product_1.md').read_text(encoding='utf-8'))
+            self.assertIn('Interview Scorecard',(out/'product_2.md').read_text(encoding='utf-8'))
+            self.assertIn('Fulfillment Control Plan',(out/'fulfillment_plan.md').read_text(encoding='utf-8'))
 
     def test_workflow_requires_substance_and_explicit_qa_coverage(self):
         root = Path(__file__).resolve().parents[1]
