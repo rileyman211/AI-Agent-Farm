@@ -30,8 +30,9 @@ OPEN_STATES = {
     'IDENTIFIED', 'PREPARING_LOCAL', 'DRAFT_READY', 'OUTREACH_REPORTED', 'REPLIED_REPORTED',
     'PAYMENT_REQUESTED_REPORTED', 'PAID_RECORDED', 'FULFILLMENT_RUNNING',
 }
+HOLD_STATES = {'HOLD_INPUT'}
 FINAL_STATES = {'FULFILLED_RECORDED', 'LOST'}
-ALL_STATES = OPEN_STATES | FINAL_STATES
+ALL_STATES = OPEN_STATES | HOLD_STATES | FINAL_STATES
 
 WARMTH = {'cold': 10, 'warm': 24, 'inbound': 36, 'existing': 44}
 STATUS_SCORE = {
@@ -44,6 +45,7 @@ STATUS_SCORE = {
     'PAID_RECORDED': 90,
     'FULFILLMENT_RUNNING': 80,
     'FULFILLED_RECORDED': -50,
+    'HOLD_INPUT': -80,
     'LOST': -100,
 }
 
@@ -383,7 +385,15 @@ class ActiveCashEngine:
         with closing(self.db()) as c:
             rows = [dict(x) for x in c.execute('SELECT * FROM active_cash_opportunities ORDER BY updated_at DESC,id DESC')]
         items = [self._public(x) for x in rows]
-        ranked = sorted((x for x in items if x['status'] in OPEN_STATES and x.get('offer_enabled') and x.get('source_policy_allowed', True)), key=lambda x: (-x['score'], x['id']))
+        actionable = [
+            x for x in items
+            if x['status'] not in FINAL_STATES
+            and x['status'] not in HOLD_STATES
+            and x.get('offer_enabled')
+            and x.get('source_policy_allowed', True)
+        ]
+        history = [x for x in items if x not in actionable]
+        ranked = sorted((x for x in actionable if x['status'] in OPEN_STATES), key=lambda x: (-x['score'], x['id']))
         paid = sum(float(x.get('payment_amount') or 0) for x in items if x.get('payment_amount'))
         non_pm_offers = [x for x in offers if bool(x.get('enabled', True)) and not x.get('price_marketing_acquisition')]
         actions = []
@@ -404,7 +414,8 @@ class ActiveCashEngine:
             'version': '0.50',
             'mode': 'NON_PRICE_ACTIVE_CASH_FIRST',
             'offers': offers,
-            'opportunities': items,
+            'opportunities': actionable,
+            'history': history,
             'ranked_open': ranked,
             'recommended_actions': actions,
             'summary': {
