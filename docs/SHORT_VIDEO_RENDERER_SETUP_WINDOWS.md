@@ -38,3 +38,19 @@ The renderer only creates local assets. It does not upload, publish, create soci
 ## Quality upgrade path
 
 The first renderer intentionally proves the end-to-end local pipeline with clean scene cards and optional built-in narration. Once a channel identity and preferred visual style are chosen, the same manifest can be extended with licensed/generated B-roll, screenshots, animations, captions, and a better local or approved voice model without changing the research/QA/monetization lane.
+
+## One-click first batch
+
+After pulling current main, this launcher starts or reuses the supported local Ollama ULTRON runtime and queues exactly one 7-video owned-media batch:
+
+`ULTRON_SHORT_VIDEO_FIRST_BATCH_WINDOWS.bat`
+
+Safety behavior:
+- if a short-video batch is already QUEUED, STARTING, RUNNING, WAITING_HUMAN, or PAUSED, the launcher reuses it instead of creating another job;
+- if ULTRON is down on Windows, it starts `launch_local_ollama_farm_windows.ps1` hidden and waits for `/api/health`;
+- it confirms the `short_video_media_farm` pack exists and is enabled before enqueueing;
+- it writes `data\short_video\first_batch_launch.json` with the real queued job ID;
+- it never approves, uploads, publishes, spends, accepts platform terms, or fabricates a completed render.
+
+The batch will research the seed hypotheses, build the production packet, run WATCHDOG QA, and stop at the normal Commander approval gate.
+
