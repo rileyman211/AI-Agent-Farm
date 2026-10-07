@@ -496,11 +496,23 @@ class AutomationQueue:
                     external_publish_authorized=False,
                 )
         except Exception as exc:
+            error = str(exc)[:500]
             with self._short_video_review_lock:
                 self._short_video_review_failures.add(failure_key)
+            with self.store.lock:
+                current = self._mission(mission_id)
+                if current:
+                    current['short_video_review'] = {
+                        'version': 1,
+                        'status': 'BLOCKED',
+                        'fingerprint': fingerprint,
+                        'error': error,
+                        'external_publish_authorized': False,
+                    }
+                    self.store.save()
             self.store.event(
                 'SHORT_VIDEO_REVIEW',
-                f'local review render blocked: {str(exc)[:500]}',
+                f'local review render blocked: {error}',
                 mission_id,
                 pack_id='short_video_media_farm',
             )
