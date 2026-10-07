@@ -1,46 +1,46 @@
 {
   "id": "active_cash_buyer_scout",
-  "name": "Life-Science First Cash Scout",
-  "description": "Zero-upfront life-science B2B/direct-employer discovery -> evidence verification -> fit scoring -> truthful prospect/application package -> host import into Active Cash. Upwork/Fiverr/Etsy/Price Marketing are excluded.",
+  "name": "First-Cash Direct Employer Scout",
+  "description": "Life-science/healthcare-first direct-employer ATS discovery -> qualification -> open-role verification -> automatic internal handoff import, with adjacent AI/automation/research roles as fallback. External application submission remains human-gated.",
   "max_revisions": 2,
-  "require_approval": true,
+  "require_approval": false,
   "stages": [
     {
       "id": "discover",
       "agent_id": "oracle",
-      "label": "LIFE-SCIENCE ACCOUNT / ROLE DISCOVERY",
-      "instructions": "Follow config/buyer_scout.json and mission params exactly. Research biotech, pharma, CRO/CDMO, PBM/payer, specialty-pharmacy, GPO, health-system, and life-science-services organizations only. Two valid paths: (A) B2B prospecting: a current source-backed company trigger/need plus a relevant Director/Sr Director/VP/SVP/Head/C-suite public professional contact path; or (B) direct-employer: a current open life-science role with a free company/ATS application URL. Priority need areas: Market Access, Pricing & Contracting, Commercial Operations, GTN/Rebate/Chargeback, Pharmacy/Payer Strategy, Clinical Development, Business Development, vendor/partner research, market/competitive intelligence, research/data operations. OPEN/FETCH sources; snippets alone are hints. Exclude Upwork, Fiverr, Etsy, paid marketplaces, pay-to-apply, Price Marketing, generic job boards without a direct employer URL, and unrelated sectors. You MUST write intelligence/buyer_discovery.json with top-level {\"candidates\":[],\"search_summary\":{}}. Honest zero-candidate scans are valid and should end cleanly rather than fabricate quota fillers."
+      "label": "DIRECT EMPLOYER ROLE DISCOVERY",
+      "instructions": "Follow config/buyer_scout.json and mission params exactly. Prefer host-provided ats.search results, then opened/fetched employer ATS pages. Find SPECIFIC CURRENT JOB/CONTRACT/INTERNSHIP ROLE PAGES only. Do not use generic company articles, generic careers homepages, speculative B2B demand, Upwork/Fiverr/Etsy, or pay-to-apply routes. You MUST write intelligence/buyer_discovery.json with top-level {\"candidates\":[],\"search_summary\":{}}. EACH candidate must already use the host import schema: buyer_name=employer; buyer_type=\"direct_employer_role\"; offer_id=\"direct_employer_application\"; public_need_statement=exact role title plus current-opening statement; need_evidence=[source-backed current/open facts]; sources=[{url,label}]; public_contact={channel:\"ats\",reference:\"direct application\",url:direct_application_url}; proposed_deliverable=\"Role-specific application and proof package\"; why_now=current/open evidence; role_title; role_url; application_url; location; employment_type; source_opened=true. Honest zero-candidate scans are valid."
     },
     {
       "id": "qualify",
       "agent_id": "vector",
-      "label": "LIFE-SCIENCE CASH-FIT QUALIFICATION",
-      "instructions": "Read intelligence/buyer_discovery.json and config/buyer_scout.json. Score only life-science candidates using configured caps. Qualified requires a current opened source, a legitimate free professional contact/application path, strong offer fit for life_science_b2b_prospecting, and honest evidence. For B2B prospects distinguish observed trigger from inferred service fit. For employer roles never invent credentials or eligibility. You MUST write plans/buyer_qualification.json with exact top-level {\"qualified\":[],\"watchlist\":[],\"skips\":[]}. If discovery is honestly empty, write empty arrays and continue without forcing revisions."
+      "label": "DIRECT ROLE FIT QUALIFICATION",
+      "instructions": "Read intelligence/buyer_discovery.json and config/buyer_scout.json. Score only specific current roles with source_opened=true and a direct free ATS application URL. Preserve every host-import field. Add component_scores using the configured caps: need_evidence 0-3, ability_to_pay 0-2, public_contact_path 0-2, offer_fit 0-2, near_term_signal 0-1. Qualified requires >=7 and a plausible application/proof-package fit without inventing Riley's credentials. Add fit_notes[] and human_only_fields[] for facts only Riley can supply. You MUST write plans/buyer_qualification.json with {\"qualified\":[],\"watchlist\":[],\"skips\":[]}."
     },
     {
       "id": "verify",
       "agent_id": "oracle",
-      "label": "LIFE-SCIENCE ADVERSARIAL VERIFICATION",
-      "instructions": "Read plans/buyer_qualification.json and independently re-check every preliminary Qualified/Watchlist item. For B2B prospects verify organization identity, trigger recency, role/title evidence and public professional contact path. For direct-employer roles verify open/current status, employer/ATS application URL, location/employment type and requirements where stated. Reject unrelated sectors, stale/closed items, Upwork/Fiverr/Etsy/paid routes, speculative needs, invented contacts, and unsupported dates. You MUST write intelligence/buyer_verification.json with top-level {\"verifications\":[]}. Empty qualification input should produce an empty verification file, not a revision loop."
+      "label": "OPEN ROLE ADVERSARIAL VERIFICATION",
+      "instructions": "Read plans/buyer_qualification.json and independently re-check every preliminary Qualified/Watchlist role against opened physical/web evidence. Verify exact employer, role title, current/open status, direct free application URL, location/employment type when stated, and role-page lineage. Reject stale/closed roles, generic company pages, aggregator-only links, paid routes, or anything requiring invented credentials. You MUST write intelligence/buyer_verification.json with {\"verifications\":[]}. Each verification must identify buyer_name/role_title, final_verdict, checks_attempted[], sources[], application_url, and downgrade_reason when applicable."
     },
     {
       "id": "shortlist",
       "agent_id": "forge",
-      "label": "LIFE-SCIENCE PROSPECT / APPLICATION HANDOFF",
-      "instructions": "Compile output/buyer_shortlist.json from the physical discovery, qualification and verification files only. Exact top-level {\"qualified\":[],\"watchlist\":[],\"skips\":[]}. Preserve source URLs, contact/application path, trigger/role evidence, scores, risks, proposed deliverable and verification. For B2B prospects prepare a truthful personalized outreach angle/dossier plan; for direct-employer roles prepare truthful application/proof-package guidance. Never invent email addresses, budgets, credentials, results or buyer intent. Empty verified input must remain empty and is a valid outcome."
+      "label": "APPLICATION-READY HOST HANDOFF",
+      "instructions": "Compile output/buyer_shortlist.json from the physical discovery, qualification and verification files only. Exact top-level {\"qualified\":[],\"watchlist\":[],\"skips\":[]}. Every non-skip row MUST use the host import schema from discovery, preserve component_scores, role_title, role_url, application_url, fit_notes, human_only_fields, and include verification={final_verdict:\"verified\",checks_attempted:[...],sources:[...]}. Never invent credentials, eligibility, salary, work authorization, degree, experience, or submission. Empty verified input is valid."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
-      "label": "LIFE-SCIENCE EVIDENCE / FILE QA",
-      "instructions": "Inspect and explicitly name intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json and output/buyer_shortlist.json. PASS when physical files exist, all non-empty Qualified items are life-science, evidence/contact/application paths are source-backed, score arithmetic is valid, and no prohibited marketplace or fabricated claim appears. IMPORTANT: an honest empty scan is PASS when search_summary exists and all downstream arrays are honestly empty; do not demand fabricated candidates or repeat research merely to fill quota. You MUST write qa/buyer_scout_report.md with decision, inspected paths and reasons.",
+      "label": "DIRECT ROLE FILE / EVIDENCE QA",
+      "instructions": "Inspect and explicitly name intelligence/buyer_discovery.json, plans/buyer_qualification.json, intelligence/buyer_verification.json, and output/buyer_shortlist.json. PASS only if every Qualified item is a specific current role, uses offer_id=direct_employer_application, has opened employer-controlled ATS evidence, a free direct application URL, exact source lineage, valid score arithmetic, and no invented applicant facts. PASS an honest empty scan. You MUST write qa/buyer_scout_report.md. PASS is an internal QA/import decision only; it never means an external application was submitted.",
       "on_revise": "verify",
       "on_pass": "approval"
     },
     {
       "id": "ship",
       "agent_id": "shipper",
-      "label": "COMMANDER-APPROVED LIFE-SCIENCE PACKAGE"
+      "label": "COMMANDER-APPROVED SCOUT PACKAGE"
     }
   ]
 }
