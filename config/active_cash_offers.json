@@ -1,12 +1,22 @@
 {
-  "version": 2,
-  "policy": "ZERO-UPFRONT DIRECT-EMPLOYER MODE: prioritize free direct-employer and contractor applications like Azul, especially AI-agent/workflow/API/research/data/operations roles where ULTRON can prepare truthful proof. Cold life-science prospecting is secondary. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits, and Price Marketing acquisition remain disabled until explicitly unlocked after cash is available.",
+  "version": 3,
+  "policy": "ZERO-UPFRONT CASH-RECOVERY MODE: prioritize free direct-employer applications plus the new Price Marketing product-led restaurant funnel. The $29/$49/$149 ladder is staged and may not be externally advertised until each tier has deliverables + QA + verified checkout. Upwork/Connects, Fiverr, Etsy, paid marketplaces, application fees, deposits and paid ads remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
     "etsy.com"
   ],
   "offers": [
+    {
+      "id": "direct_employer_application",
+      "label": "Direct Employer Application",
+      "enabled": true,
+      "cash_priority": 210,
+      "speed_score": 48,
+      "typical_price": "employment / contract compensation",
+      "workflow_pack_id": "direct_employer_application_pack",
+      "cold_start_action": "Run the direct-employer ATS scout, verify a current free application path, and prepare a truthful role-specific application/proof package for human review."
+    },
     {
       "id": "life_science_b2b_prospecting",
       "label": "Life-Science B2B Prospect Research",
@@ -16,6 +26,26 @@
       "typical_price": "$150-$1500+",
       "workflow_pack_id": "active_cash_microservice",
       "cold_start_action": "Find biotech, pharma, CRO, PBM, payer, specialty-pharmacy, GPO, and health-system organizations with current commercial, market-access, pricing, contracting, GTN/rebate, pharmacy/payer strategy, clinical-development, or vendor-research needs. Identify Director/VP/C-suite decision-makers from public professional evidence, build a source-backed prospect dossier, and prepare personalized outreach for human approval."
+    },
+    {
+      "id": "ai_microservice",
+      "label": "Fast-turn AI microservice",
+      "enabled": true,
+      "cash_priority": 135,
+      "speed_score": 32,
+      "typical_price": "$50-$300",
+      "workflow_pack_id": "active_cash_microservice",
+      "cold_start_action": "Run the Autonomous Buyer Scout for buyers with a specific public fast-turn deliverable need; import verified matches and prepare one fixed-scope proof package for human approval."
+    },
+    {
+      "id": "white_label_fulfillment",
+      "label": "White-label AI fulfillment",
+      "enabled": true,
+      "cash_priority": 125,
+      "speed_score": 30,
+      "typical_price": "$75-$500",
+      "workflow_pack_id": "active_cash_white_label",
+      "cold_start_action": "Run the Autonomous Buyer Scout for agencies/freelancers with visible workload or outsourcing needs; import only evidence-verified buyers, then prepare a local proof package for human approval."
     },
     {
       "id": "quick_marketing_audit",
@@ -42,26 +72,6 @@
       "checkout_provider": "stripe_live"
     },
     {
-      "id": "white_label_fulfillment",
-      "label": "White-label AI fulfillment",
-      "enabled": true,
-      "cash_priority": 125,
-      "speed_score": 30,
-      "typical_price": "$75-$500",
-      "workflow_pack_id": "active_cash_white_label",
-      "cold_start_action": "Run the Autonomous Buyer Scout for agencies/freelancers with visible workload or outsourcing needs; import only evidence-verified buyers, then prepare a local proof package for human approval."
-    },
-    {
-      "id": "ai_microservice",
-      "label": "Fast-turn AI microservice",
-      "enabled": true,
-      "cash_priority": 135,
-      "speed_score": 32,
-      "typical_price": "$50-$300",
-      "workflow_pack_id": "active_cash_microservice",
-      "cold_start_action": "Run the Autonomous Buyer Scout for buyers with a specific public fast-turn deliverable need; import verified matches and prepare one fixed-scope proof package for human approval."
-    },
-    {
       "id": "existing_client_upsell",
       "label": "Existing-client fulfillment / upsell",
       "enabled": false,
@@ -73,7 +83,7 @@
     },
     {
       "id": "direct_digital_product",
-      "label": "Direct digital-product sale",
+      "label": "Legacy $19 Restaurant Kit - fallback only",
       "enabled": false,
       "cash_priority": 0,
       "speed_score": 18,
@@ -83,7 +93,9 @@
       "checkout_url": "https://buy.stripe.com/dRmbJ2g4Q6sx6ddcSB4F202",
       "checkout_provider": "stripe_live",
       "canonical_product": "Restaurant Direct-Order Marketing Kit",
-      "canonical_price_usd": 19
+      "canonical_price_usd": 19,
+      "legacy_fallback": true,
+      "replacement": "config/price_marketing_entry_ladder.json"
     },
     {
       "id": "content_affiliate",
@@ -97,14 +109,47 @@
     },
     {
       "id": "price_marketing_acquisition",
-      "label": "Price Marketing acquisition (fallback)",
+      "label": "Price Marketing product-led acquisition",
       "enabled": false,
       "cash_priority": 0,
-      "speed_score": 10,
-      "typical_price": "$199-$2800",
+      "speed_score": 38,
+      "typical_price": "$29-$149 entry -> $450+ upsell",
       "workflow_pack_id": "price_client_acquisition",
       "price_marketing_acquisition": true,
-      "cold_start_action": "Use only when higher-priority non-Price cash lanes are exhausted or deliberately selected by the operator."
+      "cold_start_action": "Use the canonical $29/$49/$149 restaurant entry ladder. Build/QA missing tier deliverables first. Do not quote unfinished tiers. Once ready, lead cold restaurant prospects with a relevant low-ticket product or one personalized preview, then upsell to Price Marketing services only after fit/interest."
+    },
+    {
+      "id": "restaurant_starter_29",
+      "label": "Restaurant Direct-Order Starter Kit",
+      "enabled": false,
+      "cash_priority": 0,
+      "speed_score": 25,
+      "typical_price": "$29",
+      "workflow_pack_id": "digital_product_pilot",
+      "readiness": "BUILD_AND_CHECKOUT_REQUIRED",
+      "source": "config/price_marketing_entry_ladder.json"
+    },
+    {
+      "id": "restaurant_growth_49",
+      "label": "Restaurant Growth Marketing Kit",
+      "enabled": false,
+      "cash_priority": 0,
+      "speed_score": 24,
+      "typical_price": "$49",
+      "workflow_pack_id": "digital_product_pilot",
+      "readiness": "BUILD_AND_CHECKOUT_REQUIRED",
+      "source": "config/price_marketing_entry_ladder.json"
+    },
+    {
+      "id": "price_marketing_custom_149",
+      "label": "Price Marketing Custom Launch Pack",
+      "enabled": false,
+      "cash_priority": 0,
+      "speed_score": 34,
+      "typical_price": "$149",
+      "workflow_pack_id": "price_marketing_fulfillment",
+      "readiness": "SERVICE_SCOPE_AND_CHECKOUT_REQUIRED",
+      "source": "config/price_marketing_entry_ladder.json"
     }
   ]
 }
