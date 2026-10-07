@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "policy": "Read-only public ATS registry for first-cash direct-employer discovery. Sources must be employer-controlled Greenhouse or Lever boards. No login, submission, messaging, or paid marketplace actions.",
+  "sources": [
+    {
+      "provider": "greenhouse",
+      "company": "Cogent Biosciences",
+      "slug": "cogentbiosciences",
+      "sector": "biotech"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Faeth Therapeutics",
+      "slug": "faeththerapeutics",
+      "sector": "biotech"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Praxis Precision Medicines",
+      "slug": "praxisprecisionmedicines",
+      "sector": "biotech"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Precision Medicine Group",
+      "slug": "precisionmedicinegroup",
+      "sector": "life-science services"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Real Chemistry",
+      "slug": "realchemistry",
+      "sector": "healthcare/life-science services"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "CareTalk Health",
+      "slug": "caretalkhealth",
+      "sector": "healthcare"
+    },
+    {
+      "provider": "lever",
+      "company": "Lycia Therapeutics",
+      "slug": "LyciaTherapeutics",
+      "sector": "biotech"
+    }
+  ]
+}
