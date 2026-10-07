@@ -1,5 +1,6 @@
 import threading
 import unittest
+from unittest.mock import patch
 from unittest.mock import Mock
 
 from engine.queueing import AutomationQueue
