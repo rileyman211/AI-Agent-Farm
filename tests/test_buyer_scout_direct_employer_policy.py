@@ -30,7 +30,8 @@ class DirectEmployerPolicyTests(unittest.TestCase):
             "expected_value": 1000,
             "verification": {
                 "final_verdict": "verified",
-                "checks_attempted": ["opened source", "confirmed application path"]
+                "current_open": True,
+                "checks_attempted": ["opened source", "confirmed application path", "confirmed current_open=true"]
             }
         }
 
@@ -64,6 +65,7 @@ class DirectEmployerPolicyTests(unittest.TestCase):
             },
             "verification": {
                 "final_verdict": "verified",
+                "current_open": True,
                 "checks_attempted": ["URL accessibility", "Free application confirmation", "Current opening verification"],
                 "sources": [{"url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004", "label": "Greenhouse ATS listing"}],
                 "application_url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004",
