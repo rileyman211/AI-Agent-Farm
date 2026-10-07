@@ -178,6 +178,23 @@ def alert_waiting_human(token: str, state: dict) -> bool:
             notified.add(job_id)
             changed = True
             continue
+        safe_local_packs = {"active_cash_buyer_scout", "active_cash_microservice", "active_cash_white_label"}
+        mission_pack = str((mission.get("workflow_pack") or {}).get("pack_id") or pack_id)
+        host_quality = str((mission.get("host_quality") or {}).get("decision") or "").upper()
+        external_plan = mission.get("external_action_plan") or mission.get("external_action_receipts")
+        external_approval = mission.get("external_action_approval") or {}
+        if (
+            str(mission.get("status") or "") == "AWAITING_APPROVAL"
+            and mission_pack in safe_local_packs
+            and host_quality == "PASS"
+            and not mission.get("delivery_recipe_id")
+            and not external_plan
+            and str(external_approval.get("status") or "").upper() in {"", "NOT_REQUESTED"}
+        ):
+            log(f"skipped auto-continuable local approval job={job_id} pack={mission_pack}")
+            notified.add(job_id)
+            changed = True
+            continue
         title, action, why = compact_action(job, mission)
         message = (
             "ULTRON ACTION REQUIRED\n"
