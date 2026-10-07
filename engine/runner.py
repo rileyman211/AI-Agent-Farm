@@ -718,6 +718,18 @@ class WorkflowEngine:
         return workflow_id in {'price_marketing_scout', 'passive_income_factory', 'passive_distribution_prep'} or pack_id == 'money_opportunity_scout'
 
     @staticmethod
+    def _should_auto_deep_read(mission: Dict[str, Any], stage: Dict[str, Any] | None = None) -> bool:
+        workflow_id = str(mission.get('workflow_id') or '')
+        stage_id = str((stage or {}).get('id') or '')
+        if workflow_id == 'active_cash_buyer_scout':
+            return stage_id == 'discover'
+        if workflow_id == 'content_affiliate_pilot':
+            return stage_id == 'research'
+        if workflow_id in {'passive_income_factory', 'passive_distribution_prep'}:
+            return stage_id == 'research'
+        return False
+
+    @staticmethod
     def _has_successful_host_web_result(results) -> bool:
         for row in results or []:
             if not isinstance(row, dict) or not row.get('ok'):
@@ -2050,10 +2062,10 @@ class WorkflowEngine:
                 self.store.state['metrics']['host_tool_requests'] += len(actions[:8])
                 self.store.save()
             results = self.host_tools.execute_many(agent_id, mission['id'], actions)
-            if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout':
+            if self._should_auto_deep_read(mission, stage):
                 # Search-result titles are discovery hints only. If ORACLE asked for searches
                 # but forgot to open any returned pages, automatically deep-read a small,
-                # diverse set of public results so the stage has inspectable source text.
+                # diverse set of public results so research has inspectable source text.
                 requested_fetch = any(
                     isinstance(action, dict) and str(action.get('tool') or '').lower() == 'web.fetch'
                     for action in actions

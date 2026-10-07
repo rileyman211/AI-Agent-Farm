@@ -24,6 +24,13 @@ class ContentResearchRoutingTests(unittest.TestCase):
         self.assertTrue(self.engine._requires_ollama_host_web_evidence(self.mission, 'oracle', {'id': 'research'}))
         self.assertFalse(self.engine._requires_ollama_host_web_evidence(self.mission, 'oracle', {'id': 'strategy'}))
 
+    def test_content_research_auto_deep_reads_search_results(self):
+        self.assertTrue(self.engine._should_auto_deep_read(self.mission, {'id': 'research'}))
+        self.assertFalse(self.engine._should_auto_deep_read(self.mission, {'id': 'strategy'}))
+        passive = {'workflow_id': 'passive_income_factory'}
+        self.assertTrue(self.engine._should_auto_deep_read(passive, {'id': 'research'}))
+        self.assertFalse(self.engine._should_auto_deep_read(passive, {'id': 'production'}))
+
     def test_missing_citations_route_qa_back_to_research(self):
         decision = {
             'decision': 'REVISE',
