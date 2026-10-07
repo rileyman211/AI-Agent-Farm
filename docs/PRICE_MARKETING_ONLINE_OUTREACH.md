@@ -74,5 +74,5 @@ Use:
 Riley Price  
 Price Marketing  
 727-337-8964  
-rileyfinprice@gmail.com  
+pricemarketing727@gmail.com  
 https://rileyfinnprice.wixsite.com/price-marketing
