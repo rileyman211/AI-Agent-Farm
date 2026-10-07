@@ -447,7 +447,7 @@ class BuyerScoutOS:
             }
             job = self.automation.enqueue('direct_employer_application_pack', {
                 'employer': d['buyer_name'],
-                'role_title': d.get('need_statement') or _text(contact.get('reference'), 300) or 'Verified direct-employer role',
+                'role_title': _text(verification.get('role_title') or verification.get('title'), 300) or d.get('need_statement') or _text(contact.get('reference'), 300) or 'Verified direct-employer role',
                 'source_url': source_url or application_url,
                 'application_url': application_url,
                 'evidence': json.dumps(evidence, ensure_ascii=False, indent=2)[:6000],
