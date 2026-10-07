@@ -8,10 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LifeScienceFocusTests(unittest.TestCase):
-    def test_first_cash_enables_broad_zero_upfront_offers_with_life_science_priority(self):
+    def test_first_cash_prioritizes_direct_applications_then_life_science_services(self):
         data = json.loads((ROOT / "config" / "active_cash_offers.json").read_text(encoding="utf-8"))
         enabled = [x["id"] for x in data["offers"] if x.get("enabled", True)]
-        self.assertEqual(enabled, ["life_science_b2b_prospecting", "white_label_fulfillment", "ai_microservice"])
+        self.assertEqual(enabled, ["direct_employer_application", "life_science_b2b_prospecting", "ai_microservice", "white_label_fulfillment"])
+        self.assertGreater(
+            next(x["cash_priority"] for x in data["offers"] if x["id"] == "direct_employer_application"),
+            next(x["cash_priority"] for x in data["offers"] if x["id"] == "life_science_b2b_prospecting"),
+        )
         self.assertGreater(
             next(x["cash_priority"] for x in data["offers"] if x["id"] == "life_science_b2b_prospecting"),
             next(x["cash_priority"] for x in data["offers"] if x["id"] == "ai_microservice"),
@@ -20,7 +24,7 @@ class LifeScienceFocusTests(unittest.TestCase):
 
     def test_buyer_scout_uses_free_direct_employer_mode_and_blocks_paid_marketplaces(self):
         data = json.loads((ROOT / "config" / "buyer_scout.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["allowed_offer_ids"], [])
+        self.assertEqual(data["allowed_offer_ids"], ["direct_employer_application"])
         self.assertIn("direct employer", data["default_query"].lower())
         self.assertIn("life-science", data["default_query"].lower())
         self.assertIn("jobs.lever.co", data.get("preferred_source_hosts") or [])
@@ -60,6 +64,7 @@ class LifeScienceFocusTests(unittest.TestCase):
             self.assertFalse(packs[pid].get("enabled", True), pid)
         for pid in (
             "active_cash_buyer_scout",
+            "direct_employer_application_pack",
             "active_cash_microservice",
             "active_cash_white_label",
             "passive_income_factory",
