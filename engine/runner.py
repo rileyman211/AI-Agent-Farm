@@ -745,8 +745,34 @@ class WorkflowEngine:
 
 
     @staticmethod
+    def _coerce_alias_file_content(raw_path: str, content: Any) -> str | None:
+        """Recover the actual file body from common small-model wrapper shapes."""
+        if isinstance(content, str):
+            return content if content.strip() else None
+        if not isinstance(content, (dict, list)):
+            return None
+        if isinstance(content, dict):
+            for key in ('content', 'body', 'markdown', 'text'):
+                value = content.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value
+            nested = content.get('writes')
+            if isinstance(nested, dict):
+                normalized = str(raw_path or '').replace('\\', '/').lstrip('./')
+                basename = normalized.rsplit('/', 1)[-1]
+                for key in (normalized, basename):
+                    value = nested.get(key)
+                    if isinstance(value, str) and value.strip():
+                        return value
+                if len(nested) == 1:
+                    only = next(iter(nested.values()))
+                    if isinstance(only, str) and only.strip():
+                        return only
+        return json.dumps(content, ensure_ascii=False, indent=2)
+
+    @staticmethod
     def _normalize_passive_output_aliases(mission: Dict[str, Any], stage_id: str, payload: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
-        """Compatibility bridge for small local models that emit file maps under summary/output."""
+        """Compatibility bridge for small local models that emit noncanonical file maps/wrappers."""
         workflow_id = str(mission.get('workflow_id') or '')
         if workflow_id not in {'passive_income_factory', 'content_affiliate_pilot'}:
             return payload, 0
@@ -795,11 +821,8 @@ class WorkflowEngine:
         seen=set()
         for mapping in candidates:
             for raw_path, content in mapping.items():
-                if isinstance(content, (dict, list)):
-                    content = json.dumps(content, ensure_ascii=False, indent=2)
-                elif not isinstance(content, str):
-                    continue
-                if not content.strip():
+                content = WorkflowEngine._coerce_alias_file_content(str(raw_path or ''), content)
+                if not content:
                     continue
                 path=str(raw_path or '').replace('\\','/').lstrip('./')
                 if '/' not in path:

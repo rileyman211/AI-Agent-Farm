@@ -115,6 +115,33 @@ class EvidenceLedger:
                 'verification': verification, 'captured_at': utcnow(), 'provider': provider,
                 'provider_run_id': (step_rec.get('provider_metadata') or {}).get('run_id'),
             })
+
+        # A successful host web.fetch is stronger evidence than an undeclared model
+        # citation. Index opened public pages even when a small local model forgets to
+        # echo them in research_sources; otherwise later QA incorrectly sees zero evidence.
+        indexed_urls = {
+            str(x.get('url') or '').strip().rstrip('/')
+            for x in sources if x.get('type') == 'web_research' and x.get('url')
+        }
+        for row in (step_rec.get('host_tool_results') or [])[:40]:
+            if not isinstance(row, dict) or not row.get('ok') or str(row.get('tool') or '').strip().lower() != 'web.fetch':
+                continue
+            url = str(row.get('url') or '').strip()[:2000]
+            key = url.rstrip('/')
+            if not self._valid_url(url) or key in indexed_urls:
+                continue
+            title = ' '.join(str(row.get('title') or '').split())[:300]
+            excerpt = ' '.join(str(row.get('content') or '').split())[:500]
+            sid = self._source_id(url + '\nhost_fetch')
+            sources.append({
+                'source_id': sid, 'type': 'web_research', 'url': url, 'title': title,
+                'claim': '', 'excerpt': excerpt, 'declared_tool': '',
+                'observed_web_tools': ['web.fetch'], 'host_web_tools': ['web.fetch'],
+                'verification': 'ultron_host_web_tool_backed_observation',
+                'captured_at': utcnow(), 'provider': provider,
+                'provider_run_id': (step_rec.get('provider_metadata') or {}).get('run_id'),
+            })
+            indexed_urls.add(key)
         ledger = {'version': 1, 'mission_id': mission['id'], 'created_at': ledger.get('created_at') or utcnow(), 'updated_at': utcnow(), 'sources': sources}
         self.workspace.runtime_write_json(mission['id'], 'meta/evidence_ledger.json', ledger)
         return ledger

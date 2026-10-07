@@ -116,6 +116,30 @@ class PassiveOutputAliasTests(unittest.TestCase):
             {"output/guide.md", "output/social_post_1.md"},
         )
 
+    def test_nested_content_wrapper_unwraps_actual_markdown_body(self):
+        payload = {
+            "output": {
+                "guide.md": {
+                    "summary": "guide wrapper",
+                    "writes": {
+                        "guide.md": "PROVENANCE: https://example.com\n# Actual guide\nUseful body"
+                    },
+                }
+            }
+        }
+        mission = {
+            "workflow_id": "content_affiliate_pilot",
+            "workflow_pack": {"pack_id": "content_affiliate_pilot"},
+        }
+        normalized, count = WorkflowEngine._normalize_passive_output_aliases(
+            mission, "drafts", payload
+        )
+        self.assertEqual(count, 1)
+        self.assertEqual(normalized["writes"][0]["path"], "output/guide.md")
+        self.assertTrue(normalized["writes"][0]["content"].startswith("PROVENANCE:"))
+        self.assertIn("# Actual guide", normalized["writes"][0]["content"])
+        self.assertNotIn('"summary"', normalized["writes"][0]["content"])
+
     def test_other_workflows_are_untouched(self):
         payload = {"summary": {"output": {"product_1.md": "x"}}}
         normalized, count = WorkflowEngine._normalize_passive_output_aliases(
