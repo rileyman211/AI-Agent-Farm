@@ -9,7 +9,7 @@
       "id": "research",
       "agent_id": "oracle",
       "label": "TREND + MONETIZATION RESEARCH",
-      "instructions": "Read config/short_video_media.json and supplied evidence first. Create intelligence/short_video_opportunities.md. Use fresh read-only research when available to identify current audience questions, recurring formats, platform rules, monetization eligibility, affiliate/sponsor/product angles, and rights/disclosure constraints. Record source URL and checked date for time-sensitive claims. Prefer topics that can support a durable owned product, an approved affiliate offer, or sponsor/UGC demand instead of relying only on ad-share. Do not fabricate trend data, revenue, RPM, account eligibility, approvals, views, or results."
+      "instructions": "Read config/short_video_media.json, config/short_video_seed_topics.json, and supplied evidence first. Treat seed topics only as hypotheses that require fresh validation. Create intelligence/short_video_opportunities.md. Use fresh read-only research when available to identify current audience questions, recurring formats, platform rules, monetization eligibility, affiliate/sponsor/product angles, and rights/disclosure constraints. Record source URL and checked date for time-sensitive claims. Prefer topics that can support a durable owned product, an approved affiliate offer, or sponsor/UGC demand instead of relying only on ad-share. Do not fabricate trend data, revenue, RPM, account eligibility, approvals, views, or results."
     },
     {
       "id": "strategy",
