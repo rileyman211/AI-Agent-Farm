@@ -193,10 +193,18 @@ class ActiveCashEngine:
         contact = str(data.get('contact_reference') or '').strip()
         if len(note) > 4000 or len(contact) > 1000:
             raise ActiveCashError('note/contact_reference is too long')
+        source_url = self._url(data.get('source_url') or '')
+        if source_url:
+            host = (urlparse(source_url).hostname or '').lower()
+            blocked_hosts = {'upwork.com', 'www.upwork.com', 'fiverr.com', 'www.fiverr.com', 'etsy.com', 'www.etsy.com'}
+            if host in blocked_hosts or any(host.endswith('.' + x) for x in {'upwork.com','fiverr.com','etsy.com'}):
+                raise ActiveCashError(f'blocked paid marketplace source host: {host}')
+        if channel == 'marketplace':
+            raise ActiveCashError('marketplace opportunities are disabled in zero-upfront cash mode')
         now = _now()
         row = {
             'name': name, 'offer_id': offer_id, 'channel': channel,
-            'source_url': self._url(data.get('source_url') or ''),
+            'source_url': source_url,
             'contact_reference': contact, 'warmth': warmth,
             'status': 'IDENTIFIED', 'expected_value': expected,
             'payment_amount': 0.0, 'payment_reference': '', 'note': note,
