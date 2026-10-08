@@ -8,9 +8,9 @@ Only real human gates belong here; do not ask for the same next step repeatedly.
 
 **Exclude from first-dollar paid queue:** AgentTask Content Writer — volunteer-only employer reply. Advisory List Freelance Writer — employer rejected.
 
-**Prepared, NOT submitted:** Azul Marketing AI Specialist; four Precision Medicine Group application packs. Verify current roles and truthful fit before the user personally submits. Limit to one primary role per employer unless strong justification.
+**Archived pending fresh verification:** previously prepared Azul Marketing AI Specialist and Precision Medicine Group packets are NOT user-actionable until ULTRON reopens the exact role/application URL in a new run and records current_open=true. Do not show these to Riley as current opportunities before that check.
 
-**First-dollar priority:** (1) Respond to real recruiter replies or paid-test offers; verify terms, (2) distribute the $29 Restaurant Starter through approved channels with independently accessible buyer delivery, (3) refill only with free direct ATS openings when needed.
+**First-dollar priority:** (1) Respond to real recruiter replies or paid-test offers; verify terms, (2) distribute Price Marketing live offers through approved channels, (3) refill only with freshly reverified free direct ATS openings. Never surface Upwork/Fiverr/Etsy/Freelancer or any role lacking current_open=true from the current run.
 
 **Owner-only actions:** Final job submission, personal information, identity, work authorization, 2FA, outbound sends, publication approval, accepting contracts, payment or bank actions. No spending upfront.
 
