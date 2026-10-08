@@ -35,6 +35,7 @@ from engine.farm_control import FarmControlPlane, FarmControlError
 from engine.active_cash import ActiveCashEngine, ActiveCashError
 from engine.buyer_scout import BuyerScoutOS, BuyerScoutError
 from engine.application_conversion import ApplicationConversionDesk, ApplicationConversionError
+from engine.application_followthrough import plan_followthrough
 from engine.cash_closer import CashCloserDesk, CashCloserError
 from engine.outreach_bridge import OutreachConnectorBridge, OutreachBridgeError
 from engine.connector_work import ConnectorWorkQueue, ConnectorWorkError
@@ -515,6 +516,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(buyer_scout.snapshot())
         if parsed.path == '/api/application-conversion':
             return self.json_response(application_conversion.snapshot())
+        if parsed.path == '/api/application-followthrough':
+            return self.json_response(plan_followthrough(application_conversion.snapshot()))
         if parsed.path == '/api/cash-closer':
             return self.json_response(cash_closer.snapshot())
         if parsed.path == '/api/outreach-bridge':
