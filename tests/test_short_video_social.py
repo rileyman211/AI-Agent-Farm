@@ -330,6 +330,70 @@ class ShortVideoSocialDeskTests(unittest.TestCase):
             self.assertEqual(recorded[0]["url"], "https://www.facebook.com/reel/123456")
             self.assertEqual(receipt["publication_ledger"]["id"], "pub-ledger-1")
 
+
+    def test_environment_override_can_enable_without_editing_tracked_config(self):
+        self._write_config([{
+            "id": "youtube_shorts",
+            "kind": "youtube_data_api",
+            "enabled": False,
+            "api_base": "http://localhost",
+            "access_token_env": "TEST_YT_TOKEN",
+            "default_privacy": "private",
+            "public_upload_audited": False,
+        }])
+        env = {
+            "TEST_YT_TOKEN": "local-secret",
+            "ULTRON_SOCIAL_ENABLE_YOUTUBE": "1",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            desk = self._desk([])
+            status = next(x for x in desk.connector_status() if x["id"] == "youtube_shorts")
+            self.assertTrue(status["enabled"])
+            self.assertTrue(status["ready"])
+            self.assertNotIn("local-secret", json.dumps(status))
+
+    def test_audit_and_instagram_host_overrides_are_environment_only(self):
+        self._write_config([
+            {
+                "id": "tiktok",
+                "kind": "tiktok_content_posting",
+                "enabled": False,
+                "api_base": "http://localhost",
+                "access_token_env": "TEST_TT_TOKEN",
+                "default_privacy": "SELF_ONLY",
+                "direct_post_audited": False,
+            },
+            {
+                "id": "instagram_reels",
+                "kind": "instagram_graph_reels",
+                "enabled": False,
+                "api_base": "http://localhost",
+                "access_token_env": "TEST_IG_TOKEN",
+                "user_id_env": "TEST_IG_USER",
+                "graph_version_env": "TEST_META_VERSION",
+                "allowed_video_url_hosts": [],
+            },
+        ])
+        env = {
+            "TEST_TT_TOKEN": "tt",
+            "ULTRON_SOCIAL_ENABLE_TIKTOK": "1",
+            "ULTRON_TIKTOK_DIRECT_POST_AUDITED": "1",
+            "TEST_IG_TOKEN": "ig",
+            "TEST_IG_USER": "ig1",
+            "TEST_META_VERSION": "v99.0",
+            "ULTRON_SOCIAL_ENABLE_INSTAGRAM": "1",
+            "ULTRON_INSTAGRAM_ALLOWED_VIDEO_HOSTS": "cdn.example.com;media.example.com",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            desk = self._desk([])
+            tt = desk._connector("tiktok")
+            ig = desk._connector("instagram_reels")
+            self.assertTrue(tt["direct_post_audited"])
+            self.assertEqual(
+                ig["allowed_video_url_hosts"],
+                ["cdn.example.com", "media.example.com"],
+            )
+
     def test_disabled_connector_exposes_required_env_names_without_secrets(self):
         self._write_config([{
             "id": "youtube_shorts",
