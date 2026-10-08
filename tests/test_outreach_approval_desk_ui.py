@@ -40,6 +40,9 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('OUTCOME CHECK QUEUE', app)
         self.assertIn('UNAUTHORIZED SENDS', app)
         self.assertIn('UNAPPROVED / OBSERVE ONLY', app)
+        self.assertIn('OUTCOME OBSERVER', app)
+        self.assertIn('READ-ONLY PROVIDER WORK', app)
+        self.assertIn('Read-only observation jobs cannot send or approve email.', app)
 
 
 if __name__ == '__main__':
