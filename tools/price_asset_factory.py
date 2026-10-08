@@ -177,6 +177,8 @@ def _b(spec, photo, output):
     _paragraph(c,"Photo: " + spec["photo"]["attribution"] +
                ". Licensed general tailoring photograph, NOT this business.",
                36,119,530,size=7.4,leading=10,max_height=22)
+    _paragraph(c,"Photo license: https://creativecommons.org/licenses/by/2.0/",
+               36,99,530,size=7.6,leading=9,max_height=10)
     _paragraph(c,"Customer-facing private concept. Business approval required before public use.",
                36,82,530,size=7.6,leading=10,max_height=20)
     c.save()
