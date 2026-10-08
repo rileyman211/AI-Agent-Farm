@@ -41,6 +41,8 @@ class ChatControlTests(unittest.TestCase):
                 return {"state":"BUILDING","next_action":"LET_FARM_WORK","operator_required":False,"packages_ready":False,"progress":{"current_stage_id":"production"}}
             if path == "/api/operator-queue":
                 return {"tasks":[],"next_operator_action":None}
+            if path == "/api/agent-supervisor":
+                return {"ok": True, "status": "HEALTHY", "repairs": 0}
             if path == "/api/health":
                 return {"ok":True}
             raise AssertionError(path)
