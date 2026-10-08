@@ -345,3 +345,15 @@ Current acquisition behavior is approval-safe and outcome-driven.
 
 Truth chain:
 DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BANK ARRIVAL.
+
+### PRICE MARKETING CONVERSION RECONCILIATION V1
+
+- Authorization and observation are separate facts. Exact-draft approval controls whether ULTRON may initiate a cold-email send.
+- Reconciliation never authorizes or initiates a send. It only records provider-observed facts.
+- If Gmail proves a tracked draft was sent without a matching ULTRON approval receipt, record the send truthfully as SEND_OBSERVED and flag NO_RECORDED_APPROVAL_AT_OBSERVATION / UNAUTHORIZED_SEND_OBSERVED. Never hide a real send to preserve a clean approval metric.
+- Gmail send reconciliation must match the current handoff request hash, Gmail draft ID, Gmail draft message ID, and Gmail thread ID. Stale or replaced draft evidence is rejected.
+- Gmail reply reconciliation must attach to the exact observed sent thread; a reply cannot be recorded before a send observation.
+- Reconciliation events are idempotent by provider event key so repeated polling cannot duplicate sends, replies, or sales.
+- Stripe reconciliation must pass the existing live-mode, paid-status, known Payment Link, exact amount, currency, and payment-reference gates before it enters conversion learning.
+- The Active Cash dashboard must show pending send/reply observation checks and surface unauthorized observed sends separately from authorized sends.
+- Manual dashboard controls remain approval-safe; the reconciliation backend is not a hidden send shortcut.
