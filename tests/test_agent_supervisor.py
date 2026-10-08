@@ -1,4 +1,4 @@
-# CI verification branch for Supervisor v2 - rerun
+# CI verification branch for Supervisor v2 - final rerun
 import tempfile
 import threading
 import unittest
