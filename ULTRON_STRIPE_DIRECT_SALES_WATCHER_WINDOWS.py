@@ -216,7 +216,7 @@ def record_paid_session(token: str, session: dict, offer: dict | None = None) ->
     email = str(details.get("email") or "")[:320]
 
     payload = {
-        "confirm": "RECORD VERIFIED LIVE DIRECT SALE",
+        "confirm": "RECONCILE VERIFIED LIVE STRIPE SALE",
         "livemode": True,
         "payment_status": "paid",
         "payment_link_id": expected_link,
@@ -229,7 +229,7 @@ def record_paid_session(token: str, session: dict, offer: dict | None = None) ->
         "intake": intake,
     }
     return request_json(
-        BASE + "/api/direct-sales/receipt",
+        BASE + "/api/price-marketing-reconciliation/stripe-sale",
         method="POST",
         headers={"X-ULTRON-Token": token},
         payload=payload,
