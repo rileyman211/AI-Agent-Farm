@@ -214,6 +214,40 @@ class ApplicationConversionTests(unittest.TestCase):
         self.assertNotIn("selenium", cli.lower())
         self.assertNotIn("playwright", cli.lower())
 
+    def test_acknowledged_followup_clears_overdue_reminder(self):
+        self.reviewed()
+        self.submitted()
+        future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        self.desk.action({
+            "role_key": URL, "action": "schedule_follow_up",
+            "follow_up_due_at": future,
+            "confirm": "I_SCHEDULED_THIS_FOLLOW_UP",
+        })
+        self.assertIsNotNone(self.item()["follow_up_due_at"])
+        self.desk.action({
+            "role_key": URL, "action": "follow_up",
+            "confirm": "I_RECORDED_THIS_FOLLOW_UP",
+        })
+        self.assertIsNone(self.item()["follow_up_due_at"])
+        self.assertIsNotNone(self.item()["last_follow_up_at"])
+
+    def test_terminal_rejection_clears_followup_due(self):
+        self.reviewed()
+        self.submitted()
+        future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        self.desk.action({
+            "role_key": URL, "action": "schedule_follow_up",
+            "follow_up_due_at": future,
+            "confirm": "I_SCHEDULED_THIS_FOLLOW_UP",
+        })
+        self.desk.action({
+            "role_key": URL, "action": "outcome",
+            "outcome": "REJECTED_REPORTED",
+            "confirm": "I_CONFIRM_THIS_OUTCOME",
+        })
+        entry = self.desk.snapshot()["history"][0]
+        self.assertIsNone(entry["follow_up_due_at"])
+
     def test_snapshot_does_not_call_external_actions(self):
         self.desk.snapshot()
         self.reviewed()
