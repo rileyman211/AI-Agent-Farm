@@ -304,8 +304,15 @@ class ShortVideoSocialDeskTests(unittest.TestCase):
             "TEST_FB_PAGE": "page-1",
             "TEST_META_VERSION": "v99.0",
         }
+        recorded = []
         with patch.dict(os.environ, env, clear=False):
-            desk = self._desk(responses)
+            desk = ShortVideoSocialDesk(
+                self.config,
+                self.root / "social.sqlite3",
+                self.upload_root,
+                transport=FakeTransport(responses),
+                publication_recorder=lambda row: recorded.append(dict(row)) or {"id": "pub-ledger-1"},
+            )
             plan = desk.plan({
                 "mission_id": self.mission,
                 "video_id": self.video,
@@ -318,6 +325,10 @@ class ShortVideoSocialDeskTests(unittest.TestCase):
             })
             self.assertEqual(receipt["state"], "PUBLISHED_CONFIRMED")
             self.assertEqual(receipt["public_url"], "https://www.facebook.com/reel/123456")
+            self.assertEqual(len(recorded), 1)
+            self.assertEqual(recorded[0]["platform"], "facebook_reels")
+            self.assertEqual(recorded[0]["url"], "https://www.facebook.com/reel/123456")
+            self.assertEqual(receipt["publication_ledger"]["id"], "pub-ledger-1")
 
     def test_disabled_connector_exposes_required_env_names_without_secrets(self):
         self._write_config([{
