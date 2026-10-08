@@ -227,6 +227,17 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertEqual(bucket['negative_replies'], 10)
         self.assertIn('restaurant_catering', snap['suppressed_segments'])
 
+    def test_causal_rejection_counts_verified_sale_once_not_candidate_rows(self):
+        first = self.prospect(1)
+        second = self.prospect(2)
+        second['recipient'] = first['recipient']
+        engine = self.make_engine([first, second])
+        sale = self.sale(1, ref='p-once')
+        snap = engine.snapshot({}, {'sales': [sale]})
+        self.assertEqual(snap['sales_attribution']['identity_matched_verified_sales'], 1)
+        self.assertEqual(snap['sales_attribution']['causal_rejections']['NO_SEND_TIMESTAMP'], 1)
+        self.assertEqual(snap['sales_attribution']['unattributed_verified_sales'], 1)
+
     def test_two_sales_on_tiny_sample_are_signal_not_priority(self):
         prospects = [self.prospect(1), self.prospect(2)]
         handoffs = [self.handoff(1), self.handoff(2)]
