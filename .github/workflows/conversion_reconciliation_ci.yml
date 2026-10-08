@@ -12,6 +12,7 @@ on:
       - 'engine/price_marketing_reconciliation.py'
       - 'engine/price_marketing_outcome_observer.py'
       - 'engine/direct_sales.py'
+      - 'config/price_marketing_conversion_learning.json'
       - 'runtime.py'
       - 'frontend/app.js'
       - 'ULTRON_STRIPE_DIRECT_SALES_WATCHER_WINDOWS.py'
@@ -25,6 +26,7 @@ on:
       - 'tests/test_price_marketing_gmail_observer_worker.py'
       - 'tests/test_outreach_approval_desk_ui.py'
       - 'tests/test_stripe_direct_sales_watcher.py'
+      - 'tests/test_direct_sales.py'
       - '.github/workflows/conversion_reconciliation_ci.yml'
   pull_request:
     paths:
@@ -33,6 +35,7 @@ on:
       - 'engine/price_marketing_reconciliation.py'
       - 'engine/price_marketing_outcome_observer.py'
       - 'engine/direct_sales.py'
+      - 'config/price_marketing_conversion_learning.json'
       - 'runtime.py'
       - 'frontend/app.js'
       - 'ULTRON_STRIPE_DIRECT_SALES_WATCHER_WINDOWS.py'
@@ -46,6 +49,7 @@ on:
       - 'tests/test_price_marketing_gmail_observer_worker.py'
       - 'tests/test_outreach_approval_desk_ui.py'
       - 'tests/test_stripe_direct_sales_watcher.py'
+      - 'tests/test_direct_sales.py'
   workflow_dispatch:
 
 jobs:
@@ -78,4 +82,5 @@ jobs:
             tests.test_price_marketing_outcome_observer \
             tests.test_price_marketing_gmail_observer_worker \
             tests.test_outreach_approval_desk_ui \
-            tests.test_stripe_direct_sales_watcher
+            tests.test_stripe_direct_sales_watcher \
+            tests.test_direct_sales
