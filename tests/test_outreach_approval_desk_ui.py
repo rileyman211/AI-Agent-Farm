@@ -26,6 +26,15 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn("emailCase?'':", app)
         self.assertIn('draft → exact-draft approval → external send → observed-send record', app)
 
+    def test_conversion_learning_panel_is_visible_and_truth_bounded(self):
+        app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('CONVERSION LEARNING', app)
+        self.assertIn('NEXT BATCH:', app)
+        self.assertIn('UNAPPROVED', app)
+        self.assertIn('LEARNING BY OFFER', app)
+        self.assertIn('LEARNING BY SEGMENT', app)
+        self.assertIn('Suppressed segments:', app)
+
 
 if __name__ == '__main__':
     unittest.main()
