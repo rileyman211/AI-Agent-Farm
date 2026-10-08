@@ -109,10 +109,12 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("No restart needed.", text)
         self.assertIn("attempt -le 20", text)
         self.assertIn("Pruned duplicate no-sleep keepers", text)
-        # No forced bridge-process pruning or secondary startup fallback: preserve fullscreen apps
-        # and active work. The only automatic bridge start is the hidden logon task.
-        self.assertNotIn("Install-StartupFallback", text)
-        self.assertNotIn("ULTRON_Remote_Bridge.vbs", text)
+        # No forced bridge-process pruning: preserve fullscreen apps and active work.
+        # A hidden current-user Startup fallback is allowed only when Task Scheduler registration
+        # fails; both routes are logon-only and never create periodic polling/restart churn.
+        self.assertIn("Install-StartupFallback", text)
+        self.assertIn("ULTRON_Remote_Bridge.vbs", text)
+        self.assertIn("current-user Startup folder; no periodic polling task", text)
         self.assertIn("Installed low-overhead Desktop Commander bridge: hidden launch at logon only; no periodic polling task.", text)
         self.assertIn("Resolve-CachedDesktopCommanderEntry", text)
         self.assertIn("Resolve-NodePath", text)
