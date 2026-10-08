@@ -302,7 +302,8 @@ def complete_work(token: str, job: dict, receipt: dict) -> dict:
     )
 
 
-def fail_work(token: str, job: dict, exc: Exception) -> None:
+def fail_work(token: str, job: dict, exc: Exception) -> bool:
+    """Record a failed read and allow only a small bounded automatic retry budget."""
     try:
         request_json(
             BASE + "/api/price-marketing-outcome-observer/fail",
@@ -316,15 +317,21 @@ def fail_work(token: str, job: dict, exc: Exception) -> None:
             },
             timeout=20,
         )
-        request_json(
-            BASE + "/api/price-marketing-outcome-observer/retry",
-            method="POST",
-            headers={"X-ULTRON-Token": token},
-            payload={"id": job["id"], "confirm": "REQUEUE OBSERVER JOB"},
-            timeout=20,
-        )
+        attempts = int(job.get("attempts") or 0)
+        if attempts < 3:
+            request_json(
+                BASE + "/api/price-marketing-outcome-observer/retry",
+                method="POST",
+                headers={"X-ULTRON-Token": token},
+                payload={"id": job["id"], "confirm": "REQUEUE OBSERVER JOB"},
+                timeout=20,
+            )
+            return True
+        log(f"observer retry cap reached for job={job.get('id')} attempts={attempts}")
+        return False
     except Exception as nested:
         log(f"observer failure reporting failed: {type(nested).__name__}: {nested}")
+        return False
 
 
 def main() -> int:
