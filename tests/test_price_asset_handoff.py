@@ -159,6 +159,9 @@ class PriceAssetHandoffTests(unittest.TestCase):
             self.assertEqual(review["prospects"][0]["to"],"")
             repeat=run_ready_batch(root/"handoff"/"requests",specs,output)
             self.assertEqual(repeat["built"],0)
+            self.assertEqual(repeat["review_packets"],1)
+            retained=json.loads((output/"online_outreach_review_queue.json").read_text())
+            self.assertEqual(len(retained["prospects"]),1)
             self.assertTrue(any("EXISTING_REVIEW_PACKET" in x["reason"] for x in repeat["held"]))
 
     def test_source_url_mismatch_blocks_claimed_public_email(self):
