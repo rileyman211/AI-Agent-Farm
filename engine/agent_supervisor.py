@@ -140,6 +140,9 @@ class AgentSupervisor:
                   source_mission_id TEXT,
                   code_fingerprint TEXT NOT NULL,
                   canary_job_id TEXT,
+                  source_params_json TEXT,
+                  source_inputs_json TEXT,
+                  source_priority INTEGER NOT NULL DEFAULT 50,
                   failure_count INTEGER NOT NULL DEFAULT 0,
                   reason TEXT,
                   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -556,14 +559,24 @@ class AgentSupervisor:
             if not latest:
                 continue
 
+            source_job = by_id.get(str(latest["job_id"] or "")) or {}
+            source_params_json = source_job.get("params_json")
+            if isinstance(source_params_json, dict):
+                source_params_json = json.dumps(source_params_json)
+            source_inputs_json = source_job.get("inputs_json")
+            if isinstance(source_inputs_json, list):
+                source_inputs_json = json.dumps(source_inputs_json)
+            source_priority = int(source_job.get("priority") or 50)
+
             if not existing:
                 with closing(self._connect()) as con, con:
                     con.execute(
                         """
                         INSERT INTO quarantines(
                           failure_signature,pack_id,failure_kind,disposition,agent_id,stage_id,
-                          state,source_job_id,source_mission_id,code_fingerprint,failure_count,reason
-                        ) VALUES(?,?,?,?,?,?, 'ACTIVE',?,?,?,?,?)
+                          state,source_job_id,source_mission_id,code_fingerprint,
+                          source_params_json,source_inputs_json,source_priority,failure_count,reason
+                        ) VALUES(?,?,?,?,?,?, 'ACTIVE',?,?,?,?,?,?,?,?)
                         """,
                         (
                             signature,
@@ -575,6 +588,9 @@ class AgentSupervisor:
                             str(latest["job_id"] or ""),
                             str(latest["mission_id"] or ""),
                             current_fingerprint,
+                            str(source_params_json or "{}"),
+                            str(source_inputs_json or "[]"),
+                            source_priority,
                             int(group["failures"] or 0),
                             str(latest["error"] or "")[:1200],
                         ),
@@ -586,12 +602,24 @@ class AgentSupervisor:
                     f"quarantined {pack_id} failure signature {signature} after {group['failures']} repeated engineering failures",
                 )
             else:
+                reactivate = bool(
+                    str(existing["state"] or "") == "RESOLVED"
+                    and str(latest["last_seen"] or "") > str(existing["resolved_at"] or "")
+                )
                 with closing(self._connect()) as con, con:
                     con.execute(
                         """
                         UPDATE quarantines SET
                           failure_count=?,source_job_id=?,source_mission_id=?,
-                          agent_id=?,stage_id=?,reason=?,updated_at=CURRENT_TIMESTAMP
+                          agent_id=?,stage_id=?,reason=?,
+                          source_params_json=CASE WHEN ?<>'' THEN ? ELSE source_params_json END,
+                          source_inputs_json=CASE WHEN ?<>'' THEN ? ELSE source_inputs_json END,
+                          source_priority=?,
+                          state=CASE WHEN ? THEN 'ACTIVE' ELSE state END,
+                          resolved_at=CASE WHEN ? THEN NULL ELSE resolved_at END,
+                          canary_job_id=CASE WHEN ? THEN NULL ELSE canary_job_id END,
+                          code_fingerprint=CASE WHEN ? THEN ? ELSE code_fingerprint END,
+                          updated_at=CURRENT_TIMESTAMP
                         WHERE failure_signature=?
                         """,
                         (
@@ -601,8 +629,23 @@ class AgentSupervisor:
                             str(latest["agent_id"] or ""),
                             str(latest["stage_id"] or ""),
                             str(latest["error"] or "")[:1200],
+                            str(source_params_json or ""), str(source_params_json or ""),
+                            str(source_inputs_json or ""), str(source_inputs_json or ""),
+                            source_priority,
+                            1 if reactivate else 0,
+                            1 if reactivate else 0,
+                            1 if reactivate else 0,
+                            1 if reactivate else 0,
+                            current_fingerprint,
                             signature,
                         ),
+                    )
+                if reactivate:
+                    self._pause_matching_schedules(signature, pack_id, schedules)
+                    self._record_event(
+                        "QUARANTINE_REOPEN",
+                        str(latest["job_id"] or ""),
+                        f"failure signature {signature} recurred after prior canary success; quarantine reactivated",
                     )
 
         # Canary lifecycle.
@@ -657,17 +700,15 @@ class AgentSupervisor:
                 continue
 
             source_job_id = str(quarantine.get("source_job_id") or "")
-            source = by_id.get(source_job_id)
-            if not source:
-                continue
+            source = by_id.get(source_job_id) or {}
             # Do not canary human/external gates. Only quarantines created from local
             # engineering/review dispositions reach this branch.
             try:
-                params = _json(source.get("params_json"), {})
-                inputs = _json(source.get("inputs_json"), [])
-                priority = min(100, int(source.get("priority") or 50) + 7)
+                params = _json(source.get("params_json") or quarantine.get("source_params_json"), {})
+                inputs = _json(source.get("inputs_json") or quarantine.get("source_inputs_json"), [])
+                priority = min(100, int(source.get("priority") or quarantine.get("source_priority") or 50) + 7)
                 canary = self.automation.enqueue(
-                    str(source.get("pack_id") or ""),
+                    str(source.get("pack_id") or quarantine.get("pack_id") or ""),
                     params,
                     inputs,
                     priority=priority,
@@ -686,7 +727,7 @@ class AgentSupervisor:
                 self._record_event(
                     "CANARY_START",
                     canary_id,
-                    f"code/config changed; launched one canary for quarantined {source.get('pack_id')} signature {signature}",
+                    f"code/config changed; launched one canary for quarantined {source.get('pack_id') or quarantine.get('pack_id')} signature {signature}",
                 )
             except Exception as exc:
                 self._record_event(
@@ -952,6 +993,7 @@ class AgentSupervisor:
             "repeated_failure_signatures": repeated,
             "quarantines": quarantines,
             "active_quarantines": active_quarantines,
+            "advisory_quarantine": active_quarantines,
             "recoveries": recovery_rows,
             "events": events,
             "next_action": next_action,
