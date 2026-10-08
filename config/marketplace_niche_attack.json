@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "status": "ACTIVE_RESEARCH_BACKED",
   "checked_date": "2026-10-08",
   "strategy": "Attack narrow home-service niches with proven buyer signals and lower apparent competition; emulate winning offer structures but create original assets/copy.",
@@ -46,30 +46,60 @@
   ],
   "fiverr_gigs": [
     {
-      "id": "roofing_local_audit",
-      "name": "Roofing Google Business Profile + Local SEO Audit",
+      "id": "roofing_local_seo",
+      "name": "Roofing Local SEO / Google Business Profile",
       "packages_usd": [
-        35,
-        75,
-        125
+        125,
+        350,
+        750
+      ],
+      "packages": [
+        "read-only evidence-backed audit + prioritized roadmap",
+        "one-location GBP optimization implementation with approved manager access, categories/services/about, posting and handoff",
+        "GBP + bounded local website on-page implementation up to 3 pages, tracking baseline and 30-day plan"
+      ],
+      "delivery_days": [
+        3,
+        7,
+        14
       ]
     },
     {
-      "id": "plumbing_local_audit",
-      "name": "Plumbing Website + Google Profile Audit",
+      "id": "plumbing_local_seo",
+      "name": "Plumbing Local SEO / Google Business Profile",
       "packages_usd": [
-        35,
-        75,
-        125
+        125,
+        350,
+        750
+      ],
+      "packages": [
+        "read-only evidence-backed audit + prioritized roadmap",
+        "one-location GBP optimization implementation with approved manager access, categories/services/about, posting and handoff",
+        "GBP + bounded local website on-page implementation up to 3 pages, tracking baseline and 30-day plan"
+      ],
+      "delivery_days": [
+        3,
+        7,
+        14
       ]
     },
     {
       "id": "small_business_ai_audit",
       "name": "Small Business AI Workflow Opportunity Audit",
       "packages_usd": [
-        75,
         150,
-        250
+        350,
+        750
+      ],
+      "packages": [
+        "3 evidence-backed opportunities + effort/risk matrix",
+        "5 opportunities, workflow diagrams and prioritized roadmap",
+        "implementation-ready specs for 2 workflows, staged deployment plan and QA acceptance checklist"
+      ],
+      "delivery_days": [
+        3,
+        5,
+        10
       ]
     }
   ],
@@ -101,5 +131,13 @@
       "roofing_marketing": "~2,383 services",
       "strategy_note": "Fiverr 2026 reports pressure on low-value transactional categories and growth in higher-value AI-assisted work."
     }
-  }
+  },
+  "pricing_policy": "Separate read-only diagnostic from implementation and ongoing SEO. Never sell actual technical/on-page SEO, GBP implementation or monthly management for the old $35/$75/$125 audit tiers. Audit requires a deliverable; optimization needs authorized access and verification.",
+  "optional_seo_retainer": {
+    "offer": "ongoing local SEO management, separately contracted after baseline and access verification",
+    "launch_monthly_usd": 650,
+    "scope": "One location, monthly GBP activity and defined SEO work/reporting; contract and capacity approval required",
+    "not_in_fiverr_gigs": true
+  },
+  "price_rationale": "2026 agency SEO pricing guides indicate hourly around $75-$100, project $500-$5,000 and monthly $500-$3,000, while Fiverr contains both low-end audits and specialists charging $240/$495/$795 for GBP packages. Proposed prices are positioning, not demonstrated conversion-optimal rates."
 }
