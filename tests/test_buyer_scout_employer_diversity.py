@@ -60,9 +60,9 @@ class BuyerScoutEmployerDiversityTests(unittest.TestCase):
                     "role_title": f"Role {idx}",
                     "application_url": url,
                     "final_verdict": "verified",
-                    "current_open": true,
-                    "zero_upfront": true,
-                    "application_path": true,
+                    "current_open": True,
+                    "zero_upfront": True,
+                    "application_path": True,
                     "sources": [{"url": url, "label": "ATS"}],
                 })
 
