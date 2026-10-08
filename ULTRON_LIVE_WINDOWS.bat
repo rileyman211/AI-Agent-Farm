@@ -18,9 +18,8 @@ set "EXITCODE=%ERRORLEVEL%"
 if not "%EXITCODE%"=="0" (
   echo.
   echo [BLOCKED] Direct-local launcher exited with code %EXITCODE%.
-  echo The error should be visible above.
-  echo.
-  pause
+  echo Check the launcher log or run the diagnostic command to investigate.
+  echo [REPAIR] Returning nonzero exit code to the caller without waiting for input.
 )
 
 exit /b %EXITCODE%
