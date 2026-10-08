@@ -274,6 +274,10 @@ class ApplicationConversionDesk:
     def action(self, request: dict) -> dict:
         if not isinstance(request, dict):
             raise ApplicationConversionError("request must be an object")
+        if str(request.get("action") or "").strip().lower() == "reviewed":
+            # Re-evaluate physical role and QA evidence at the time of the operator action.
+            # A failed refresh must fail closed; an old READY flag is not authorization.
+            self.reconcile()
         role_key = canonical_url(request.get("role_key") or "")
         verb = str(request.get("action") or "").strip().lower()
         confirmation = str(request.get("confirm") or "")
