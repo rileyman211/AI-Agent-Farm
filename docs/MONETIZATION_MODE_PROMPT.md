@@ -357,3 +357,15 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - Stripe reconciliation must pass the existing live-mode, paid-status, known Payment Link, exact amount, currency, and payment-reference gates before it enters conversion learning.
 - The Active Cash dashboard must show pending send/reply observation checks and surface unauthorized observed sends separately from authorized sends.
 - Manual dashboard controls remain approval-safe; the reconciliation backend is not a hidden send shortcut.
+
+### OUTCOME OBSERVER V1
+
+- Outcome Observer is a read-only connector work lane for Gmail outcome checks generated only from the reconciliation state.
+- Allowed work is observation only: observe whether a tracked draft became a sent message, or whether an observed sent thread received a reply.
+- Observer work must never expose or execute send, send_draft, approve_send, or modify_draft actions.
+- A no-change observation proves nothing beyond "not observed yet." It moves to a bounded recheck state and creates zero conversion evidence.
+- A send observation must carry the exact tracked request hash, Gmail draft ID, draft message ID, and thread ID into Conversion Reconciliation.
+- A reply observation must attach to the exact observed sent thread and use the supported outcome taxonomy.
+- Read-only work is durable, lease-bound, idempotent, restart-safe, and failure/retry aware.
+- When the provider state changes, superseded open observation jobs must be cancelled rather than replayed against stale state.
+- The observer may reduce operator checking work; it does not reduce or bypass the exact-draft approval requirement for ULTRON-initiated cold email sends.
