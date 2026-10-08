@@ -15,7 +15,13 @@
       "refresh_token_env": "ULTRON_YOUTUBE_REFRESH_TOKEN",
       "client_id_env": "ULTRON_YOUTUBE_CLIENT_ID",
       "client_secret_env": "ULTRON_YOUTUBE_CLIENT_SECRET",
-      "access_token_expires_at_env": "ULTRON_YOUTUBE_ACCESS_TOKEN_EXPIRES_AT"
+      "access_token_expires_at_env": "ULTRON_YOUTUBE_ACCESS_TOKEN_EXPIRES_AT",
+      "auth_url": "https://accounts.google.com/o/oauth2/v2/auth",
+      "oauth_scopes": [
+        "https://www.googleapis.com/auth/youtube.upload",
+        "https://www.googleapis.com/auth/youtube.readonly"
+      ],
+      "oauth_redirect_path": "/oauth2/callback"
     },
     {
       "id": "tiktok",
@@ -32,7 +38,13 @@
       "refresh_token_expires_at_env": "ULTRON_TIKTOK_REFRESH_TOKEN_EXPIRES_AT",
       "client_key_env": "ULTRON_TIKTOK_CLIENT_KEY",
       "client_secret_env": "ULTRON_TIKTOK_CLIENT_SECRET",
-      "access_token_expires_at_env": "ULTRON_TIKTOK_ACCESS_TOKEN_EXPIRES_AT"
+      "access_token_expires_at_env": "ULTRON_TIKTOK_ACCESS_TOKEN_EXPIRES_AT",
+      "auth_url": "https://www.tiktok.com/v2/auth/authorize/",
+      "oauth_scopes": [
+        "video.publish"
+      ],
+      "oauth_redirect_path": "/callback/",
+      "oauth_redirect_registration_hint": "http://127.0.0.1:*/callback/"
     },
     {
       "id": "instagram_reels",
