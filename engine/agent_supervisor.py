@@ -144,6 +144,7 @@ class AgentSupervisor:
                   source_inputs_json TEXT,
                   source_priority INTEGER NOT NULL DEFAULT 50,
                   failure_count INTEGER NOT NULL DEFAULT 0,
+                  resolved_failure_count INTEGER NOT NULL DEFAULT 0,
                   reason TEXT,
                   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -167,6 +168,18 @@ class AgentSupervisor:
                 );
                 """
             )
+            quarantine_columns = {
+                str(row["name"])
+                for row in con.execute("PRAGMA table_info(quarantines)").fetchall()
+            }
+            for name, ddl in (
+                ("source_params_json", "TEXT"),
+                ("source_inputs_json", "TEXT"),
+                ("source_priority", "INTEGER NOT NULL DEFAULT 50"),
+                ("resolved_failure_count", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if name not in quarantine_columns:
+                    con.execute(f"ALTER TABLE quarantines ADD COLUMN {name} {ddl}")
 
     @staticmethod
     def _failure_signature(pack_id: str, failure_kind: str, error: str) -> str:
@@ -604,7 +617,7 @@ class AgentSupervisor:
             else:
                 reactivate = bool(
                     str(existing["state"] or "") == "RESOLVED"
-                    and str(latest["last_seen"] or "") > str(existing["resolved_at"] or "")
+                    and int(group["failures"] or 0) > int(existing["resolved_failure_count"] or 0)
                 )
                 with closing(self._connect()) as con, con:
                     con.execute(
@@ -668,7 +681,7 @@ class AgentSupervisor:
                         con.execute(
                             """
                             UPDATE quarantines SET state='RESOLVED',resolved_at=CURRENT_TIMESTAMP,
-                              updated_at=CURRENT_TIMESTAMP
+                              resolved_failure_count=failure_count,updated_at=CURRENT_TIMESTAMP
                             WHERE failure_signature=?
                             """,
                             (signature,),
