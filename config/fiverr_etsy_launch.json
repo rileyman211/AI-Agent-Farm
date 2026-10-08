@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "status": "PROFILE_OBSERVED_SELLER_APPROVAL_NOT_VERIFIED",
+  "status": "CAPITAL_FLEXIBLE_LAUNCH_REVIEW",
   "account_email": "pricemarketing727@gmail.com",
-  "objective": "Publish first verified @pricemarketing Fiverr Gig and first eligible original Etsy listing, then grow to a separately branded Etsy shop only when warranted.",
+  "objective": "Get one source-backed service Gig live and one truly finished instant-download digital product listed, then pursue a small set of evidence-verified Upwork proposals. Startup fees eligible for approval, but no automatic payment.",
   "channel_boundaries": {
     "fiverr": "Allowed only as an owned seller/service channel. Never ingest Fiverr marketplace jobs/gigs as cash-scout opportunities.",
     "etsy": "Allowed only as an owned seller/digital-product channel. Never ingest Etsy listings as job leads.",
-    "upwork": "Still blocked until Riley explicitly changes the Connects/spend policy."
+    "upwork": "Allowed for evidence-verified current client projects and individually approved Connects/proposal costs; not an automatic job-source injection into the ATS scout."
   },
   "fiverr": {
     "account_state": "EXISTING FIVERR PROFILE @pricemarketing AND PRICE MARKETING PORTFOLIO OBSERVED; selling activation/Gig publication/unlocks NOT VERIFIED",
@@ -59,7 +59,14 @@
       "any paid service or verification fee"
     ],
     "public_profile_url": "https://www.fiverr.com/pricemarketing",
-    "portfolio_url": "https://github.com/rileyman211/AI-Automation-Portfolio"
+    "portfolio_url": "https://github.com/rileyman211/AI-Automation-Portfolio",
+    "launch_sequence": [
+      "review/correct existing Gig copy and truthful tier scopes",
+      "confirm Fiverr account, seller verification and payout",
+      "produce proof samples from original assets",
+      "request approval for final Gig publication",
+      "observe public live Gig URL before counting launched"
+    ]
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
@@ -68,12 +75,6 @@
         "id": "restaurant_starter_29",
         "price_usd": 29,
         "name": "Restaurant Direct-Order Starter Kit",
-        "condition": "Publish only if actual original downloadable files pass QA and current offer is verified active"
-      },
-      {
-        "id": "restaurant_growth_49",
-        "price_usd": 49,
-        "name": "Restaurant Growth Marketing Kit",
         "condition": "Publish only if actual original downloadable files pass QA and current offer is verified active"
       }
     ],
@@ -97,7 +98,14 @@
         "identity/tax/bank/billing onboarding",
         "approve listing publication"
       ]
-    }
+    },
+    "launch_sequence": [
+      "finish seller/billing/payout/identity onboarding",
+      "select ONE existing finished digital product with real files, instructions and correct licensing",
+      "remove any 24-48h custom service delivery claims from instant digital listings",
+      "review fees and obtain approval for each actual charge",
+      "publish only when owner approves and verify public listing URL"
+    ]
   },
   "launch_law": [
     "No marketplace fee or paid verification charge may be authorized automatically.",
@@ -105,6 +113,24 @@
     "No sale is counted until platform payment/order evidence is observed.",
     "Fiverr/Etsy seller channels do not relax the active_cash_buyer_scout ban on marketplace job leads.",
     "Use ULTRON revision/QA before Riley sees a publication approval packet.",
-    "Use config/fiverr_profile_operator.json and docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md as current account truth; old claim no Fiverr account is stale."
-  ]
+    "Use config/fiverr_profile_operator.json and docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md as current account truth; old claim no Fiverr account is stale.",
+    "Instant digital-download listings require finished files and immediate delivery; 24-48h custom work belongs in an appropriately disclosed service channel, not an instant-download listing."
+  ],
+  "capital_policy": {
+    "startup_budget_cap_usd": null,
+    "payment_enabled_for_planning": true,
+    "paid_actions_require_explicit_user_approval": true,
+    "payments_or_fees_not_yet_authorized": true
+  },
+  "upwork": {
+    "status": "PROPOSAL_REVIEW_ELIGIBLE",
+    "strategy": "Apply selectively to live, verified project posts with a defensible match; compare Connects cost and expected payout before proposing. Do not reuse stale links, impersonate experience or send unapproved applications.",
+    "human_gates": [
+      "profile/account selection",
+      "Connects purchase and individual proposal cost",
+      "application/proposal submission",
+      "contract acceptance",
+      "tax/KYC and payout"
+    ]
+  }
 }

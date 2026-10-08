@@ -1,29 +1,32 @@
 {
-  "version": 3,
+  "version": 4,
   "enabled": true,
-  "mode": "TODAY_CASH_MODE",
+  "mode": "CAPITAL_FLEXIBLE_REVENUE_LAUNCH",
   "prompt_path": "docs/ULTRON_CANONICAL_CASH_MACHINE_PROMPT.md",
-  "objective": "Maximize the probability of a VERIFIED dollar today / in the next few hours without upfront spend.",
+  "objective": "Maximize verified cash quickly using existing live offers, service clients, seller storefronts, paid freelancer proposals, and carefully scoped acquisition experiments. No preset startup budget cap; verify expected unit economics and obtain explicit approval for each actual charge.",
   "priority_order": [
-    "existing submitted applications/replies/followups",
-    "canonical live $29 Restaurant Direct-Order Starter Kit distribution/conversion",
-    "fresh free direct-employer applications only when backlog is low",
-    "paid fulfillment immediately after verified payment"
+    "existing applications, warm replies, customer inquiries and already-live Stripe checkout conversions",
+    "launch/review existing Fiverr seller gigs and Etsy finished digital products, complete authentic account gates",
+    "selectively prepare evidence-verified Upwork proposals and other paid-channel applications when fit and payout justify costs",
+    "sell scoped higher-value services (GBP optimization, local SEO, conversion fixes) rather than only tiny low-ticket work",
+    "pilot paid distribution only after seller page, attribution, tracking and payment/fulfillment path are verified"
   ],
   "allocation": {
-    "existing_conversion_and_followup_percent": 60,
-    "live_29_product_distribution_percent": 30,
-    "bounded_fresh_direct_employer_refill_percent": 10
+    "existing_conversion_and_followup_percent": 30,
+    "marketplace_launch_and_proposals_percent": 35,
+    "premium_services_and_owned_store_percent": 25,
+    "measured_paid_acquisition_preparation_percent": 10
   },
   "direct_employer_rules": {
-    "upwork_locked": true,
-    "paid_marketplaces_locked": true,
+    "upwork_locked": false,
+    "paid_marketplaces_locked": false,
     "must_be_current_open": true,
     "must_have_free_direct_apply_url": true,
     "must_have_employer_or_supported_ats_source": true,
     "reject_expired_or_closed_or_missing_apply": true,
     "max_backlog_target": 3,
-    "minimum_hours_between_refill_scouts": 12
+    "minimum_hours_between_refill_scouts": 12,
+    "marketplace_scope": "Paid Upwork bids are an independent reviewed proposal lane, NOT direct-employer ATS evidence; do not blend with the free ATS scout or promote expired/generic marketplace posts."
   },
   "canonical_product": {
     "id": "restaurant_starter_29",
@@ -33,18 +36,12 @@
     "status": "LIVE_AUTODELIVERY"
   },
   "blocked": [
-    "Upwork",
-    "Connects",
-    "Fiverr paid routes",
-    "Etsy fees",
-    "paid ads",
-    "paid job boards",
-    "application fees",
-    "deposits",
-    "subscriptions",
-    "legacy $19 product promotion",
-    "disabled $49 Growth promotion",
-    "disabled $149 Custom promotion"
+    "unapproved automatic charges or subscriptions",
+    "pay-to-work scams or unverified application fees",
+    "expired/closed or unverifiable listings",
+    "unlicensed assets or unsupported commercial claims",
+    "legacy $19 promotion",
+    "disabled Growth $49 or Custom $149 offers until QA and delivery verification"
   ],
   "human_gates": [
     "personal eligibility/work authorization",
@@ -55,5 +52,24 @@
     "account/payment authorization",
     "spending"
   ],
-  "truth_boundary": "Prepared work is not submitted work. Checkout is not a sale. Paid is not payout. Payout is not bank arrival."
+  "truth_boundary": "Prepared work is not submitted work. Checkout is not a sale. Paid is not payout. Payout is not bank arrival.",
+  "capital_policy": {
+    "startup_budget_cap_usd": null,
+    "budget_status": "NO_PRESET_CEILING",
+    "paid_channels_eligible": [
+      "Upwork Connects",
+      "Fiverr seller launch and optional promotion",
+      "Etsy setup and listing fees",
+      "measured ads with attribution",
+      "legitimate productivity tools and subscriptions"
+    ],
+    "automatic_spend_approved": false,
+    "per_transaction_approval_required": true,
+    "advertising_launch_gate": "verify real public landing page, live checkout, conversion tracking and delivery path before approving spend",
+    "not_authorized": [
+      "unknown recurring subscription charges",
+      "application/pay-to-work scams",
+      "inferred account enrollment consent"
+    ]
+  }
 }

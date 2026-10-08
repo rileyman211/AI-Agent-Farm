@@ -13,6 +13,7 @@ if (
     and (
         _ultron_guard_active(_ULTRON_GUARD_ROOT / "data" / "monetization_mode.json")
         or _ultron_guard_active(_ULTRON_GUARD_ROOT / "data" / "today_cash_sprint.json")
+        or (_ULTRON_GUARD_ROOT / "config" / "first_cash_bridge.json").is_file() and "CAPITAL_FLEXIBLE" in _ULTRON_GUARD_JSON.loads((_ULTRON_GUARD_ROOT / "config" / "first_cash_bridge.json").read_text(encoding="utf-8-sig")).get("mode", "")
     )
 ):
     raise SystemExit(

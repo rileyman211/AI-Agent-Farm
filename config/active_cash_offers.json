@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "policy": "TODAY CASH / MONETIZATION MODE: convert submitted applications and replies first; keep the verified live $29 Restaurant Direct-Order Starter Kit, $35 Quick Marketing Audit, and $49 Same-Day Promo Pack active as zero-upfront cash offers. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, stale/expired links, legacy $19 promotion, disabled Restaurant Growth $49 tier, and disabled $149 Custom tier remain blocked.",
+  "version": 8,
+  "policy": "CAPITAL-FLEXIBLE REVENUE LAUNCH: preserve verified Stripe $29/$35/$49 offers while adding paid distribution and higher-value service opportunities to the operator's review queue. Upwork Connects, Fiverr seller channels, Etsy listing/setup spend and measurable ads are eligible for review, not automatically chargeable. No budget ceiling; user approves each actual charge. Existing sent applications/replies prioritized, and marketplace jobs only when source-open/current and specifically in the paid proposal lane. Zero claims of payment or completed listing without evidence.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
@@ -164,6 +164,35 @@
       "readiness": "DISABLED_REVALIDATION_REQUIRED",
       "source": "config/price_marketing_entry_ladder.json",
       "checkout_url": ""
+    },
+    {
+      "id": "premium_local_presence",
+      "label": "Google Business Profile + local SEO implementation",
+      "enabled": true,
+      "cash_priority": 215,
+      "speed_score": 35,
+      "typical_price": "from $80/hour; fixed-scope GBP refresh only after scoping and price approval",
+      "workflow_pack_id": "active_cash_microservice",
+      "readiness": "PROPOSAL_ONLY_NOT_LIVE_CHECKOUT",
+      "cold_start_action": "Prepare a clear before/after audit and a specific 2-4 hour scope. Quote $80/hr as a configured service target, not verified competitor benchmark. No guarantee of rank or traffic; request explicit scope and checkout approval before collecting payment."
     }
-  ]
+  ],
+  "capital_policy": {
+    "mode": "CAPITAL_FLEXIBLE",
+    "maximum_planned_spend_usd": null,
+    "individual_spend_requires_human_approval": true,
+    "eligible_paid_channels": [
+      "Upwork Connects proposals",
+      "Fiverr seller storefront",
+      "Etsy digital-download storefront",
+      "search/social paid ads after checkout verification"
+    ],
+    "prohibited": [
+      "scams",
+      "unapproved charges",
+      "expired listings",
+      "unverified assets"
+    ]
+  },
+  "marketplace_source_policy": "The direct-employer/ATS scout keeps Upwork, Fiverr, Etsy excluded as sources. A SEPARATE reviewed paid-proposal lane may prepare Upwork applications/Connects requests; therefore marketplace spending is eligible despite the employer-scout filter."
 }
