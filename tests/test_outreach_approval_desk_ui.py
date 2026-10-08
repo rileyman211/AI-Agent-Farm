@@ -33,6 +33,8 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('UNAPPROVED', app)
         self.assertIn('LEARNING BY OFFER', app)
         self.assertIn('LEARNING BY SEGMENT', app)
+        self.assertIn('POS RATE', app)
+        self.assertIn('DECLINE/NO-FIT', app)
         self.assertIn('Suppressed segments:', app)
 
 
