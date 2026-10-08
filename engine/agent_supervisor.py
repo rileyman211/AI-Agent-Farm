@@ -238,7 +238,7 @@ class AgentSupervisor:
                 "AGENT_SUPERVISOR",
                 _compact_error(message, 1200),
                 job_id=job_id or None,
-                kind=kind,
+                supervisor_kind=kind,
             )
         except Exception:
             pass
