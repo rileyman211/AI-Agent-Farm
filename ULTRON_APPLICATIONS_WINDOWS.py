@@ -24,7 +24,8 @@ CONFIRMATIONS = {
 def build_parser():
     parser = argparse.ArgumentParser(description="ULTRON operator-confirmed application tracker")
     subs = parser.add_subparsers(dest="action", required=True)
-    subs.add_parser("list", help="Show ranked roles and any follow-ups due")
+    subs.add_parser("list", help="Show ranked roles and recorded follow-ups")
+    subs.add_parser("followthrough", help="Show prioritized next actions and local-only follow-up drafts")
     for action in CONFIRMATIONS:
         sub = subs.add_parser(action, help=f"Record operator-confirmed {action}")
         sub.add_argument("role_url", help="Exact application URL from the ULTRON application queue")
@@ -47,6 +48,8 @@ def main(argv=None) -> int:
         secret = token()
         if args.action == "list":
             result = request_json("/api/application-conversion", token=secret)
+        elif args.action == "followthrough":
+            result = request_json("/api/application-followthrough", token=secret)
         else:
             expected = CONFIRMATIONS[args.action]
             if args.confirm != expected:
