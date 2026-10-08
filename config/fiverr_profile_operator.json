@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "updated_at": "2026-10-08",
+  "profile": {
+    "platform": "Fiverr",
+    "username": "pricemarketing",
+    "public_profile_url": "https://www.fiverr.com/pricemarketing",
+    "display_name": "Riley P",
+    "account_email": "pricemarketing727@gmail.com",
+    "status": "PROFILE_AND_PORTFOLIO_OBSERVED; seller onboarding, W-9, verification and Gig publication not yet independently verified",
+    "public_portfolio": "https://github.com/rileyman211/AI-Automation-Portfolio",
+    "never_link_private_repo": "https://github.com/rileyman211/AI-Agent-Farm",
+    "portfolio_project": {
+      "title": "Price Marketing | Brand Development & Digital Marketing",
+      "published_title_may_be_truncated": true,
+      "start_month": "2026-02",
+      "duration_entered": "3-6 months",
+      "cost_range_entered": "$100-$200 (self-funded; not customer revenue)",
+      "industries_entered": "Digital Marketing + 1",
+      "description_facts": [
+        "founded Price Marketing",
+        "developed brand identity and Wix website",
+        "marketing materials and service offerings",
+        "local SEO and Google Business Profile service positioning",
+        "AI-assisted research and workflow development"
+      ],
+      "rules": [
+        "do not invent clients, certifications, paid contracts, SEO wins or marketing results",
+        "do not represent self-funded portfolio project cost as revenue",
+        "use Website Design/Branding/Marketing categories only where relevant and offered by Fiverr; no unsupported App/UX work"
+      ]
+    }
+  },
+  "goals": {
+    "tonight": "publish at least one authentic, QA-reviewed buyer-ready Gig after seller verification and explicit user approval; first successful paid order if a buyer actually purchases, not guaranteed",
+    "capacity_limit_new_seller_gigs": 4,
+    "primary_first_gig": "local_promo_copy_pack",
+    "priority_order": [
+      "local_promo_copy_pack",
+      "google_posts_review_copy",
+      "contractor_local_seo",
+      "ai_workflow_audit"
+    ]
+  },
+  "gigs": [
+    {
+      "id": "local_promo_copy_pack",
+      "proposed_title": "I will write a local business promo campaign with ready to use copy",
+      "positioning": "QUICK COPY SERVICE: original promotional copy only; no posting or account access",
+      "packages": [
+        {
+          "tier": "Basic",
+          "price_usd": 45,
+          "scope": "1 verified offer angle, 3 social captions, 1 Google Business post draft, 3 CTA choices",
+          "days": 2,
+          "revisions": 1
+        },
+        {
+          "tier": "Standard",
+          "price_usd": 95,
+          "scope": "2 offer angles, 6 social captions, 2 Google post drafts, 1 email promotion, CTA variations",
+          "days": 3,
+          "revisions": 1
+        },
+        {
+          "tier": "Premium",
+          "price_usd": 165,
+          "scope": "3 offer angles, 10 social captions, 4 Google post drafts, 2 email promotions, 2-week suggested posting calendar",
+          "days": 4,
+          "revisions": 2
+        }
+      ],
+      "required_inputs": [
+        "business website or exact facts",
+        "business type and audience",
+        "exact approved offer/pricing",
+        "brand tone",
+        "legal requirements for regulated claims"
+      ],
+      "prohibited_claims": [
+        "guaranteed reach, revenue or leads",
+        "fake discounts/urgency",
+        "fake social proof"
+      ]
+    },
+    {
+      "id": "google_posts_review_copy",
+      "proposed_title": "I will create Google Business posts and review request copy for your business",
+      "positioning": "QUICK WRITING SERVICE: no live profile editing, search ranking promises, customer data, review gating, or fabricated reviews",
+      "packages": [
+        {
+          "tier": "Basic",
+          "price_usd": 35,
+          "scope": "3 original Google Business post drafts and 2 honest review request scripts",
+          "days": 2,
+          "revisions": 1
+        },
+        {
+          "tier": "Standard",
+          "price_usd": 75,
+          "scope": "6 Google posts, 4 review request messages, review response examples, service CTA options",
+          "days": 3,
+          "revisions": 1
+        },
+        {
+          "tier": "Premium",
+          "price_usd": 145,
+          "scope": "12 Google posts, 6 compliant review request scripts, FAQ-style copy suggestions, one-month content calendar",
+          "days": 4,
+          "revisions": 2
+        }
+      ],
+      "required_inputs": [
+        "public profile/business URL",
+        "business details and service area",
+        "approved service facts and offers",
+        "contact CTA"
+      ],
+      "prohibited_claims": [
+        "SEO rankings",
+        "review buying or incentives",
+        "selective requests only to positive customers",
+        "review fabrication"
+      ]
+    },
+    {
+      "id": "contractor_local_seo",
+      "proposed_title": "I will audit and optimize local SEO for roofing and plumbing businesses",
+      "positioning": "PREMIUM SEO: audit is diagnostic; optimization requires approved manager/site access and bounded implementation",
+      "packages": [
+        {
+          "tier": "Basic",
+          "price_usd": 125,
+          "scope": "one-location evidence-backed Google profile + local website audit, 10 prioritized fixes; NO implementation",
+          "days": 3,
+          "revisions": 1
+        },
+        {
+          "tier": "Standard",
+          "price_usd": 350,
+          "scope": "one location Google Business Profile optimization implementation with approved manager access, category/service recommendations, copy, baseline and handoff",
+          "days": 7,
+          "revisions": 1
+        },
+        {
+          "tier": "Premium",
+          "price_usd": 750,
+          "scope": "Standard plus on-page local SEO implementation on at most 3 website pages, baseline and 30-day follow-up plan",
+          "days": 14,
+          "revisions": 2
+        }
+      ],
+      "required_inputs": [
+        "business/profile and website URLs",
+        "local service area",
+        "approved manager access for live changes (Standard/Premium)",
+        "approved site editor access for Premium",
+        "verified business/service details"
+      ],
+      "prohibited_claims": [
+        "first page ranking",
+        "guaranteed traffic/leads",
+        "ongoing monthly work included in one-time package",
+        "platform ownership bypass"
+      ]
+    },
+    {
+      "id": "ai_workflow_audit",
+      "proposed_title": "I will map practical AI workflow automation opportunities for your business",
+      "positioning": "AI AUTOMATION STRATEGY: analysis, workflow diagrams and specifications; integration/production deployment not included",
+      "packages": [
+        {
+          "tier": "Basic",
+          "price_usd": 150,
+          "scope": "3 feasible workflows + risk/effort matrix",
+          "days": 3,
+          "revisions": 1
+        },
+        {
+          "tier": "Standard",
+          "price_usd": 350,
+          "scope": "5 workflows, process maps, prioritized roadmap",
+          "days": 5,
+          "revisions": 1
+        },
+        {
+          "tier": "Premium",
+          "price_usd": 750,
+          "scope": "Standard plus implementation-ready specifications for top 2 workflows and QA acceptance checklist",
+          "days": 10,
+          "revisions": 2
+        }
+      ],
+      "required_inputs": [
+        "business type",
+        "current workflow descriptions",
+        "tools currently in use",
+        "non-sensitive sample inputs/outputs",
+        "desired outcome and constraints"
+      ],
+      "prohibited_claims": [
+        "guaranteed cost savings",
+        "working integrations before access",
+        "production deployment included"
+      ]
+    }
+  ],
+  "qa_law": [
+    "Do not publish, send, accept orders or authorize payment; prepare everything for the user's explicit approval",
+    "Every Gig must have buyer requirements, FAQ, 5 relevant search tags if permitted, 1280x769 gallery draft, scope/pricing/revisions/delivery and a realistic sample",
+    "Never publish copied competitor listing text or graphics",
+    "Lower-price writing Gigs are not SEO implementation; preserve premium SEO floor",
+    "Buyer files and delivery samples must be original, actual and tested",
+    "Seller account and Gig live status must be verified separately"
+  ],
+  "etsy_architecture": {
+    "launch_plan": "ONE SHARED OWNER, FIRST SHOP NOW; SECOND SHOP ONLY AFTER FIRST LAUNCH REACHES PUBLIC LISTING AND VALIDATED NEED",
+    "shop_one": {
+      "brand": "Price Marketing",
+      "login_email": "pricemarketing727@gmail.com",
+      "status": "existing account evidence, seller onboarding and payout incomplete",
+      "products": "original contractor/restaurant/home-service business marketing templates"
+    },
+    "shop_two": {
+      "brand": "distinct niche to be researched, NOT Price Marketing",
+      "login_email": "HUMAN_MUST_CHOOSE_DISTINCT_EMAIL",
+      "status": "NOT CREATED",
+      "products": "original products serving a demonstrably different buyer; do not duplicate existing inventory"
+    },
+    "official_rules_url": "https://help.etsy.com/hc/en-us/articles/360017604474-How-to-Open-a-Second-Shop-on-Etsy",
+    "requirements": [
+      "one Etsy account and unique email per shop",
+      "disclose other shop(s) in Public Profile of each",
+      "same bank or card can be used; use same taxpayer ID/address when applicable",
+      "new shop may require its own onboarding/fees, to be confirmed with official checkout",
+      "Etsy does not merge/migrate shop data",
+      "original seller-designed digital goods; disclose seller-prompted AI per Etsy rules"
+    ],
+    "prohibited": [
+      "duplicate account under existing email",
+      "shop creation or payment/tax authorization without human action",
+      "assume bank linkage means payouts ready",
+      "cross-list identical content solely to manipulate discovery"
+    ]
+  }
+}
