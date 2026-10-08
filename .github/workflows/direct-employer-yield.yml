@@ -26,13 +26,18 @@ on:
       - "engine/quality.py"
       - "engine/buyer_scout.py"
       - "engine/runner.py"
+      - "engine/agent_supervisor.py"
       - "runtime.py"
+      - "ULTRON_CHAT_CONTROL_WINDOWS.py"
       - "config/**"
       - "tests/test_direct_application_quality_gate.py"
+      - "tests/test_agent_supervisor.py"
+      - "tests/test_agent_supervisor_wiring.py"
       - "tests/test_direct_employer_application_prepare.py"
       - "tests/test_buyer_scout_direct_employer_policy.py"
       - "tests/test_buyer_scout_shortlist_rehydration.py"
       - "tests/test_life_science_focus.py"
+      - ".github/workflows/direct-employer-yield.yml"
   workflow_dispatch:
 
 jobs:
