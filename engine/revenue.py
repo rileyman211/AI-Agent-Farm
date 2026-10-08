@@ -643,9 +643,27 @@ class PriceMarketingRevenueOS:
                     prepared.append(self.enqueue(p['id'], priority=80)['job']['id'])
                 except Exception as exc:
                     self.store.event('SCOUT', f"auto-prepare failed for {p.get('business_name')}: {exc}", mission_id, prospect_id=p['id'])
+        # Deterministic, non-sending asset handoff. A qualified Strong Lead creates
+        # an evidence-preserving request for Forge; it is not yet an asset or Gmail draft.
+        handoff = {'status': 'NOT_STAGED'}
+        try:
+            from tools.price_asset_handoff import stage_shortlist
+            path = self.runs_dir / mission_id / 'workspace' / 'output' / 'prospect_shortlist.json'
+            handoff = stage_shortlist(
+                path, self.db_path, self.db_path.parent / 'price_asset_handoff',
+                limit=min(8, max(1, int(scout_row.get('auto_prepare_count') or 8)))
+            )
+            self.store.event(
+                'SCOUT', f"Staged {len(handoff.get('staged') or [])} source-backed Price Marketing asset request(s)",
+                mission_id, status=handoff.get('status')
+            )
+        except Exception as exc:
+            handoff = {'status':'STAGING_FAILED','error':str(exc)}
+            self.store.event('SCOUT', f'asset request staging needs attention: {exc}', mission_id)
         self.store.event('SCOUT', f"Imported {len(imported_ids)} verified prospect(s); auto-prepared {len(prepared)} sales pack(s)",
                          mission_id, imported=len(imported_ids), prepared=len(prepared), counts=normalized.get('counts'))
-        return {'counts': normalized.get('counts'), 'imported_ids': imported_ids, 'prepared_job_ids': prepared}
+        return {'counts': normalized.get('counts'), 'imported_ids': imported_ids, 'prepared_job_ids': prepared,
+                'asset_handoff': handoff}
 
     def _reconcile_scouts(self, automation_snapshot: Dict[str, Any], missions: List[Dict[str, Any]]):
         jobs = {j.get('id'): j for j in automation_snapshot.get('jobs', [])}
