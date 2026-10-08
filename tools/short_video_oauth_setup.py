@@ -14,6 +14,8 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "social_connectors.json"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from engine.social_credentials import EnvironmentCredentialStore
 from engine.social_oauth import OAuthBootstrapError, SocialOAuthBootstrap
