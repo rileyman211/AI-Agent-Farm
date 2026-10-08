@@ -208,6 +208,8 @@ class PriceMarketingReconciliation:
                 'offer_id': sale.get('offer_id') or '',
                 'customer_email': sale.get('customer_email') or '',
                 'amount': sale.get('amount') or 0,
+                'provider_event_at': sale.get('provider_event_at') or '',
+                'provider_event_kind': sale.get('provider_event_kind') or '',
                 'cash_truth': sale.get('cash_truth') or '',
             },
         )
