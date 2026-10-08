@@ -15,8 +15,11 @@ on:
       - "engine/agent_supervisor.py"
       - "engine/agent_yield.py"
       - "engine/application_conversion.py"
+      - "engine/application_followthrough.py"
       - "ULTRON_APPLICATIONS_WINDOWS.py"
+      - "ULTRON_CHAT_CONTROL_WINDOWS.py"
       - "tests/test_application_conversion.py"
+      - "tests/test_application_followthrough.py"
       - "tests/test_agent_yield.py"
       - "runtime.py"
       - "config/active_cash_offers.json"
@@ -38,9 +41,11 @@ on:
       - "engine/runner.py"
       - "engine/agent_supervisor.py"
       - "engine/application_conversion.py"
+      - "engine/application_followthrough.py"
       - "runtime.py"
       - "ULTRON_APPLICATIONS_WINDOWS.py"
       - "tests/test_application_conversion.py"
+      - "tests/test_application_followthrough.py"
       - "ULTRON_CHAT_CONTROL_WINDOWS.py"
       - "config/**"
       - "tests/test_direct_application_quality_gate.py"
@@ -78,6 +83,8 @@ jobs:
           tests.test_agent_supervisor
           tests.test_agent_yield
           tests.test_application_conversion
+          tests.test_application_followthrough
+          tests.test_chat_control
           tests.test_agent_supervisor_wiring
           tests.test_direct_employer_application_prepare
           tests.test_buyer_scout_direct_employer_policy
