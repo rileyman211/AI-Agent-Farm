@@ -10,6 +10,7 @@ on:
       - 'engine/outreach_bridge.py'
       - 'engine/price_marketing_learning.py'
       - 'engine/price_marketing_reconciliation.py'
+      - 'engine/price_marketing_outcome_observer.py'
       - 'engine/direct_sales.py'
       - 'runtime.py'
       - 'frontend/app.js'
@@ -17,6 +18,7 @@ on:
       - 'tests/test_outreach_send_approval_gate.py'
       - 'tests/test_price_marketing_conversion_learning.py'
       - 'tests/test_price_marketing_reconciliation.py'
+      - 'tests/test_price_marketing_outcome_observer.py'
       - 'tests/test_outreach_approval_desk_ui.py'
       - 'tests/test_stripe_direct_sales_watcher.py'
       - '.github/workflows/conversion_reconciliation_ci.yml'
@@ -25,6 +27,7 @@ on:
       - 'engine/outreach_bridge.py'
       - 'engine/price_marketing_learning.py'
       - 'engine/price_marketing_reconciliation.py'
+      - 'engine/price_marketing_outcome_observer.py'
       - 'engine/direct_sales.py'
       - 'runtime.py'
       - 'frontend/app.js'
@@ -32,6 +35,7 @@ on:
       - 'tests/test_outreach_send_approval_gate.py'
       - 'tests/test_price_marketing_conversion_learning.py'
       - 'tests/test_price_marketing_reconciliation.py'
+      - 'tests/test_price_marketing_outcome_observer.py'
       - 'tests/test_outreach_approval_desk_ui.py'
       - 'tests/test_stripe_direct_sales_watcher.py'
   workflow_dispatch:
@@ -45,7 +49,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m py_compile engine/outreach_bridge.py engine/price_marketing_learning.py engine/price_marketing_reconciliation.py engine/direct_sales.py runtime.py ULTRON_STRIPE_DIRECT_SALES_WATCHER_WINDOWS.py
+      - run: python -m py_compile engine/outreach_bridge.py engine/price_marketing_learning.py engine/price_marketing_reconciliation.py engine/price_marketing_outcome_observer.py engine/direct_sales.py runtime.py ULTRON_STRIPE_DIRECT_SALES_WATCHER_WINDOWS.py
       - run: node --check frontend/app.js
       - name: Run conversion reconciliation regressions
         run: |
@@ -53,5 +57,6 @@ jobs:
             tests.test_outreach_send_approval_gate \
             tests.test_price_marketing_conversion_learning \
             tests.test_price_marketing_reconciliation \
+            tests.test_price_marketing_outcome_observer \
             tests.test_outreach_approval_desk_ui \
             tests.test_stripe_direct_sales_watcher
