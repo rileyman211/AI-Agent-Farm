@@ -250,11 +250,22 @@ def run_ready_batch(requests_dir: Path, specs_dir: Path, output_dir: Path, limit
         if len(results)>=limit:
             break
     all_review=[]
-    for result in results:
-        row=_read_json(Path(result["review_queue"]))["prospects"][0]
-        all_review.append(row)
+    # Existing idempotent packets must remain visible after a subsequent hourly run;
+    # do not erase yesterday's review batch merely because no new specs arrived.
+    for request_path in files:
+        existing = output_dir/request_path.stem/"gmail_draft_review_queue.json"
+        if not existing.is_file():
+            continue
+        try:
+            rows=_read_json(existing).get("prospects",[])
+            if isinstance(rows,list):
+                all_review.extend(x for x in rows if isinstance(x,dict))
+        except (OSError, ValueError, TypeError):
+            holds.append({"prospect_id":request_path.stem,
+                          "reason":"EXISTING_REVIEW_QUEUE_UNREADABLE"})
     summary={"status":"INTERNAL_REVIEW_ONLY_NO_SEND","requests_seen":len(files),
-             "built":len(results),"results":results,"held":holds,"no_email_sent":True}
+             "built":len(results),"review_packets":len(all_review),
+             "results":results,"held":holds,"no_email_sent":True}
     _save_json(output_dir/"batch_status.json",summary)
     # Never equate JSON review rows with actual Gmail draft creation or user approval.
     _save_json(output_dir/"online_outreach_review_queue.json",{"prospects":all_review,
