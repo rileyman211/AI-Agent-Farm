@@ -1,5 +1,5 @@
 {
-  "version": 46,
+  "version": 47,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -767,7 +767,7 @@
       "token_budget": 110000,
       "stage_token_limit": 34000,
       "title_template": "Passive Distribution Prep — {catalog_context}",
-      "brief_template": "APPROVED PASSIVE CATALOG DISTRIBUTION PREP.\\nCATALOG CONTEXT: {catalog_context}\\nCHANNEL CONSTRAINTS: {channel_constraints}\\n\\nUse the attached approved passive catalog files as product truth. Research current legitimate non-Etsy distribution/storefront options and prepare the best primary route plus a fallback. Prefer zero/low upfront cost and native digital fulfillment. Produce the exact workflow outputs and stop at the existing human artifact approval gate. Do not create accounts, accept terms, connect payment accounts, publish listings, spend, charge buyers, or claim sales/payouts.",
+      "brief_template": "APPROVED PASSIVE CATALOG DISTRIBUTION PREP.\\nCATALOG CONTEXT: {catalog_context}\\nCHANNEL CONSTRAINTS: {channel_constraints}\\n\\nUse the attached approved passive catalog files as product truth. Research current legitimate storefront/distribution options including Etsy when a seller-owned original creative product is permitted and prepare the best primary route plus a fallback. Prefer zero/low upfront cost and native digital fulfillment. Produce the exact workflow outputs and stop at the existing human artifact approval gate. Do not create accounts, accept terms, connect payment accounts, publish listings, spend, charge buyers, or claim sales/payouts.",
       "parameters": [
         {
           "name": "catalog_context",
@@ -780,7 +780,7 @@
           "name": "channel_constraints",
           "label": "Channel constraints",
           "required": false,
-          "default": "No Etsy; non-Price-Marketing; $0 upfront preferred; legitimate digital-product delivery; operator approval required for account/publish/payment actions",
+          "default": "Etsy allowed for original seller-designed digital products; compare with owned checkout and other marketplaces. New shop requires separate account/email, Etsy policy compliance, payout/billing onboarding and user fee approval.",
           "max_length": 1800
         }
       ]
@@ -853,7 +853,7 @@
       "token_budget": 120000,
       "stage_token_limit": 32000,
       "title_template": "Fiverr + Etsy seller launch — {goal}",
-      "brief_template": "FIVERR + ETSY SELLER LAUNCH MODE.\nGOAL: {goal}\nACCOUNT EMAIL: {account_email}\n\nRead config/fiverr_etsy_launch.json and current Price Marketing product configs. Build publication-ready Fiverr profile/Gigs and Etsy listings from assets ULTRON can actually fulfill. Fiverr is allowed ONLY as our seller/service storefront; Etsy is allowed ONLY as our seller/digital-product storefront. They remain blocked as job-lead sources in active_cash_buyer_scout. Recheck current official platform requirements/fees before relying on them. Do not create duplicate accounts. Do not spend, accept optional paid programs, publish, accept an order, or perform identity/tax/payment setup without Riley. Stop at a final approval packet with exact human gates.",
+      "brief_template": "FIVERR + ETSY SELLER LAUNCH MODE.\nGOAL: {goal}\nACCOUNT EMAIL: {account_email}\n\nRead config/fiverr_etsy_launch.json and current Price Marketing product configs. Build publication-ready Fiverr profile/Gigs and Etsy listings from assets ULTRON can actually fulfill. Fiverr is allowed ONLY as our seller/service storefront; Etsy is allowed ONLY as our seller/digital-product storefront. They remain blocked as job-lead sources in active_cash_buyer_scout. Recheck current official platform requirements/fees before relying on them. Do not create duplicate accounts. Do not spend, accept optional paid programs, publish, accept an order, or perform identity/tax/payment setup without Riley. Stop at a final approval packet with exact human gates.\n\nACCOUNT UPDATE OCT 8: Fiverr profile @pricemarketing and self-founded Price Marketing portfolio exist. See config/fiverr_profile_operator.json. Do not claim Gig/seller approval. Build separate quick Fiverr service launch pack using fiverr_profile_quick_services. Etsy two-shop strategy: existing Price Marketing account first, separate distinct niche/shop later if justified; follow official Etsy separate email and reciprocal disclosure rules.",
       "parameters": [
         {
           "name": "goal",
@@ -868,6 +868,28 @@
           "required": true,
           "default": "pricemarketing727@gmail.com",
           "max_length": 200
+        }
+      ]
+    },
+    {
+      "id": "fiverr_profile_quick_services",
+      "label": "Fiverr @pricemarketing Quick Services + Etsy Shop Strategy",
+      "description": "Observed Fiverr portfolio to four distinct Gig launch drafts, truthful portfolio proof, quick writing services and premium SEO, plus Etsy one-shop-now/two-shops-later instructions. All publication/payment human gated.",
+      "enabled": true,
+      "workflow_id": "fiverr_profile_quick_services",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 100000,
+      "stage_token_limit": 28000,
+      "title_template": "Fiverr actual profile and Etsy setup — {goal}",
+      "brief_template": "Use observed Fiverr @pricemarketing seller profile and Price Marketing portfolio (started Feb 2026; self-project value $100-$200 is NOT client revenue). Public proof ONLY https://github.com/rileyman211/AI-Automation-Portfolio, never private AI-Agent-Farm. Read config/fiverr_profile_operator.json and docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md. GOAL: {goal}. Prepare 4 well-scoped Gigs max for new seller: (1) $45/$95/$165 local promo copy, (2) $35/$75/$145 Google posts and compliant review request copy, (3) $125 read-only audit/$350 GBP implementation/$750 GBP + bounded 3-page on-page SEO, (4) $150/$350/$750 AI workflow audit. Cheap copy != SEO implementation. Create actual samples, revise, QA and final exact seller manual publication packet. Etsy: account already registered using pricemarketing727@gmail.com; finish its onboarding before opening additional shops. Recommend 2 distinct brands only later when differentiated demand and costs are proven. Separate email and account per shop, cross-disclosure and no duplicate original product copying. NEVER pay, publish, accept work or claim revenue/verification without observed evidence. Account login, W-9, tax, identity, shop/Gig fees and public publish are human gates.",
+      "parameters": [
+        {
+          "name": "goal",
+          "label": "Profile launch goal",
+          "required": true,
+          "default": "Prepare @pricemarketing first 4 Fiverr Gigs plus Etsy one-shop vs two-shop instructions",
+          "max_length": 500
         }
       ]
     }
