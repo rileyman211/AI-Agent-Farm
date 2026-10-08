@@ -369,3 +369,16 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - Read-only work is durable, lease-bound, idempotent, restart-safe, and failure/retry aware.
 - When the provider state changes, superseded open observation jobs must be cancelled rather than replayed against stale state.
 - The observer may reduce operator checking work; it does not reduce or bypass the exact-draft approval requirement for ULTRON-initiated cold email sends.
+
+### ATTRIBUTION CAUSALITY V1
+
+- Email + offer identity alone is not enough to attribute a sale to outreach.
+- Outreach conversion credit requires a real observed send timestamp on the matched handoff.
+- Stripe conversion credit requires a supported provider event timestamp from the verified live payment receipt.
+- The current conservative Stripe lower bound is the Checkout Session created timestamp (`stripe_checkout_session_created`). It is not a payout, settlement, or bank-arrival timestamp.
+- The Stripe provider event must occur at or after the observed outreach send and no later than the configured attribution window.
+- The default Price Marketing outreach-sale attribution window is 14 days.
+- A verified live sale that lacks causal timing evidence remains real revenue but stays unattributed for outreach learning.
+- Pre-send sales, out-of-window sales, missing timestamps, unsupported provider event types, and ambiguous duplicate matches must not train outreach conversion.
+- Priority boosts require both the configured minimum observed-send sample and a qualifying reply/sale signal. Tiny samples may surface as LOW_SAMPLE_SIGNAL but cannot become a winning segment.
+- Conservative false negatives are preferred over fabricated conversion credit.
