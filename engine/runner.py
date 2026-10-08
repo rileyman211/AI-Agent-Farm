@@ -1356,7 +1356,7 @@ class WorkflowEngine:
                 queries = [
                     '"St. Petersburg" "Florida" "shoe repair" "alterations" -jobs',
                     '"St. Petersburg" "Florida" independent Jamaican restaurants takeout contact -jobs',
-                    '"Pinellas Park" "Florida" "locally owned" "salon" "contact" -jobs',
+                    '"Pinellas Park" "Florida" locally owned salons barber services contact -jobs',
                     '"St. Petersburg" "Florida" "auto repair" "contact" -jobs',
                 ]
             else:
