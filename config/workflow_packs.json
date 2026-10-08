@@ -1,5 +1,5 @@
 {
-  "version": 42,
+  "version": 43,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -47,15 +47,15 @@
     {
       "id": "price_marketing_scout",
       "label": "Price Marketing Live Scout",
-      "description": "Live StarNet/DISH prospect discovery using the Master Local Prospect Finder, mandatory second-pass false-positive verification, CRM import, and optional automatic sales-pack preparation.",
-      "enabled": false,
+      "description": "Bounded zero-upfront Price Marketing prospect discovery with mandatory second-pass verification, public professional contact paths, CRM import, and optional review-ready sales-pack preparation. No external sends.",
+      "enabled": true,
       "workflow_id": "price_marketing_scout",
       "run_mode": "auto",
       "delivery_recipe_id": null,
       "token_budget": 160000,
       "stage_token_limit": 45000,
       "title_template": "Price Marketing Live Scout — {area}",
-      "brief_template": "Run the Price Marketing Master Local Prospect Finder for {area}. Requested quantity: up to {quantity}. Category focus: {categories}. After verified Strong Leads are imported, the host may automatically prepare sales packs for up to {auto_prepare_count} top leads. Use fresh public research. Quality is more important than quantity. UNKNOWN does not equal bad. 80 reviews is not automatically a lot in Pinellas. One meaningful verified gap = possibility. Multiple gaps or one major sellable gap = strong lead. Polished businesses with no clear opening = skip. Mandatory second research pass on every preliminary Strong Lead.",
+      "brief_template": "PRICE MARKETING CASH ACQUISITION MODE. Run the Price Marketing Master Local Prospect Finder for {area}. Requested quantity: up to {quantity}. Category focus: {categories}. Read config/price_marketing_cash_acquisition.json. Prefer businesses with a current, specific sellable gap that matches exactly one live $29/$35/$49 offer. Require fresh public evidence and a public professional contact path. Skip polished/no-gap businesses, chains unless locally controlled and relevant, recently contacted/do-not-contact/declined/bounced records, and anything requiring guessed contact data. Mandatory second research pass on every preliminary Strong Lead. After verified Strong Leads are imported, the host may automatically prepare sales packs for up to {auto_prepare_count} top leads. Research/build only; never auto-send.",
       "parameters": [
         {
           "name": "area",
@@ -90,15 +90,15 @@
     {
       "id": "price_marketing_prospect",
       "label": "Price Marketing Prospect Revenue Pack",
-      "description": "Research one local prospect, audit real gaps, recommend an offer, produce Asset A/B/C + walk-in/follow-up materials, then stop for Commander review.",
-      "enabled": false,
+      "description": "Research one local prospect, verify one concrete gap, match exactly one live $29/$35/$49 offer, build a concise sales pack, then stop for human review before any external send.",
+      "enabled": true,
       "workflow_id": "price_marketing_revenue",
       "run_mode": "auto",
       "delivery_recipe_id": null,
       "token_budget": 110000,
       "stage_token_limit": 36000,
       "title_template": "{business_name} — Price Marketing prospect pack",
-      "brief_template": "PRICE MARKETING PROSPECT\n\nBUSINESS: {business_name}\nCATEGORY: {category}\nCITY / AREA: {city}\nKNOWN WEBSITE STATUS: {website_status}\nKNOWN LOGO STATUS: {logo_status}\nKNOWN GOOGLE PRESENCE: {google_presence}\nKNOWN REVIEW COUNT: {review_count}\nKNOWN RATING: {rating}\nKNOWN CURRENT PHOTOS: {current_photos}\nAVERAGE TICKET (optional, supplied estimate): {average_ticket}\nNOTES / OBSERVATIONS:\n{notes}\n\nUse the host Price Marketing configuration and supplied/source-backed evidence. Unknown means unknown. Produce a credible sales pack, not exaggerated claims. Stop for Commander approval before local SHIPPING.",
+      "brief_template": "PRICE MARKETING CASH PROSPECT\\n\\nBUSINESS: {business_name}\\nCATEGORY: {category}\\nCITY / AREA: {city}\\nKNOWN WEBSITE STATUS: {website_status}\\nKNOWN LOGO STATUS: {logo_status}\\nKNOWN GOOGLE PRESENCE: {google_presence}\\nKNOWN REVIEW COUNT: {review_count}\\nKNOWN RATING: {rating}\\nKNOWN CURRENT PHOTOS: {current_photos}\\nAVERAGE TICKET (optional, supplied estimate): {average_ticket}\\nNOTES / OBSERVATIONS:\\n{notes}\\n\\nRead config/price_marketing_cash_acquisition.json and use source-backed evidence only. Match exactly one current live offer: $29 Starter, $35 Quick Audit, or $49 Same-Day Promo Pack. Unknown means unknown. Skip if there is no specific sellable gap. Produce a concise credible sales pack and stop for human approval before any external send.",
       "parameters": [
         {
           "name": "business_name",
