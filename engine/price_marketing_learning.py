@@ -55,28 +55,82 @@ class PriceMarketingConversionLearning:
 
         handoffs = outreach.get("handoffs") or []
         by_recipient: dict[str, dict] = {}
+        by_exact_draft: dict[tuple[str, str], dict] = {}
         for row in handoffs:
             email = _email(row.get("recipient"))
+            draft_id = _text(row.get("gmail_draft_id"), 300)
             if email and email not in by_recipient:
                 # outreach_bridge snapshots are newest-first; preserve the latest row per recipient.
                 by_recipient[email] = row
+            if email and draft_id and (email, draft_id) not in by_exact_draft:
+                by_exact_draft[(email, draft_id)] = row
 
-        verified_sales = direct_sales.get("sales") or []
-        sales_by_email: dict[str, list[dict]] = {}
+        raw_sales = direct_sales.get("sales") or []
+        verified_sales = [
+            sale
+            for sale in raw_sales
+            if _text(sale.get("cash_truth"), 80) == "SUCCESSFUL_LIVE_PAYMENT_OBSERVED"
+            and _text(sale.get("payment_reference"), 1000)
+        ]
+        ignored_unverified_sales = len(raw_sales) - len(verified_sales)
+
+        prospects = list(queue.get("prospects") or [])
+        sale_candidates: dict[str, list[int]] = {}
+        for index, prospect in enumerate(prospects):
+            recipient = _email(prospect.get("recipient"))
+            offer_id = _text(prospect.get("selected_offer"), 120)
+            if not recipient or not offer_id:
+                continue
+            for sale in verified_sales:
+                if (
+                    _email(sale.get("customer_email")) == recipient
+                    and _text(sale.get("offer_id"), 120) == offer_id
+                ):
+                    ref = _text(sale.get("payment_reference"), 1000)
+                    sale_candidates.setdefault(ref, []).append(index)
+
+        attributed_sales_by_index: dict[int, list[dict]] = {}
+        ambiguous_sale_refs: set[str] = set()
         for sale in verified_sales:
-            email = _email(sale.get("customer_email"))
-            if email:
-                sales_by_email.setdefault(email, []).append(sale)
+            ref = _text(sale.get("payment_reference"), 1000)
+            candidates = sale_candidates.get(ref) or []
+            if len(candidates) == 1:
+                attributed_sales_by_index.setdefault(candidates[0], []).append(sale)
+            elif len(candidates) > 1:
+                ambiguous_sale_refs.add(ref)
 
         rows = []
         by_offer: dict[str, dict] = {}
         by_segment: dict[str, dict] = {}
         unapproved = 0
 
-        for raw in queue.get("prospects") or []:
+        for index, raw in enumerate(prospects):
             p = dict(raw)
             recipient = _email(p.get("recipient"))
-            handoff = by_recipient.get(recipient) or {}
+            tracked_draft_id = _text(p.get("gmail_draft_id"), 300)
+            if tracked_draft_id:
+                handoff = by_exact_draft.get((recipient, tracked_draft_id)) or {}
+                handoff_match = "EXACT_DRAFT" if handoff else "NO_EXACT_DRAFT_MATCH"
+            else:
+                handoff = by_recipient.get(recipient) or {}
+                handoff_match = "RECIPIENT_FALLBACK" if handoff else "NO_HANDOFF_MATCH"
+
+            tracked_message_id = _text(p.get("gmail_message_id"), 300)
+            if (
+                handoff
+                and tracked_message_id
+                and _text(handoff.get("gmail_message_id"), 300)
+                and _text(handoff.get("gmail_message_id"), 300) != tracked_message_id
+            ):
+                handoff = {}
+                handoff_match = "MESSAGE_ID_MISMATCH"
+
+            selected_offer = _text(p.get("selected_offer"), 120)
+            handoff_offer = _text(handoff.get("offer_id"), 120)
+            if handoff and selected_offer and handoff_offer and selected_offer != handoff_offer:
+                handoff = {}
+                handoff_match = "OFFER_ID_MISMATCH"
+
             status = str(handoff.get("status") or p.get("status") or "DRAFT_READY")
             approval = bool((handoff.get("send_approval") or {}).get("valid_for_current_draft"))
             sent = status in {"SEND_OBSERVED", "REPLY_OBSERVED"} or bool(p.get("sent_observed"))
@@ -85,10 +139,7 @@ class PriceMarketingConversionLearning:
             positive_reply = reply_outcome in {"positive", "question"}
             negative_reply = reply_outcome in {"decline", "no_fit"}
 
-            attributed_sales = []
-            for sale in sales_by_email.get(recipient, []):
-                if str(sale.get("offer_id") or "") == str(p.get("selected_offer") or ""):
-                    attributed_sales.append(sale)
+            attributed_sales = attributed_sales_by_index.get(index, [])
 
             if not approval and not sent:
                 unapproved += 1
@@ -108,6 +159,7 @@ class PriceMarketingConversionLearning:
                 "negative_reply": negative_reply,
                 "attributed_verified_sales": len(attributed_sales),
                 "learning_truth": "OUTCOMES_OBSERVED" if sent else "NO_SEND_OUTCOME_YET",
+                "handoff_match": handoff_match,
             }
             rows.append(item)
 
@@ -135,7 +187,11 @@ class PriceMarketingConversionLearning:
 
         min_rate = int(cfg.get("minimum_observed_sends_for_reply_rate") or 5)
         min_suppress = int(cfg.get("minimum_observed_sends_for_segment_suppression") or 10)
-        suppress_below = float(cfg.get("suppression_reply_rate_below") or 0.05)
+        suppress_below = float(
+            cfg.get("suppression_positive_reply_rate_below")
+            or cfg.get("suppression_reply_rate_below")
+            or 0.05
+        )
         min_pos = int(cfg.get("minimum_positive_replies_for_priority_boost") or 2)
         min_sales = int(cfg.get("minimum_attributed_paid_sales_for_priority_boost") or 1)
 
@@ -145,8 +201,11 @@ class PriceMarketingConversionLearning:
         def finalize(bucket: dict):
             sent = int(bucket.get("sent") or 0)
             replies = int(bucket.get("replies") or 0)
-            rate = (replies / sent) if sent else None
-            bucket["reply_rate"] = rate
+            positive = int(bucket.get("positive_replies") or 0)
+            negative = int(bucket.get("negative_replies") or 0)
+            bucket["reply_rate"] = (replies / sent) if sent else None
+            bucket["positive_reply_rate"] = (positive / sent) if sent else None
+            bucket["negative_reply_rate"] = (negative / sent) if sent else None
             if sent < min_rate:
                 bucket["learning_state"] = "INSUFFICIENT_OUTCOME_DATA"
             else:
@@ -158,7 +217,7 @@ class PriceMarketingConversionLearning:
 
         for b in segment_stats:
             sent = int(b.get("sent") or 0)
-            rate = b.get("reply_rate")
+            rate = b.get("positive_reply_rate")
             if sent >= min_suppress and rate is not None and rate < suppress_below and not b.get("attributed_verified_sales"):
                 suppressed_segments.append(b["key"])
             if (
@@ -180,17 +239,16 @@ class PriceMarketingConversionLearning:
             ),
         )
 
-        unattributed_sales = 0
         attributed_refs = {
-            str(s.get("payment_reference") or "")
-            for r in rows
-            for s in sales_by_email.get(_email(r.get("recipient")), [])
-            if str(s.get("offer_id") or "") == str(r.get("selected_offer") or "")
+            _text(sale.get("payment_reference"), 1000)
+            for sales in attributed_sales_by_index.values()
+            for sale in sales
         }
-        for sale in verified_sales:
-            ref = str(sale.get("payment_reference") or "")
-            if ref and ref not in attributed_refs:
-                unattributed_sales += 1
+        unattributed_sales = sum(
+            1
+            for sale in verified_sales
+            if _text(sale.get("payment_reference"), 1000) not in attributed_refs
+        )
 
         return {
             "version": 1,
@@ -213,8 +271,13 @@ class PriceMarketingConversionLearning:
             },
             "sales_attribution": {
                 "verified_sales_observed": len(verified_sales),
+                "ignored_unverified_sales": ignored_unverified_sales,
+                "ambiguous_verified_sales": len(ambiguous_sale_refs),
                 "unattributed_verified_sales": unattributed_sales,
-                "rule": "Only exact supported attribution may train outreach conversion.",
+                "rule": (
+                    "Only verified live sales with exactly one supported tracked recipient + offer match "
+                    "may train outreach conversion; ambiguous matches stay unattributed."
+                ),
             },
             "truth_boundary": (
                 "Conversion learning uses observed sends/replies and exact-attributed verified payments only. "
