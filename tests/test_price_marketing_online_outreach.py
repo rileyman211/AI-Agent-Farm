@@ -118,7 +118,7 @@ class PriceMarketingOnlineOutreachTests(unittest.TestCase):
         brief = compiled['brief']
         self.assertIn('Business_Name_Asset_A_Sales_Growth_Plan.pdf', brief)
         self.assertIn('Business_Name_Asset_B_Media_Piece.pdf', brief)
-        self.assertIn('Business_Name_Asset_C_Personalized_Pitch.pdf', brief)
+        self.assertIn('Business_Name_Asset_C_Personalized_Pitch_INTERNAL.pdf', brief)
         self.assertIn('Default cold email sends Asset A + Asset B only', brief)
         self.assertIn('Asset C stays internal', brief)
 
