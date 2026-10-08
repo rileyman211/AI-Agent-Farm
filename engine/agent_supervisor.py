@@ -10,6 +10,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, Iterable
 
+from engine.agent_yield import summarize_yield
+
 
 OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
 TERMINAL_STATES = {"COMPLETE", "FAILED", "CANCELLED", "SKIPPED"}
@@ -1002,6 +1004,7 @@ class AgentSupervisor:
             "queue_counts": snap.get("counts") or {},
             "agent_health": self._agent_health(missions),
             "pack_health": self._pack_health(jobs),
+            "yield": summarize_yield(jobs, missions),
             "recent_failures": observations,
             "repeated_failure_signatures": repeated,
             "quarantines": quarantines,
