@@ -15,14 +15,14 @@ echo.
 if not exist "%~dp0runtime.py" (
   echo [FAILED] runtime.py is missing from this folder.
   echo Re-extract the complete ULTRON ZIP and run this file from its root.
-  pause
+
   exit /b 2
 )
 
 if not exist "%~dp0ULTRON_LIVE_WINDOWS.bat" (
   echo [FAILED] ULTRON_LIVE_WINDOWS.bat is missing from this folder.
   echo Re-extract the complete ULTRON ZIP.
-  pause
+
   exit /b 3
 )
 
@@ -31,7 +31,7 @@ if not exist "%~dp0data" (
   mkdir "%~dp0data"
   if errorlevel 1 (
     echo [FAILED] Could not create the local data folder.
-    pause
+
     exit /b 4
   )
 )
@@ -46,7 +46,7 @@ set "EXITCODE=%ERRORLEVEL%"
 if not "%EXITCODE%"=="0" (
   echo.
   echo [FAILED] ULTRON starter exited with code %EXITCODE%.
-  pause
+
   exit /b %EXITCODE%
 )
 
