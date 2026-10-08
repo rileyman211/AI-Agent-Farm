@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "enabled": true,
   "physical_concurrency": 2,
   "default_model": "qwen3:8b",
@@ -82,7 +82,8 @@
       "id": "passive_research",
       "workflow_ids": [
         "passive_income_factory",
-        "passive_distribution_prep"
+        "passive_distribution_prep",
+        "fiverr_etsy_launch"
       ],
       "agent_ids": [
         "oracle"
@@ -95,7 +96,8 @@
       "id": "passive_strategy",
       "workflow_ids": [
         "passive_income_factory",
-        "passive_distribution_prep"
+        "passive_distribution_prep",
+        "fiverr_etsy_launch"
       ],
       "agent_ids": [
         "vector"
@@ -108,7 +110,8 @@
       "id": "passive_build",
       "workflow_ids": [
         "passive_income_factory",
-        "passive_distribution_prep"
+        "passive_distribution_prep",
+        "fiverr_etsy_launch"
       ],
       "agent_ids": [
         "forge"
@@ -121,7 +124,8 @@
       "id": "passive_qa",
       "workflow_ids": [
         "passive_income_factory",
-        "passive_distribution_prep"
+        "passive_distribution_prep",
+        "fiverr_etsy_launch"
       ],
       "agent_ids": [
         "watchdog"
