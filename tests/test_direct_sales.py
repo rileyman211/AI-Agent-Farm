@@ -129,6 +129,30 @@ class DirectSaleTests(unittest.TestCase):
         self.assertEqual(second['provider_event_at'],'2026-10-08T16:00:00+00:00')
         self.assertEqual(second['provider_event_kind'],'stripe_checkout_session_created')
 
+    def test_provider_event_metadata_must_be_complete_and_supported(self):
+        router,_=self.make()
+        base={
+            'confirm':'RECORD VERIFIED LIVE DIRECT SALE',
+            'livemode':True,
+            'payment_status':'paid',
+            'payment_link_id':'plink_kit',
+            'payment_reference':'pi_metadata',
+            'amount_cents':1900,
+            'currency':'USD',
+            'customer_email':'buyer@example.com',
+            'intake':{}
+        }
+        for patch in [
+            {'provider_event_at':'2026-10-08T16:00:00+00:00'},
+            {'provider_event_kind':'stripe_checkout_session_created'},
+            {'provider_event_at':'not-a-time','provider_event_kind':'stripe_checkout_session_created'},
+            {'provider_event_at':'2026-10-08T16:00:00+00:00','provider_event_kind':'unknown'},
+        ]:
+            data=dict(base)
+            data.update(patch)
+            with self.assertRaises(DirectSaleError):
+                router.record(data)
+
     def test_digital_sale_records_without_service_job(self):
         router,automation=self.make()
         out=router.record({
