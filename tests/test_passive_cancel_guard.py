@@ -1,6 +1,6 @@
 import unittest
 
-from runtime import protected_cancel_requires_force
+from engine.cancel_policy import protected_cancel_requires_force
 
 
 class PassiveCancelGuardTests(unittest.TestCase):
@@ -12,8 +12,12 @@ class PassiveCancelGuardTests(unittest.TestCase):
         ):
             self.assertTrue(protected_cancel_requires_force(pack_id))
 
+    def test_active_money_jobs_are_protected_from_accidental_cancel(self):
+        for pack_id in ("active_cash_buyer_scout", "direct_employer_application_pack"):
+            self.assertTrue(protected_cancel_requires_force(pack_id))
+
     def test_non_passive_jobs_keep_normal_cancel_behavior(self):
-        for pack_id in ('active_cash_buyer_scout', 'active_cash_microservice', 'price_marketing_scout', ''):
+        for pack_id in ('active_cash_microservice', 'price_marketing_scout', ''):
             self.assertFalse(protected_cancel_requires_force(pack_id))
 
 

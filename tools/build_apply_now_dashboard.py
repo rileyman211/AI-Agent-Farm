@@ -4,6 +4,7 @@ import html
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +56,14 @@ def cls(status: str) -> str:
 def build():
     payload = json.loads(QUEUE.read_text(encoding="utf-8"))
     rows = sorted(payload.get("opportunities") or [], key=lambda x: int(x.get("rank") or 999))
+    blocked_hosts = ("upwork.com", "fiverr.com", "etsy.com")
     cards = []
     for row in rows:
+        role_url = str(row.get("url") or "").strip()
+        host = (urlsplit(role_url).hostname or "").lower()
+        if (not role_url.startswith("https://") or
+                any(host == b or host.endswith("." + b) for b in blocked_hosts)):
+            continue
         proposal_path = ROOT / str(row.get("proposal_file") or "")
         proposal = proposal_text(proposal_path)
         sample_rel = str(row.get("sample_file") or "")
@@ -69,7 +76,7 @@ def build():
         data_proposal = html.escape(proposal, quote=True)
         data_bid = html.escape(str(row.get("suggested_bid") or ""), quote=True)
         buttons = [
-            f'<a class="btn primary" href="{html.escape(str(row.get("url") or ""), quote=True)}" target="_blank" rel="noopener">Open Upwork Job</a>',
+            f'<a class="btn primary" href="{html.escape(role_url, quote=True)}" target="_blank" rel="noopener">Recheck Job Page</a>',
             f'<button class="btn" type="button" data-copy="{data_proposal}">Copy Proposal</button>' if proposal else "",
             f'<button class="btn" type="button" data-copy="{data_bid}">Copy Bid</button>' if row.get("suggested_bid") else "",
             f'<a class="btn" href="{html.escape(sample_href, quote=True)}" target="_blank">Open Sample</a>' if sample_href else "",

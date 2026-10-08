@@ -1,7 +1,14 @@
 # LEGACY STRATEGY REVERSION GUARD
 from pathlib import Path as _ULTRON_GUARD_PATH
 import json as _ULTRON_GUARD_JSON, os as _ULTRON_GUARD_OS
-_ULTRON_GUARD_ROOT = _ULTRON_GUARD_PATH(r"F:\Documents\Ultron\ULTRON_CURRENT\src")
+_ULTRON_GUARD_ROOT = _ULTRON_GUARD_PATH(__file__).resolve().parents[1]
+def _ultron_guard_cash_mode(path):
+    try:
+        data = _ULTRON_GUARD_JSON.loads(path.read_text(encoding="utf-8-sig"))
+        return bool(data.get("enabled")) and "CASH" in str(data.get("mode") or "").upper()
+    except Exception:
+        return False
+
 def _ultron_guard_active(path):
     try:
         data = _ULTRON_GUARD_JSON.loads(path.read_text(encoding="utf-8-sig"))
@@ -13,6 +20,7 @@ if (
     and (
         _ultron_guard_active(_ULTRON_GUARD_ROOT / "data" / "monetization_mode.json")
         or _ultron_guard_active(_ULTRON_GUARD_ROOT / "data" / "today_cash_sprint.json")
+        or _ultron_guard_cash_mode(_ULTRON_GUARD_ROOT / "config" / "first_cash_bridge.json")
     )
 ):
     raise SystemExit(
@@ -22,7 +30,7 @@ if (
 # END LEGACY STRATEGY REVERSION GUARD
 from pathlib import Path
 import json, os
-p=Path(r"F:\Documents\Ultron\ULTRON_CURRENT\src\config\active_cash_offers.json")
+p=_ULTRON_GUARD_ROOT / "config" / "active_cash_offers.json"
 d=json.loads(p.read_text(encoding="utf-8"))
 allowed={"life_science_b2b_prospecting","white_label_fulfillment","ai_microservice"}
 for x in d.get("offers",[]):

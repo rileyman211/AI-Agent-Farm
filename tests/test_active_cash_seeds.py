@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.active_cash import ActiveCashEngine
+from engine.active_cash import ActiveCashEngine, ActiveCashError
 
 
 class ActiveCashSeedTests(unittest.TestCase):
@@ -99,14 +99,15 @@ class ActiveCashSeedTests(unittest.TestCase):
 
     def test_blocked_marketplace_source_never_reenters_ranked_open(self):
         root,engine=self.make_engine()
-        blocked=engine.create({
-            "name":"Legacy marketplace row",
-            "offer_id":"quick_marketing_audit",
-            "channel":"marketplace",
-            "warmth":"cold",
-            "expected_value":500,
-            "source_url":"https://www.upwork.com/jobs/example",
-        })
+        with self.assertRaisesRegex(ActiveCashError, "blocked paid marketplace"):
+            engine.create({
+                "name":"Legacy marketplace row",
+                "offer_id":"quick_marketing_audit",
+                "channel":"marketplace",
+                "warmth":"cold",
+                "expected_value":500,
+                "source_url":"https://www.upwork.com/jobs/example",
+            })
         direct=engine.create({
             "name":"Direct employer row",
             "offer_id":"quick_marketing_audit",
@@ -116,8 +117,6 @@ class ActiveCashSeedTests(unittest.TestCase):
             "source_url":"https://jobs.example.com/role",
         })
         snap=engine.snapshot()
-        self.assertFalse(blocked["source_policy_allowed"])
-        self.assertEqual(blocked["score"],-1000)
         self.assertTrue(direct["source_policy_allowed"])
         self.assertEqual([x["id"] for x in snap["ranked_open"]],[direct["id"]])
 

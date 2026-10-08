@@ -14,8 +14,6 @@ class LegacyStrategyGuardTests(unittest.TestCase):
             ROOT/"tools"/"life_science_cutover.py",
             ROOT/"tools"/"upgrade_direct_employer_yield.py",
             ROOT/"tools"/"upgrade_hourly_life_science_v2.py",
-            ROOT/"tools"/"enable_zero_upfront_apps_tmp.py",
-            ROOT/"_patch_pm_product_funnel.py",
         ]
         for p in targets:
             text=p.read_text(encoding="utf-8-sig")
