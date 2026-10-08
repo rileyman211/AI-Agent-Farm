@@ -61,12 +61,23 @@ class LifeScienceFocusTests(unittest.TestCase):
         packs = {x["id"]: x for x in data["packs"]}
         for pid in (
             "money_opportunity_scout",
-            "price_marketing_scout",
-            "price_marketing_prospect",
             "digital_product_pilot",
             "price_client_acquisition",
         ):
             self.assertFalse(packs[pid].get("enabled", True), pid)
+
+        # Price Marketing acquisition is allowed again, but only as a bounded,
+        # zero-upfront, human-gated conversion lane. Enabling these packs must
+        # never imply permission to send cold outreach automatically.
+        for pid in ("price_marketing_scout", "price_marketing_prospect"):
+            self.assertTrue(packs[pid].get("enabled"), pid)
+        acquisition = json.loads(
+            (ROOT / "config" / "price_marketing_cash_acquisition.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(acquisition["daily_limits"]["external_sends_without_human_approval"], 0)
+        self.assertIn("never auto-send", packs["price_marketing_scout"]["brief_template"].lower())
+        self.assertIn("human approval", packs["price_marketing_prospect"]["brief_template"].lower())
+
         for pid in (
             "active_cash_buyer_scout",
             "direct_employer_application_pack",
