@@ -54,10 +54,17 @@ jobs:
           cfg=json.loads(Path("config/first_cash_bridge.json").read_text())
           alloc=cfg["allocation"]
           assert cfg["enabled"] is True
-          assert alloc["active_cash_services"]["percent"] == 60
-          assert alloc["direct_digital_products"]["percent"] == 30
-          assert alloc["content_affiliate_groundwork"]["percent"] == 10
-          assert cfg["allocation_enforcement"]["ratio"] == "6:3:1 fires per six-hour window"
+          assert cfg["mode"] == "TODAY_CASH_MODE"
+          assert alloc["existing_conversion_and_followup_percent"] == 60
+          assert alloc["live_29_product_distribution_percent"] == 30
+          assert alloc["bounded_fresh_direct_employer_refill_percent"] == 10
+          assert sum(alloc.values()) == 100
+          rules = cfg["direct_employer_rules"]
+          assert rules["upwork_locked"] and rules["paid_marketplaces_locked"]
+          assert rules["must_be_current_open"] and rules["must_have_free_direct_apply_url"]
+          assert rules["reject_expired_or_closed_or_missing_apply"]
+          assert cfg["canonical_product"]["price_usd"] == 29
+          assert "Checkout is not a sale" in cfg["truth_boundary"]
           assert Path(cfg["prompt_path"]).is_file()
           print("FIRST_CASH_BRIDGE_CONFIG_OK")
           PY
