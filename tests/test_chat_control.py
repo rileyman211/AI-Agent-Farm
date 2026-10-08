@@ -42,6 +42,8 @@ class ChatControlTests(unittest.TestCase):
                 return {"summary":{}}
             if path == "/api/application-conversion":
                 return {"summary":{"discovered_roles":1,"operator_reported_submitted":0},"review_queue":[]}
+            if path == "/api/application-followthrough":
+                return {"summary":{"follow_ups_due":1},"next_action":{"action":"REVIEW_FOLLOW_UP_DRAFT"},"tasks":[]}
             if path == "/api/passive-launch":
                 return {"state":"BUILDING","next_action":"LET_FARM_WORK","operator_required":False,"packages_ready":False,"progress":{"current_stage_id":"production"}}
             if path == "/api/operator-queue":
@@ -57,6 +59,8 @@ class ChatControlTests(unittest.TestCase):
         self.assertEqual(result["passive"]["progress"]["current_stage_id"], "production")
         self.assertIn("vacation", result)
         self.assertEqual(result["application_conversion"]["summary"]["discovered_roles"], 1)
+        self.assertEqual(result["application_followthrough"]["summary"]["follow_ups_due"], 1)
+        self.assertEqual(control.parse_command("followthrough")["action"], "application_followthrough")
 
     def test_arbitrary_shell_is_rejected(self):
         with self.assertRaises(ValueError):
