@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from PIL import Image
 
 from engine.scouting import ProspectFinderPolicy
-from tools.price_asset_handoff import build_request, stage_shortlist
+from tools.price_asset_handoff import build_request, stage_shortlist, run_ready_batch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,6 +133,33 @@ class PriceAssetHandoffTests(unittest.TestCase):
             with ZipFile(root/"output"/"Le_s_Alterations_Owner_Review_A_B_ONLY.zip") as z:
                 self.assertEqual(len(z.namelist()),2)
                 self.assertFalse(any("_Asset_C_" in n for n in z.namelist()))
+
+    def test_batch_worker_builds_once_without_sending_or_resending(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            db=root/"crm.sqlite";make_db(db)
+            shortlist=root/"list.json"
+            shortlist.write_text(json.dumps({"strong_leads":[candidate()]}))
+            staged=stage_shortlist(shortlist,db,root/"handoff")
+            pid=staged["staged"][0]["prospect_id"]
+            spec=json.loads(FIXTURE.read_text())
+            spec["prospect_id"]=pid
+            photo=root/"authorized_photo.jpg"
+            Image.new("RGB",(800,600),(132,127,117)).save(photo)
+            spec["photo"]["file_path"]=str(photo)
+            specs=root/"specs"
+            specs.mkdir()
+            (specs/(pid+".json")).write_text(json.dumps(spec))
+            output=root/"finished"
+            result=run_ready_batch(root/"handoff"/"requests",specs,output)
+            self.assertEqual(result["built"],1)
+            self.assertTrue(result["no_email_sent"])
+            review=json.loads((output/"online_outreach_review_queue.json").read_text())
+            self.assertEqual(review["status"],"LOCAL_JSON_REVIEW_QUEUE_NOT_GMAIL_DRAFTS")
+            self.assertEqual(review["prospects"][0]["to"],"")
+            repeat=run_ready_batch(root/"handoff"/"requests",specs,output)
+            self.assertEqual(repeat["built"],0)
+            self.assertTrue(any("EXISTING_REVIEW_PACKET" in x["reason"] for x in repeat["held"]))
 
     def test_source_url_mismatch_blocks_claimed_public_email(self):
         with tempfile.TemporaryDirectory() as td:
