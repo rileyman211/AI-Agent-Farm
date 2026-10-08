@@ -109,7 +109,7 @@ class VacationModeTests(unittest.TestCase):
         self.assertIn("No restart needed.", text)
         self.assertIn("attempt -le 20", text)
         self.assertIn("Pruned duplicate no-sleep keepers", text)
-        self.assertIn("Pruned duplicate Desktop Commander Remote processes", text)
+        # No forced bridge-process pruning: preserve fullscreen apps and active work.
         self.assertIn("Install-StartupFallback", text)
         self.assertIn("ULTRON_Remote_Bridge.vbs", text)
         self.assertIn("current-user Startup folder; no periodic polling task", text)

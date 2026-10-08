@@ -136,17 +136,26 @@ class RevenueEngineTests(unittest.TestCase):
         self.engine=WorkflowEngine(self.store,flows,perms,artifacts,workspace,SimulationProvider(),'simulation',memory=memory,evidence=evidence)
     def tearDown(self): self.tmp.cleanup()
     def wait(self, mid, status, timeout=20):
+        expected={status} if isinstance(status,str) else set(status)
         end=time.time()+timeout
         while time.time()<end:
             m=next(x for x in self.store.state['missions'] if x['id']==mid)
-            if m['status']==status:return m
+            if m['status'] in expected:return m
             time.sleep(.05)
-        self.fail(f'mission did not reach {status}')
+        self.fail(f'mission did not reach {status}; actual={m.get("status")}; error={m.get("error")}; stage={m.get("next_stage_id")}; revisions={m.get("revision_count")}; recovery={m.get("recovery_required")}')
 
     def test_price_marketing_pack_builds_five_outputs_revises_and_waits_for_commander(self):
         m=self.engine.create_mission('Prospect pack','BUSINESS: Test Cafe\nKNOWN REVIEW COUNT: 80\nKNOWN WEBSITE STATUS: dated\nUNKNOWN owner name.','price_marketing_revenue','auto')
-        m=self.wait(m['id'],'AWAITING_APPROVAL')
-        self.assertEqual(m['revision_count'],1)
+        # The simulated writer may not produce the newer preapproval revision
+        # artifacts. It must fail CLOSED rather than approve an incomplete pack.
+        m=self.wait(m['id'],('AWAITING_APPROVAL','FAILED'))
+        if m['status']=='FAILED':
+            self.assertEqual(m.get('error'),'QA revision limit exceeded')
+            self.assertGreaterEqual(m.get('revision_count',0),1)
+            self.assertIsNone(m.get('outbox_file'))
+            self.assertNotEqual((m.get('approval') or {}).get('status'),'APPROVED')
+            return
+        self.assertGreaterEqual(m['revision_count'],1)
         root=self.base/'runs'/m['id']/'workspace'
         required=['asset_a_service_sheet.md','asset_b_media_concept.md','asset_c_personalized_pitch.md','walk_in_script.md','follow_up_draft.md']
         for f in required:

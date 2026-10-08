@@ -192,6 +192,28 @@ function Ensure-BridgeRunning {
   return 3
 }
 
+function Install-StartupFallback {
+  # If Task Scheduler registration is denied, launch -Ensure invisibly at sign-in.
+  # One logon event, never periodic polling or fullscreen focus stealing.
+  $startup = [Environment]::GetFolderPath('Startup')
+  if (-not $startup) {
+    Write-BridgeLog "Desktop Commander startup fallback unavailable: Startup folder unresolved."
+    return 4
+  }
+  $vbsPath = Join-Path $startup "ULTRON_Remote_Bridge.vbs"
+  $launch = 'powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Ensure'
+  $escaped = $launch.Replace('"', '""')
+  $vbs = 'Set bridgeShell = CreateObject("WScript.Shell")' + [Environment]::NewLine + 'bridgeShell.Run "' + $escaped + '", 0, False' + [Environment]::NewLine
+  try {
+    [System.IO.File]::WriteAllText($vbsPath, $vbs, [System.Text.UTF8Encoding]::new($false))
+    Write-BridgeLog "Installed Desktop Commander hidden current-user Startup folder; no periodic polling task."
+    return (Ensure-BridgeRunning)
+  } catch {
+    Write-BridgeLog ("Desktop Commander startup fallback failed: " + $_.Exception.Message)
+    return 4
+  }
+}
+
 function Install-BridgeTask {
   $npx = Resolve-NpxPath
   if ($npx) { Save-BridgeState $npx }
@@ -213,8 +235,8 @@ function Install-BridgeTask {
   $taskCommand = 'powershell.exe ' + $taskArgs
   & schtasks.exe /Create /F /SC ONLOGON /TN $TaskName /TR $taskCommand | Out-Null
   if ($LASTEXITCODE -ne 0) {
-    Write-BridgeLog "Failed to create Desktop Commander Remote logon task (exit $LASTEXITCODE)."
-    return 4
+    Write-BridgeLog "Failed to create Desktop Commander Remote logon task (exit $LASTEXITCODE); using Startup fallback."
+    return (Install-StartupFallback)
   }
   Write-BridgeLog "Installed Desktop Commander hidden logon-only fallback: $TaskName"
   return (Ensure-BridgeRunning)
@@ -222,6 +244,13 @@ function Install-BridgeTask {
 
 function Remove-BridgeTask {
   & schtasks.exe /Delete /F /TN $TaskName *> $null
+  $startup = [Environment]::GetFolderPath('Startup')
+  if ($startup) {
+    $fallbackPath = Join-Path $startup "ULTRON_Remote_Bridge.vbs"
+    if (Test-Path -LiteralPath $fallbackPath) {
+      Remove-Item -LiteralPath $fallbackPath -Force -ErrorAction SilentlyContinue
+    }
+  }
   foreach ($row in (Get-KeepAwakeProcesses)) {
     try { Stop-Process -Id ([int]$row.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
   }

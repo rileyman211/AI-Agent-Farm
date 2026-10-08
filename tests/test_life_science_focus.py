@@ -11,7 +11,9 @@ class LifeScienceFocusTests(unittest.TestCase):
     def test_first_cash_prioritizes_direct_applications_then_life_science_services(self):
         data = json.loads((ROOT / "config" / "active_cash_offers.json").read_text(encoding="utf-8"))
         enabled = [x["id"] for x in data["offers"] if x.get("enabled", True)]
-        self.assertEqual(enabled, ["direct_employer_application", "life_science_b2b_prospecting", "ai_microservice", "white_label_fulfillment"])
+        self.assertEqual(enabled[:4], ["direct_employer_application", "life_science_b2b_prospecting", "ai_microservice", "white_label_fulfillment"])
+        self.assertIn("quick_marketing_audit", enabled)
+        self.assertIn("same_day_promo_pack", enabled)
         self.assertGreater(
             next(x["cash_priority"] for x in data["offers"] if x["id"] == "direct_employer_application"),
             next(x["cash_priority"] for x in data["offers"] if x["id"] == "life_science_b2b_prospecting"),
@@ -24,9 +26,12 @@ class LifeScienceFocusTests(unittest.TestCase):
 
     def test_buyer_scout_uses_free_direct_employer_mode_and_blocks_paid_marketplaces(self):
         data = json.loads((ROOT / "config" / "buyer_scout.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["allowed_offer_ids"], ["direct_employer_application"])
-        self.assertIn("direct employer", data["default_query"].lower())
-        self.assertIn("life-science", data["default_query"].lower())
+        self.assertIn("direct_employer_application", data["allowed_offer_ids"])
+        self.assertTrue(set(data["allowed_offer_ids"]).issubset({
+            "direct_employer_application", "ai_microservice", "white_label_fulfillment"
+        }))
+        self.assertIn("direct-employer", data["default_query"].lower())
+        self.assertIn("today cash", data["default_query"].lower())
         self.assertIn("jobs.lever.co", data.get("preferred_source_hosts") or [])
         joined = " ".join(data.get("rules") or []).lower()
         self.assertIn("upwork", joined)
@@ -45,7 +50,7 @@ class LifeScienceFocusTests(unittest.TestCase):
             "qa/buyer_scout_report.md",
         ):
             self.assertIn(path, text)
-        self.assertIn("life-science", text.lower())
+        self.assertIn("today cash", text.lower())
         self.assertIn("direct employer", text.lower())
         self.assertIn("ats", text.lower())
         self.assertIn("upwork", text.lower())
