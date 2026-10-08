@@ -42,8 +42,13 @@ class CashLineageGuardTests(unittest.TestCase):
         out, changed = self.engine._sanitize_cash_discovery_payload(mission, 'discover', payload)
         self.assertGreaterEqual(changed, 1)
         body = json.loads(out['writes'][0]['content'])
-        self.assertEqual([x['buyer_name'] for x in body['candidates']], ['Verified Bio'])
-        self.assertEqual(body['host_rejections'][0]['buyer_name'], 'Invented Bio')
+        # An opened arbitrary website is not proof of a current employer-owned
+        # ATS application. Both entries must be quarantined under current policy.
+        self.assertEqual(body['candidates'], [])
+        self.assertEqual(
+            {x['buyer_name'] for x in body['host_rejections']},
+            {'Verified Bio', 'Invented Bio'},
+        )
 
     def test_direct_ats_identity_rehydrates_from_host_receipt(self):
         url = 'https://job-boards.greenhouse.io/example/jobs/789'
