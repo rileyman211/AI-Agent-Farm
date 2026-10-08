@@ -53,6 +53,7 @@ from engine.content import ContentPilot
 from engine.publication import PublicationDesk
 from engine.short_video_publish import ShortVideoPublishDesk, ShortVideoPublishError
 from engine.short_video_social import ShortVideoSocialDesk, SocialConnectorError
+from engine.short_video_social_supervisor import ShortVideoSocialSupervisor
 from engine.campaigns import CampaignLinks
 from engine.inquiries import InquiryLedger
 from engine.affiliate import AffiliateLedger, AffiliateError
@@ -231,6 +232,8 @@ content_pilot = ContentPilot(DATA / 'content_pilot.sqlite3', automation, ROOT / 
 publication_desk = PublicationDesk(DATA / 'publication.sqlite3', OUTBOX, ROOT / 'publication_drafts', store)
 short_video_publish = ShortVideoPublishDesk(DATA / 'short_video_publish.sqlite3', DATA / 'short_video_reviews', DATA / 'short_video_uploads', automation=automation)
 short_video_social = ShortVideoSocialDesk(CONFIG / 'social_connectors.json', DATA / 'short_video_social.sqlite3', DATA / 'short_video_uploads', publication_recorder=short_video_publish.record_connector_publication)
+short_video_social_supervisor = ShortVideoSocialSupervisor(short_video_social, store=store, tick_seconds=float(os.environ.get('ULTRON_SOCIAL_SUPERVISOR_SECONDS', '60') or 60), min_receipt_age_seconds=int(os.environ.get('ULTRON_SOCIAL_RECONCILE_MIN_AGE_SECONDS', '45') or 45))
+short_video_social_supervisor.start()
 campaign_links = CampaignLinks(DATA / 'publication.sqlite3', publication_desk)
 inquiry_ledger = InquiryLedger(campaign_links)
 affiliate_ledger = AffiliateLedger(DATA / 'publication.sqlite3', campaign_links)
@@ -505,7 +508,8 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/content': return self.json_response(content_pilot.snapshot())
         if parsed.path == '/api/content/publications': return self.json_response(publication_desk.snapshot())
         if parsed.path == '/api/short-video/publishing': return self.json_response(short_video_publish.snapshot())
-        if parsed.path == '/api/short-video/social': return self.json_response(short_video_social.snapshot())
+        if parsed.path == '/api/short-video/social':
+            payload=short_video_social.snapshot(); payload['supervisor']=short_video_social_supervisor.snapshot(); return self.json_response(payload)
         if parsed.path == '/api/content/affiliate': return self.json_response(affiliate_ledger.snapshot())
         if parsed.path == '/api/active-cash':
             payload=active_cash.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=outreach_bridge.snapshot(); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=direct_sales.snapshot(); payload['morning_launch']=morning_launch; return self.json_response(payload)
@@ -684,6 +688,9 @@ class Handler(SimpleHTTPRequestHandler):
             except (SocialConnectorError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/short-video/social/refresh':
             try:return self.json_response(short_video_social.refresh(data),200)
+            except (SocialConnectorError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/social/reconcile':
+            try:return self.json_response(short_video_social_supervisor.run_once(),200)
             except (SocialConnectorError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/content/topics':
             try:return self.json_response(content_pilot.add_topic(data),201)
@@ -1115,6 +1122,10 @@ if __name__ == '__main__':
         watcher.stop()
         try:
             agent_supervisor.stop()
+        except Exception:
+            pass
+        try:
+            short_video_social_supervisor.stop()
         except Exception:
             pass
         print('\nShutting down.')
