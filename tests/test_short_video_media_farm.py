@@ -33,12 +33,15 @@ class ShortVideoMediaFarmTests(unittest.TestCase):
 
     def test_pack_compiles_to_new_workflow_and_keeps_external_actions_gated(self):
         packs = WorkflowPackRegistry(ROOT / "config" / "workflow_packs.json")
-        compiled = packs.compile("short_video_media_farm", {})
+        compiled = packs.compile("short_video_media_farm", {
+            "performance_feedback": "{\"observed_video_count\":2,\"total_observed_views\":70}"
+        })
         self.assertEqual(compiled["workflow_id"], "short_video_media_farm")
         self.assertEqual(compiled["delivery_recipe_id"], None)
         self.assertIn("NO AUTO-PUBLISH", compiled["brief"])
         self.assertIn("AI Agent Farm", compiled["brief"])
         self.assertIn("YouTube Shorts", compiled["params"]["platforms"])
+        self.assertIn("total_observed_views", compiled["brief"])
 
 
 if __name__ == "__main__":
