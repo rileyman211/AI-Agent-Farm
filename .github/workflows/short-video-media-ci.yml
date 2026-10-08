@@ -13,6 +13,10 @@ on:
       - 'engine/short_video_publish.py'
       - 'engine/short_video_social.py'
       - 'engine/social_credentials.py'
+      - 'engine/social_oauth.py'
+      - 'tools/short_video_oauth_setup.py'
+      - 'tests/test_social_oauth.py'
+      - 'ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat'
       - 'engine/short_video_social_supervisor.py'
       - 'tests/test_social_credentials.py'
       - 'config/social_connectors.json'
@@ -51,6 +55,10 @@ on:
       - 'engine/short_video_publish.py'
       - 'engine/short_video_social.py'
       - 'engine/social_credentials.py'
+      - 'engine/social_oauth.py'
+      - 'tools/short_video_oauth_setup.py'
+      - 'tests/test_social_oauth.py'
+      - 'ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat'
       - 'engine/short_video_social_supervisor.py'
       - 'tests/test_social_credentials.py'
       - 'config/social_connectors.json'
@@ -98,8 +106,8 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
           ffmpeg -version | head -n 1
-      - run: python -m py_compile tools/short_video_render.py tools/short_video_batch_launcher.py tools/short_video_publish_cli.py tools/short_video_social_cli.py tools/short_video_social_setup.py engine/short_video_review.py engine/short_video_publish.py engine/social_credentials.py engine/short_video_social.py engine/short_video_social_supervisor.py engine/queueing.py engine/runner.py runtime.py
-      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render tests.test_short_video_batch_launcher tests.test_short_video_review tests.test_short_video_queue_review tests.test_short_video_approval_gate tests.test_short_video_publish tests.test_short_video_social tests.test_social_credentials -v
+      - run: python -m py_compile tools/short_video_render.py tools/short_video_batch_launcher.py tools/short_video_publish_cli.py tools/short_video_social_cli.py tools/short_video_social_setup.py tools/short_video_oauth_setup.py engine/short_video_review.py engine/short_video_publish.py engine/social_credentials.py engine/social_oauth.py engine/short_video_social.py engine/short_video_social_supervisor.py engine/queueing.py engine/runner.py runtime.py
+      - run: python -m unittest tests.test_short_video_media_farm tests.test_short_video_render tests.test_short_video_batch_launcher tests.test_short_video_review tests.test_short_video_queue_review tests.test_short_video_approval_gate tests.test_short_video_publish tests.test_short_video_social tests.test_social_credentials tests.test_social_oauth -v
       - name: Validate example render manifest
         run: python tools/short_video_render.py config/short_video_render_example.json --mode validate
       - name: Materialize example render plan

@@ -185,4 +185,58 @@ Meta expiry monitoring can use:
 - ULTRON_FACEBOOK_PAGE_ACCESS_TOKEN_EXPIRES_AT
 
 The Windows setup helper asks for expiry durations from the platform OAuth response when available and converts them to UTC expiration timestamps locally.
+## One-click browser OAuth bootstrap
 
+For YouTube and TikTok, ULTRON can obtain the initial access/refresh token bundle through the system browser instead of requiring manual short-lived access-token entry.
+
+Run:
+
+    ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat
+
+Status only:
+
+    ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat status
+
+Authorize YouTube:
+
+    ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat authorize youtube_shorts
+
+Authorize TikTok:
+
+    ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat authorize tiktok
+
+The helper stores client credentials/tokens only in the Windows user environment, opens the official authorization page, binds a callback listener only to 127.0.0.1 on a random local port, validates OAuth state, uses PKCE, exchanges the code locally, checks required scopes, and records expiration metadata for the background credential supervisor. Token and client-secret values are never printed.
+
+Re-authorization is refused when a refresh token is already stored unless --force is supplied. Use --force only for an intentional re-authorization after revocation, scope changes, or an invalid refresh credential.
+
+### YouTube developer-app setup
+
+1. Create/select a Google Cloud project.
+2. Enable YouTube Data API v3.
+3. Configure the OAuth consent screen for the project/account.
+4. Create an OAuth client for a Desktop app.
+5. Run the ULTRON OAuth command and enter the Desktop client ID when prompted. The client-secret prompt is optional for client types that do not use one.
+
+ULTRON requests the YouTube scopes needed by this lane:
+- https://www.googleapis.com/auth/youtube.upload
+- https://www.googleapis.com/auth/youtube.readonly
+
+The authorization request uses loopback redirect, PKCE, and offline access so the farm can later refresh the token unattended. Google's separate API-project verification/audit rules still apply; ULTRON does not mark non-private YouTube posting as audited automatically.
+
+### TikTok developer-app setup
+
+1. Create/select the app in TikTok for Developers.
+2. Configure Desktop Login Kit.
+3. Add Content Posting API access and obtain approval for the video.publish scope.
+4. Register this Desktop redirect pattern in the TikTok app:
+
+    http://127.0.0.1:*/callback/
+
+5. Run the ULTRON OAuth command and enter the client key plus hidden client secret when prompted.
+6. Approve the requested video.publish scope in the browser.
+
+TikTok Desktop Login Kit uses a loopback redirect and PKCE. The returned token bundle supplies the access token, refresh token, and expiration metadata that ULTRON's credential supervisor maintains. TikTok's Direct Post audit remains a separate external gate for public posting; OAuth success alone does not set direct_post_audited.
+
+### Meta connectors
+
+Instagram and Facebook remain on the existing local credential setup path because production publishing also depends on the specific Meta app, professional Instagram account/Page relationship, permissions, and Page/Instagram IDs. The connector layer fails closed and reports re-authorization when supplied Meta expiry metadata says a token is expiring or expired.
