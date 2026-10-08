@@ -13,6 +13,8 @@ on:
       - "engine/buyer_scout.py"
       - "engine/runner.py"
       - "engine/agent_supervisor.py"
+      - "engine/agent_yield.py"
+      - "tests/test_agent_yield.py"
       - "runtime.py"
       - "config/active_cash_offers.json"
       - "config/workflow_packs.json"
@@ -68,6 +70,7 @@ jobs:
           python -m unittest
           tests.test_direct_application_quality_gate
           tests.test_agent_supervisor
+          tests.test_agent_yield
           tests.test_agent_supervisor_wiring
           tests.test_direct_employer_application_prepare
           tests.test_buyer_scout_direct_employer_policy
