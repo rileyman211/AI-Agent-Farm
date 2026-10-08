@@ -172,9 +172,10 @@ class ApplicationConversionDesk:
                 evidence_status = "CLOSED"
             elif source_verified:
                 last_check = _parse_time(checked_at)
+                age = datetime.now(timezone.utc) - last_check if last_check else None
                 evidence_status = (
-                    "RECENTLY_VERIFIED" if last_check and
-                    datetime.now(timezone.utc) - last_check <= timedelta(hours=48)
+                    "RECENTLY_VERIFIED"
+                    if age is not None and -timedelta(minutes=5) <= age <= timedelta(hours=48)
                     else "RECHECK_REQUIRED"
                 )
             else:
@@ -198,7 +199,7 @@ class ApplicationConversionDesk:
                       qualification_score=excluded.qualification_score,
                       pack_job_id=CASE WHEN excluded.pack_job_id<>'' THEN excluded.pack_job_id ELSE applications.pack_job_id END,
                       pack_mission_id=CASE WHEN excluded.pack_mission_id<>'' THEN excluded.pack_mission_id ELSE applications.pack_mission_id END,
-                      pack_state=excluded.pack_state,
+                      pack_state=CASE WHEN excluded.pack_job_id<>'' THEN excluded.pack_state ELSE applications.pack_state END,
                       evidence_status=excluded.evidence_status,
                       last_source_check=CASE WHEN excluded.last_source_check<>'' THEN excluded.last_source_check ELSE applications.last_source_check END,
                       updated_at=excluded.updated_at
