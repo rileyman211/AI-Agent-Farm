@@ -1714,6 +1714,16 @@ class WorkflowEngine:
             path = (parsed.path or '').rstrip('/')
             query = ('?' + parsed.query) if parsed.query else ''
             return f'{parsed.scheme.lower()}://{parsed.netloc.lower()}{path}{query}'
+
+        def blocked_cash_url(value):
+            raw = str(value or '').strip()
+            try:
+                host = (urlparse(raw).hostname or '').lower().strip('.')
+            except Exception:
+                return True
+            blocked = ('upwork.com', 'fiverr.com', 'etsy.com', 'freelancer.com', 'freelancer.in')
+            return not host or any(host == x or host.endswith('.' + x) for x in blocked)
+
         fetched = set()
         ats_jobs_by_url = {}
         for row in mission.get('host_tool_audit') or []:
@@ -1762,6 +1772,15 @@ class WorkflowEngine:
                     or ''
                 ).strip()
                 compact_key = norm_url(compact_url)
+                if blocked_cash_url(compact_url):
+                    rejected.append({
+                        'buyer_name': str(candidate.get('buyer_name') or candidate.get('company') or 'UNKNOWN')[:200],
+                        'reason': 'host rejected discovery row: blocked marketplace or invalid application/source host',
+                        'source_opened': False,
+                        'application_opened': False,
+                    })
+                    changed += 1
+                    continue
                 direct_alias = (
                     str(candidate.get('buyer_type') or '').strip().lower() == 'direct_employer_role'
                     or str(candidate.get('offer_id') or '').strip().lower() == 'direct_employer_application'
@@ -2255,9 +2274,15 @@ class WorkflowEngine:
                         or application_url
                     )
                     source_ok = bool(sources or verification_sources or role_url or application_url)
-                    current = verification.get('current_open_verification')
-                    zero = verification.get('zero_upfront_verification')
-                    app = verification.get('application_path_verification')
+                    current = verification.get('current_open')
+                    if current is None:
+                        current = verification.get('current_open_verification')
+                    zero = verification.get('zero_upfront')
+                    if zero is None:
+                        zero = verification.get('zero_upfront_verification')
+                    app = verification.get('application_path')
+                    if app is None:
+                        app = verification.get('application_path_verification')
                     verified_verdict = str(verification.get('final_verdict') or '').strip().lower() in {
                         'verified', 'pass', 'current', 'open', 'qualified'
                     }
@@ -2285,13 +2310,25 @@ class WorkflowEngine:
                                 raw['human_only_fields'] = cleaned_human
                                 changed += 1
                     if direct_employer and verified_verdict and application_url.startswith(('http://', 'https://')):
-                        # Direct ATS/employer roles use a simpler schema than B2B
-                        # prospects. A verified current role plus a direct public
-                        # application URL is sufficient evidence; do not require
-                        # legacy public_contact/current_open_verification booleans.
-                        current = True if current is None else current
-                        zero = True if zero is None else zero
-                        app = True if app is None else app
+                        # Direct ATS/employer roles may use a simpler schema than B2B
+                        # prospects, but CURRENT/OPEN status must be explicit from this
+                        # run. Never infer "open" merely because a URL returned HTTP 200:
+                        # expired/filled ATS pages often remain reachable.
+                        try:
+                            app_host = (urlparse(application_url).hostname or '').lower().strip('.')
+                        except Exception:
+                            app_host = ''
+                        blocked_hosts = ('upwork.com', 'fiverr.com', 'etsy.com', 'freelancer.com', 'freelancer.in')
+                        if not app_host or any(app_host == h or app_host.endswith('.' + h) for h in blocked_hosts):
+                            verified_verdict = False
+                            current = False
+                            zero = False
+                            app = False
+                        else:
+                            # Free direct ATS/application URLs are sufficient for the
+                            # zero-upfront/application-path booleans, but not freshness.
+                            zero = True if zero is None else zero
+                            app = True if app is None else app
                     name_key = _buyer_key(raw.get('buyer_name'))
                     role_key = _role_key(raw)
                     if direct_employer and role_key:
