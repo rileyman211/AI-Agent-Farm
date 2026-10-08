@@ -213,6 +213,20 @@ def configure(platform: str) -> None:
     print("Restart ULTRON so the runtime receives the updated environment.")
 
 
+def audit(platform: str) -> None:
+    if platform == "youtube_shorts":
+        ok = _yes("Has this Google/YouTube API project cleared the review needed for non-private uploads?")
+        _set_user_env("ULTRON_YOUTUBE_PUBLIC_UPLOAD_AUDITED", "1" if ok else "0")
+        print("YouTube public-upload audit gate " + ("enabled." if ok else "disabled."))
+    elif platform == "tiktok":
+        ok = _yes("Has the TikTok Direct Post client passed the audit required for public posting?")
+        _set_user_env("ULTRON_TIKTOK_DIRECT_POST_AUDITED", "1" if ok else "0")
+        print("TikTok public Direct Post audit gate " + ("enabled." if ok else "disabled."))
+    else:
+        raise SystemExit("Audit gate helper is only for youtube_shorts or tiktok.")
+    print("Restart ULTRON so the running service inherits the updated audit gate.")
+
+
 def status() -> None:
     configs = _load()
     rows = [_platform_status(pid, cfg) for pid, cfg in configs.items()]
@@ -228,9 +242,13 @@ def main():
         "platform",
         choices=["youtube_shorts", "tiktok", "instagram_reels", "facebook_reels"],
     )
+    a = sub.add_parser("audit")
+    a.add_argument("platform", choices=["youtube_shorts", "tiktok"])
     args = p.parse_args()
     if args.cmd == "status":
         status()
+    elif args.cmd == "audit":
+        audit(args.platform)
     else:
         configure(args.platform)
 
