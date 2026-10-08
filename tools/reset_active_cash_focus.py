@@ -5,7 +5,7 @@ _ULTRON_GUARD_ROOT = _ULTRON_GUARD_PATH(__file__).resolve().parents[1]
 def _ultron_guard_cash_mode(path):
     try:
         data = _ULTRON_GUARD_JSON.loads(path.read_text(encoding="utf-8-sig"))
-        return bool(data.get("enabled")) and "CASH" in str(data.get("mode") or "").upper()
+        return bool(data.get("enabled")) and any(marker in str(data.get("mode") or "").upper() for marker in ("CASH", "CAPITAL_FLEXIBLE_REVENUE_LAUNCH"))
     except Exception:
         return False
 
