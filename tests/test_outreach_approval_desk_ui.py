@@ -47,6 +47,7 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('ATTRIBUTION REJECTIONS', app)
         self.assertIn('NO SEND TIMESTAMP', app)
         self.assertIn('NO PROVIDER TIMESTAMP', app)
+        self.assertIn('UNSUPPORTED PROVIDER EVENT', app)
         self.assertIn('PRE-SEND', app)
         self.assertIn('OUTSIDE WINDOW', app)
         self.assertIn('LOW_SAMPLE_SIGNAL', app)
