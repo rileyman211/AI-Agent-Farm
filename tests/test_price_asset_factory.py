@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 from PIL import Image
 import pymupdf
@@ -31,6 +32,13 @@ class PriceAssetFactoryTests(unittest.TestCase):
                     self.assertGreater(len(doc[0].get_text()), 200)
                 self.assertTrue(path.with_suffix(".preview.png").exists())
             self.assertIn("_INTERNAL.pdf", results["C"].name)
+            zip_file = root / "files" / "Le_s_Alterations_Owner_Review_A_B_ONLY.zip"
+            self.assertTrue(zip_file.exists())
+            with ZipFile(zip_file) as package:
+                names = package.namelist()
+                self.assertEqual(len(names), 2)
+                self.assertTrue(all("_Asset_A_" in n or "_Asset_B_" in n for n in names))
+                self.assertFalse(any("_Asset_C_" in n for n in names))
             manifest = json.loads((root / "files" / "media_manifest.json").read_text())
             self.assertEqual(len(manifest["prospects"][0]["visuals"]), 2)
             self.assertTrue(all(x["depicts_real_business"] is False
