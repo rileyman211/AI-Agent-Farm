@@ -1,8 +1,8 @@
 {
-  "version": 2,
-  "mode": "ZERO_UPFRONT_CONVERSION_ENGINE",
+  "version": 3,
+  "mode": "CAPITAL_FLEXIBLE_CONVERSION_ENGINE",
   "sender_email": "pricemarketing727@gmail.com",
-  "goal": "Generate qualified buyer conversations and verified live Stripe payments from the three approved low-ticket Price Marketing offers without paid ads or marketplace spend.",
+  "goal": "Generate verified sales and larger scoped service contracts via existing live Stripe products, improved organic outreach and optionally paid acquisition after funnel validation, with no preset startup budget ceiling.",
   "daily_limits": {
     "candidates_researched": 30,
     "qualified_leads": 10,
@@ -92,5 +92,22 @@
     "connector_work_allowed_operations": [
       "create_draft"
     ]
+  },
+  "paid_marketing_policy": {
+    "paid_ads_eligible": true,
+    "automatic_budget_allocation": false,
+    "charge_requires_explicit_approval": true,
+    "prerequisites": [
+      "verified offer and actual fulfillment",
+      "landing page opens on desktop/mobile",
+      "attribution or conversion measurement",
+      "clear return-on-spend stop criteria and ad/platform compliance"
+    ],
+    "no_promised_sales_or_roi": true
+  },
+  "service_expansion": {
+    "google_seo_hourly_target_usd": 80,
+    "google_business_profile_refresh": "flat rate only after scope and price review",
+    "not_yet_live_checkout": true
   }
 }
