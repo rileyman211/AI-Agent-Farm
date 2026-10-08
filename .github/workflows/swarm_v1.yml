@@ -1,5 +1,10 @@
 name: ULTRON Swarm v1
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+
 on:
   push:
     branches: [main, ultron-swarm-v1-current]
