@@ -141,7 +141,7 @@ class RevenueEngineTests(unittest.TestCase):
             m=next(x for x in self.store.state['missions'] if x['id']==mid)
             if m['status']==status:return m
             time.sleep(.05)
-        self.fail(f'mission did not reach {status}')
+        self.fail(f'mission did not reach {status}; actual={m.get("status")}; error={m.get("error")}; stage={m.get("next_stage_id")}; revisions={m.get("revision_count")}; recovery={m.get("recovery_required")}')
 
     def test_price_marketing_pack_builds_five_outputs_revises_and_waits_for_commander(self):
         m=self.engine.create_mission('Prospect pack','BUSINESS: Test Cafe\nKNOWN REVIEW COUNT: 80\nKNOWN WEBSITE STATUS: dated\nUNKNOWN owner name.','price_marketing_revenue','auto')
