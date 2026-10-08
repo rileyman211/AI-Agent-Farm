@@ -1,3 +1,4 @@
+# CI verification branch for Supervisor v2
 import tempfile
 import threading
 import unittest
