@@ -1355,7 +1355,7 @@ class WorkflowEngine:
                 # queries are a safer discovery starting point, never evidence by themselves.
                 queries = [
                     '"St. Petersburg" "Florida" "shoe repair" "alterations" -jobs',
-                    '"St. Petersburg" "Florida" "Jamaican restaurant" "takeout" -jobs',
+                    '"St. Petersburg" "Florida" independent Jamaican restaurants takeout contact -jobs',
                     '"Pinellas Park" "Florida" "locally owned" "salon" "contact" -jobs',
                     '"St. Petersburg" "Florida" "auto repair" "contact" -jobs',
                 ]
