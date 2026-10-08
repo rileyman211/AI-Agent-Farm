@@ -22,7 +22,7 @@ class CapitalFlexibleLaunchPolicyTests(unittest.TestCase):
         market=read("config/fiverr_etsy_launch.json")
         self.assertTrue(market["capital_policy"]["payments_or_fees_not_yet_authorized"])
         # Budget eligibility is not actual authorization. False here means fees not authorized.
-        self.assertIn("paid",market["channel_boundaries"]["upwork"].lower())
+        self.assertIn("connects",market["channel_boundaries"]["upwork"].lower())
         names=[x["id"] for x in market["etsy"]["launch_products"]]
         self.assertEqual(names,["restaurant_starter_29"])
         self.assertIn("instant",market["launch_law"][-1].lower())
