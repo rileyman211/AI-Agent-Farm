@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "status": "LAUNCH_PREP_ACTIVE",
+  "account_email": "pricemarketing727@gmail.com",
+  "objective": "Get sellable Fiverr services and Etsy digital products publication-ready today without confusing seller channels with job leads.",
+  "channel_boundaries": {
+    "fiverr": "Allowed only as an owned seller/service channel. Never ingest Fiverr marketplace jobs/gigs as cash-scout opportunities.",
+    "etsy": "Allowed only as an owned seller/digital-product channel. Never ingest Etsy listings as job leads.",
+    "upwork": "Still blocked until Riley explicitly changes the Connects/spend policy."
+  },
+  "fiverr": {
+    "account_state": "HUMAN SIGNUP/VERIFICATION REQUIRED unless an existing account is independently found later",
+    "proposed_gigs": [
+      {
+        "id": "gbp_audit",
+        "name": "Local Google Business Profile & visibility audit",
+        "positioning": "Specific local-presence audit and action plan; no ranking guarantees."
+      },
+      {
+        "id": "conversion_audit",
+        "name": "Local business landing-page conversion audit",
+        "positioning": "Specific page/CTA/friction audit with prioritized fixes; no conversion guarantees."
+      },
+      {
+        "id": "promo_pack",
+        "name": "Local business promo campaign pack",
+        "positioning": "Offer-specific social/Google/email-SMS promotional copy and asset specs; no outcome guarantees."
+      }
+    ],
+    "human_gates": [
+      "account creation",
+      "email/phone verification",
+      "identity/business verification if required",
+      "username/public profile choices",
+      "terms",
+      "Gig publication",
+      "any paid verification fee if presented"
+    ]
+  },
+  "etsy": {
+    "account_state": "EXISTING ACCOUNT DETECTED; SELLER ONBOARDING/PAYOUT SETUP NOT YET VERIFIED COMPLETE",
+    "launch_products": [
+      {
+        "id": "restaurant_starter_29",
+        "price_usd": 29,
+        "name": "Restaurant Direct-Order Starter Kit"
+      },
+      {
+        "id": "restaurant_growth_49",
+        "price_usd": 49,
+        "name": "Restaurant Growth Marketing Kit"
+      }
+    ],
+    "human_gates": [
+      "finish payout/banking and billing onboarding",
+      "identity/tax verification if requested",
+      "review and approve any one-time shop setup fee",
+      "approve listing fees",
+      "final listing publication"
+    ]
+  },
+  "launch_law": [
+    "No marketplace fee or paid verification charge may be authorized automatically.",
+    "No Gig/listing is called live until its public page is independently observed.",
+    "No sale is counted until platform payment/order evidence is observed.",
+    "Fiverr/Etsy seller channels do not relax the active_cash_buyer_scout ban on marketplace job leads.",
+    "Use ULTRON revision/QA before Riley sees a publication approval packet."
+  ]
+}
