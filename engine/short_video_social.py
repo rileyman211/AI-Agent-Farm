@@ -114,12 +114,14 @@ class ShortVideoSocialDesk:
         upload_root: Path,
         *,
         transport=None,
+        publication_recorder=None,
     ):
         self.config_path = Path(config_path)
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.upload_root = Path(upload_root)
         self.transport = transport or UrllibTransport()
+        self.publication_recorder = publication_recorder
         self.lock = threading.RLock()
         self.connectors = self._load_config()
         with closing(self.db()) as c, c:
@@ -566,7 +568,26 @@ class ShortVideoSocialDesk:
                 "INSERT INTO social_publish_audit(ts,event,plan_id,message) VALUES(?,?,?,?)",
                 (_utcnow(), "RECEIPT", plan["id"], f"platform state: {state}"),
             )
-        return self._receipt(plan["id"]) or {}
+        receipt = self._receipt(plan["id"]) or {}
+        if (
+            state == "PUBLISHED_CONFIRMED"
+            and public_url
+            and self.publication_recorder is not None
+        ):
+            try:
+                publication = self.publication_recorder({
+                    "mission_id": plan["mission_id"],
+                    "video_id": plan["video_id"],
+                    "platform": plan["platform"],
+                    "url": public_url,
+                    "platform_ref": platform_ref,
+                    "connector_receipt_id": receipt.get("id"),
+                    "published_at": receipt.get("completed_at") or _utcnow(),
+                })
+                receipt["publication_ledger"] = publication
+            except Exception as exc:
+                receipt["publication_ledger_error"] = str(exc)[:1000]
+        return receipt
 
     def refresh(self, data: dict[str, Any]) -> dict[str, Any]:
         plan = self._load_plan(str(data.get("plan_id") or ""))
