@@ -43,6 +43,13 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('OUTCOME OBSERVER', app)
         self.assertIn('READ-ONLY PROVIDER WORK', app)
         self.assertIn('Read-only observation jobs cannot send or approve email.', app)
+        self.assertIn('CAUSAL SALES ATTRIBUTION', app)
+        self.assertIn('ATTRIBUTION REJECTIONS', app)
+        self.assertIn('NO SEND TIMESTAMP', app)
+        self.assertIn('NO PROVIDER TIMESTAMP', app)
+        self.assertIn('PRE-SEND', app)
+        self.assertIn('OUTSIDE WINDOW', app)
+        self.assertIn('LOW_SAMPLE_SIGNAL', app)
 
 
 if __name__ == '__main__':
