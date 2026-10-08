@@ -87,6 +87,11 @@ class OutreachConnectorBridge:
                 );
                 '''
             )
+            cols = {str(x['name']) for x in c.execute('PRAGMA table_info(outreach_handoffs)')}
+            if 'reply_outcome' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_outcome TEXT NOT NULL DEFAULT ''")
+            if 'reply_summary' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_summary TEXT NOT NULL DEFAULT ''")
 
     def db(self):
         c = connect(self.path)
@@ -320,8 +325,8 @@ class OutreachConnectorBridge:
             if row['status'] != 'SEND_OBSERVED':
                 raise OutreachBridgeError('handoff has no observed send to attach a reply to')
             c.execute(
-                "UPDATE outreach_handoffs SET status='REPLY_OBSERVED',reply_message_id=?,updated_at=? WHERE id=?",
-                (msg, utcnow(), hid),
+                "UPDATE outreach_handoffs SET status='REPLY_OBSERVED',reply_message_id=?,reply_outcome=?,reply_summary=?,updated_at=? WHERE id=?",
+                (msg, outcome, summary, utcnow(), hid),
             )
             self._event(c, hid, 'REPLY_OBSERVED', f'{outcome}: {msg}: {summary}')
             case_id = int(row['case_id'])
