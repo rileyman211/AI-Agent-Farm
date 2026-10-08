@@ -152,7 +152,7 @@ def _b(spec, photo, output):
     _base(c,b,"ASSET B / CUSTOMER CONCEPT")
     _fill(c, 0, 388, WIDTH, 330, CREAM)
     _photo(c, photo, 282, 388, 330, 330)
-    _small_label(c, "Local tailoring  /  St. Petersburg", 37, 685, NAVY)
+    _small_label(c, b["type"] + "  /  " + b["city"], 37, 685, NAVY)
     _paragraph(c, spec["asset_b"]["headline"], 36, 652, 248,
                size=28, leading=33, bold=True, max_height=146)
     _paragraph(c, spec["asset_b"]["subheadline"], 37, 499, 237,
@@ -169,16 +169,18 @@ def _b(spec, photo, output):
         c.setFont("Times-Bold", 17)
         c.drawString(x+12,320,str(idx+1).zfill(2))
         _paragraph(c,item,x+37,326,119,size=9.1,leading=12,max_height=51)
-    _small_label(c,"Your garments, your fit",36,232,NAVY)
+    _small_label(c,spec["asset_b"].get("section_label") or b["type"],36,232,NAVY)
     _paragraph(c,spec["asset_b"]["closing"],36,213,534,size=12,
                leading=16.5,bold=True,max_height=42)
     _paragraph(c, b["address"] + ", " + b["city"],36,159,523,
                size=10,leading=13.5,max_height=29)
-    _paragraph(c,"Photo: " + spec["photo"]["attribution"] +
-               ". Licensed general tailoring photograph, NOT this business.",
+    caption = (". Verified authorized photo of this business." if
+               spec["photo"].get("depicts_real_business") is True else
+               ". Illustrative source photograph; NOT this business.")
+    _paragraph(c,"Photo: " + spec["photo"]["attribution"] + caption,
                36,119,530,size=7.4,leading=10,max_height=22)
-    _paragraph(c,"Photo license: https://creativecommons.org/licenses/by/2.0/",
-               36,99,530,size=7.6,leading=9,max_height=10)
+    _paragraph(c,"Photo rights: " + spec["photo"]["license_or_permission"],
+               36,99,530,size=7.1,leading=8.5,max_height=21)
     _paragraph(c,"Customer-facing private concept. Business approval required before public use.",
                36,82,530,size=7.6,leading=10,max_height=20)
     c.save()
@@ -190,7 +192,7 @@ def _c(spec, output):
     _base(c,b,"ASSET C",internal=True)
     _fill(c, 30, 626, 552, 75, CREAM, radius=8)
     _small_label(c,"Asset C  /  Internal personalized pitch",43,678,NAVY)
-    _paragraph(c,"Lead with the fitting-request idea, not a claim that their marketing is bad.",
+    _paragraph(c,spec["asset_c"].get("lead_with") or "Lead with the verified first-project opportunity, not criticism of the business.",
                43,658,525,size=13.3,leading=17,bold=True,max_height=42)
     boxes=[
       ("Contact / identity",spec["asset_c"]["contact"]),
@@ -209,7 +211,7 @@ def _c(spec, output):
     _small_label(c,"Evidence / status",33,123,NAVY)
     _paragraph(c,"; ".join(spec["evidence"]),33,110,539,
                size=7.7,leading=10,max_height=46)
-    _paragraph(c,"Do not send Asset C. Business decision-maker not independently identified.",
+    _paragraph(c,"Do not send Asset C. Verify all decision-maker claims before outreach.",
                33,57,538,size=7.5,leading=10,max_height=15)
     c.save()
 
@@ -248,7 +250,7 @@ def build(spec_file, photo_file, out_dir):
     from zipfile import ZipFile, ZIP_DEFLATED
     checks={}
     required={"A":["Three growth moves","30-day plan","Opportunity to test"],
-              "B":[b["name"],b["phone"],"NOT this business"],
+              "B":[b["name"],b["phone"]],
               "C":["INTERNAL - DO NOT SEND","Evidence / status"]}
     for role,path in paths.items():
         doc=pymupdf.open(str(path))
@@ -270,10 +272,10 @@ def build(spec_file, photo_file, out_dir):
                       "render_preview":str(png),"page_count":len(doc),
                       "text_chars":len(text),"mechanical_check":"PASS"}
     media={"version":1,"prospects":[{"prospect_id":spec["prospect_id"],
-       "visuals":[{"asset":role,"role":"hero","source_kind":"licensed_stock",
+       "visuals":[{"asset":role,"role":"hero","source_kind":photo_info["source_kind"],
        "source_url":photo_info["source_url"],
        "license_or_permission":photo_info["license_or_permission"],
-       "depicts_real_business":False,"approved_for_client_use":False,
+       "depicts_real_business":bool(photo_info.get("depicts_real_business",False)),"approved_for_client_use":False,
        "visual_description":photo_info["description"],"file_path":str(photo_file)}
        for role in ("A","B")]}]}
     (out/"media_manifest.json").write_text(json.dumps(media,indent=2),encoding="utf-8")
