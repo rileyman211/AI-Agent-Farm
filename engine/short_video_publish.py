@@ -351,6 +351,66 @@ class ShortVideoPublishDesk:
             )
         return result
 
+    def record_connector_publication(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Record a platform-confirmed public post from the social connector desk."""
+        mission_id = str(data.get("mission_id") or "").strip()
+        video_id = str(data.get("video_id") or "").strip()
+        platform = str(data.get("platform") or "").strip()
+        url = self._public_url(platform, data.get("url"))
+        connector_receipt_id = str(data.get("connector_receipt_id") or "").strip()
+        platform_ref = str(data.get("platform_ref") or "").strip()
+        if not connector_receipt_id or not platform_ref:
+            raise ShortVideoPublishError("connector receipt id and platform reference are required")
+        self._approval(mission_id, video_id)
+        with closing(self.db()) as c:
+            pkg = c.execute(
+                "SELECT 1 FROM upload_packages WHERE mission_id=? AND video_id=? AND platform=?",
+                (mission_id, video_id, platform),
+            ).fetchone()
+        if not pkg:
+            raise ShortVideoPublishError("prepare the platform upload package before connector publication")
+
+        published_at = str(data.get("published_at") or _now())
+        try:
+            stamp = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+        except Exception as exc:
+            raise ShortVideoPublishError("connector published_at must be ISO date/time") from exc
+        if stamp.tzinfo is None or stamp.utcoffset() is None:
+            raise ShortVideoPublishError("connector published_at timezone is required")
+        result = {
+            "id": uuid.uuid4().hex,
+            "mission_id": mission_id,
+            "video_id": video_id,
+            "platform": platform,
+            "url": url,
+            "published_at": stamp.astimezone(timezone.utc).isoformat(),
+            "reported_at": _now(),
+            "verified_live": True,
+            "state": "PUBLICATION_CONFIRMED_BY_CONNECTOR",
+            "connector_receipt_id": connector_receipt_id,
+            "platform_ref": platform_ref,
+        }
+        with self.lock, closing(self.db()) as c, c:
+            prior = c.execute(
+                "SELECT * FROM publications WHERE mission_id=? AND video_id=? AND platform=? AND url=?",
+                (mission_id, video_id, platform, url),
+            ).fetchone()
+            if prior:
+                existing = dict(prior)
+                existing["verified_live"] = bool(existing["verified_live"])
+                existing["state"] = "PUBLICATION_CONFIRMED_BY_CONNECTOR"
+                existing["connector_receipt_id"] = connector_receipt_id
+                existing["platform_ref"] = platform_ref
+                return existing
+            c.execute(
+                "INSERT INTO publications VALUES(?,?,?,?,?,?,?,?)",
+                (
+                    result["id"], mission_id, video_id, platform, url,
+                    result["published_at"], result["reported_at"], 1,
+                ),
+            )
+        return result
+
     def record_metrics(self, data: dict[str, Any]) -> dict[str, Any]:
         if data.get("confirmed_observed") is not True:
             raise ShortVideoPublishError("confirm these are observed platform measurements")

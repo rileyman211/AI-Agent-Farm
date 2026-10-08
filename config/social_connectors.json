@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "policy": "All social publishing connectors are disabled until the operator completes platform app/account authorization and explicitly enables the connector. Credentials are read from environment variables only and are never written to GitHub.",
+  "connectors": [
+    {
+      "id": "youtube_shorts",
+      "kind": "youtube_data_api",
+      "enabled": false,
+      "api_base": "https://www.googleapis.com",
+      "access_token_env": "ULTRON_YOUTUBE_ACCESS_TOKEN",
+      "default_privacy": "private",
+      "public_upload_audited": false,
+      "notes": "Requires OAuth authorization including youtube.upload. Public/unlisted execution is blocked unless public_upload_audited is explicitly set true after the Google API project is eligible."
+    },
+    {
+      "id": "tiktok",
+      "kind": "tiktok_content_posting",
+      "enabled": false,
+      "api_base": "https://open.tiktokapis.com",
+      "access_token_env": "ULTRON_TIKTOK_ACCESS_TOKEN",
+      "default_privacy": "SELF_ONLY",
+      "direct_post_audited": false,
+      "ai_generated_default": true,
+      "notes": "Requires a registered TikTok developer app and video.publish authorization. PUBLIC_TO_EVERYONE is blocked until direct_post_audited is explicitly true."
+    },
+    {
+      "id": "instagram_reels",
+      "kind": "instagram_graph_reels",
+      "enabled": false,
+      "api_base": "https://graph.facebook.com",
+      "access_token_env": "ULTRON_INSTAGRAM_ACCESS_TOKEN",
+      "user_id_env": "ULTRON_INSTAGRAM_USER_ID",
+      "graph_version_env": "ULTRON_META_GRAPH_VERSION",
+      "allowed_video_url_hosts": [],
+      "share_to_feed": true,
+      "notes": "Instagram Reels publishing requires an Instagram professional account and a publicly fetchable HTTPS video URL from an operator-allowlisted host."
+    },
+    {
+      "id": "facebook_reels",
+      "kind": "facebook_graph_reels",
+      "enabled": false,
+      "api_base": "https://graph.facebook.com",
+      "access_token_env": "ULTRON_FACEBOOK_PAGE_ACCESS_TOKEN",
+      "page_id_env": "ULTRON_FACEBOOK_PAGE_ID",
+      "graph_version_env": "ULTRON_META_GRAPH_VERSION",
+      "notes": "Facebook Reels publishing targets a Page and uses a Page access token. Local MP4 upload is supported after separate publish approval."
+    }
+  ]
+}
