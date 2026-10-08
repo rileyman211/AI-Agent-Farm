@@ -108,6 +108,16 @@ class GmailObserverWorkerTests(unittest.TestCase):
         self.assertIn("/api/price-marketing-outcome-observer/lease", source)
         self.assertIn("/api/price-marketing-outcome-observer/complete", source)
 
+    def test_live_launcher_starts_observer_sidecar_hidden(self):
+        root = Path(worker.__file__).resolve().parent
+        live = (root / "ULTRON_LIVE_WINDOWS.bat").read_text(encoding="utf-8").lower()
+        starter = (root / "ULTRON_START_PRICE_MARKETING_GMAIL_OBSERVER_WINDOWS.ps1").read_text(encoding="utf-8").lower()
+        self.assertIn("ultron_start_price_marketing_gmail_observer_windows.ps1", live)
+        self.assertIn("-windowstyle hidden", live)
+        self.assertIn("ultron_price_marketing_gmail_observer_windows.py", starter)
+        self.assertIn("get-ciminstance win32_process", starter)
+        self.assertIn("pythonw.exe", starter)
+
     def test_complete_work_only_reports_read_only_observation_receipt(self):
         calls = []
         def fake(url, *, method="GET", headers=None, payload=None, timeout=20):
