@@ -171,11 +171,13 @@ class ShortVideoPublishDeskTests(unittest.TestCase):
         self.assertEqual(brief["total_observed_views"], 70)
         self.assertEqual(len(brief["top_performers"]), 2)
 
+        self.assertEqual(len(self.automation.calls), 1)
         queued = self.desk.queue_next_batch({
             "mission_id": self.mission,
             "confirm": "QUEUE NEXT VIDEO BATCH",
         })
         self.assertEqual(queued["job_id"], "job-next-1")
+        self.assertEqual(queued["state"], "REUSED")
         self.assertEqual(len(self.automation.calls), 1)
         pack_id, params, _, kwargs = self.automation.calls[0]
         self.assertEqual(pack_id, "short_video_media_farm")
