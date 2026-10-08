@@ -25,6 +25,7 @@ from engine.connectors import ExternalActionBroker
 from engine.recipes import ActionRecipeRegistry
 from engine.packs import WorkflowPackRegistry
 from engine.queueing import AutomationQueue, QueueError
+from engine.agent_supervisor import AgentSupervisor
 from engine.commander import CommanderBatchRouter, CommanderBatchError
 from engine.revenue import PriceMarketingRevenueOS, RevenueError
 from engine.readiness import RevenueLaunchDoctor, ReadinessError
@@ -88,7 +89,7 @@ def default_state():
     return {
         'version': '0.50', 'booted_at': utcnow(), 'event_seq': 0,
         'missions': [], 'events': [], 'agents': [],
-        'runtime': {'mode': MODE, 'event_stream': True, 'workspace_tools': True, 'watcher': True, 'semantic_ingestion': True, 'provider_bridge': provider.name if 'provider' in globals() else MODE, 'native_provider_projection': MODE == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'client_conversion_os': True, 'truthful_signed_paid_attestations': True, 'client_onboarding_gate': True, 'fulfillment_kickoff_queue': True, 'digital_marketplace_truth_ledger': True, 'money_lane_control_plane': True, 'live_commander_launch_desk': True, 'canonical_lane_merge': True, 'revision_acceptance_gate': True, 'client_delivery_packets': True, 'content_publication_desk': True, 'affiliate_truth_ledger': True, 'external_evidence_vault': True, 'active_cash_engine': True, 'non_price_cash_first': True, 'active_cash_buyer_scout': True, 'buyer_scout_auto_import': True, 'autonomous_buyer_scout': True, 'cash_closer_desk': True, 'human_approved_outreach': True, 'connector_handoff_bridge': True, 'gmail_draft_handoff': True, 'provider_id_sync': True, 'payment_close_router': True, 'verified_paid_fulfillment': True, 'connector_work_queue': True, 'connector_receipt_gate': True, 'payment_connector_bridge': True, 'stripe_payment_links_bridge': True, 'stripe_settlement_receipt_bridge': True, 'stripe_settlement_reconciliation': True, 'stripe_payout_observation_journal': True, 'idempotent_paid_fulfillment': True, 'direct_stripe_sales_router': True, 'morning_launch_queue': True, 'commander_one_prompt': True, 'commander_build_only': True, 'passive_publication_truth_ledger': True},
+        'runtime': {'mode': MODE, 'event_stream': True, 'workspace_tools': True, 'watcher': True, 'semantic_ingestion': True, 'provider_bridge': provider.name if 'provider' in globals() else MODE, 'native_provider_projection': MODE == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'agent_supervisor': True, 'agent_supervisor': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'client_conversion_os': True, 'truthful_signed_paid_attestations': True, 'client_onboarding_gate': True, 'fulfillment_kickoff_queue': True, 'digital_marketplace_truth_ledger': True, 'money_lane_control_plane': True, 'live_commander_launch_desk': True, 'canonical_lane_merge': True, 'revision_acceptance_gate': True, 'client_delivery_packets': True, 'content_publication_desk': True, 'affiliate_truth_ledger': True, 'external_evidence_vault': True, 'active_cash_engine': True, 'non_price_cash_first': True, 'active_cash_buyer_scout': True, 'buyer_scout_auto_import': True, 'autonomous_buyer_scout': True, 'cash_closer_desk': True, 'human_approved_outreach': True, 'connector_handoff_bridge': True, 'gmail_draft_handoff': True, 'provider_id_sync': True, 'payment_close_router': True, 'verified_paid_fulfillment': True, 'connector_work_queue': True, 'connector_receipt_gate': True, 'payment_connector_bridge': True, 'stripe_payment_links_bridge': True, 'stripe_settlement_receipt_bridge': True, 'stripe_settlement_reconciliation': True, 'stripe_payout_observation_journal': True, 'idempotent_paid_fulfillment': True, 'direct_stripe_sales_router': True, 'morning_launch_queue': True, 'commander_one_prompt': True, 'commander_build_only': True, 'passive_publication_truth_ledger': True},
         'metrics': {
             'runs': 0, 'completed': 0, 'failed': 0, 'cancelled': 0, 'revisions': 0, 'spend': 0.0,
             'input_tokens': 0, 'output_tokens': 0, 'tool_writes': 0, 'triggered': 0, 'ingested_files': 0, 'extracted_chars': 0, 'provider_events': 0, 'provider_tool_events': 0, 'quality_downgrades': 0, 'budget_failures': 0, 'recovered_missions': 0, 'approval_requests': 0, 'approvals': 0, 'approval_rejections': 0, 'approval_stale': 0, 'memories_committed': 0, 'memory_candidates': 0, 'evidence_sources': 0, 'tool_backed_sources': 0, 'power_grants': 0, 'power_revokes': 0, 'host_tool_requests': 0, 'host_tool_execs': 0, 'host_tool_denials': 0, 'external_action_plans': 0, 'external_action_approvals': 0, 'external_action_rejections': 0, 'external_action_execs': 0, 'external_action_failures': 0, 'external_action_uncertain': 0, 'action_recipe_plans': 0, 'raw_external_action_blocks': 0, 'automation_jobs_queued': 0, 'automation_jobs_started': 0, 'automation_schedule_fires': 0,
@@ -217,6 +218,8 @@ fulfillment = FulfillmentService(automation)
 client_projects = ClientProjects(automation, fulfillment, store, workspace)
 client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery')
 automation.start()
+agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20))
+agent_supervisor.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)
 launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store, host_tools=host_tools)
@@ -464,6 +467,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response({'packs': workflow_packs.list()})
         if parsed.path == '/api/automation':
             return self.json_response(automation.snapshot())
+        if parsed.path == '/api/agent-supervisor':
+            return self.json_response(agent_supervisor.snapshot())
         if parsed.path == '/api/commander':
             return self.json_response(commander.snapshot())
         if parsed.path == '/api/passive-launch':
@@ -1074,4 +1079,8 @@ if __name__ == '__main__':
         server.serve_forever()
     except KeyboardInterrupt:
         watcher.stop()
+        try:
+            agent_supervisor.stop()
+        except Exception:
+            pass
         print('\nShutting down.')
