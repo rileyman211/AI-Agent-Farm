@@ -200,6 +200,7 @@ def execute(parsed: dict):
                 "next_action": supervisor.get("next_action"),
                 "agent_health": supervisor.get("agent_health") or [],
                 "pack_health": supervisor.get("pack_health") or [],
+                "yield": supervisor.get("yield") or {},
                 "active_quarantines": (supervisor.get("active_quarantines") or [])[:5],
                 "advisory_quarantine_count": len(supervisor.get("advisory_quarantine") or []),
                 "recent_recoveries": (supervisor.get("recoveries") or [])[:5],
