@@ -993,6 +993,28 @@ class WorkflowEngine:
             'role_urls': role_urls,
         }
 
+    def _price_scout_empty_discovery(self, mission_id: str) -> bool:
+        """Fail fast on source-empty local scouting instead of repeating QA loops.
+
+        Requires the model's discovery AND final shortlist to be explicitly empty.
+        It does not claim the market has no leads; the research source failed to
+        yield any verifiable local candidates.
+        """
+        try:
+            workspace = self.workspace.root(mission_id)
+            research = json.loads((workspace / 'intelligence' / 'candidate_research.json').read_text(encoding='utf-8'))
+            shortlist = json.loads((workspace / 'output' / 'prospect_shortlist.json').read_text(encoding='utf-8'))
+            return bool(
+                isinstance(research, dict)
+                and isinstance(research.get('candidates'), list)
+                and len(research['candidates']) == 0
+                and isinstance(shortlist, dict)
+                and all(isinstance(shortlist.get(k), list) and not shortlist[k]
+                        for k in ('strong_leads', 'possibilities'))
+            )
+        except (OSError, ValueError, TypeError, KeyError):
+            return False
+
     @staticmethod
     def _fallback_web_search_actions(mission: Dict[str, Any]) -> list[Dict[str, Any]]:
         """Host-owned bounded research fallback for small local models.
@@ -1326,13 +1348,24 @@ class WorkflowEngine:
         elif kind == 'price_marketing_scout':
             params = (mission.get('workflow_pack') or {}).get('params') or {}
             raw_area = ' '.join(str(params.get('area') or 'St. Petersburg, FL').split())[:140]
-            area = 'St. Petersburg Florida' if 'st. petersburg' in raw_area.lower() else raw_area.replace('/', ' ')
-            queries = [
-                f'{area} independent restaurants catering official website contact',
-                f'{area} roofing HVAC plumbing contractor repair service official website contact',
-                f'{area} salons barber spa specialty retail official website booking contact',
-                f'{area} auto repair local retail service business official website contact',
-            ]
+            is_st_pete = any(token in raw_area.lower() for token in ('st. petersburg', 'st petersburg', 'st pete', 'pinellas'))
+            if is_st_pete:
+                # The unquoted token "St" previously produced unrelated STMicroelectronics
+                # and St Peter's Health results. Quoted place names and category-specific
+                # queries are a safer discovery starting point, never evidence by themselves.
+                queries = [
+                    '"St. Petersburg" "Florida" "shoe repair" "alterations" -jobs',
+                    '"St. Petersburg" "Florida" "Jamaican restaurant" "takeout" -jobs',
+                    '"Pinellas Park" "Florida" "locally owned" "salon" "contact" -jobs',
+                    '"St. Petersburg" "Florida" "auto repair" "contact" -jobs',
+                ]
+            else:
+                place = '"' + raw_area.replace('/', ' ').replace('"', '') + '"'
+                queries = [
+                    f'{place} independent restaurant catering contact -jobs',
+                    f'{place} tailor alterations shoe repair phone -jobs',
+                    f'{place} salons local services website -jobs',
+                ]
         elif pack_id == 'money_opportunity_scout':
             queries = [
                 'remote freelance immediate hire research presentation content editing',
@@ -1473,6 +1506,23 @@ class WorkflowEngine:
                 title = ' '.join(str(rows[rank].get('title') or '').lower().split())
                 haystack = title + ' ' + path.lower()
                 if local_business_mode:
+                    # A search hit for "St" is NOT proof it is a St Petersburg business.
+                    # Skip generic global/medical/technology hits before using scarce fetch
+                    # slots. Real local webpages without a geographic hint remain unknown;
+                    # do not infer they are closed, bad prospects or missing a website.
+                    local_text = ' '.join((
+                        title,
+                        str(rows[rank].get('snippet') or '').lower(),
+                        path.lower(), host
+                    ))
+                    local_markers = (
+                        'st. petersburg', 'st petersburg', 'saint petersburg',
+                        'st pete', 'pinellas', '33701', '33702', '33703', '33704',
+                        '33705', '33706', '33707', '33708', '33709', '33710',
+                        '33711', '33712', '33713', '33714', '33715', 'florida'
+                    )
+                    if not any(marker in local_text for marker in local_markers):
+                        continue
                     seen.add(url)
                     actions.append({'tool': 'web.fetch', 'url': url, 'max_chars': 4000})
                     if len(actions) >= max(1, min(8, int(max_actions))):
@@ -3201,9 +3251,21 @@ class WorkflowEngine:
                         mission['qa_feedback'] = decision.get('instructions', '') or '; '.join(decision.get('reasons', []))
                         revision_scope = str(workflow.get('revision_scope') or 'global').lower()
                         limit_count = stage_counts[stage_id] if revision_scope == 'per_stage' else mission['revision_count']
+                        no_local_sources = bool(
+                            mission.get('workflow_id') == 'price_marketing_scout'
+                            and stage_id == 'qa'
+                            and self._price_scout_empty_discovery(mission_id)
+                        )
+                        if no_local_sources:
+                            # No extra Ollama/QA retries can validate evidence that was never
+                            # discovered. Stop immediately and surface the correct blocker.
+                            limit_count = mission['max_revisions'] + 1
                         if limit_count > mission['max_revisions']:
                             mission['status'] = 'FAILED'
-                            mission['error'] = 'QA revision limit exceeded'
+                            mission['error'] = (
+                                'NO_SOURCE_BACKED_LOCAL_CANDIDATES: empty discovery; refresh local search provider, then start a new scout run'
+                                if no_local_sources else 'QA revision limit exceeded'
+                            )
                             mission['completed_at'] = utcnow()
                             self.store.state['metrics']['failed'] += 1
                             terminal = True
