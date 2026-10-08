@@ -218,6 +218,50 @@ def build_request(request_path: Path, spec_file: Path, photo: Path, out: Path, *
     return result
 
 
+
+def run_ready_batch(requests_dir: Path, specs_dir: Path, output_dir: Path, limit: int = 8):
+    """Process source-backed authored specs when they appear. Never sends Gmail."""
+    if limit < 1 or limit > 20:
+        raise ValueError("limit must be 1..20")
+    results, holds = [], []
+    files=sorted(requests_dir.glob("*.json")) if requests_dir.is_dir() else []
+    for request_path in files:
+        pid=request_path.stem
+        spec_path=specs_dir/(pid+".json")
+        if not spec_path.is_file():
+            holds.append({"prospect_id":pid,"reason":"NEEDS_FORGE_AUTHORED_SOURCE_BACKED_SPEC"})
+            continue
+        try:
+            spec=_read_json(spec_path)
+            photo=Path(str((spec.get("photo") or {}).get("file_path") or ""))
+            if not photo.is_absolute() or not photo.is_file():
+                holds.append({"prospect_id":pid,"reason":"NEEDS_EXISTING_LICENSED_LOCAL_PHOTO"})
+                continue
+            folder=output_dir/pid
+            if (folder/"handoff_build_status.json").exists():
+                prev=_read_json(folder/"handoff_build_status.json")
+                if prev.get("status") in ("DRAFT_REVIEW_ONLY_NO_SEND","HOLD_MISSING_PUBLIC_CONTACT"):
+                    holds.append({"prospect_id":pid,"reason":"EXISTING_REVIEW_PACKET_NO_DUPLICATE"})
+                    continue
+            result=build_request(request_path,spec_path,photo,folder)
+            results.append(result)
+        except Exception as exc:
+            holds.append({"prospect_id":pid,"reason":"QA_BLOCKED: "+str(exc)[:200]})
+        if len(results)>=limit:
+            break
+    all_review=[]
+    for result in results:
+        row=_read_json(Path(result["review_queue"]))["prospects"][0]
+        all_review.append(row)
+    summary={"status":"INTERNAL_REVIEW_ONLY_NO_SEND","requests_seen":len(files),
+             "built":len(results),"results":results,"held":holds,"no_email_sent":True}
+    _save_json(output_dir/"batch_status.json",summary)
+    # Never equate JSON review rows with actual Gmail draft creation or user approval.
+    _save_json(output_dir/"online_outreach_review_queue.json",{"prospects":all_review,
+               "status":"LOCAL_JSON_REVIEW_QUEUE_NOT_GMAIL_DRAFTS",
+               "no_external_actions":True})
+    return summary
+
 def main():
     parser=argparse.ArgumentParser()
     subs=parser.add_subparsers(dest="action",required=True)
@@ -231,12 +275,19 @@ def main():
     b.add_argument("--spec",type=Path,required=True)
     b.add_argument("--photo",type=Path,required=True)
     b.add_argument("--out",type=Path,required=True)
+    q=subs.add_parser("run-ready")
+    q.add_argument("--requests-dir",type=Path,required=True)
+    q.add_argument("--specs-dir",type=Path,required=True)
+    q.add_argument("--out",type=Path,required=True)
+    q.add_argument("--limit",type=int,default=8)
     args=parser.parse_args()
     try:
         if args.action=="stage":
             result=stage_shortlist(args.shortlist,args.crm_db,args.out,args.limit)
-        else:
+        elif args.action=="build":
             result=build_request(args.request,args.spec,args.photo,args.out)
+        else:
+            result=run_ready_batch(args.requests_dir,args.specs_dir,args.out,args.limit)
         print(json.dumps(result,indent=2))
     except Exception as exc:
         print(json.dumps({"ok":False,"error":str(exc),"no_email_sent":True}))
