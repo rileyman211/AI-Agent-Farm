@@ -133,6 +133,7 @@ class PriceMarketingReconciliationTests(unittest.TestCase):
         current = bridge.get(handoff["id"])
         self.assertEqual(event["status"], "APPLIED_UNAUTHORIZED_SEND")
         self.assertEqual(current["status"], "SEND_OBSERVED")
+        self.assertTrue(current["sent_observed_at"])
         self.assertEqual(
             current["send_authorization_status"],
             "NO_RECORDED_APPROVAL_AT_OBSERVATION",
@@ -201,7 +202,10 @@ class PriceMarketingReconciliationTests(unittest.TestCase):
         base["reply_thread_id"] = "thread-1"
         event = reconcile.record_gmail_reply(base)
         self.assertEqual(event["status"], "APPLIED_REPLY")
-        self.assertEqual(bridge.get(handoff["id"])["status"], "REPLY_OBSERVED")
+        replied = bridge.get(handoff["id"])
+        self.assertEqual(replied["status"], "REPLY_OBSERVED")
+        self.assertTrue(replied["sent_observed_at"])
+        self.assertTrue(replied["reply_observed_at"])
         self.assertEqual(len(closer.replies), 1)
 
     def test_verified_stripe_sale_routes_through_existing_truth_gate(self):
@@ -217,12 +221,16 @@ class PriceMarketingReconciliationTests(unittest.TestCase):
             "currency": "USD",
             "buyer": "Buyer",
             "customer_email": "buyer@example.com",
+            "provider_event_at": "2026-10-08T16:00:00+00:00",
+            "provider_event_kind": "stripe_checkout_session_created",
             "intake": {},
         }
         first = reconcile.record_stripe_sale(payload)
         second = reconcile.record_stripe_sale(payload)
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(first["status"], "APPLIED_VERIFIED_SALE")
+        self.assertEqual(first["detail"]["provider_event_at"], "2026-10-08T16:00:00+00:00")
+        self.assertEqual(first["detail"]["provider_event_kind"], "stripe_checkout_session_created")
         self.assertEqual(direct.snapshot()["summary"]["payments_observed"], 1)
 
         conflict = dict(payload)
