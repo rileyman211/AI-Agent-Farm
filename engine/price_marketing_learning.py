@@ -123,7 +123,7 @@ class PriceMarketingConversionLearning:
                 if _email(sale.get("customer_email")) != recipient or _text(sale.get("offer_id"), 120) != offer_id:
                     continue
                 ref = _text(sale.get("payment_reference"), 1000)
-                provider_at = _ts(sale.get("provider_paid_at"))
+                provider_at = _ts(sale.get("provider_event_at"))
                 if not sent or not sent_at:
                     causal_rejections["NO_SEND_TIMESTAMP"] += 1
                     continue
