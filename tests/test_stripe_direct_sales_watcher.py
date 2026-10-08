@@ -40,6 +40,7 @@ class StripeDirectSalesWatcherTests(unittest.TestCase):
             "amount_total": offer["expected_amount_cents"],
             "currency": "usd",
             "payment_intent": "pi_live_example",
+            "created": 1791475200,
             "metadata": {"ultron_offer": offer["offer_id"]},
             "customer_details": {"name": "Buyer", "email": "buyer@example.com"},
         }
@@ -52,6 +53,8 @@ class StripeDirectSalesWatcherTests(unittest.TestCase):
         self.assertEqual(payload["amount_cents"], 2900)
         self.assertEqual(payload["payment_link_id"], "plink_29")
         self.assertEqual(payload["confirm"], "RECONCILE VERIFIED LIVE STRIPE SALE")
+        self.assertEqual(payload["provider_event_kind"], "stripe_checkout_session_created")
+        self.assertEqual(payload["provider_event_at"], "2026-10-08T13:20:00+00:00")
         self.assertTrue(self.calls[0]["url"].endswith("/api/price-marketing-reconciliation/stripe-sale"))
 
     def test_service_custom_fields_become_intake(self):
