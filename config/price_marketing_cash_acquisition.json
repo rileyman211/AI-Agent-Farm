@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "mode": "ZERO_UPFRONT_CONVERSION_ENGINE",
   "sender_email": "pricemarketing727@gmail.com",
   "goal": "Generate qualified buyer conversations and verified live Stripe payments from the three approved low-ticket Price Marketing offers without paid ads or marketplace spend.",
@@ -79,5 +79,18 @@
     "fulfillment_queued",
     "delivered_orders"
   ],
-  "truth_boundary": "Research, a draft, a checkout link and a checkout start are not revenue. Only exact verified live Stripe payment evidence may create a sale record or paid-fulfillment job."
+  "truth_boundary": "Research and draft preparation may run automatically. Cold email sends require explicit exact-draft approval. Draft != approval != send != reply != sale. Only exact verified live Stripe payment evidence may create a sale record or paid-fulfillment job.",
+  "send_approval": {
+    "required_for_all_cold_email_sends": true,
+    "approval_scope": "single_exact_draft",
+    "require_request_sha256_match": true,
+    "require_gmail_draft_id_match": true,
+    "generic_next_step_is_not_approval": true,
+    "batch_approval_must_explicitly_identify_exact_drafts": true,
+    "modified_or_replaced_draft_requires_fresh_approval": true,
+    "followups_require_fresh_exact_draft_approval": true,
+    "connector_work_allowed_operations": [
+      "create_draft"
+    ]
+  }
 }
