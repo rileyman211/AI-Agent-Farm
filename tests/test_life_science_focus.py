@@ -30,8 +30,8 @@ class LifeScienceFocusTests(unittest.TestCase):
         self.assertTrue(set(data["allowed_offer_ids"]).issubset({
             "direct_employer_application", "ai_microservice", "white_label_fulfillment"
         }))
-        self.assertIn("direct employer", data["default_query"].lower())
-        self.assertIn("life-science", data["default_query"].lower())
+        self.assertIn("direct-employer", data["default_query"].lower())
+        self.assertIn("today cash", data["default_query"].lower())
         self.assertIn("jobs.lever.co", data.get("preferred_source_hosts") or [])
         joined = " ".join(data.get("rules") or []).lower()
         self.assertIn("upwork", joined)
