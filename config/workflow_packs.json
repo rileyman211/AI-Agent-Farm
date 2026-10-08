@@ -1,5 +1,5 @@
 {
-  "version": 44,
+  "version": 45,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -839,6 +839,35 @@
           "required": false,
           "default": "",
           "max_length": 12000
+        }
+      ]
+    },
+    {
+      "id": "fiverr_etsy_launch",
+      "label": "Fiverr + Etsy Same-Day Seller Launch",
+      "description": "Prepare Fiverr service Gigs and Etsy digital-product listings for publication today. Fiverr/Etsy are seller channels only, never job-lead sources. No spending or publishing without human approval.",
+      "enabled": true,
+      "workflow_id": "fiverr_etsy_launch",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 120000,
+      "stage_token_limit": 32000,
+      "title_template": "Fiverr + Etsy seller launch — {goal}",
+      "brief_template": "FIVERR + ETSY SELLER LAUNCH MODE.\nGOAL: {goal}\nACCOUNT EMAIL: {account_email}\n\nRead config/fiverr_etsy_launch.json and current Price Marketing product configs. Build publication-ready Fiverr profile/Gigs and Etsy listings from assets ULTRON can actually fulfill. Fiverr is allowed ONLY as our seller/service storefront; Etsy is allowed ONLY as our seller/digital-product storefront. They remain blocked as job-lead sources in active_cash_buyer_scout. Recheck current official platform requirements/fees before relying on them. Do not create duplicate accounts. Do not spend, accept optional paid programs, publish, accept an order, or perform identity/tax/payment setup without Riley. Stop at a final approval packet with exact human gates.",
+      "parameters": [
+        {
+          "name": "goal",
+          "label": "Launch goal",
+          "required": true,
+          "default": "Get Fiverr service Gigs and Etsy digital-product listings ready to publish today",
+          "max_length": 600
+        },
+        {
+          "name": "account_email",
+          "label": "Marketplace account email",
+          "required": true,
+          "default": "pricemarketing727@gmail.com",
+          "max_length": 200
         }
       ]
     }
