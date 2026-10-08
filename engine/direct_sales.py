@@ -4,6 +4,7 @@ import json
 import sqlite3
 import threading
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 
@@ -17,6 +18,24 @@ class DirectSaleError(ValueError):
 
 def _text(value: Any, limit: int) -> str:
     return str(value or '').strip()[:limit]
+
+
+def _provider_event(value: Any, kind: Any) -> tuple[str, str]:
+    raw = _text(value, 80)
+    event_kind = _text(kind, 80)
+    if not raw and not event_kind:
+        return '', ''
+    if not raw or not event_kind:
+        raise DirectSaleError('provider_event_at and provider_event_kind must be supplied together')
+    if event_kind != 'stripe_checkout_session_created':
+        raise DirectSaleError('unsupported provider_event_kind')
+    try:
+        dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+    except Exception as exc:
+        raise DirectSaleError('provider_event_at must be an ISO-8601 timestamp') from exc
+    if dt.tzinfo is None:
+        raise DirectSaleError('provider_event_at must include a timezone')
+    return dt.astimezone(timezone.utc).isoformat(), event_kind
 
 
 class DirectSaleIntakeRouter:
@@ -62,6 +81,11 @@ class DirectSaleIntakeRouter:
                 c.execute("ALTER TABLE direct_sale_receipts ADD COLUMN provider_event_at TEXT NOT NULL DEFAULT ''")
             if 'provider_event_kind' not in cols:
                 c.execute("ALTER TABLE direct_sale_receipts ADD COLUMN provider_event_kind TEXT NOT NULL DEFAULT ''")
+            if 'provider_paid_at' in cols:
+                c.execute(
+                    "UPDATE direct_sale_receipts SET provider_event_at=provider_paid_at,provider_event_kind='stripe_checkout_session_created' "
+                    "WHERE provider_event_at='' AND provider_paid_at<>''"
+                )
 
     def db(self):
         c = connect(self.path)
@@ -112,8 +136,9 @@ class DirectSaleIntakeRouter:
         buyer = _text(data.get('buyer') or clean_intake.get('business') or data.get('customer_email') or 'Direct Stripe buyer', 240)
         email = _text(data.get('customer_email'), 320)
         checkout_session_id = _text(data.get('checkout_session_id'), 300)
-        provider_event_at = _text(data.get('provider_event_at'), 80)
-        provider_event_kind = _text(data.get('provider_event_kind'), 80)
+        provider_event_at, provider_event_kind = _provider_event(
+            data.get('provider_event_at'), data.get('provider_event_kind')
+        )
         now = utcnow()
 
         with self.lock, closing(self.db()) as c, c:
