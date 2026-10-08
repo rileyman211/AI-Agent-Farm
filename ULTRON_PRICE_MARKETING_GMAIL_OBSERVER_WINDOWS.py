@@ -127,7 +127,8 @@ def _decode_fragment(value: bytes, limit: int = 3000) -> str:
 
 
 def classify_reply(text: str) -> str:
-    lowered = " " + re.sub(r"\s+", " ", str(text or "").lower()) + " "
+    raw = str(text or "").lower()
+    lowered = " " + re.sub(r"[^a-z0-9?']+", " ", raw) + " "
     decline_terms = (
         " not interested ", " no thanks ", " no thank you ", " remove me ",
         " unsubscribe ", " stop emailing ", " don't contact ", " do not contact ",
