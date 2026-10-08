@@ -1,54 +1,80 @@
 {
-  "version": 1,
-  "status": "LAUNCH_PREP_ACTIVE",
+  "version": 2,
+  "status": "PROFILE_OBSERVED_SELLER_APPROVAL_NOT_VERIFIED",
   "account_email": "pricemarketing727@gmail.com",
-  "objective": "Get sellable Fiverr services and Etsy digital products publication-ready today without confusing seller channels with job leads.",
+  "objective": "Publish first verified @pricemarketing Fiverr Gig and first eligible original Etsy listing, then grow to a separately branded Etsy shop only when warranted.",
   "channel_boundaries": {
     "fiverr": "Allowed only as an owned seller/service channel. Never ingest Fiverr marketplace jobs/gigs as cash-scout opportunities.",
     "etsy": "Allowed only as an owned seller/digital-product channel. Never ingest Etsy listings as job leads.",
     "upwork": "Still blocked until Riley explicitly changes the Connects/spend policy."
   },
   "fiverr": {
-    "account_state": "HUMAN SIGNUP/VERIFICATION REQUIRED unless an existing account is independently found later",
+    "account_state": "EXISTING FIVERR PROFILE @pricemarketing AND PRICE MARKETING PORTFOLIO OBSERVED; selling activation/Gig publication/unlocks NOT VERIFIED",
     "proposed_gigs": [
       {
-        "id": "gbp_audit",
-        "name": "Local Google Business Profile & visibility audit",
-        "positioning": "Specific local-presence audit and action plan; no ranking guarantees."
+        "id": "local_promo_copy_pack",
+        "name": "Fast Local Business Promotional Copy Pack",
+        "packages_usd": [
+          45,
+          95,
+          165
+        ],
+        "category": "writing and marketing content only"
       },
       {
-        "id": "conversion_audit",
-        "name": "Local business landing-page conversion audit",
-        "positioning": "Specific page/CTA/friction audit with prioritized fixes; no conversion guarantees."
+        "id": "google_posts_review_copy",
+        "name": "Google Business Posts and Compliant Review Request Copy",
+        "packages_usd": [
+          35,
+          75,
+          145
+        ],
+        "category": "writing only, not SEO implementation"
       },
       {
-        "id": "promo_pack",
-        "name": "Local business promo campaign pack",
-        "positioning": "Offer-specific social/Google/email-SMS promotional copy and asset specs; no outcome guarantees."
+        "id": "contractor_local_seo",
+        "name": "Roofing and Plumbing Local SEO",
+        "packages_usd": [
+          125,
+          350,
+          750
+        ],
+        "category": "audit / authorized GBP implementation / authorized bounded on-page SEO"
+      },
+      {
+        "id": "ai_workflow_audit",
+        "name": "Small Business AI Workflow Opportunity Audit",
+        "packages_usd": [
+          150,
+          350,
+          750
+        ],
+        "category": "planning deliverables, no production integration"
       }
     ],
     "human_gates": [
-      "account creation",
-      "email/phone verification",
-      "identity/business verification if required",
-      "username/public profile choices",
-      "terms",
-      "Gig publication",
-      "any paid verification fee if presented"
-    ]
+      "seller activation and account/phone/business verification as required",
+      "W-9/tax and personal/legal declarations",
+      "final Gig review and publication",
+      "any paid service or verification fee"
+    ],
+    "public_profile_url": "https://www.fiverr.com/pricemarketing",
+    "portfolio_url": "https://github.com/rileyman211/AI-Automation-Portfolio"
   },
   "etsy": {
-    "account_state": "EXISTING ACCOUNT DETECTED; SELLER ONBOARDING/PAYOUT SETUP NOT YET VERIFIED COMPLETE",
+    "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
     "launch_products": [
       {
         "id": "restaurant_starter_29",
         "price_usd": 29,
-        "name": "Restaurant Direct-Order Starter Kit"
+        "name": "Restaurant Direct-Order Starter Kit",
+        "condition": "Publish only if actual original downloadable files pass QA and current offer is verified active"
       },
       {
         "id": "restaurant_growth_49",
         "price_usd": 49,
-        "name": "Restaurant Growth Marketing Kit"
+        "name": "Restaurant Growth Marketing Kit",
+        "condition": "Publish only if actual original downloadable files pass QA and current offer is verified active"
       }
     ],
     "human_gates": [
@@ -57,13 +83,28 @@
       "review and approve any one-time shop setup fee",
       "approve listing fees",
       "final listing publication"
-    ]
+    ],
+    "shop_strategy": "Finish existing Price Marketing seller onboarding before considering a second Etsy shop. Second shop only for genuinely separate buyer niche/brand, requiring separate email+account and reciprocal Public Profile disclosures.",
+    "official_second_shop_rule_url": "https://help.etsy.com/hc/en-us/articles/360017604474-How-to-Open-a-Second-Shop-on-Etsy",
+    "second_shop": {
+      "status": "NOT_CREATED",
+      "email": "SECOND_DIFFERENT_EMAIL_REQUIRED",
+      "name": "TBD after validated separate niche",
+      "human_gates": [
+        "verify differentiated niche and fees",
+        "register separate account/email",
+        "shop disclosure in both public profiles",
+        "identity/tax/bank/billing onboarding",
+        "approve listing publication"
+      ]
+    }
   },
   "launch_law": [
     "No marketplace fee or paid verification charge may be authorized automatically.",
     "No Gig/listing is called live until its public page is independently observed.",
     "No sale is counted until platform payment/order evidence is observed.",
     "Fiverr/Etsy seller channels do not relax the active_cash_buyer_scout ban on marketplace job leads.",
-    "Use ULTRON revision/QA before Riley sees a publication approval packet."
+    "Use ULTRON revision/QA before Riley sees a publication approval packet.",
+    "Use config/fiverr_profile_operator.json and docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md as current account truth; old claim no Fiverr account is stale."
   ]
 }
