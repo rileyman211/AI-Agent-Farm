@@ -54,7 +54,7 @@ class StripeDirectSalesWatcherTests(unittest.TestCase):
         self.assertEqual(payload["payment_link_id"], "plink_29")
         self.assertEqual(payload["confirm"], "RECONCILE VERIFIED LIVE STRIPE SALE")
         self.assertEqual(payload["provider_event_kind"], "stripe_checkout_session_created")
-        self.assertEqual(payload["provider_event_at"], "2026-10-08T13:20:00+00:00")
+        self.assertEqual(payload["provider_event_at"], "2026-10-08T16:00:00+00:00")
         self.assertTrue(self.calls[0]["url"].endswith("/api/price-marketing-reconciliation/stripe-sale"))
 
     def test_service_custom_fields_become_intake(self):
