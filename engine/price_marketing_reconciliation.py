@@ -229,6 +229,7 @@ class PriceMarketingReconciliation:
                     'gmail_thread_id': handoff.get('gmail_thread_id'),
                     'request_sha256': handoff.get('request_sha256'),
                     'approval_valid': bool((handoff.get('send_approval') or {}).get('valid_for_current_draft')),
+                    'observe_not_before': handoff.get('updated_at') or '',
                     'reason': 'Observe provider state only; this check does not authorize sending.',
                 })
             elif status == 'SEND_OBSERVED':
@@ -239,6 +240,7 @@ class PriceMarketingReconciliation:
                     'sent_message_id': handoff.get('sent_message_id'),
                     'sent_thread_id': handoff.get('sent_thread_id'),
                     'authorization_status': handoff.get('send_authorization_status') or '',
+                    'observe_not_before': handoff.get('updated_at') or '',
                     'reason': 'Look for a real reply in the exact observed Gmail thread.',
                 })
 
