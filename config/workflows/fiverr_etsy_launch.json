@@ -1,0 +1,40 @@
+{
+  "id": "fiverr_etsy_launch",
+  "name": "Fiverr + Etsy Same-Day Seller Launch",
+  "description": "Prepare a same-day Fiverr service launch and Etsy digital-product launch from verified Price Marketing/ULTRON assets. Research and build locally; external account creation, identity/tax/payment setup, fees, and publication remain human-approved.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "CURRENT FIVERR + ETSY SELLER RESEARCH",
+      "instructions": "Create intelligence/fiverr_etsy_research.md using CURRENT official provider sources. For Fiverr verify freelancer onboarding, Gig creation requirements, phone/identity verification, any seller fee/commission facts you can support, and prohibited-service/policy constraints. Seed sources: https://help.fiverr.com/hc/en-us/articles/360050063113-Creating-your-Fiverr-account , https://help.fiverr.com/hc/en-us/articles/360010451397-Creating-a-Gig , https://help.fiverr.com/hc/en-us/articles/22582440968849-Personal-business-information-verification , https://help.fiverr.com/hc/en-us/articles/13127850435345-Verify-your-identity . For Etsy verify shop setup fee, listing fee, transaction fee, payment-processing model, digital-download delivery, onboarding/payout requirements, and current seller policies using official Etsy Help. Seed sources: https://help.etsy.com/hc/en-us/articles/115015672808-How-to-Open-an-Etsy-Shop , https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy , https://help.etsy.com/hc/en-us/articles/115015628707-How-to-Create-a-Listing . Record checked date and exact URLs. UNKNOWN stays UNKNOWN. Do not create accounts, verify identity, add payment methods, spend, publish, or claim approval."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "MARKETPLACE OFFER + CHANNEL STRATEGY",
+      "instructions": "Read intelligence/fiverr_etsy_research.md plus the current Price Marketing product/offer configs. Create plans/fiverr_etsy_strategy.md. Fiverr is a SERVICE SELLER CHANNEL, never a job-lead source. Etsy is a DIGITAL-PRODUCT SELLER CHANNEL, never a job-lead source. Choose three Fiverr Gigs that ULTRON can actually fulfill locally with narrow scope and no guaranteed outcomes. Use low-friction starter pricing as an explicit strategy assumption, not a market fact. Map the existing verified $29 Restaurant Starter and $49 Restaurant Growth digital products to Etsy only if the actual files/fulfillment assets exist. Do not advertise a product or service that is not buildable. State all human gates: Fiverr signup, phone/ID/business verification, username/profile approval, Gig publication; Etsy payout/billing completion, any shop setup fee, listing fees, identity/tax/payment steps, and final publish approval."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "BUILD FIVERR + ETSY LAUNCH PACK",
+      "instructions": "Create exactly these files, each beginning with PROVENANCE:: output/fiverr_profile.md, output/fiverr_gig_google_profile.md, output/fiverr_gig_conversion_audit.md, output/fiverr_gig_promo_pack.md, output/etsy_shop_setup.md, output/etsy_listing_restaurant_starter.md, output/etsy_listing_restaurant_growth.md, output/marketplace_image_specs.md, output/marketplace_fulfillment_matrix.md, output/marketplace_publish_approval_packet.md. Fiverr profile must be truthful and project-first: Price Marketing + ULTRON capabilities, no invented employment, clients, years, revenue, certifications, rankings, or results. Each Fiverr Gig must include title, category suggestions, search tags, buyer-facing description, Basic/Standard/Premium package scope, delivery time, revision count, buyer requirements, FAQ, exclusions, and fulfillment checklist. Services must be concrete and vertical-aware, not generic 'digital marketing'. Recommended Gig themes: Google Business Profile/local-presence audit and cleanup plan; local-business landing-page/conversion audit; local promo campaign asset/copy pack. Etsy listings must use only verified existing downloadable Price Marketing assets: $29 Restaurant Direct-Order Starter and $49 Restaurant Growth. Include title, description, what's included, digital-file disclosure, buyer-use license summary, limitations, tags/keywords, FAQ, and fulfillment/upload checklist. Do not claim Etsy/Fiverr accounts are live, approved, published, or selling. Do not spend or publish."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "MARKETPLACE PRE-PUBLISH QA",
+      "instructions": "Inspect intelligence/fiverr_etsy_research.md, plans/fiverr_etsy_strategy.md and all ten required output files. REVISE any generic/filler offer, unsupported fee/policy claim, invented credentials/results/testimonials, service that ULTRON cannot fulfill, product listing without real files, Etsy/Fiverr treated as job-lead sources, missing human-gate steps, or wording implying an account/listing/Gig is already live. Verify the $29/$49 Etsy listings match the real current product contents and are not the legacy $19 offer. Write qa/fiverr_etsy_launch_report.md and name every inspected file.",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED MARKETPLACE LAUNCH PACK"
+    }
+  ]
+}
