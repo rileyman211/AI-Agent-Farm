@@ -163,6 +163,17 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
         self.assertEqual(snap['sales_attribution']['causal_rejections']['NO_PROVIDER_TIMESTAMP'], 1)
 
+    def test_unsupported_provider_event_cannot_train(self):
+        engine = self.make_engine([self.prospect(1)])
+        sale = self.sale(1)
+        sale['provider_event_kind'] = 'unknown_event'
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [sale]})
+        self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
+        self.assertEqual(
+            snap['sales_attribution']['causal_rejections']['UNSUPPORTED_PROVIDER_EVENT'],
+            1,
+        )
+
     def test_tracked_draft_does_not_learn_from_stale_draft_for_same_recipient(self):
         prospect = self.prospect(1)
         prospect['gmail_draft_id'] = 'draft-current'
