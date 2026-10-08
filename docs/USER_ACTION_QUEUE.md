@@ -15,3 +15,10 @@ Only real human gates belong here; do not ask for the same next step repeatedly.
 **Owner-only actions:** Final job submission, personal information, identity, work authorization, 2FA, outbound sends, publication approval, accepting contracts, payment or bank actions. No spending upfront.
 
 Canonical evidence and statuses: config/application_pipeline.json. Local auto-refresh view: data/application_pipeline_runtime.json. None of these entries proves hiring or money collected.
+
+
+## Fiverr + Etsy seller launch
+- **Fiverr:** no existing account evidence found under pricemarketing727@gmail.com. Human gate: create/activate freelancer account, email/phone verification, any required identity/business verification, approve any verification fee presented, and approve final Gig publication. ULTRON prepares profile/Gigs/QA first.
+- **Etsy:** existing Etsy registration detected under pricemarketing727@gmail.com; do not create a duplicate account. Human gate: finish seller payout/billing onboarding, approve any shop setup/listing fees shown by Etsy, complete any required identity/tax/payment steps, and approve final listing publication.
+- These platforms are **seller channels only**. They remain banned as job-lead sources inside active_cash_buyer_scout.
+- **PC bridge:** when Rileys/Desktop Commander is online, sync current GitHub main and run the fiverr_etsy_launch pack.
