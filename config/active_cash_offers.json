@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "policy": "TODAY CASH / MONETIZATION MODE: convert submitted applications and replies first; keep the verified live $29 Restaurant Direct-Order Starter Kit, $35 Quick Marketing Audit, and $49 Same-Day Promo Pack active as zero-upfront cash offers. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, stale/expired links, legacy $19 promotion, disabled Restaurant Growth $49 tier, and disabled $149 Custom tier remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
@@ -58,7 +58,8 @@
       "checkout_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
       "checkout_provider": "stripe_live",
       "cold_start_action": "Promote the live $35 Quick Marketing Audit through zero-cost owned/distribution channels. Require website or Google profile intake. After verified live payment, queue active_cash_paid_fulfillment for the agreed audit scope; external delivery remains human-approved.",
-      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT"
+      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT",
+      "stripe_payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL"
     },
     {
       "id": "same_day_promo_pack",
@@ -71,7 +72,8 @@
       "cold_start_action": "Promote the live $49 Same-Day Promo Pack through zero-cost owned/distribution channels. Require website/business-page URL plus promotion details. After verified live payment, queue active_cash_paid_fulfillment for one flyer, one square social post, one verified QR/CTA graphic, and one revision; external delivery remains human-approved.",
       "checkout_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
       "checkout_provider": "stripe_live",
-      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT"
+      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT",
+      "stripe_payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0"
     },
     {
       "id": "existing_client_upsell",
@@ -113,13 +115,13 @@
     {
       "id": "price_marketing_acquisition",
       "label": "Price Marketing product-led acquisition",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 195,
       "speed_score": 38,
-      "typical_price": "$29-$149 entry -> $450+ upsell",
+      "typical_price": "$29 / $35 / $49 entry -> larger services only after demonstrated interest",
       "workflow_pack_id": "price_client_acquisition",
       "price_marketing_acquisition": true,
-      "cold_start_action": "Use zero-cost owned distribution and prepared marketing around the verified $29 Starter only. Do not promote $49/$149 or paid ads. Cold external sends remain human-gated."
+      "cold_start_action": "Use zero-cost owned and human-approved outreach distribution for the verified $29 Starter, $35 Quick Marketing Audit, and $49 Same-Day Promo Pack. Match the smallest relevant offer to the prospect. Never promote the disabled $49 Restaurant Growth Kit or $149 Custom tier. Paid ads remain blocked and cold external sends remain human-gated."
     },
     {
       "id": "restaurant_starter_29",
