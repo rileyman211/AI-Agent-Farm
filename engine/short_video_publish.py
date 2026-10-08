@@ -177,14 +177,30 @@ class ShortVideoPublishDesk:
                 prior["platforms"] = json.loads(prior.pop("platforms_json"))
                 prior["external_publish_authorized"] = False
                 prior["state"] = "APPROVED_FOR_MANUAL_UPLOAD_PREP"
-                return prior
-            c.execute(
-                "INSERT INTO video_approvals VALUES(?,?,?,?,?,?,?)",
-                (
-                    row["id"], mission_id, video_id, json.dumps(platforms), note,
-                    row["approved_at"], row["review_fingerprint"],
-                ),
-            )
+                row = prior
+            else:
+                c.execute(
+                    "INSERT INTO video_approvals VALUES(?,?,?,?,?,?,?)",
+                    (
+                        row["id"], mission_id, video_id, json.dumps(platforms), note,
+                        row["approved_at"], row["review_fingerprint"],
+                    ),
+                )
+
+        packages = []
+        package_errors = []
+        for platform in row["platforms"]:
+            try:
+                packages.append(self.prepare_upload({
+                    "mission_id": mission_id,
+                    "video_id": video_id,
+                    "platform": platform,
+                }))
+            except Exception as exc:
+                package_errors.append({"platform": platform, "error": str(exc)[:500]})
+        row["upload_packages"] = packages
+        row["package_errors"] = package_errors
+        row["state"] = "READY_FOR_MANUAL_UPLOAD" if packages and not package_errors else row["state"]
         return row
 
     def _approval(self, mission_id: str, video_id: str) -> dict[str, Any]:
@@ -419,7 +435,15 @@ class ShortVideoPublishDesk:
                     result["evidence"], result["recorded_at"],
                 ),
             )
-        self.build_feedback(result["mission_id"])
+        feedback = self.build_feedback(result["mission_id"])
+        auto_next = None
+        if feedback.get("ready_for_next_batch"):
+            try:
+                auto_next = self._queue_next_batch_from_brief(result["mission_id"], feedback)
+            except Exception as exc:
+                auto_next = {"state": "DEFERRED", "error": str(exc)[:500]}
+        result["feedback"] = feedback
+        result["next_batch"] = auto_next
         return result
 
     def build_feedback(self, mission_id: str) -> dict[str, Any]:
@@ -527,12 +551,8 @@ class ShortVideoPublishDesk:
             )
         return brief
 
-    def queue_next_batch(self, data: dict[str, Any]) -> dict[str, Any]:
-        mission_id = str(data.get("mission_id") or "").strip()
-        if data.get("confirm") != "QUEUE NEXT VIDEO BATCH":
-            raise ShortVideoPublishError('confirm must equal "QUEUE NEXT VIDEO BATCH"')
-        brief = self.build_feedback(mission_id)
-        if not brief["ready_for_next_batch"]:
+    def _queue_next_batch_from_brief(self, mission_id: str, brief: dict[str, Any]) -> dict[str, Any]:
+        if not brief.get("ready_for_next_batch"):
             raise ShortVideoPublishError("not enough observed evidence for a performance-informed next batch")
         if self.automation is None:
             raise ShortVideoPublishError("automation queue is unavailable")
@@ -568,7 +588,7 @@ class ShortVideoPublishDesk:
                 "platforms": "YouTube Shorts, TikTok, Instagram Reels, Facebook Reels",
                 "batch_size": "7",
                 "primary_cta": "Build toward an owned digital product or toolkit with approved direct checkout; affiliates only after approval",
-                "notes": "Use the supplied observed performance feedback as bounded iteration evidence. Do fresh research. Do not copy old scripts, chase unrelated viral niches, or increase posting volume automatically.",
+                "notes": "Use observed performance only as bounded iteration evidence. Do fresh research. Do not copy old scripts, chase unrelated viral niches, or increase posting volume automatically.",
                 "performance_feedback": concise_feedback,
             },
             [],
@@ -586,6 +606,13 @@ class ShortVideoPublishDesk:
             "state": job.get("state"),
             "feedback": brief,
         }
+
+    def queue_next_batch(self, data: dict[str, Any]) -> dict[str, Any]:
+        mission_id = str(data.get("mission_id") or "").strip()
+        if data.get("confirm") != "QUEUE NEXT VIDEO BATCH":
+            raise ShortVideoPublishError('confirm must equal "QUEUE NEXT VIDEO BATCH"')
+        brief = self.build_feedback(mission_id)
+        return self._queue_next_batch_from_brief(mission_id, brief)
 
     def snapshot(self) -> dict[str, Any]:
         with self.lock, closing(self.db()) as c:
