@@ -36,6 +36,10 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('POS RATE', app)
         self.assertIn('DECLINE/NO-FIT', app)
         self.assertIn('Suppressed segments:', app)
+        self.assertIn('CONVERSION RECONCILIATION', app)
+        self.assertIn('OUTCOME CHECK QUEUE', app)
+        self.assertIn('UNAUTHORIZED SENDS', app)
+        self.assertIn('UNAPPROVED / OBSERVE ONLY', app)
 
 
 if __name__ == '__main__':
