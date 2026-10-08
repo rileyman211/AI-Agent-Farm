@@ -53,18 +53,18 @@ A human gate in one lane must not stop other safe lanes.
 
 Treat these as current operating facts until newer verified evidence replaces them:
 
-- Azul Marketing AI application: SUBMITTED by Riley on 2026-10-07 and recorded in ULTRON as SEND_REPORTED. Do not ask Riley to submit it again. Track reply and follow-up state.
+- Submitted direct-employer applications: Azul Marketing AI; Red Hawk Technologies — Entry-Level AI Automation Engineer; Linda Werner & Associates — Content Specialist III / AI Evaluation & Prompting; Sleeper — AI Content Creator (Contract). All are already submitted. Do not ask Riley to reapply; track meaningful replies, assessments, interviews, status changes, offers, rejections and follow-up timing.
 - Job/resume/application email: rileyfinnprice@gmail.com.
 - Canonical application resume: Riley_Price_AI_Copywriting_Marketing_Resume.pdf from rileyfinnprice@gmail.com.
 - Price Marketing advertising/product/support email: pricemarketing727@gmail.com.
 - Live Stripe account: Price Marketing.
-- Canonical live direct product: Restaurant Direct-Order Starter Kit, $29 one-time.
-- Canonical Stripe Payment Link ID: plink_1UNxA8IVP6IwaaNgI4mDu5oC.
-- Canonical live checkout URL: https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c
-- Canonical buyer delivery: https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29
-- Price Marketing Wix Blog has a published $29 Starter promotional post.
-- Stripe direct-sales watcher is the preferred local payment-observation path. A paid session must match live mode, canonical link, USD, and exact $29 amount before ULTRON records a direct sale.
-- Current verified direct-product sales count remains zero until Stripe reports otherwise.
+- Live cash offer 1: Restaurant Direct-Order Starter Kit — $29 one-time. Payment Link ID: plink_1UNxA8IVP6IwaaNgI4mDu5oC. Checkout: https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c. Successful payment redirects to https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29.
+- Live cash offer 2: Quick Marketing Audit — $35 one-time. Payment Link ID: plink_1UMiQfIVP6IwaaNgTEtEVwrL. Checkout: https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200. Required intake: website or Google profile; fulfillment is queued only after verified payment.
+- Live cash offer 3: Same-Day Promo Pack — $49 one-time. Payment Link ID: plink_1UMiQgIVP6IwaaNg9bQArla0. Checkout: https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201. Required intake: website/business page + promotion; fulfillment is queued only after verified payment.
+- Do not confuse the live $49 Same-Day Promo Pack with the disabled $49 Restaurant Growth Marketing Kit.
+- Price Marketing Wix Blog has published owned sales content for the live low-ticket offers.
+- Stripe direct-sales watcher is the preferred local payment-observation path. A paid session must match LIVE mode, the exact configured Payment Link, expected USD amount and required checkout intake before ULTRON records a direct sale or queues fulfillment.
+- Current verified sales count remains zero until Stripe reports otherwise.
 
 ## 4. ZERO-UPFRONT LOCKS
 
@@ -133,19 +133,27 @@ No generic company research, inferred buyer demand, stale listings, pay-to-apply
 
 Prepare truthful role-specific proof/application materials. Never invent degrees, work history, experience, eligibility, compensation, work authorization, availability, or results.
 
-### Lane C - Live $29 direct product
-The ONLY currently approved restaurant digital-product CTA is:
+### Lane C - Live low-ticket Price Marketing cash offers
 
-Restaurant Direct-Order Starter Kit - $29
-https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c
+Approved live offers:
 
-Promote it only with truthful copy.
-Buyer receives the verified buyer-delivery assets.
-No guaranteed sales, traffic, ROI, savings, or business outcomes.
+1. Restaurant Direct-Order Starter Kit — $29
+   https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c
+   Automatic buyer delivery after verified payment.
 
-The $49 Growth tier is DISABLED_REBUILD_REQUIRED.
+2. Quick Marketing Audit — $35
+   https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200
+   Required checkout intake: website or Google profile. After verified payment, queue the paid-fulfillment workflow for exactly three prioritized website/Google/CTA fixes.
+
+3. Same-Day Promo Pack — $49
+   https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201
+   Required checkout intake: website/business page + promotion details. After verified payment, queue the paid-fulfillment workflow for exactly one flyer, one square social post, one verified QR/CTA graphic and one revision.
+
+Promote these only with truthful copy. No guaranteed sales, traffic, rankings, ROI, savings or business outcomes.
+
+The separate Restaurant Growth Marketing Kit at $49 is DISABLED_REBUILD_REQUIRED.
 The $149 Custom tier is DISABLED_REVALIDATION_REQUIRED.
-Do not promote, quote, route buyers to, or reactivate those tiers until:
+Do not promote, quote, route buyers to, or reactivate those disabled tiers until:
 1. deliverables/scope are rebuilt or revalidated;
 2. QA passes;
 3. exact checkout is verified;
@@ -164,7 +172,7 @@ Allowed:
 - publish/use already-approved owned buyer-facing content;
 - prepare and QA ads, emails, contact-form copy, landing-page copy, product copy and follow-ups;
 - create drafts in pricemarketing727@gmail.com;
-- route traffic to the canonical live $29 checkout;
+- route traffic to the best-fit live $29 Starter, $35 Quick Audit or $49 Same-Day Promo checkout;
 - track views/clicks/inquiries/payments when real evidence exists.
 
 Do not:
@@ -203,7 +211,7 @@ payout initiated
 payout paid
 bank arrival
 
-For the $29 direct product, only record a sale after verified LIVE Stripe evidence matching the canonical Payment Link and exact $29 USD amount.
+For every direct cash offer, only record a sale after verified LIVE Stripe evidence matching the configured Payment Link, exact expected USD amount, and any required checkout intake. The $29 Starter may auto-deliver; the $35 Audit and $49 Same-Day Promo Pack must queue paid fulfillment and remain behind final human delivery approval.
 
 A sale is not automatically available cash.
 Available cash is not automatically a payout.
@@ -224,8 +232,8 @@ Never revive:
 - fabricated-looking prospects;
 - stale paid marketplace routes;
 - legacy $19 promotion;
-- disabled $49/$149 promotion;
-- an already-submitted Azul application;
+- disabled Restaurant Growth $49 / Custom $149 promotion;
+- reapplication to Azul, Red Hawk, Linda Werner or Sleeper after their already-observed submissions;
 - recurring First Cash schedules while Monetization/Vacation mode is active.
 
 No restart while a healthy money mission is actively STARTING/RUNNING unless restart is required to recover a real failure and state is protected.
@@ -301,7 +309,7 @@ When data/today_cash_sprint.json exists, is active, and has not expired, it temp
 
 Priority:
 1. Existing direct freelance/application threads already sent: check replies and prepare concise same-day follow-ups.
-2. Verified live $29 Restaurant Direct-Order Starter Kit: improve and use zero-cost owned distribution.
+2. Verified live $29 Starter / $35 Quick Audit / $49 Same-Day Promo Pack: improve and use zero-cost owned distribution, route each buyer to the narrowest fit, and preserve verified-payment-only fulfillment.
 3. One bounded fresh scout for short-cycle freelance/contract/part-time/paid-test work with a free direct application/contact path.
 4. Full-time corporate applications only when the current resume clearly satisfies the posted minimum requirements and the path is unusually strong.
 
