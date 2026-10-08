@@ -128,3 +128,61 @@ Refresh a processing/API-accepted action:
 - UNCERTAIN: network/runtime interruption means replay could duplicate a post; manual reconciliation is required.
 
 Truth boundary: plan != approval != dispatch != API acceptance != processing complete != public publication != view != sale != payout.
+
+## Credential lifecycle and unattended reconciliation
+
+ULTRON now manages token health separately from publish receipts.
+
+For YouTube, provide the OAuth refresh token and client ID from an authorization flow that requested offline access. A client secret may also be stored when the OAuth client type uses one. When the access-token expiry is known and is within 15 minutes, ULTRON refreshes it before making the next API call. Refreshed access tokens remain in the Windows user environment and are never copied into SQLite or Git.
+
+For TikTok, provide the Content Posting access token, refresh token, client key, client secret, and expiry values from the OAuth response. ULTRON refreshes a due access token using the TikTok OAuth token endpoint and replaces the stored refresh token if TikTok rotates it.
+
+Instagram/Facebook credentials are monitored for expiry when expiry metadata is supplied. They are deliberately not silently refreshed by this layer; an expiring or expired Meta token becomes a REAUTH_REQUIRED-style blocker instead of failing part-way through a media publish.
+
+The runtime also starts a bounded social supervisor. It may:
+- refresh due YouTube/TikTok credentials;
+- poll receipts already in SUBMITTED_PROCESSING or API_ACCEPTED;
+- turn a processing receipt into PUBLISHED_CONFIRMED when the platform supplies final proof;
+- pass a confirmed public URL into the existing performance ledger.
+
+It may not:
+- create a new publish plan;
+- approve a plan;
+- dispatch a new upload;
+- retry FAILED or UNCERTAIN uploads.
+
+Default cadence:
+- supervisor tick: 60 seconds;
+- pending-receipt minimum age before another status check: 45 seconds.
+
+Optional local overrides:
+- ULTRON_SOCIAL_SUPERVISOR_SECONDS
+- ULTRON_SOCIAL_RECONCILE_MIN_AGE_SECONDS
+
+One-shot maintenance check:
+
+    ULTRON_SHORT_VIDEO_SOCIAL_WINDOWS.bat reconcile
+
+The status command shows connector credential health and supervisor state without exposing credential values.
+
+### Additional local credential fields
+
+YouTube auto-refresh can use:
+- ULTRON_YOUTUBE_REFRESH_TOKEN
+- ULTRON_YOUTUBE_CLIENT_ID
+- ULTRON_YOUTUBE_CLIENT_SECRET (only when applicable)
+- ULTRON_YOUTUBE_ACCESS_TOKEN_EXPIRES_AT
+
+TikTok auto-refresh can use:
+- ULTRON_TIKTOK_REFRESH_TOKEN
+- ULTRON_TIKTOK_CLIENT_KEY
+- ULTRON_TIKTOK_CLIENT_SECRET
+- ULTRON_TIKTOK_ACCESS_TOKEN_EXPIRES_AT
+- ULTRON_TIKTOK_REFRESH_TOKEN_EXPIRES_AT
+
+Meta expiry monitoring can use:
+- ULTRON_INSTAGRAM_ACCESS_TOKEN_EXPIRES_AT
+- ULTRON_FACEBOOK_PAGE_ACCESS_TOKEN_EXPIRES_AT
+
+The Windows setup helper asks for expiry durations from the platform OAuth response when available and converts them to UTC expiration timestamps locally.
+

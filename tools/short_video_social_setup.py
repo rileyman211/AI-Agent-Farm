@@ -6,6 +6,7 @@ import getpass
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,11 +44,37 @@ def _yes(prompt: str) -> bool:
     return input(prompt + " [y/N]: ").strip().lower() in {"y", "yes"}
 
 
+def _expires_at_from_seconds(value: str) -> str:
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        seconds = max(1, int(raw))
+    except Exception as exc:
+        raise SystemExit("expires_in must be a whole number of seconds") from exc
+    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat()
+
+
+def _optional_secret(prompt: str) -> str:
+    return getpass.getpass(prompt).strip()
+
+
 def _platform_status(platform: str, cfg: dict) -> dict:
     envs = []
-    for key in ("access_token_env", "user_id_env", "page_id_env", "graph_version_env"):
+    for key in (
+        "access_token_env",
+        "refresh_token_env",
+        "client_id_env",
+        "client_secret_env",
+        "client_key_env",
+        "user_id_env",
+        "page_id_env",
+        "graph_version_env",
+        "access_token_expires_at_env",
+        "refresh_token_expires_at_env",
+    ):
         name = str(cfg.get(key) or "").strip()
-        if name:
+        if name and name not in envs:
             envs.append(name)
     enable_env = {
         "youtube_shorts": "ULTRON_SOCIAL_ENABLE_YOUTUBE",
@@ -59,8 +86,9 @@ def _platform_status(platform: str, cfg: dict) -> dict:
         "platform": platform,
         "enable_env": enable_env,
         "enabled_by_env": os.environ.get(enable_env, "").strip().lower() in {"1", "true", "yes", "on"},
-        "required_envs": envs,
+        "credential_envs": envs,
         "present": {name: bool(os.environ.get(name, "").strip()) for name in envs},
+        "secret_values_printed": False,
     }
 
 
@@ -72,24 +100,90 @@ def configure(platform: str) -> None:
 
     if platform == "youtube_shorts":
         token = _ask("YouTube OAuth access token (hidden): ", secret=True)
+        expires_in = _ask(
+            "YouTube access-token expires_in seconds from OAuth response (blank if unknown): ",
+            required=False,
+        )
+        refresh_token = _optional_secret(
+            "YouTube refresh token for offline access (hidden, blank to skip auto-refresh): "
+        )
         _set_user_env(cfg["access_token_env"], token)
+        if expires_in:
+            _set_user_env(
+                cfg["access_token_expires_at_env"],
+                _expires_at_from_seconds(expires_in),
+            )
+        if refresh_token:
+            client_id = _ask("Google OAuth client ID: ")
+            client_secret = _optional_secret(
+                "Google OAuth client secret (hidden; blank if your client type does not use one): "
+            )
+            _set_user_env(cfg["refresh_token_env"], refresh_token)
+            _set_user_env(cfg["client_id_env"], client_id)
+            if client_secret:
+                _set_user_env(cfg["client_secret_env"], client_secret)
         _set_user_env("ULTRON_SOCIAL_ENABLE_YOUTUBE", "1")
-        audited = _yes("Has this Google/YouTube API project cleared the review needed for non-private uploads?")
+        audited = _yes(
+            "Has this Google/YouTube API project cleared the review needed for non-private uploads?"
+        )
         _set_user_env("ULTRON_YOUTUBE_PUBLIC_UPLOAD_AUDITED", "1" if audited else "0")
 
     elif platform == "tiktok":
-        token = _ask("TikTok user access token with Content Posting authorization (hidden): ", secret=True)
+        token = _ask(
+            "TikTok user access token with Content Posting authorization (hidden): ",
+            secret=True,
+        )
+        expires_in = _ask(
+            "TikTok access-token expires_in seconds from OAuth response (blank if unknown): ",
+            required=False,
+        )
+        refresh_token = _optional_secret(
+            "TikTok refresh token (hidden, blank to skip automatic refresh): "
+        )
         _set_user_env(cfg["access_token_env"], token)
+        if expires_in:
+            _set_user_env(
+                cfg["access_token_expires_at_env"],
+                _expires_at_from_seconds(expires_in),
+            )
+        if refresh_token:
+            client_key = _ask("TikTok client key: ")
+            client_secret = _ask("TikTok client secret (hidden): ", secret=True)
+            refresh_expires_in = _ask(
+                "TikTok refresh-token refresh_expires_in seconds (blank if unknown): ",
+                required=False,
+            )
+            _set_user_env(cfg["refresh_token_env"], refresh_token)
+            _set_user_env(cfg["client_key_env"], client_key)
+            _set_user_env(cfg["client_secret_env"], client_secret)
+            if refresh_expires_in:
+                _set_user_env(
+                    cfg["refresh_token_expires_at_env"],
+                    _expires_at_from_seconds(refresh_expires_in),
+                )
         _set_user_env("ULTRON_SOCIAL_ENABLE_TIKTOK", "1")
-        audited = _yes("Has the TikTok Direct Post client passed the audit required for public posting?")
+        audited = _yes(
+            "Has the TikTok Direct Post client passed the audit required for public posting?"
+        )
         _set_user_env("ULTRON_TIKTOK_DIRECT_POST_AUDITED", "1" if audited else "0")
 
     elif platform == "instagram_reels":
         token = _ask("Instagram/Meta access token (hidden): ", secret=True)
+        expires_in = _ask(
+            "Meta access-token expires_in seconds (blank if unknown): ",
+            required=False,
+        )
         user_id = _ask("Instagram professional account user ID: ")
         version = _ask("Meta Graph API version (format vNN.0): ")
-        host = _ask("Public HTTPS host that Meta may fetch rendered MP4s from (hostname only): ")
+        host = _ask(
+            "Public HTTPS host that Meta may fetch rendered MP4s from (hostname only): "
+        )
         _set_user_env(cfg["access_token_env"], token)
+        if expires_in:
+            _set_user_env(
+                cfg["access_token_expires_at_env"],
+                _expires_at_from_seconds(expires_in),
+            )
         _set_user_env(cfg["user_id_env"], user_id)
         _set_user_env(cfg["graph_version_env"], version)
         _set_user_env("ULTRON_INSTAGRAM_ALLOWED_VIDEO_HOSTS", host)
@@ -97,16 +191,25 @@ def configure(platform: str) -> None:
 
     elif platform == "facebook_reels":
         token = _ask("Facebook Page access token (hidden): ", secret=True)
+        expires_in = _ask(
+            "Meta Page access-token expires_in seconds (blank if unknown): ",
+            required=False,
+        )
         page_id = _ask("Facebook Page ID: ")
         version = _ask("Meta Graph API version (format vNN.0): ")
         _set_user_env(cfg["access_token_env"], token)
+        if expires_in:
+            _set_user_env(
+                cfg["access_token_expires_at_env"],
+                _expires_at_from_seconds(expires_in),
+            )
         _set_user_env(cfg["page_id_env"], page_id)
         _set_user_env(cfg["graph_version_env"], version)
         _set_user_env("ULTRON_SOCIAL_ENABLE_FACEBOOK", "1")
 
     print()
     print(f"{platform} local connector settings saved to the Windows user environment.")
-    print("Token values were not printed or written to the repository.")
+    print("Token/secret values were not printed or written to the repository.")
     print("Restart ULTRON so the runtime receives the updated environment.")
 
 

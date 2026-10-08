@@ -10,7 +10,12 @@
       "access_token_env": "ULTRON_YOUTUBE_ACCESS_TOKEN",
       "default_privacy": "private",
       "public_upload_audited": false,
-      "notes": "Requires OAuth authorization including youtube.upload. Public/unlisted execution is blocked unless public_upload_audited is explicitly set true after the Google API project is eligible."
+      "notes": "Requires OAuth authorization including youtube.upload. Public/unlisted execution is blocked unless public_upload_audited is explicitly set true after the Google API project is eligible.",
+      "token_url": "https://oauth2.googleapis.com/token",
+      "refresh_token_env": "ULTRON_YOUTUBE_REFRESH_TOKEN",
+      "client_id_env": "ULTRON_YOUTUBE_CLIENT_ID",
+      "client_secret_env": "ULTRON_YOUTUBE_CLIENT_SECRET",
+      "access_token_expires_at_env": "ULTRON_YOUTUBE_ACCESS_TOKEN_EXPIRES_AT"
     },
     {
       "id": "tiktok",
@@ -21,7 +26,13 @@
       "default_privacy": "SELF_ONLY",
       "direct_post_audited": false,
       "ai_generated_default": true,
-      "notes": "Requires a registered TikTok developer app and video.publish authorization. PUBLIC_TO_EVERYONE is blocked until direct_post_audited is explicitly true."
+      "notes": "Requires a registered TikTok developer app and video.publish authorization. PUBLIC_TO_EVERYONE is blocked until direct_post_audited is explicitly true.",
+      "token_url": "https://open.tiktokapis.com/v2/oauth/token/",
+      "refresh_token_env": "ULTRON_TIKTOK_REFRESH_TOKEN",
+      "refresh_token_expires_at_env": "ULTRON_TIKTOK_REFRESH_TOKEN_EXPIRES_AT",
+      "client_key_env": "ULTRON_TIKTOK_CLIENT_KEY",
+      "client_secret_env": "ULTRON_TIKTOK_CLIENT_SECRET",
+      "access_token_expires_at_env": "ULTRON_TIKTOK_ACCESS_TOKEN_EXPIRES_AT"
     },
     {
       "id": "instagram_reels",
@@ -33,7 +44,8 @@
       "graph_version_env": "ULTRON_META_GRAPH_VERSION",
       "allowed_video_url_hosts": [],
       "share_to_feed": true,
-      "notes": "Instagram Reels publishing requires an Instagram professional account and a publicly fetchable HTTPS video URL from an operator-allowlisted host."
+      "notes": "Instagram Reels publishing requires an Instagram professional account and a publicly fetchable HTTPS video URL from an operator-allowlisted host.",
+      "access_token_expires_at_env": "ULTRON_INSTAGRAM_ACCESS_TOKEN_EXPIRES_AT"
     },
     {
       "id": "facebook_reels",
@@ -43,7 +55,8 @@
       "access_token_env": "ULTRON_FACEBOOK_PAGE_ACCESS_TOKEN",
       "page_id_env": "ULTRON_FACEBOOK_PAGE_ID",
       "graph_version_env": "ULTRON_META_GRAPH_VERSION",
-      "notes": "Facebook Reels publishing targets a Page and uses a Page access token. Local MP4 upload is supported after separate publish approval."
+      "notes": "Facebook Reels publishing targets a Page and uses a Page access token. Local MP4 upload is supported after separate publish approval.",
+      "access_token_expires_at_env": "ULTRON_FACEBOOK_PAGE_ACCESS_TOKEN_EXPIRES_AT"
     }
   ]
 }
