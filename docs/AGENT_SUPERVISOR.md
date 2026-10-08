@@ -110,3 +110,26 @@ Focused tests:
 The broader direct-employer yield CI also includes the Supervisor tests in:
 
 `.github/workflows/direct-employer-yield.yml`
+
+
+## Milestone 3 — yield observability
+
+Supervisor v3 adds a conservative yield funnel in `engine/agent_yield.py`, available through
+`GET /api/agent-supervisor` under `yield` and in the regular Chat Control status.
+
+For the current direct-employer/life-science packs it reports:
+
+- recent observed jobs, completed, failed, open and terminal completion rate;
+- QA revision-limit churn;
+- human-approval gates;
+- direct-employer application packs ready for human review **only** when job COMPLETE,
+  host QA PASS, and all four required output audit paths are present;
+- a prioritized list of recent blocked jobs (QA churn ahead of other failures).
+
+This is **read-only** and bounded to the queue snapshot. Completing a generated
+application pack never counts as an application submitted. The supervisor leaves
+`verified_applications_submitted` and `verified_revenue` as unknown unless a
+separate trusted confirmation source is integrated. It never invents income or
+conversion counts.
+
+Regression tests: `python -m unittest tests.test_agent_yield -q`.
