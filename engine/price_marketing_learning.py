@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 
@@ -18,6 +19,19 @@ def _email(value: Any) -> str:
 
 def _text(value: Any, limit: int = 500) -> str:
     return str(value or "").strip()[:limit]
+
+
+def _ts(value: Any):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except Exception:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 class PriceMarketingConversionLearning:
@@ -75,19 +89,55 @@ class PriceMarketingConversionLearning:
         ignored_unverified_sales = len(raw_sales) - len(verified_sales)
 
         prospects = list(queue.get("prospects") or [])
+        attribution_window_days = max(1, int(cfg.get("outreach_sale_attribution_window_days") or 14))
+
+        def resolve_handoff(prospect: dict):
+            recipient = _email(prospect.get("recipient"))
+            tracked_draft_id = _text(prospect.get("gmail_draft_id"), 300)
+            if tracked_draft_id:
+                handoff = by_exact_draft.get((recipient, tracked_draft_id)) or {}
+                match = "EXACT_DRAFT" if handoff else "NO_EXACT_DRAFT_MATCH"
+            else:
+                handoff = by_recipient.get(recipient) or {}
+                match = "RECIPIENT_FALLBACK" if handoff else "NO_HANDOFF_MATCH"
+            tracked_message_id = _text(prospect.get("gmail_message_id"), 300)
+            if handoff and tracked_message_id and _text(handoff.get("gmail_message_id"), 300) and _text(handoff.get("gmail_message_id"), 300) != tracked_message_id:
+                return {}, "MESSAGE_ID_MISMATCH"
+            selected_offer = _text(prospect.get("selected_offer"), 120)
+            handoff_offer = _text(handoff.get("offer_id"), 120)
+            if handoff and selected_offer and handoff_offer and selected_offer != handoff_offer:
+                return {}, "OFFER_ID_MISMATCH"
+            return handoff, match
+
         sale_candidates: dict[str, list[int]] = {}
+        causal_rejections = {"NO_SEND_TIMESTAMP": 0, "NO_PROVIDER_TIMESTAMP": 0, "PRE_SEND": 0, "OUTSIDE_WINDOW": 0}
         for index, prospect in enumerate(prospects):
             recipient = _email(prospect.get("recipient"))
             offer_id = _text(prospect.get("selected_offer"), 120)
+            handoff, _ = resolve_handoff(prospect)
+            sent_at = _ts(handoff.get("sent_observed_at"))
+            sent = str(handoff.get("status") or "") in {"SEND_OBSERVED", "REPLY_OBSERVED"}
             if not recipient or not offer_id:
                 continue
             for sale in verified_sales:
-                if (
-                    _email(sale.get("customer_email")) == recipient
-                    and _text(sale.get("offer_id"), 120) == offer_id
-                ):
-                    ref = _text(sale.get("payment_reference"), 1000)
-                    sale_candidates.setdefault(ref, []).append(index)
+                if _email(sale.get("customer_email")) != recipient or _text(sale.get("offer_id"), 120) != offer_id:
+                    continue
+                ref = _text(sale.get("payment_reference"), 1000)
+                provider_at = _ts(sale.get("provider_paid_at"))
+                if not sent or not sent_at:
+                    causal_rejections["NO_SEND_TIMESTAMP"] += 1
+                    continue
+                if not provider_at:
+                    causal_rejections["NO_PROVIDER_TIMESTAMP"] += 1
+                    continue
+                delta = provider_at - sent_at
+                if delta.total_seconds() < 0:
+                    causal_rejections["PRE_SEND"] += 1
+                    continue
+                if delta.total_seconds() > attribution_window_days * 86400:
+                    causal_rejections["OUTSIDE_WINDOW"] += 1
+                    continue
+                sale_candidates.setdefault(ref, []).append(index)
 
         attributed_sales_by_index: dict[int, list[dict]] = {}
         ambiguous_sale_refs: set[str] = set()
@@ -107,29 +157,8 @@ class PriceMarketingConversionLearning:
         for index, raw in enumerate(prospects):
             p = dict(raw)
             recipient = _email(p.get("recipient"))
-            tracked_draft_id = _text(p.get("gmail_draft_id"), 300)
-            if tracked_draft_id:
-                handoff = by_exact_draft.get((recipient, tracked_draft_id)) or {}
-                handoff_match = "EXACT_DRAFT" if handoff else "NO_EXACT_DRAFT_MATCH"
-            else:
-                handoff = by_recipient.get(recipient) or {}
-                handoff_match = "RECIPIENT_FALLBACK" if handoff else "NO_HANDOFF_MATCH"
-
-            tracked_message_id = _text(p.get("gmail_message_id"), 300)
-            if (
-                handoff
-                and tracked_message_id
-                and _text(handoff.get("gmail_message_id"), 300)
-                and _text(handoff.get("gmail_message_id"), 300) != tracked_message_id
-            ):
-                handoff = {}
-                handoff_match = "MESSAGE_ID_MISMATCH"
-
+            handoff, handoff_match = resolve_handoff(p)
             selected_offer = _text(p.get("selected_offer"), 120)
-            handoff_offer = _text(handoff.get("offer_id"), 120)
-            if handoff and selected_offer and handoff_offer and selected_offer != handoff_offer:
-                handoff = {}
-                handoff_match = "OFFER_ID_MISMATCH"
 
             status = str(handoff.get("status") or p.get("status") or "DRAFT_READY")
             approval = bool((handoff.get("send_approval") or {}).get("valid_for_current_draft"))
@@ -193,7 +222,8 @@ class PriceMarketingConversionLearning:
             or 0.05
         )
         min_pos = int(cfg.get("minimum_positive_replies_for_priority_boost") or 2)
-        min_sales = int(cfg.get("minimum_attributed_paid_sales_for_priority_boost") or 1)
+        min_sales = int(cfg.get("minimum_attributed_paid_sales_for_priority_boost") or 2)
+        min_priority_sends = int(cfg.get("minimum_observed_sends_for_priority_boost") or min_rate)
 
         suppressed_segments = []
         priority_segments = []
@@ -220,10 +250,16 @@ class PriceMarketingConversionLearning:
             rate = b.get("positive_reply_rate")
             if sent >= min_suppress and rate is not None and rate < suppress_below and not b.get("attributed_verified_sales"):
                 suppressed_segments.append(b["key"])
-            if (
+            has_signal = (
                 int(b.get("positive_replies") or 0) >= min_pos
                 or int(b.get("attributed_verified_sales") or 0) >= min_sales
-            ):
+            )
+            b["priority_eligible"] = sent >= min_priority_sends and has_signal
+            b["priority_signal_state"] = (
+                "QUALIFIED_SIGNAL" if b["priority_eligible"]
+                else ("LOW_SAMPLE_SIGNAL" if has_signal else "NO_PRIORITY_SIGNAL")
+            )
+            if b["priority_eligible"]:
                 priority_segments.append(b["key"])
 
         cap = int(cfg.get("max_unapproved_review_backlog") or 7)
@@ -274,9 +310,11 @@ class PriceMarketingConversionLearning:
                 "ignored_unverified_sales": ignored_unverified_sales,
                 "ambiguous_verified_sales": len(ambiguous_sale_refs),
                 "unattributed_verified_sales": unattributed_sales,
+                "causal_rejections": causal_rejections,
+                "attribution_window_days": attribution_window_days,
                 "rule": (
-                    "Only verified live sales with exactly one supported tracked recipient + offer match "
-                    "may train outreach conversion; ambiguous matches stay unattributed."
+                    "Only verified live sales with exactly one supported tracked recipient + offer match, "
+                    "an observed send timestamp, and a provider timestamp after that send inside the attribution window may train outreach conversion."
                 ),
             },
             "truth_boundary": (
