@@ -1,5 +1,5 @@
 {
-  "version": 43,
+  "version": 44,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -511,7 +511,7 @@
     {
       "id": "active_cash_buyer_scout",
       "label": "First-Cash Direct Employer Scout",
-      "description": "Current free direct-employer/ATS role scout with opened-source verification; no speculative company-demand research.",
+      "description": "Current free direct-employer/ATS role scout with host-level marketplace rejection and explicit current-open verification; stale/expired/marketplace rows are never user-facing.",
       "enabled": true,
       "workflow_id": "active_cash_buyer_scout",
       "run_mode": "auto",
@@ -519,13 +519,13 @@
       "token_budget": 150000,
       "stage_token_limit": 35000,
       "title_template": "Free Application Scout — {query}",
-      "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Prefer direct ATS/employer role pages only. Do not substitute agency overflow, speculative consulting demand, generic company research, or marketplace gigs. Search snippets are discovery hints only: Qualified/Watchlist requires an opened current source and a free professional apply/contact path. Preserve strict lineage discovery -> qualification -> verification -> shortlist; never introduce a buyer downstream that was absent upstream. Prefer <=72h and normally reject >14d unless the opened source explicitly shows the opportunity remains open. One opportunity per organization; avoid buyers seen in the prior 72h unless a materially new opening exists. Never invent email, phone, dates, pay, budget, opening, experience, results, or buyer intent. Reject Connects, paid credits, deposits, subscriptions, paid training/software, paid marketplaces, Etsy, Upwork paid bidding, Fiverr, Price Marketing acquisition and scams. Draft truthful application/proof packages only; external submission, login, 2FA, acceptance, invoicing, charging and publishing remain human-gated.",
+      "brief_template": "ZERO-UPFRONT CASH APPLICATION SCOUT.\nSEARCH MISSION: {query}\nTARGET BUYER / POST TYPES: {buyer_types}\nMAX OPPORTUNITIES THIS RUN: {quantity}\nAUTO-PREPARE TOP VERIFIED OPPORTUNITIES: {auto_prepare_count}\n\nUse fresh public research and config/buyer_scout.json. Direct ATS/employer role pages only unless a specific direct buyer request has a free public contact path. HARD BLOCK Upwork, Fiverr, Etsy, Freelancer and other paid marketplaces everywhere, including Watchlist and user-facing summaries. Every candidate from a prior run is stale until reverified now. Qualified requires the exact current role/application URL reopened in THIS run, a working free Apply/contact action, and explicit current_open=true. HTTP 200 alone is not proof of an open role because expired ATS pages can remain reachable. Reject closed/filled/expired/no-longer-accepting pages, 404/410, generic careers redirects, stale aggregator copies, missing Apply actions, unsupported required credentials, or ambiguous open status. Prefer <=72h and normally reject >14d unless the exact opened page explicitly proves the role is still accepting applications. Preserve strict discovery -> qualification -> verification -> shortlist lineage. Never invent applicant facts or submission. External submission/login/2FA/acceptance remains human-gated.",
       "parameters": [
         {
           "name": "query",
           "label": "Search mission",
           "required": true,
-          "default": "FIRST-CASH DIRECT EMPLOYER ONLY: find current free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Require an opened current role page and direct free application URL. Prioritize remote-US contractor, internship, fixed-term, AI/automation, marketing-AI, research/data, operations, QA/documentation, API/Python/JavaScript, and adjacent life-science roles. Do not use generic company/CRO/CDMO research or inferred B2B demand.",
+          "default": "FIRST-CASH DIRECT EMPLOYER ONLY: find CURRENT free-to-apply openings on Lever, Greenhouse, Ashby, SmartRecruiters, Workable, Jobvite, or employer-owned career pages. Reopen the exact role/application page now and require explicit current_open=true plus a working free Apply action. Reject Upwork/Fiverr/Etsy/Freelancer, paid marketplaces, expired/filled/closed pages, generic redirects, stale copies, and any prior-run item not reverified this run.",
           "max_length": 1200
         },
         {
