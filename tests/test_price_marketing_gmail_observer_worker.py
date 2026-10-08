@@ -118,6 +118,35 @@ class GmailObserverWorkerTests(unittest.TestCase):
         self.assertIn("get-ciminstance win32_process", starter)
         self.assertIn("pythonw.exe", starter)
 
+    def test_failure_retry_is_bounded_to_three_attempts(self):
+        calls = []
+        def fake(url, *, method="GET", headers=None, payload=None, timeout=20):
+            calls.append((url, payload))
+            return {"status": "ok"}
+
+        with patch.object(worker, "request_json", side_effect=fake):
+            retried = worker.fail_work(
+                "token",
+                {"id": 9, "lease_token": "lease", "attempts": 1},
+                RuntimeError("temporary"),
+            )
+        self.assertTrue(retried)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[0][0].endswith("/fail"))
+        self.assertTrue(calls[1][0].endswith("/retry"))
+
+        calls.clear()
+        with patch.object(worker, "request_json", side_effect=fake), \
+             patch.object(worker, "log"):
+            retried = worker.fail_work(
+                "token",
+                {"id": 9, "lease_token": "lease", "attempts": 3},
+                RuntimeError("persistent"),
+            )
+        self.assertFalse(retried)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0][0].endswith("/fail"))
+
     def test_complete_work_only_reports_read_only_observation_receipt(self):
         calls = []
         def fake(url, *, method="GET", headers=None, payload=None, timeout=20):
