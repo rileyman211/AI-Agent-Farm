@@ -177,6 +177,7 @@ def execute(parsed: dict):
     if action == "status":
         state = request_json("/api/state", token=api_token)
         auto = request_json("/api/automation", token=api_token)
+        supervisor = request_json("/api/agent-supervisor", token=api_token)
         active = request_json("/api/active-cash", token=api_token)
         passive = request_json("/api/passive-launch", token=api_token)
         operator = request_json("/api/operator-queue", token=api_token)
@@ -192,6 +193,14 @@ def execute(parsed: dict):
             "runtime_healthy": health_ok(),
             "automation_counts": auto.get("counts") or {},
             "recent_jobs": [compact_job(x) for x in (auto.get("jobs") or [])[:10]],
+            "agent_supervisor": {
+                "active": supervisor.get("active"),
+                "next_action": supervisor.get("next_action"),
+                "agent_health": supervisor.get("agent_health") or [],
+                "pack_health": supervisor.get("pack_health") or [],
+                "advisory_quarantine_count": len(supervisor.get("advisory_quarantine") or []),
+                "recent_recoveries": (supervisor.get("recoveries") or [])[:5],
+            },
             "mission_count": len(state.get("missions") or []),
             "active_cash_summary": active.get("summary") or {},
             "passive": {
