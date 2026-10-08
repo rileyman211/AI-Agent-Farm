@@ -117,6 +117,8 @@ def parse_command(raw: str):
         return {"action": "logs"}
     if low in {"applications", "application queue", "job applications", "applied jobs"}:
         return {"action": "applications"}
+    if low in {"followthrough", "application followups", "follow-ups", "follow ups", "next applications"}:
+        return {"action": "application_followthrough"}
     if low in {"buyer scout", "scout buyers", "buyers", "cash scout", "money scout", "scout money", "money", "passive", "passive factory", "build products"}:
         return {"action": "buyer_scout"}
     if low in {"vacation on", "vacation start", "start vacation", "vacation mode", "overnight on", "overnight start", "start overnight", "overnight"}:
@@ -159,6 +161,7 @@ def execute(parsed: dict):
                 "status",
                 "approvals",
                 "applications / application queue",
+                "followthrough / application followups",
                 "logs",
                 "buyer scout / money / passive (all route to life-science prospecting)",
                 "vacation on / overnight on",
@@ -182,6 +185,7 @@ def execute(parsed: dict):
         auto = request_json("/api/automation", token=api_token)
         supervisor = request_json("/api/agent-supervisor", token=api_token)
         applications = request_json("/api/application-conversion", token=api_token)
+        followthrough = request_json("/api/application-followthrough", token=api_token)
         active = request_json("/api/active-cash", token=api_token)
         passive = request_json("/api/passive-launch", token=api_token)
         operator = request_json("/api/operator-queue", token=api_token)
@@ -199,6 +203,11 @@ def execute(parsed: dict):
             "application_conversion": {
                 "summary": applications.get("summary") or {},
                 "next_review": (applications.get("review_queue") or [])[:3],
+            },
+            "application_followthrough": {
+                "summary": followthrough.get("summary") or {},
+                "next_action": followthrough.get("next_action"),
+                "tasks": (followthrough.get("tasks") or [])[:5],
             },
             "recent_jobs": [compact_job(x) for x in (auto.get("jobs") or [])[:10]],
             "agent_supervisor": {
@@ -267,6 +276,10 @@ def execute(parsed: dict):
 
     if action == "applications":
         data = request_json("/api/application-conversion", token=api_token)
+        return {"ok": True, **data}
+
+    if action == "application_followthrough":
+        data = request_json("/api/application-followthrough", token=api_token)
         return {"ok": True, **data}
 
     if action == "buyer_scout":
