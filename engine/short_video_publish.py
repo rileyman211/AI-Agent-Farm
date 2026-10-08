@@ -614,6 +614,49 @@ class ShortVideoPublishDesk:
         brief = self.build_feedback(mission_id)
         return self._queue_next_batch_from_brief(mission_id, brief)
 
+    def _review_inventory(self) -> list[dict[str, Any]]:
+        batches = []
+        if not self.review_root.exists():
+            return batches
+        for receipt_path in sorted(
+            self.review_root.glob("*/review_receipt.json"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )[:50]:
+            try:
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if receipt.get("status") != "READY_FOR_REVIEW":
+                continue
+            mission_id = str(receipt.get("mission_id") or receipt_path.parent.name)
+            videos = []
+            with closing(self.db()) as db:
+                approved = {
+                    row["video_id"]: dict(row)
+                    for row in db.execute(
+                        "SELECT * FROM video_approvals WHERE mission_id=?",
+                        (mission_id,),
+                    )
+                }
+            for row in receipt.get("videos") or []:
+                video_id = str(row.get("video_id") or "")
+                videos.append({
+                    "video_id": video_id,
+                    "title": row.get("title"),
+                    "duration_seconds": row.get("duration_seconds"),
+                    "approved": video_id in approved,
+                    "review_folder": str(receipt_path.parent / str(row.get("folder") or "")),
+                })
+            batches.append({
+                "mission_id": mission_id,
+                "fingerprint": receipt.get("fingerprint"),
+                "video_count": len(videos),
+                "videos": videos,
+                "review_folder": str(receipt_path.parent),
+            })
+        return batches
+
     def snapshot(self) -> dict[str, Any]:
         with self.lock, closing(self.db()) as c:
             approvals = [dict(x) for x in c.execute(
@@ -637,6 +680,7 @@ class ShortVideoPublishDesk:
                 "SELECT * FROM next_batch_jobs ORDER BY created_at DESC LIMIT 50"
             )]
         return {
+            "review_batches": self._review_inventory(),
             "approvals": approvals,
             "upload_packages": packages,
             "publications": publications,
