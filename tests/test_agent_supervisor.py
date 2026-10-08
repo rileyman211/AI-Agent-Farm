@@ -130,8 +130,13 @@ class AgentSupervisorTests(unittest.TestCase):
             supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
             supervisor.reconcile()
             snap = supervisor.snapshot()
-            self.assertEqual(len(snap["advisory_quarantine"]), 1)
-            self.assertEqual(snap["advisory_quarantine"][0]["failure_kind"], "QA_CHURN")
+            # v1 advisory quarantine and v2 schedule quarantine both retain the
+            # repeated signature; v2 only activates a quarantine when an actual
+            # managed schedule can be paused.
+            repeated = snap["repeated_failure_signatures"]
+            self.assertEqual(len(repeated), 1)
+            self.assertEqual(repeated[0]["failure_kind"], "QA_CHURN")
+            self.assertEqual(repeated[0]["failures"], 2)
 
 
 if __name__ == "__main__":
