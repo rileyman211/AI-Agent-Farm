@@ -312,7 +312,8 @@ class ApplicationConversionDesk:
                     raise ApplicationConversionError("explicit operator confirmation required")
                 if state not in ({"SUBMITTED_REPORTED"} | OUTCOMES):
                     raise ApplicationConversionError("follow-ups can only be reported after submission")
-                update = ("last_follow_up_at=?", [now])
+                # Clear the acknowledged reminder to prevent a permanently overdue task.
+                update = ("last_follow_up_at=?,follow_up_due_at=NULL", [now])
             elif verb == "schedule_follow_up":
                 if confirmation != "I_SCHEDULED_THIS_FOLLOW_UP":
                     raise ApplicationConversionError("explicit operator confirmation required")
@@ -330,7 +331,8 @@ class ApplicationConversionDesk:
                     raise ApplicationConversionError("unsupported outcome")
                 if state not in ({"SUBMITTED_REPORTED"} | OUTCOMES):
                     raise ApplicationConversionError("outcome requires a previously reported submission")
-                update = ("operator_state=?", [outcome])
+                # Terminal outcomes should not keep an obsolete reminder pending.
+                update = ("operator_state=?,follow_up_due_at=CASE WHEN ? IN (\'REJECTED_REPORTED\',\'WITHDRAWN_REPORTED\') THEN NULL ELSE follow_up_due_at END", [outcome, outcome])
             else:
                 raise ApplicationConversionError("unsupported local-only application action")
             assignments, args = update
