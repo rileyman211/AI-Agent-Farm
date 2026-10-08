@@ -1,0 +1,31 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class OutreachApprovalDeskUITests(unittest.TestCase):
+    def test_active_cash_ui_exposes_exact_draft_approval_controls(self):
+        app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('data-approve-gmail-send', app)
+        self.assertIn('data-revoke-gmail-send', app)
+        self.assertIn('/api/outreach-bridge/approve-send', app)
+        self.assertIn('/api/outreach-bridge/revoke-send-approval', app)
+        self.assertIn('EXACT DRAFT APPROVED', app)
+        self.assertIn('Any changed/replaced draft requires fresh approval', app)
+
+    def test_send_observed_button_is_not_exposed_by_unapproved_branch(self):
+        app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn("h.status==='GMAIL_DRAFT_CREATED'&&!approved", app)
+        self.assertIn("h.status==='GMAIL_DRAFT_CREATED'&&approved", app)
+        self.assertNotIn("h.status==='GMAIL_DRAFT_CREATED'?<button data-record-gmail-send", app)
+
+    def test_email_closer_cases_do_not_expose_direct_report_send_shortcut(self):
+        app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn("const emailCase=String(opp.channel||'').toLowerCase()==='email'", app)
+        self.assertIn("emailCase?'':", app)
+        self.assertIn('draft → exact-draft approval → external send → observed-send record', app)
+
+
+if __name__ == '__main__':
+    unittest.main()
