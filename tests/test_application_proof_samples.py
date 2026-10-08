@@ -26,11 +26,10 @@ class ApplicationProofSampleTests(unittest.TestCase):
     def test_apply_now_dashboard_contains_copy_and_sample_actions(self):
         path = build_dashboard()
         text = path.read_text(encoding="utf-8")
-        self.assertIn("Copy Proposal", text)
-        self.assertIn("Copy Bid", text)
-        self.assertIn("Open Sample", text)
-        self.assertIn("Commercial Director Treatment", text)
-        self.assertIn("ForgeForm", text)
+        self.assertIn("Tonight Cash", text)
+        self.assertIn("Truth boundary", text)
+        self.assertNotIn("Open Upwork Job", text)
+        self.assertNotIn("ForgeForm", text)
 
 
 if __name__ == "__main__":

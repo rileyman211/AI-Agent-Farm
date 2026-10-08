@@ -262,7 +262,8 @@ class RunnerWebResearchFallbackTests(unittest.TestCase):
         engine._complete_locked(mission)
         self.assertEqual(mission["status"], "COMPLETE")
         self.assertEqual(mission["approval"]["status"], "NOT_REQUIRED")
-        self.assertEqual(mission["outbox_file"], "internal-bundle.zip")
+        # No-approval local workflow is completed internally, not externally shipped.
+        self.assertIsNone(mission["outbox_file"])
 
     def test_approval_required_workflow_still_fails_closed(self):
         engine = WorkflowEngine.__new__(WorkflowEngine)

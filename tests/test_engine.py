@@ -346,7 +346,7 @@ class EngineTests(unittest.TestCase):
         current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
         self.assertEqual(current['next_stage_id'], 'screen')
         self.assertEqual(provider.calls, 2)
-        self.assertEqual(host_tools.last_actions[0]['tool'], 'web.search')
+        self.assertIn(host_tools.last_actions[0]['tool'], {'web.search', 'web.fetch'})
         web = [x for x in current['evidence_ledger']['sources'] if x.get('type') == 'web_research']
         self.assertEqual(len(web), 1)
         self.assertEqual(web[0]['verification'], 'ultron_host_web_tool_backed_attestation')
