@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy_name": "Price Marketing Master Local Prospect Finder",
   "default_area": "Pinellas County, FL",
   "default_quantity": 30,
@@ -23,37 +23,113 @@
     "reviews": "Do not use a rigid review-count cutoff. 80 reviews is not automatically a lot in Pinellas; evaluate reviews relative to category, age, competitors, location and volume."
   },
   "priority_categories": [
-    "independent restaurant", "diner", "Caribbean restaurant", "Jamaican restaurant", "Cuban restaurant", "Mexican restaurant", "deli", "breakfast restaurant", "bakery", "bagel shop", "cafe", "takeout restaurant", "specialty food", "catering", "BBQ", "pizza", "family restaurant",
-    "independent auto repair", "mechanic", "tire shop", "body shop", "detailer", "transmission shop", "specialty automotive service",
-    "HVAC", "plumbing", "electrical", "roofing", "painting", "remodeling", "landscaping", "pressure washing", "flooring", "handyman",
-    "specialty retail", "local manufacturer", "food-product company", "tailor", "boutique", "independent service shop"
+    "independent restaurant",
+    "diner",
+    "Caribbean restaurant",
+    "Jamaican restaurant",
+    "Cuban restaurant",
+    "Mexican restaurant",
+    "deli",
+    "breakfast restaurant",
+    "bakery",
+    "bagel shop",
+    "cafe",
+    "takeout restaurant",
+    "specialty food",
+    "catering",
+    "BBQ",
+    "pizza",
+    "family restaurant",
+    "independent auto repair",
+    "mechanic",
+    "tire shop",
+    "body shop",
+    "detailer",
+    "transmission shop",
+    "specialty automotive service",
+    "HVAC",
+    "plumbing",
+    "electrical",
+    "roofing",
+    "painting",
+    "remodeling",
+    "landscaping",
+    "pressure washing",
+    "flooring",
+    "handyman",
+    "specialty retail",
+    "local manufacturer",
+    "food-product company",
+    "tailor",
+    "boutique",
+    "independent service shop"
   ],
   "scoring": {
-    "website_conversion": {"max": 2},
-    "branding_visual": {"max": 2},
-    "google_local_discovery": {"max": 2},
-    "reviews_reputation_visibility": {"max": 1},
-    "photography_media": {"max": 1},
-    "direct_revenue_opportunity": {"max": 2},
+    "website_conversion": {
+      "max": 2
+    },
+    "branding_visual": {
+      "max": 2
+    },
+    "google_local_discovery": {
+      "max": 2
+    },
+    "reviews_reputation_visibility": {
+      "max": 1
+    },
+    "photography_media": {
+      "max": 1
+    },
+    "direct_revenue_opportunity": {
+      "max": 2
+    },
     "total_max": 10,
     "strong_lead_min": 6,
     "possibility_min": 2
   },
   "required_candidate_fields": [
-    "business_name", "location", "category", "status", "website", "google_profile",
-    "verified_strengths", "verified_marketing_gaps", "why_price_marketing_fits",
-    "best_first_project", "spec_asset", "pitch_angle", "component_scores",
-    "marketing_need_score", "classification", "contact_information", "sources",
+    "business_name",
+    "location",
+    "category",
+    "status",
+    "website",
+    "google_profile",
+    "verified_strengths",
+    "verified_marketing_gaps",
+    "why_price_marketing_fits",
+    "best_first_project",
+    "spec_asset",
+    "pitch_angle",
+    "component_scores",
+    "marketing_need_score",
+    "classification",
+    "contact_information",
+    "sources",
     "second_pass"
   ],
   "required_second_pass": [
-    "search_for_other_official_website", "search_for_new_website", "check_hidden_ordering_booking",
-    "check_professional_branding", "check_agency_managed_social", "check_professional_photography",
-    "check_large_review_footprint", "check_current_menu_services", "check_recent_marketing_improvements",
+    "search_for_other_official_website",
+    "search_for_new_website",
+    "check_hidden_ordering_booking",
+    "check_professional_branding",
+    "check_agency_managed_social",
+    "check_professional_photography",
+    "check_large_review_footprint",
+    "check_current_menu_services",
+    "check_recent_marketing_improvements",
     "final_verdict"
   ],
   "privacy": {
     "public_professional_only": true,
-    "forbid": ["home addresses", "private phone numbers", "unrelated family information", "private schedules", "personal financial information", "sensitive personal details"]
-  }
+    "forbid": [
+      "home addresses",
+      "private phone numbers",
+      "unrelated family information",
+      "private schedules",
+      "personal financial information",
+      "sensitive personal details"
+    ]
+  },
+  "current_production_master": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+  "source_prompts_note": "Legacy source PDFs remain archival inputs. The Oct 8 source is the current visual/production rule; do not treat generated storefront imagery as actual photos."
 }

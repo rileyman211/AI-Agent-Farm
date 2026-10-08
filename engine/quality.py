@@ -445,6 +445,10 @@ class QualityGate:
                 queue_path = self.workspace.root(mission_id) / 'output' / 'online_outreach_queue.json'
                 parsed = _json.loads(queue_path.read_text(encoding='utf-8')) if queue_path.is_file() else None
                 rows = parsed.get('prospects') if isinstance(parsed, dict) and isinstance(parsed.get('prospects'), list) else parsed
+                from pathlib import Path as _Path
+                configured = _Path(__file__).resolve().parents[1] / 'config' / 'price_marketing_online_outreach.json'
+                outreach_policy = _json.loads(configured.read_text(encoding='utf-8'))
+                expected_site = str((outreach_policy.get('sender') or {}).get('website') or '').strip()
                 if not isinstance(rows, list):
                     raise ValueError('queue must be a list or an object with prospects[]')
                 errors = []
@@ -469,8 +473,8 @@ class QualityGate:
                     if not source_url.startswith(('http://','https://')):
                         errors.append(f'{name or idx+1}: missing source_url proving contact path')
                     if not subject: errors.append(f'{name or idx+1}: missing subject')
-                    if 'rileyfinnprice.wixsite.com/price-marketing' not in body:
-                        errors.append(f'{name or idx+1}: Price Marketing website missing from email body')
+                    if not expected_site or expected_site not in body:
+                        errors.append(f'{name or idx+1}: current configured Price Marketing website missing from email body')
                     if len(body.split()) > 135:
                         errors.append(f'{name or idx+1}: email exceeds 135 words')
                     if not all(x.lower().endswith('.pdf') for x in (a,b,c) if x):
@@ -499,6 +503,34 @@ class QualityGate:
             except Exception as exc:
                 queue_detail = f'queue validation failed: {exc}'
             self._check(checks, 'price_online_queue_contract', queue_ok, queue_detail)
+
+            manifest_errors = []
+            try:
+                import json as _json
+                from .price_media import validate_media_manifest as _validate_manifest
+                root = self.workspace.root(mission_id)
+                manifest_path = root / 'output' / 'media_manifest.json'
+                queue_path = root / 'output' / 'online_outreach_queue.json'
+                manifest_data = _json.loads(manifest_path.read_text(encoding='utf-8'))
+                queue_data = _json.loads(queue_path.read_text(encoding='utf-8'))
+                queue_rows = (
+                    queue_data.get('prospects') if isinstance(queue_data, dict) and
+                    isinstance(queue_data.get('prospects'), list) else queue_data
+                )
+                if not isinstance(queue_rows, list):
+                    raise ValueError('online outreach queue is not a list')
+                expected_ids = [
+                    str((row or {}).get('prospect_id') or (row or {}).get('fingerprint') or '').strip()
+                    for row in queue_rows if isinstance(row, dict)
+                ]
+                manifest_errors = _validate_manifest(manifest_data, expected_ids)
+            except Exception as exc:
+                manifest_errors = [f'cannot verify media manifest: {exc}']
+            self._check(
+                checks, 'price_online_media_provenance_contract', not manifest_errors,
+                'media manifest has consistent identity, source and rights declarations'
+                if not manifest_errors else '; '.join(manifest_errors[:10]),
+            )
 
             unique_assets = sorted(set(asset_paths))
             asset_coverage = [rel for rel in unique_assets if rel not in inspected]

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "policy_name": "Price Marketing Online Prospecting + Gmail Draft Queue",
   "mode": "ONLINE_FIRST",
   "market": "St. Petersburg / Pinellas County, FL",
@@ -76,8 +76,8 @@
       "Riley/Price Marketing signature"
     ],
     "asset_attachment_policy": {
-      "cold_email_default": "attach one proofed owner-facing teaser or one customer-facing concept, not a large multi-file bundle",
-      "full_pack": "prepare locally and send only after interest or operator approval",
+      "cold_email_default": "Attach only independently proofed and owner-review-ready Asset A + Asset B; never attach Asset C. If photos/rights/content are unverified, retain as internal concept and ask for business-approved originals before public publication.",
+      "full_pack": "All three A/B/C PDFs generated separately for internal review. C is internal only.",
       "must_pass_qa": true
     },
     "follow_up_days_after_observed_send": [
@@ -116,8 +116,25 @@
         "visual inspection",
         "clipping/overlap check",
         "QR destination test",
-        "AI-artifact check"
-      ]
+        "AI-artifact check",
+        "verify rights/source for each image",
+        "no generated staff/storefront/actual menu representation",
+        "legibility on iPad",
+        "check current configured sender website",
+        "verify source photo vs illustrative label"
+      ],
+      "photo_source_priority": [
+        "owner_approved_official",
+        "original_permitted",
+        "licensed_stock",
+        "generated_illustrative_only"
+      ],
+      "no_generated_actual_storefronts": true,
+      "no_full_page_ai_raster_final": true,
+      "media_manifest_required": true,
+      "rights_verification_before_publication": true,
+      "require_editorial_layout_real_typeset_text": true,
+      "quality_reference": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md"
     }
   },
   "gmail_handoff": {
@@ -169,8 +186,8 @@
   },
   "truth_boundary": "A draft is not approval. Approval is bound to one exact Gmail draft ID and request hash. Approval is not a send. A send is not a reply. A reply is not a sale. Revenue is recorded only from verified payment evidence.",
   "master_prompt": {
-    "source_doc": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
-    "source_label": "Price Marketing / Master Prompt — Revised October 2, 2026",
+    "source_doc": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+    "source_label": "Price Marketing A/B/C Visual Master — Oct 8, 2026",
     "assets_per_approved_prospect": 3,
     "internal_assets": [
       "A",
@@ -183,6 +200,7 @@
     ],
     "keep_internal": [
       "C"
-    ]
+    ],
+    "screening_doc": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md"
   }
 }

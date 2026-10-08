@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "brand": {
     "name": "Price Marketing Co.",
     "email": "pricemarketing727@gmail.com",
@@ -40,9 +40,9 @@
     "rule": "A prospect may qualify on one meaningful deficiency. Do not reject merely because it has a website, logo, Google listing, or ~80 reviews. Reject/hold when the presence is polished across the major dimensions."
   },
   "asset_standard": {
-    "asset_a": "Current-master owner-facing Sales / Numbers / Business Opportunity PDF: preserve strengths, identify the verified opening, exactly 3 specific growth moves, supportable illustrative math + disclaimer, 30-day plan, concrete deliverables and current package recommendation.",
-    "asset_b": "Current-master finished customer-facing Media Piece PDF: image-led, business-specific, verified products/services/contact/CTA/QR, no ROI, package pricing, audit language, owner strategy, or Price Marketing sales pitch.",
-    "asset_c": "Current-master INTERNAL Personalized Pitch / Decision-Maker Intelligence PDF: public-source/confidence-labeled identities, role to ask for if unknown, recommended outreach window not invented schedule, opener, talking points, questions, objections and close.",
+    "asset_a": "Owner-facing polished editorial proposal matching B palette; strengths, sourced gap, exactly 3 moves, 30-day action, scoped project, actual configured rate, cautious illustrative arithmetic or qualitative impact, no invented guarantees.",
+    "asset_b": "Customer-facing polished photo-led professional media: real/authorized imagery first; illustrative visuals explicitly labeled; verified name/services/contact/QR. No owner pitch/ROI/packages.",
+    "asset_c": "INTERNAL-ONLY text-first aligned pitch brief: cited decision-maker status, customer gaps, human opener/questions/objections, next steps. NEVER externally attach.",
     "required_files": [
       "output/asset_a_service_sheet.md",
       "output/asset_b_media_concept.md",
@@ -56,7 +56,22 @@
       "output/asset_c_personalized_pitch.pdf"
     ],
     "current_master_delivery": "PDF only. Separate A/B/C files. PNG render may be used internally for QA but is not a client deliverable.",
-    "qa": "Verify research/math/contact/QR, render every PDF to an image, visually inspect, and fix clipping/overlap/distortion/tiny text/obvious AI artifacts before approval."
+    "qa": "Source manifest permissions and true business representation; visual render/inspection; text readability, math, source claims, correct CTA/QR; external sends are approval gated.",
+    "master_visual_source": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+    "photo_source_order": [
+      "business_owned_authorized",
+      "owner_provided",
+      "licensed_stock",
+      "generated_illustrative_only"
+    ],
+    "forbidden_visual_misrepresentation": [
+      "generated storefront presented as real",
+      "synthetic owner, employee, or customer",
+      "synthetic food presented as actual menu item",
+      "unlicensed photography",
+      "all text embedded as AI-generated raster"
+    ],
+    "pdf_build": "Editable layout with typeset text and source-authorized realistic photo layers, then render back to image for verification"
   },
   "crm_stages": [
     "NEW",
@@ -73,8 +88,13 @@
   ],
   "source_prompts": [
     {
+      "file": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+      "label": "A/B/C Visual + Photo Realism Master — Oct 8",
+      "priority": 200
+    },
+    {
       "file": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
-      "label": "Current master — Revised October 2, 2026",
+      "label": "Opportunity-Based Lead Screening — Oct 2",
       "priority": 100
     }
   ],
@@ -89,9 +109,9 @@
     "proposal_note": "Host-generated proposal is a scope/price summary, not a legal service agreement."
   },
   "current_master": {
-    "label": "Price Marketing / Master Prompt — Revised October 2, 2026",
-    "source": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
-    "prospect_rule": "One evidenced meaningful gap = POSSIBILITY; multiple gaps or one substantial customer-facing gap with a clear first project = STRONG LEAD; polished across all four major areas with no opening = SKIP.",
-    "asset_rule": "For approved asset production create exactly three separate PDFs: A owner-facing business case, B customer-facing finished media, C internal personalized decision-maker pitch."
+    "label": "Price Marketing A/B/C Natural-Photo Visual Master — Oct 8, 2026",
+    "source": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+    "companion": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
+    "supersedes_visual_style": "Oct 2 current master visual clauses"
   }
 }
