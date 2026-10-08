@@ -12,6 +12,14 @@
       "volunteer-only",
       "paid applications",
       "repeated outreach"
+    ],
+    "user_facing_requires_current_open": true,
+    "legacy_prepared_requires_reverification": true,
+    "blocked_marketplaces": [
+      "Upwork",
+      "Fiverr",
+      "Etsy",
+      "Freelancer"
     ]
   },
   "applications": [
@@ -115,41 +123,51 @@
       "id": "app_13",
       "employer": "Azul",
       "role": "Marketing AI Specialist",
-      "status": "prepared_unsubmitted",
+      "status": "archived_pending_current_reverification",
       "evidence": "prior_prepared_package",
-      "url": "https://jobs.lever.co/azul/97327568-3154-4019-99f6-f1df6b520cc2"
+      "url": "https://jobs.lever.co/azul/97327568-3154-4019-99f6-f1df6b520cc2",
+      "user_facing_actionable": false,
+      "current_open_verified": false
     },
     {
       "id": "app_14",
       "employer": "Precision Medicine Group",
       "role": "Packet 1 (role title recheck)",
-      "status": "prepared_needs_reverification",
+      "status": "archived_pending_current_reverification",
       "evidence": "local_pack_2026-10-07",
-      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6111829004"
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6111829004",
+      "user_facing_actionable": false,
+      "current_open_verified": false
     },
     {
       "id": "app_15",
       "employer": "Precision Medicine Group",
       "role": "Packet 2 (role title recheck)",
-      "status": "prepared_needs_reverification",
+      "status": "archived_pending_current_reverification",
       "evidence": "local_pack_2026-10-07",
-      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004"
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004",
+      "user_facing_actionable": false,
+      "current_open_verified": false
     },
     {
       "id": "app_16",
       "employer": "Precision Medicine Group",
       "role": "Packet 3 (role title recheck)",
-      "status": "prepared_needs_reverification",
+      "status": "archived_pending_current_reverification",
       "evidence": "local_pack_2026-10-07",
-      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6206614004"
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6206614004",
+      "user_facing_actionable": false,
+      "current_open_verified": false
     },
     {
       "id": "app_17",
       "employer": "Precision Medicine Group",
       "role": "Packet 4 (role title recheck)",
-      "status": "prepared_needs_reverification",
+      "status": "archived_pending_current_reverification",
       "evidence": "local_pack_2026-10-07",
-      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6183041004"
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6183041004",
+      "user_facing_actionable": false,
+      "current_open_verified": false
     }
   ]
 }
