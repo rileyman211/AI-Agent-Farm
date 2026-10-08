@@ -260,6 +260,28 @@ class AgentSupervisorTests(unittest.TestCase):
             snap = supervisor.snapshot()
             self.assertEqual(snap["quarantines"][0]["state"], "RESOLVED")
 
+    def test_canary_uses_persisted_payload_when_source_job_ages_out(self):
+        jobs, missions, schedules = self.repeated_qa_fixture()
+        automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
+        store = FakeStore(missions)
+        fingerprint = ["fingerprint-a"]
+
+        with tempfile.TemporaryDirectory() as td:
+            supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
+            supervisor._code_fingerprint = lambda: fingerprint[0]
+            supervisor.reconcile()
+
+            # Simulate the failed source jobs falling out of the queue snapshot.
+            automation.jobs = []
+            fingerprint[0] = "fingerprint-b"
+            supervisor.reconcile()
+
+            self.assertEqual(len(automation.enqueued), 1)
+            canary = automation.enqueued[0]
+            self.assertEqual(canary["pack_id"], "active_cash_buyer_scout")
+            self.assertEqual(canary["params_json"], {"query": "life science"})
+            self.assertEqual(canary["inputs_json"], [])
+
     def test_new_distinct_failure_reopens_resolved_quarantine(self):
         jobs, missions, schedules = self.repeated_qa_fixture()
         automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
