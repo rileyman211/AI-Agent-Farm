@@ -210,6 +210,36 @@ class ShortVideoSocialDesk:
                 )
 
     @staticmethod
+    def _truthy_env(name: str) -> bool:
+        return str(os.environ.get(name, "") or "").strip().lower() in {"1", "true", "yes", "on"}
+
+    def _effective_cfg(self, cid: str) -> dict[str, Any]:
+        cfg = dict(self.connectors.get(cid) or {"id": cid, "enabled": False})
+        enable_envs = {
+            "youtube_shorts": "ULTRON_SOCIAL_ENABLE_YOUTUBE",
+            "tiktok": "ULTRON_SOCIAL_ENABLE_TIKTOK",
+            "instagram_reels": "ULTRON_SOCIAL_ENABLE_INSTAGRAM",
+            "facebook_reels": "ULTRON_SOCIAL_ENABLE_FACEBOOK",
+        }
+        enable_env = enable_envs.get(cid)
+        if enable_env and self._truthy_env(enable_env):
+            cfg["enabled"] = True
+        if cid == "youtube_shorts" and self._truthy_env("ULTRON_YOUTUBE_PUBLIC_UPLOAD_AUDITED"):
+            cfg["public_upload_audited"] = True
+        if cid == "tiktok" and self._truthy_env("ULTRON_TIKTOK_DIRECT_POST_AUDITED"):
+            cfg["direct_post_audited"] = True
+        if cid == "instagram_reels":
+            raw_hosts = str(os.environ.get("ULTRON_INSTAGRAM_ALLOWED_VIDEO_HOSTS", "") or "").strip()
+            if raw_hosts:
+                hosts = []
+                for part in raw_hosts.replace(";", ",").split(","):
+                    host = part.strip().lower()
+                    if host and host not in hosts:
+                        hosts.append(host)
+                cfg["allowed_video_url_hosts"] = hosts
+        return cfg
+
+    @staticmethod
     def _env_names(cfg: dict[str, Any]) -> list[str]:
         names = []
         for key in (
@@ -226,7 +256,7 @@ class ShortVideoSocialDesk:
     def connector_status(self) -> list[dict[str, Any]]:
         rows = []
         for cid in sorted(self.SUPPORTED):
-            cfg = self.connectors.get(cid) or {"id": cid, "enabled": False}
+            cfg = self._effective_cfg(cid)
             envs = self._env_names(cfg)
             present = {name: bool(os.environ.get(name, "").strip()) for name in envs}
             enabled = bool(cfg.get("enabled"))
@@ -250,9 +280,9 @@ class ShortVideoSocialDesk:
 
     def _connector(self, platform: str, *, require_ready: bool = False) -> dict[str, Any]:
         platform = str(platform or "").strip()
-        cfg = self.connectors.get(platform)
-        if not cfg:
+        if platform not in self.connectors:
             raise SocialConnectorError(f"unknown social connector: {platform}")
+        cfg = self._effective_cfg(platform)
         if not cfg.get("enabled"):
             raise SocialConnectorError(f"social connector disabled: {platform}")
         if require_ready:
