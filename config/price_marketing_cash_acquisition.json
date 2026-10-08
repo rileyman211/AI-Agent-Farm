@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "mode": "ZERO_UPFRONT_CONVERSION_ENGINE",
+  "sender_email": "pricemarketing727@gmail.com",
+  "goal": "Generate qualified buyer conversations and verified live Stripe payments from the three approved low-ticket Price Marketing offers without paid ads or marketplace spend.",
+  "daily_limits": {
+    "candidates_researched": 30,
+    "qualified_leads": 10,
+    "review_ready_drafts": 8,
+    "external_sends_without_human_approval": 0
+  },
+  "live_offers": [
+    {
+      "offer_id": "restaurant_starter_29",
+      "label": "Restaurant Direct-Order Starter Kit",
+      "price_usd": 29,
+      "checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+      "match_when": "Independent restaurant/caterer has a real direct-order/catering promotion need and reusable DIY templates are the smallest useful purchase.",
+      "avoid_when": "Business already has strong reusable design systems or clearly needs custom strategy/implementation instead.",
+      "fulfillment": "Automatic public buyer delivery after verified payment."
+    },
+    {
+      "offer_id": "quick_marketing_audit_35",
+      "label": "Quick Marketing Audit",
+      "price_usd": 35,
+      "checkout_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+      "match_when": "A specific website, Google-profile or CTA conversion gap is visible and three prioritized fixes are a credible small first step.",
+      "avoid_when": "No verifiable conversion gap can be named.",
+      "fulfillment": "Verified payment plus required website/Google-profile intake queues paid fulfillment; external delivery remains human-approved."
+    },
+    {
+      "offer_id": "same_day_promo_pack_49",
+      "label": "Same-Day Promo Pack",
+      "price_usd": 49,
+      "checkout_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+      "match_when": "Business is actively promoting catering, events, specials, launches or another concrete offer and can use one flyer, one square social post and one QR/CTA graphic.",
+      "avoid_when": "No current promotion/event/catering/service push is publicly evidenced.",
+      "fulfillment": "Verified payment plus required website/business-page and promotion intake queues fixed-scope paid fulfillment; external delivery remains human-approved."
+    }
+  ],
+  "disabled_offers": [
+    {
+      "offer_id": "restaurant_growth_49",
+      "status": "DISABLED_REBUILD_REQUIRED"
+    },
+    {
+      "offer_id": "price_marketing_custom_149",
+      "status": "DISABLED_REVALIDATION_REQUIRED"
+    },
+    {
+      "offer_id": "legacy_restaurant_19",
+      "status": "RETIRED"
+    }
+  ],
+  "qualification_rules": [
+    "Use fresh public evidence and preserve source URLs.",
+    "Skip polished businesses with no specific sellable gap.",
+    "Unknown is unknown, not a weakness.",
+    "Use only public professional business contact paths; never guess email patterns or use private contact data.",
+    "One verified observation, one concrete opportunity, one live offer, one CTA.",
+    "Never promise revenue, rankings, traffic, ROI, savings, urgency or scarcity.",
+    "Research and draft automatically; all cold external sends remain human-approved.",
+    "Do not contact businesses already marked do-not-contact, bounced, declined, client, or recently contacted.",
+    "Prefer businesses with current catering/events/specials/direct-order activity because the path to a concrete low-ticket deliverable is shorter."
+  ],
+  "followup_policy": {
+    "day3": true,
+    "day7_final": true,
+    "only_after_observed_send": true,
+    "stop_on_reply_decline_bounce_or_sale": true
+  },
+  "metrics": [
+    "qualified_prospects",
+    "drafts_prepared",
+    "human_approved_sends",
+    "replies",
+    "checkout_starts",
+    "verified_paid_sales",
+    "fulfillment_queued",
+    "delivered_orders"
+  ],
+  "truth_boundary": "Research, a draft, a checkout link and a checkout start are not revenue. Only exact verified live Stripe payment evidence may create a sale record or paid-fulfillment job."
+}
