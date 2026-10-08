@@ -118,7 +118,7 @@ def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8)
             "public_contact":{
                 "email":email if public_email_verified else "",
                 "source_url":email_url if public_email_verified else "",
-                "status":"VERIFIED_PUBLIC_BUSINESS_EMAIL" if public_email_verified else "NEEDS_VERIFIED_PUBLIC_EMAIL"
+                "status":"RESEARCH_SOURCED_EMAIL_RECHECK_REQUIRED" if public_email_verified else "NEEDS_VERIFIED_PUBLIC_EMAIL"
             },
             "build_status":"NEEDS_SOURCE_BACKED_FORGE_SPEC_AND_LICENSED_PHOTO",
             "email_status":"HOLD_NO_ASSETS_NO_APPROVAL",
@@ -179,7 +179,7 @@ def build_request(request_path: Path, spec_file: Path, photo: Path, out: Path, *
     if not _http_source(website) or not phone:
         raise ValueError("Current sender configuration incomplete")
     pc=request["public_contact"]
-    to=pc["email"] if pc.get("status")=="VERIFIED_PUBLIC_BUSINESS_EMAIL" else ""
+    to=pc["email"] if pc.get("status")=="RESEARCH_SOURCED_EMAIL_RECHECK_REQUIRED" else ""
     source=pc.get("source_url") if to else ""
     if to and not (_http_source(source) and source in request.get("research_sources",[])):
         raise ValueError("Public email provenance no longer matches research sources")
@@ -205,7 +205,7 @@ def build_request(request_path: Path, spec_file: Path, photo: Path, out: Path, *
        "follow_up_number":0, "delivery_status":status,
        "gmail_draft_id":None,"external_send_approved":False,
        "visual_owner_approved":False,
-       "notes":"Not yet a Gmail draft. Requires image/source/fact visual inspection, "
+       "notes":"Not yet a Gmail draft. Research sources are agent-reported, not independently fetched. Requires image/source/fact visual inspection, "
                "business concept review, correct cold-email postal-address compliance, "
                "and approval of the exact Gmail draft before any send.",
     }
