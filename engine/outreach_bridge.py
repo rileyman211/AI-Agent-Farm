@@ -94,6 +94,10 @@ class OutreachConnectorBridge:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_summary TEXT NOT NULL DEFAULT ''")
             if 'send_authorization_status' not in cols:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN send_authorization_status TEXT NOT NULL DEFAULT ''")
+            if 'sent_observed_at' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN sent_observed_at TEXT NOT NULL DEFAULT ''")
+            if 'reply_observed_at' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_observed_at TEXT NOT NULL DEFAULT ''")
 
     def db(self):
         c = connect(self.path)
@@ -294,8 +298,8 @@ class OutreachConnectorBridge:
             if not self._approval_valid(handoff, approval):
                 raise OutreachBridgeError('no valid approval exists for this exact Gmail draft/content hash')
             c.execute(
-                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status='APPROVED_EXACT_DRAFT',updated_at=? WHERE id=?",
-                (msg, thread, utcnow(), hid),
+                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status='APPROVED_EXACT_DRAFT',sent_observed_at=?,updated_at=? WHERE id=?",
+                (msg, thread, utcnow(), utcnow(), hid),
             )
             self._event(c, hid, 'SEND_OBSERVED', f'message={msg}; thread={thread}')
             case_id = int(row['case_id'])
@@ -363,8 +367,8 @@ class OutreachConnectorBridge:
             approved = self._approval_valid(handoff, approval)
             auth_status = 'APPROVED_EXACT_DRAFT' if approved else 'NO_RECORDED_APPROVAL_AT_OBSERVATION'
             c.execute(
-                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status=?,updated_at=? WHERE id=?",
-                (msg, thread, auth_status, now, hid),
+                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status=?,sent_observed_at=?,updated_at=? WHERE id=?",
+                (msg, thread, auth_status, now, now, hid),
             )
             event = 'SEND_OBSERVED' if approved else 'UNAUTHORIZED_SEND_OBSERVED'
             self._event(c, hid, event, f'source={source}; receipt={receipt}; message={msg}; thread={thread}')
@@ -398,8 +402,8 @@ class OutreachConnectorBridge:
             if row['status'] != 'SEND_OBSERVED':
                 raise OutreachBridgeError('handoff has no observed send to attach a reply to')
             c.execute(
-                "UPDATE outreach_handoffs SET status='REPLY_OBSERVED',reply_message_id=?,reply_outcome=?,reply_summary=?,updated_at=? WHERE id=?",
-                (msg, outcome, summary, utcnow(), hid),
+                "UPDATE outreach_handoffs SET status='REPLY_OBSERVED',reply_message_id=?,reply_outcome=?,reply_summary=?,reply_observed_at=?,updated_at=? WHERE id=?",
+                (msg, outcome, summary, utcnow(), utcnow(), hid),
             )
             self._event(c, hid, 'REPLY_OBSERVED', f'{outcome}: {msg}: {summary}')
             case_id = int(row['case_id'])
