@@ -5,7 +5,6 @@
   "max_new_drafts_when_below_cap": 3,
   "minimum_observed_sends_for_reply_rate": 5,
   "minimum_observed_sends_for_segment_suppression": 10,
-  "suppression_reply_rate_below": 0.05,
   "minimum_positive_replies_for_priority_boost": 2,
   "minimum_attributed_paid_sales_for_priority_boost": 1,
   "exploration_share": 0.25,
@@ -28,8 +27,9 @@
     "Reply is not sale.",
     "Only verified live Stripe payment is revenue.",
     "A paid sale may be attributed to outreach only when an exact supported attribution link exists, such as exact customer email to tracked recipient or an explicit campaign/opportunity reference.",
-    "Never suppress a segment from fewer than the configured minimum observed sends.",
+    "Never suppress a segment from fewer than the configured minimum observed sends; decline/no-fit replies do not count as positive conversion evidence.",
     "Never generate more cold drafts when the unapproved review backlog is at or above the configured cap.",
     "Never auto-send cold email."
-  ]
+  ],
+  "suppression_positive_reply_rate_below": 0.05
 }
