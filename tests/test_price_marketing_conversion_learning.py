@@ -6,6 +6,11 @@ from pathlib import Path
 from engine.price_marketing_learning import PriceMarketingConversionLearning
 
 
+VERIFIED = 'SUCCESSFUL_LIVE_PAYMENT_OBSERVED'
+SEND_AT = '2026-10-08T12:00:00+00:00'
+SALE_AT = '2026-10-08T13:00:00+00:00'
+
+
 class PriceMarketingConversionLearningTests(unittest.TestCase):
     def make_engine(self, prospects, **cfg_overrides):
         td = tempfile.TemporaryDirectory()
@@ -21,8 +26,10 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
             'minimum_observed_sends_for_reply_rate': 5,
             'minimum_observed_sends_for_segment_suppression': 10,
             'suppression_reply_rate_below': 0.05,
+            'minimum_observed_sends_for_priority_boost': 5,
             'minimum_positive_replies_for_priority_boost': 2,
-            'minimum_attributed_paid_sales_for_priority_boost': 1,
+            'minimum_attributed_paid_sales_for_priority_boost': 2,
+            'outreach_sale_attribution_window_days': 14,
             'evidence_weights': {
                 'official_site_current': 4,
                 'third_party_current': 2,
@@ -47,6 +54,27 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
             'status': 'DRAFT_READY',
         }
 
+    def handoff(self, i, *, status='SEND_OBSERVED', outcome='', sent_at=SEND_AT):
+        row = {
+            'recipient': f'b{i}@example.com',
+            'status': status,
+            'sent_observed_at': sent_at,
+            'send_approval': {'valid_for_current_draft': True},
+        }
+        if outcome:
+            row['reply_outcome'] = outcome
+        return row
+
+    def sale(self, i, *, ref=None, offer='same_day_promo_pack_49', event_at=SALE_AT, email=None):
+        return {
+            'payment_reference': ref or f'p{i}',
+            'customer_email': email or f'b{i}@example.com',
+            'offer_id': offer,
+            'cash_truth': VERIFIED,
+            'provider_event_at': event_at,
+            'provider_event_kind': 'stripe_checkout_session_created',
+        }
+
     def test_seven_unapproved_drafts_pause_next_batch_and_do_not_learn(self):
         engine = self.make_engine([self.prospect(i) for i in range(7)])
         snap = engine.snapshot({}, {'sales': []})
@@ -64,47 +92,76 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         engine = self.make_engine(prospects)
         snap = engine.snapshot({}, {'sales': []})
         self.assertEqual(snap['review_queue'][0]['business'], 'Business 2')
-        self.assertGreater(snap['review_queue'][0]['baseline_priority_score'], snap['review_queue'][1]['baseline_priority_score'])
+        self.assertGreater(
+            snap['review_queue'][0]['baseline_priority_score'],
+            snap['review_queue'][1]['baseline_priority_score'],
+        )
 
     def test_low_reply_segment_suppresses_only_after_minimum_observed_sends(self):
         prospects = [self.prospect(i) for i in range(10)]
-        handoffs = [
-            {'recipient': f'b{i}@example.com', 'status': 'SEND_OBSERVED', 'send_approval': {'valid_for_current_draft': True}}
-            for i in range(10)
-        ]
+        handoffs = [self.handoff(i) for i in range(10)]
         engine = self.make_engine(prospects)
         snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
         self.assertIn('restaurant_catering', snap['suppressed_segments'])
 
-    def test_positive_reply_data_can_prioritize_segment(self):
+    def test_positive_reply_data_can_prioritize_segment_after_sample_floor(self):
         prospects = [self.prospect(i) for i in range(5)]
         handoffs = [
-            {'recipient': 'b0@example.com', 'status': 'REPLY_OBSERVED', 'reply_outcome': 'positive', 'send_approval': {'valid_for_current_draft': True}},
-            {'recipient': 'b1@example.com', 'status': 'REPLY_OBSERVED', 'reply_outcome': 'question', 'send_approval': {'valid_for_current_draft': True}},
-            {'recipient': 'b2@example.com', 'status': 'SEND_OBSERVED', 'send_approval': {'valid_for_current_draft': True}},
-            {'recipient': 'b3@example.com', 'status': 'SEND_OBSERVED', 'send_approval': {'valid_for_current_draft': True}},
-            {'recipient': 'b4@example.com', 'status': 'SEND_OBSERVED', 'send_approval': {'valid_for_current_draft': True}},
+            self.handoff(0, status='REPLY_OBSERVED', outcome='positive'),
+            self.handoff(1, status='REPLY_OBSERVED', outcome='question'),
+            self.handoff(2),
+            self.handoff(3),
+            self.handoff(4),
         ]
         engine = self.make_engine(prospects)
         snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
         self.assertIn('restaurant_catering', snap['priority_segments'])
         bucket = snap['segment_stats'][0]
         self.assertEqual(bucket['positive_replies'], 2)
-        self.assertAlmostEqual(bucket['reply_rate'], 0.4)
+        self.assertTrue(bucket['priority_eligible'])
+        self.assertEqual(bucket['priority_signal_state'], 'QUALIFIED_SIGNAL')
         self.assertAlmostEqual(bucket['positive_reply_rate'], 0.4)
 
-    def test_sale_attribution_requires_exact_email_and_offer_match(self):
+    def test_sale_attribution_requires_exact_email_offer_and_causal_window(self):
         prospects = [self.prospect(1)]
         engine = self.make_engine(prospects)
-        verified = 'SUCCESSFUL_LIVE_PAYMENT_OBSERVED'
         sales = [
-            {'payment_reference': 'p1', 'customer_email': 'b1@example.com', 'offer_id': 'same_day_promo_pack_49', 'cash_truth': verified},
-            {'payment_reference': 'p2', 'customer_email': 'other@example.com', 'offer_id': 'same_day_promo_pack_49', 'cash_truth': verified},
-            {'payment_reference': 'p3', 'customer_email': 'b1@example.com', 'offer_id': 'quick_marketing_audit_35', 'cash_truth': verified},
+            self.sale(1, ref='p1'),
+            self.sale(1, ref='p2', email='other@example.com'),
+            self.sale(1, ref='p3', offer='quick_marketing_audit_35'),
         ]
-        snap = engine.snapshot({}, {'sales': sales})
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': sales})
         self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 1)
         self.assertEqual(snap['sales_attribution']['unattributed_verified_sales'], 2)
+
+    def test_matching_sale_without_observed_send_cannot_train(self):
+        engine = self.make_engine([self.prospect(1)])
+        snap = engine.snapshot({}, {'sales': [self.sale(1)]})
+        self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
+        self.assertEqual(snap['sales_attribution']['causal_rejections']['NO_SEND_TIMESTAMP'], 1)
+
+    def test_pre_send_sale_cannot_train(self):
+        engine = self.make_engine([self.prospect(1)])
+        pre = self.sale(1, event_at='2026-10-08T11:59:59+00:00')
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [pre]})
+        self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
+        self.assertEqual(snap['sales_attribution']['causal_rejections']['PRE_SEND'], 1)
+
+    def test_sale_outside_attribution_window_cannot_train(self):
+        engine = self.make_engine([self.prospect(1)], outreach_sale_attribution_window_days=14)
+        late = self.sale(1, event_at='2026-10-23T12:00:01+00:00')
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [late]})
+        self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
+        self.assertEqual(snap['sales_attribution']['causal_rejections']['OUTSIDE_WINDOW'], 1)
+        self.assertEqual(snap['sales_attribution']['attribution_window_days'], 14)
+
+    def test_missing_provider_timestamp_cannot_train(self):
+        engine = self.make_engine([self.prospect(1)])
+        sale = self.sale(1)
+        sale['provider_event_at'] = ''
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [sale]})
+        self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
+        self.assertEqual(snap['sales_attribution']['causal_rejections']['NO_PROVIDER_TIMESTAMP'], 1)
 
     def test_tracked_draft_does_not_learn_from_stale_draft_for_same_recipient(self):
         prospect = self.prospect(1)
@@ -115,28 +172,22 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
             'gmail_draft_id': 'draft-old',
             'status': 'REPLY_OBSERVED',
             'reply_outcome': 'positive',
+            'sent_observed_at': SEND_AT,
             'send_approval': {'valid_for_current_draft': True},
         }]
-        snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': [self.sale(1)]})
         row = snap['review_queue'][0]
-        self.assertFalse(row['approval_valid'])
         self.assertFalse(row['send_observed'])
-        self.assertFalse(row['reply_observed'])
+        self.assertEqual(row['attributed_verified_sales'], 0)
         self.assertEqual(row['handoff_match'], 'NO_EXACT_DRAFT_MATCH')
-        self.assertEqual(snap['priority_segments'], [])
 
     def test_verified_sale_is_not_double_attributed_when_match_is_ambiguous(self):
         first = self.prospect(1)
         second = self.prospect(2)
         second['recipient'] = first['recipient']
         engine = self.make_engine([first, second])
-        sale = {
-            'payment_reference': 'p-ambiguous',
-            'customer_email': first['recipient'],
-            'offer_id': first['selected_offer'],
-            'cash_truth': 'SUCCESSFUL_LIVE_PAYMENT_OBSERVED',
-        }
-        snap = engine.snapshot({}, {'sales': [sale]})
+        sale = self.sale(1, ref='p-ambiguous')
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [sale]})
         self.assertEqual(sum(x['attributed_verified_sales'] for x in snap['review_queue']), 0)
         self.assertEqual(snap['sales_attribution']['ambiguous_verified_sales'], 1)
         self.assertEqual(snap['sales_attribution']['unattributed_verified_sales'], 1)
@@ -147,23 +198,16 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
             'payment_reference': 'p-unverified',
             'customer_email': 'b1@example.com',
             'offer_id': 'same_day_promo_pack_49',
+            'provider_event_at': SALE_AT,
         }
-        snap = engine.snapshot({}, {'sales': [sale]})
+        snap = engine.snapshot({'handoffs': [self.handoff(1)]}, {'sales': [sale]})
         self.assertEqual(snap['review_queue'][0]['attributed_verified_sales'], 0)
         self.assertEqual(snap['sales_attribution']['verified_sales_observed'], 0)
         self.assertEqual(snap['sales_attribution']['ignored_unverified_sales'], 1)
 
     def test_decline_replies_do_not_mask_a_zero_positive_reply_rate(self):
         prospects = [self.prospect(i) for i in range(10)]
-        handoffs = [
-            {
-                'recipient': f'b{i}@example.com',
-                'status': 'REPLY_OBSERVED',
-                'reply_outcome': 'decline',
-                'send_approval': {'valid_for_current_draft': True},
-            }
-            for i in range(10)
-        ]
+        handoffs = [self.handoff(i, status='REPLY_OBSERVED', outcome='decline') for i in range(10)]
         engine = self.make_engine(prospects)
         snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
         bucket = snap['segment_stats'][0]
@@ -171,6 +215,18 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertAlmostEqual(bucket['positive_reply_rate'], 0.0)
         self.assertEqual(bucket['negative_replies'], 10)
         self.assertIn('restaurant_catering', snap['suppressed_segments'])
+
+    def test_two_sales_on_tiny_sample_are_signal_not_priority(self):
+        prospects = [self.prospect(1), self.prospect(2)]
+        handoffs = [self.handoff(1), self.handoff(2)]
+        sales = [self.sale(1), self.sale(2)]
+        engine = self.make_engine(prospects)
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': sales})
+        bucket = snap['segment_stats'][0]
+        self.assertEqual(bucket['attributed_verified_sales'], 2)
+        self.assertFalse(bucket['priority_eligible'])
+        self.assertEqual(bucket['priority_signal_state'], 'LOW_SAMPLE_SIGNAL')
+        self.assertNotIn('restaurant_catering', snap['priority_segments'])
 
 
 if __name__ == '__main__':
