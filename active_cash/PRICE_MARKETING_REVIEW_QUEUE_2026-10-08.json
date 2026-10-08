@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "created_at": "2026-10-08",
   "sender_email": "pricemarketing727@gmail.com",
   "external_send_status": "NOT_APPROVED_TO_SEND",
@@ -18,14 +18,19 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf0bef375c43",
+      "segment": "local_presence_cleanup",
+      "evidence_source_type": "third_party_current",
+      "exact_offer_fit": true,
+      "revision_note": "Shortened and made more conversational; retained only the observed unclaimed-listing point."
     },
     {
       "business": "Kickin Caribbean",
       "recipient": "kickincaribbean@yahoo.com",
       "selected_offer": "same_day_promo_pack_49",
       "price_usd": 49,
-      "subject": "promo idea for Kickin Caribbean",
+      "subject": "quick catering promo idea for Kickin Caribbean",
       "gmail_draft_id": "r-8995393194646575030",
       "verified_observation": "Business publicly promotes catering, private functions and events.",
       "source_urls": [
@@ -34,14 +39,19 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf0d3c2c3743",
+      "segment": "restaurant_catering",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Shortened and framed around a current catering/event push rather than a generic marketing package."
     },
     {
       "business": "Wrigley's Pizza",
       "recipient": "info@wrigleyspizza.com",
       "selected_offer": "same_day_promo_pack_49",
       "price_usd": 49,
-      "subject": "quick catering promo idea for Wrigley’s Pizza",
+      "subject": "catering promo idea for Wrigley’s",
       "gmail_draft_id": "r7114832288691592203",
       "verified_observation": "Official catering page invites customers to request catering for parties and events.",
       "source_urls": [
@@ -50,7 +60,12 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf0ef4cd0fdd",
+      "segment": "restaurant_catering",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Reduced sales language and anchored the pitch to the existing catering page."
     },
     {
       "business": "NOVU Bistro Bar",
@@ -66,14 +81,19 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf10500dd259",
+      "segment": "restaurant_catering",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Made the message smaller-scope and more natural; kept only public catering facts."
     },
     {
       "business": "John B's Barbecue",
       "recipient": "bsbbqj@gmail.com",
       "selected_offer": "same_day_promo_pack_49",
       "price_usd": 49,
-      "subject": "promo idea for John B’s catering",
+      "subject": "quick idea for John B’s catering",
       "gmail_draft_id": "r7616095284310821554",
       "verified_observation": "Official site promotes catering for corporate events, church functions, parties and other local events.",
       "source_urls": [
@@ -83,14 +103,19 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf11f593ff96",
+      "segment": "restaurant_catering",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Reframed around one current catering offer instead of a broad marketing pitch."
     },
     {
       "business": "Pipo's Cuban Cafe",
       "recipient": "ramonh@pipostogo.com",
       "selected_offer": "restaurant_starter_29",
       "price_usd": 29,
-      "subject": "direct-order + catering promo kit for Pipo’s",
+      "subject": "small direct-order kit for Pipo’s",
       "gmail_draft_id": "r588713065972799849",
       "verified_observation": "Official site has online ordering and publicly highlights catering history.",
       "source_urls": [
@@ -99,14 +124,19 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf146620e187",
+      "segment": "restaurant_direct_order",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Positioned as a small DIY option because online ordering/catering already exists."
     },
     {
       "business": "Skyway Jack's",
       "recipient": "darrenskywayjacks@gmail.com",
       "selected_offer": "same_day_promo_pack_49",
       "price_usd": 49,
-      "subject": "quick catering promo idea for Skyway Jack’s",
+      "subject": "catering promo idea for Skyway Jack’s",
       "gmail_draft_id": "r8985473921329290183",
       "verified_observation": "Official site actively promotes catering for corporate events, weddings, parties and other gatherings.",
       "source_urls": [
@@ -115,7 +145,12 @@
       "status": "DRAFT_READY",
       "send_approval_status": "NOT_APPROVED",
       "gmail_draft_exists": true,
-      "sent_observed": false
+      "sent_observed": false,
+      "gmail_message_id": "1a11cf15af1f8fe2",
+      "segment": "restaurant_catering",
+      "evidence_source_type": "official_site_current",
+      "exact_offer_fit": true,
+      "revision_note": "Shortened and focused on one catering offer with a fixed-scope promo."
     }
   ],
   "rules": {
@@ -144,10 +179,11 @@
   },
   "gmail_reconciliation": {
     "account": "pricemarketing727@gmail.com",
-    "verified_at": "2026-10-08T18:09:00Z",
-    "tracked_drafts_checked": 7,
-    "tracked_drafts_existing": 7,
-    "sent_mail_matches_for_tracked_recipients": 0,
-    "baseline_truth": "All 7 tracked Gmail drafts still exist; no matching sent mail was observed for those recipients in the checked recent window."
-  }
+    "revised_drafts": 7,
+    "revised_in_place": true,
+    "send_approval_status": "NONE",
+    "sent_observed": 0,
+    "truth": "All seven drafts were revised in place. No draft was approved or sent by this revision."
+  },
+  "revised_at": "2026-10-08T19:13:00Z"
 }
