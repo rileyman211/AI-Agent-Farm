@@ -7,7 +7,7 @@ import os
 import secrets
 import threading
 import time
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -18,6 +18,7 @@ from engine.runner import WorkflowEngine
 from engine.memory import MemoryStore
 from engine.evidence import EvidenceLedger
 from engine.httpauth import is_allowed_host, is_allowed_origin, token_ok
+from engine.bounded_http import BoundedThreadingHTTPServer
 from engine.power import PowerBroker
 from engine.hosttools import HostToolBroker
 from engine.connectors import ExternalActionBroker
@@ -1068,7 +1069,7 @@ if __name__ == '__main__':
     print(f'ULTRON Replica v0.50 running at http://{HOST}:{PORT}')
     print(f'Mode: {MODE} / model: {provider.model}')
     print('Workspace tools: ON / semantic ingestion: ON / durable memory: ON / evidence ledger: ON / native provider projection: ON in StarNet mode / human approval + SHIPPING: ON / Commander Power Console: ON / host tool broker: ON / Action Recipe Bay: ON / reusable workflow packs: ON / durable automation queue+scheduler: ON / Price Marketing Revenue OS + CRM: ON / Revenue Inbox + field follow-up: ON / Production Launch Doctor: ON / controlled connectors + second approval gate: ON / raw external actions: OFF by default / UI API token: ON')
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server = BoundedThreadingHTTPServer((HOST, PORT), Handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

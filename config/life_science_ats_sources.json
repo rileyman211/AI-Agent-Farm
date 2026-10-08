@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy": "Read-only public ATS registry for first-cash direct-employer discovery. Sources must be employer-controlled Greenhouse or Lever boards. No login, submission, messaging, or paid marketplace actions.",
   "sources": [
     {
@@ -43,6 +43,49 @@
       "company": "Lycia Therapeutics",
       "slug": "LyciaTherapeutics",
       "sector": "biotech"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "COG Research Foundation",
+      "slug": "cogresearchfoundation",
+      "sector": "oncology research nonprofit"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Recursion Pharmaceuticals",
+      "slug": "recursionpharmaceuticals",
+      "sector": "biotech AI drug discovery"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Summit Therapeutics",
+      "slug": "summittherapeutics",
+      "sector": "biotech"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Syner-G",
+      "slug": "synerg",
+      "sector": "life-science services"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Precision AQ",
+      "slug": "precisionaq",
+      "sector": "life-science services"
+    },
+    {
+      "provider": "lever",
+      "company": "Orca Bio",
+      "slug": "orcabiosystems",
+      "sector": "biotech"
+    },
+    {
+      "provider": "lever",
+      "company": "REGENXBIO",
+      "slug": "regenxbio",
+      "sector": "biotech"
     }
-  ]
+  ],
+  "source_note": "Added only publicly verified company ATS board slugs; listings must still be fetched, opened, and verified current and eligible per run."
 }

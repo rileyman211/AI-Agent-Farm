@@ -89,5 +89,80 @@ class BuyerScoutShortlistRehydrationTests(unittest.TestCase):
             self.assertGreaterEqual(changed, 0)
 
 
+    def test_shortlist_joins_physical_verification_by_role_url_without_nested_verification(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "intelligence").mkdir()
+            (root / "plans").mkdir()
+            (root / "output").mkdir()
+            url = "https://job-boards.greenhouse.io/example/jobs/999"
+            discovery = {
+                "candidates": [{
+                    "buyer_name": "Example Health",
+                    "buyer_type": "direct_employer_role",
+                    "offer_id": "direct_employer_application",
+                    "role_title": "Operations Analyst",
+                    "application_url": url,
+                    "role_url": url,
+                    "sources": [{"url": url, "label": "ATS"}],
+                    "public_contact": {"channel": "ats", "url": url},
+                    "source_opened": True,
+                }]
+            }
+            qualification = {
+                "qualified": [{
+                    "buyer_type": "direct_employer_role",
+                    "offer_id": "direct_employer_application",
+                    "role_title": "Operations Analyst",
+                    "application_url": url,
+                    "role_url": url,
+                    "sources": [{"url": url, "label": "ATS"}],
+                    "public_contact": {"channel": "ats", "url": url},
+                }],
+                "watchlist": [],
+                "skips": [],
+            }
+            verification = {
+                "verifications": [{
+                    "buyer_name": "Example Health",
+                    "role_title": "Operations Analyst",
+                    "application_url": url,
+                    "final_verdict": "qualified",
+                    "sources": [{"url": url, "label": "ATS"}],
+                }]
+            }
+            (root / "intelligence" / "buyer_discovery.json").write_text(json.dumps(discovery), encoding="utf-8")
+            (root / "plans" / "buyer_qualification.json").write_text(json.dumps(qualification), encoding="utf-8")
+            (root / "intelligence" / "buyer_verification.json").write_text(json.dumps(verification), encoding="utf-8")
+
+            payload = {"writes": [{
+                "path": "output/buyer_shortlist.json",
+                "content": json.dumps({
+                    "qualified": [{
+                        "buyer_type": "direct_employer_role",
+                        "offer_id": "direct_employer_application",
+                        "role_title": "Operations Analyst",
+                        "application_url": url,
+                        "role_url": url,
+                    }],
+                    "watchlist": [],
+                    "skips": [],
+                }),
+            }]}
+            engine = WorkflowEngine.__new__(WorkflowEngine)
+            engine.workspace = _Workspace(root)
+            engine._recent_buyer_exclusions = lambda **kwargs: {"direct_employer_names": [], "role_urls": []}
+            mission = {"id": "m1", "workflow_id": "active_cash_buyer_scout"}
+
+            out, changed = engine._sanitize_cash_shortlist_payload(mission, "shortlist", payload)
+            body = json.loads(out["writes"][0]["content"])
+            self.assertEqual(len(body["qualified"]), 1)
+            row = body["qualified"][0]
+            self.assertEqual(row["buyer_name"], "Example Health")
+            self.assertEqual(row["verification"]["final_verdict"], "qualified")
+            self.assertEqual(row["application_url"], url)
+            self.assertGreaterEqual(changed, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

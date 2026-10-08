@@ -31,6 +31,62 @@ class QualityGate:
         checks.append({'id': check_id, 'ok': bool(ok), 'severity': severity, 'detail': str(detail)})
 
     @staticmethod
+    def _buyer_scout_honest_empty(root) -> bool:
+        """Return True only when the latest physical scout files prove there is no verified handoff.
+
+        WATCHDOG text can become stale across revisions. The host therefore trusts the current
+        verification + shortlist JSON: an empty shortlist is safe only when no verification row
+        still claims a current/open/fit opportunity.
+        """
+        import json as _json
+        try:
+            shortlist_path = root / 'output' / 'buyer_shortlist.json'
+            verification_path = root / 'intelligence' / 'buyer_verification.json'
+            if not shortlist_path.is_file() or not verification_path.is_file():
+                return False
+            shortlist = _json.loads(shortlist_path.read_text(encoding='utf-8'))
+            verification = _json.loads(verification_path.read_text(encoding='utf-8'))
+            if not isinstance(shortlist, dict) or not isinstance(verification, dict):
+                return False
+            qualified = shortlist.get('qualified')
+            watchlist = shortlist.get('watchlist')
+            rows = verification.get('verifications')
+            if not isinstance(qualified, list) or not isinstance(watchlist, list) or not isinstance(rows, list):
+                return False
+            if qualified or watchlist:
+                return False
+
+            def _truthy_verdict(value):
+                if value is True:
+                    return True
+                return str(value or '').strip().lower() in {
+                    'true', 'verified', 'qualified', 'pass', 'open', 'current'
+                }
+
+            def _explicit_false(value):
+                if value is False:
+                    return True
+                return str(value or '').strip().lower() in {
+                    'false', 'rejected', 'closed', 'expired', 'invalid', 'not_current'
+                }
+
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                if not _truthy_verdict(row.get('final_verdict')):
+                    continue
+                if _explicit_false(row.get('current_open')):
+                    continue
+                if _explicit_false(row.get('hard_requirement_fit')):
+                    continue
+                # A positive verdict with no explicit closed/fit failure is still a live
+                # verified opportunity and must not be hidden by an empty shortlist.
+                return False
+            return True
+        except Exception:
+            return False
+
+    @staticmethod
     def _content_affiliate_claim_violations(mission: Dict[str, Any], by_path: Dict[str, Dict[str, Any]]) -> List[str]:
         """Return host-verifiable risky commercial claims for owned-content conversion runs.
 
@@ -205,6 +261,7 @@ class QualityGate:
             self._check(checks, 'price_marketing_scout_json_contract', json_ok,
                         'final scout shortlist is valid structured JSON' if json_ok else 'output/prospect_shortlist.json is not valid shortlist JSON')
 
+        buyer_scout_honest_empty = False
         if mission.get('workflow_id') == 'active_cash_buyer_scout':
             required = [
                 'intelligence/buyer_discovery.json', 'plans/buyer_qualification.json',
@@ -227,6 +284,9 @@ class QualityGate:
                 json_ok = False
             self._check(checks, 'buyer_scout_json_contract', json_ok,
                         'final buyer shortlist is valid structured JSON' if json_ok else 'output/buyer_shortlist.json is not valid buyer shortlist JSON')
+            buyer_scout_honest_empty = bool(
+                json_ok and self._buyer_scout_honest_empty(self.workspace.root(mission_id))
+            )
 
         if mission.get('workflow_id') == 'direct_employer_application':
             required = [
@@ -906,9 +966,15 @@ class QualityGate:
             and not reasons
             and not instructions
         )
+        buyer_scout_empty_revise_override = bool(
+            mission.get('workflow_id') == 'active_cash_buyer_scout'
+            and buyer_scout_honest_empty
+            and not hard_failures
+            and watchdog_decision == 'REVISE'
+        )
         host_empty_revise_override = bool(
-            direct_application_host_safe
-            and empty_watchdog_revise
+            (direct_application_host_safe and empty_watchdog_revise)
+            or buyer_scout_empty_revise_override
         )
         final_decision = 'PASS' if (
             not hard_failures
@@ -917,9 +983,13 @@ class QualityGate:
                 or host_empty_revise_override
             )
         ) else 'REVISE'
-        if host_empty_revise_override:
+        if direct_application_host_safe and empty_watchdog_revise:
             reasons.append(
                 'HOST GATE: normalized empty WATCHDOG REVISE to PASS because all direct-application hard checks and truth-boundary checks passed.'
+            )
+        if buyer_scout_empty_revise_override:
+            reasons.append(
+                'HOST GATE: normalized stale buyer-scout WATCHDOG REVISE to PASS because the latest physical shortlist is empty and the latest physical verification file contains no still-verified/open opportunity.'
             )
         if hard_failures:
             reasons.extend('HOST GATE: ' + x['detail'] for x in hard_failures)

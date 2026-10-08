@@ -267,6 +267,29 @@ class HostToolBroker:
         rows = sorted(best.values(), key=lambda x: (int(x.get('score') or 0), str(x.get('published_at') or '')), reverse=True)
         return rows[:limit]
 
+    @staticmethod
+    def _ats_remote_location_eligible(query: str, location: str, workplace: str = '') -> bool:
+        """Never label an office-only posting remote merely because the search asked for remote.
+
+        Location 'Remote' without jurisdiction remains discovery-only; downstream verifier
+        must separately establish US eligibility and employer-owned live application path.
+        """
+        if 'remote' not in str(query or '').lower():
+            return True
+        loc = ' '.join(str(location or '').lower().split())
+        work = ' '.join(str(workplace or '').lower().split())
+        if not ('remote' in loc or 'distributed' in loc or 'remote' in work):
+            return False
+        foreign = (
+            'india','singapore','united kingdom','germany','france','australia',
+            'canada','spain','turkey','italy','netherlands','poland','portugal',
+            'ireland','mexico','brazil','argentina','philippines','south africa',
+            'pakistan','romania','sweden','switzerland','japan',
+        )
+        if any(re.search(r'(?<![a-z])' + re.escape(word) + r'(?![a-z])', loc) for word in foreign):
+            return False
+        return True
+
     def _ats_search(self, query: str, limit: int) -> Dict[str, Any]:
         """Query a small operator-controlled registry of direct public ATS boards."""
         query = ' '.join(str(query or '').split()).strip().lower()
@@ -348,6 +371,8 @@ class HostToolBroker:
                     excerpt = self._plain_text(job.get('content'), 900) if job.get('content') else ''
                     if not title or not job_url.startswith(('http://','https://')):
                         continue
+                    if not self._ats_remote_location_eligible(query, location):
+                        continue
                     hay = f'{title} {location} {excerpt}'.lower()
                     role_score = sum(1 for term in role_terms if term in hay)
                     token_score = sum(1 for term in tokens if term in hay)
@@ -390,6 +415,8 @@ class HostToolBroker:
                     created = str(job.get('createdAt') or '')[:100]
                     excerpt = self._plain_text(job.get('descriptionPlain') or job.get('description'), 900)
                     if not title or not job_url.startswith(('http://','https://')):
+                        continue
+                    if not self._ats_remote_location_eligible(query, location, workplace):
                         continue
                     hay = f'{title} {location} {commitment} {workplace} {excerpt}'.lower()
                     role_score = sum(1 for term in role_terms if term in hay)

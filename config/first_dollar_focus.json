@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "updated_at": "2026-10-08",
+  "objective": "First verified collected dollar at $0 upfront cost",
+  "cash_verification": "Only processor/bank evidence of successful paid transaction, not a job application or product link.",
+  "allocation": {
+    "existing_submitted_applications_and_paid_replies": 60,
+    "owned_product_conversion": 30,
+    "fresh_free_verified_roles": 10
+  },
+  "application_ledger": "config/application_pipeline.json",
+  "local_runtime_application_view": "data/application_pipeline_runtime.json",
+  "owned_product": {
+    "id": "restaurant_starter_29",
+    "price_usd": 29,
+    "checkout_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+    "require_public_buyer_delivery_verification": true
+  },
+  "blocked": [
+    "paid marketplace fees",
+    "Upwork Connects",
+    "Etsy spending",
+    "volunteer-only",
+    "expired ATS postings",
+    "duplicate cold outreach",
+    "invented income"
+  ],
+  "human_gates": [
+    "identity",
+    "work authorization",
+    "final application submission",
+    "outbound messages",
+    "external publication",
+    "payment collection and transfers"
+  ]
+}

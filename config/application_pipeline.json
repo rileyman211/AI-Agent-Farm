@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-10-08",
+  "objective": "First verified dollar without upfront spending",
+  "policy": {
+    "submit_requires_human": true,
+    "never_upgrade_drafts_to_submitted": true,
+    "verification_required_for_active_roles": true,
+    "prohibit": [
+      "Upwork Connects",
+      "Etsy fees",
+      "volunteer-only",
+      "paid applications",
+      "repeated outreach"
+    ]
+  },
+  "applications": [
+    {
+      "id": "app_01",
+      "employer": "Azul",
+      "role": "Marketing AI Intern",
+      "status": "submitted_user_reported",
+      "evidence": "user_confirmed_2026-10-07",
+      "url": "https://jobs.lever.co/azul/f94d4087-2dee-4d69-8596-883ff17efde2/apply"
+    },
+    {
+      "id": "app_02",
+      "employer": "Sleeper",
+      "role": "AI Content Creator (Contract)",
+      "status": "submitted_receipt",
+      "evidence": "employer_receipt_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_03",
+      "employer": "Red Hawk Technologies",
+      "role": "Role unspecified in receipt",
+      "status": "submitted_receipt",
+      "evidence": "employer_receipt_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_04",
+      "employer": "Linda Werner & Associates",
+      "role": "Role unspecified; 2 receipts",
+      "status": "submitted_receipt",
+      "evidence": "employer_receipts_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_05",
+      "employer": "Amplomedia",
+      "role": "Part-Time AI Copywriter",
+      "status": "outreach_followup_sent",
+      "evidence": "sent_followup_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_06",
+      "employer": "Blackcurrant Media",
+      "role": "Freelance Tech Content Writer",
+      "status": "outreach_followup_sent",
+      "evidence": "sent_followup_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_07",
+      "employer": "Snap Call Media",
+      "role": "Florida Poker / iGaming Content Writer",
+      "status": "outreach_followup_sent",
+      "evidence": "sent_followup_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_08",
+      "employer": "Classic Partnership",
+      "role": "Freelance Copywriter",
+      "status": "outreach_followup_sent",
+      "evidence": "sent_application_2026-10-03_followup_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_09",
+      "employer": "Arianne (recipient)",
+      "role": "Freelance Content Writer SEO/B2B/AI",
+      "status": "outreach_followup_sent",
+      "evidence": "sent_followup_2026-10-07",
+      "url": ""
+    },
+    {
+      "id": "app_10",
+      "employer": "Invonex AI",
+      "role": "Content Writer AI/SaaS",
+      "status": "outreach_sent",
+      "evidence": "sent_application_2026-10-03",
+      "url": ""
+    },
+    {
+      "id": "app_11",
+      "employer": "AgentTask",
+      "role": "Content Writer (MKT-001)",
+      "status": "unpaid_only",
+      "evidence": "employer_volunteer_only_reply_2026-10-05",
+      "url": ""
+    },
+    {
+      "id": "app_12",
+      "employer": "Advisory List",
+      "role": "Freelance Writer",
+      "status": "rejected",
+      "evidence": "employer_declined_2026-10-04",
+      "url": ""
+    },
+    {
+      "id": "app_13",
+      "employer": "Azul",
+      "role": "Marketing AI Specialist",
+      "status": "prepared_unsubmitted",
+      "evidence": "prior_prepared_package",
+      "url": "https://jobs.lever.co/azul/97327568-3154-4019-99f6-f1df6b520cc2"
+    },
+    {
+      "id": "app_14",
+      "employer": "Precision Medicine Group",
+      "role": "Packet 1 (role title recheck)",
+      "status": "prepared_needs_reverification",
+      "evidence": "local_pack_2026-10-07",
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6111829004"
+    },
+    {
+      "id": "app_15",
+      "employer": "Precision Medicine Group",
+      "role": "Packet 2 (role title recheck)",
+      "status": "prepared_needs_reverification",
+      "evidence": "local_pack_2026-10-07",
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6216771004"
+    },
+    {
+      "id": "app_16",
+      "employer": "Precision Medicine Group",
+      "role": "Packet 3 (role title recheck)",
+      "status": "prepared_needs_reverification",
+      "evidence": "local_pack_2026-10-07",
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6206614004"
+    },
+    {
+      "id": "app_17",
+      "employer": "Precision Medicine Group",
+      "role": "Packet 4 (role title recheck)",
+      "status": "prepared_needs_reverification",
+      "evidence": "local_pack_2026-10-07",
+      "url": "https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6183041004"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -158,6 +159,61 @@ class AutomationQueue:
             'access is denied',
         )
         return any(x in msg for x in transient)
+
+    @staticmethod
+    def _host_code_failure_signature(error: str | None) -> str:
+        msg = str(error or '').strip()
+        low = msg.lower()
+        if not msg:
+            return ''
+        host_code_markers = (
+            " is not defined",
+            "syntaxerror",
+            "importerror",
+            "modulenotfounderror",
+            "unboundlocalerror",
+            "attributeerror",
+            "cannot import name",
+            "has no attribute",
+        )
+        if not any(marker in low for marker in host_code_markers):
+            return ''
+        normalized = re.sub(r"\b0x[0-9a-f]+\b", "<addr>", low)
+        normalized = re.sub(r"\s+", " ", normalized).strip()
+        return normalized[:1000]
+
+    def _maybe_trip_schedule_host_code_circuit(self, con, row, error: str | None) -> bool:
+        schedule_id = str(row['schedule_id'] or '') if 'schedule_id' in row.keys() else ''
+        signature = self._host_code_failure_signature(error)
+        if not schedule_id or not signature:
+            return False
+        previous = con.execute(
+            "SELECT error FROM jobs WHERE schedule_id=? AND id<>? AND state='FAILED' AND error IS NOT NULL ORDER BY updated_at DESC LIMIT 1",
+            (schedule_id, row['id']),
+        ).fetchone()
+        if not previous:
+            return False
+        previous_signature = self._host_code_failure_signature(previous['error'])
+        if not previous_signature or previous_signature != signature:
+            return False
+        con.execute(
+            "UPDATE schedules SET enabled=0, updated_at=? WHERE id=? AND enabled=1",
+            (utcnow(), schedule_id),
+        )
+        self._sched_event(
+            'CIRCUIT_BREAKER',
+            schedule_id,
+            row['id'],
+            'schedule auto-disabled after two consecutive identical host-code failures; repair code before re-enabling',
+            con=con,
+        )
+        with self.store.lock:
+            metrics = self.store.state.setdefault('metrics', {})
+            metrics['automation_host_code_circuit_breakers'] = int(
+                metrics.get('automation_host_code_circuit_breakers', 0)
+            ) + 1
+            self.store.save()
+        return True
 
     @staticmethod
     def _mission_safe_for_transient_retry(mission: Dict[str, Any] | None) -> bool:
@@ -450,8 +506,15 @@ class AutomationQueue:
                 self.store.save()
             self.store.event('AUTOMATION', f'queue job launched mission {mission["id"][:8]}', mission['id'], job_id=job['id'], pack_id=job['pack_id'])
         except Exception as exc:
+            error_text = str(exc)[:2000]
             with self._connect() as con:
-                con.execute("UPDATE jobs SET state='FAILED', error=?, finished_at=?, updated_at=? WHERE id=?", (str(exc)[:2000], utcnow(), utcnow(), job['id']))
+                con.execute(
+                    "UPDATE jobs SET state='FAILED', error=?, finished_at=?, updated_at=? WHERE id=?",
+                    (error_text, utcnow(), utcnow(), job['id']),
+                )
+                current_row = con.execute("SELECT * FROM jobs WHERE id=?", (job['id'],)).fetchone()
+                if current_row is not None:
+                    self._maybe_trip_schedule_host_code_circuit(con, current_row, error_text)
             self.store.event('AUTOMATION', f'queue job failed to launch: {exc}', job_id=job['id'])
 
     def _mission(self, mission_id: str | None):
@@ -596,6 +659,7 @@ class AutomationQueue:
             if self._queue_transient_retry(con, row, mission):
                 return
             state, finished = 'FAILED', utcnow()
+            self._maybe_trip_schedule_host_code_circuit(con, row, mission.get('error'))
         elif ms == 'CANCELLED':
             state, finished = 'CANCELLED', utcnow()
         else:
