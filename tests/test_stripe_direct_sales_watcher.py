@@ -51,6 +51,8 @@ class StripeDirectSalesWatcherTests(unittest.TestCase):
         payload = self.calls[0]["payload"]
         self.assertEqual(payload["amount_cents"], 2900)
         self.assertEqual(payload["payment_link_id"], "plink_29")
+        self.assertEqual(payload["confirm"], "RECONCILE VERIFIED LIVE STRIPE SALE")
+        self.assertTrue(self.calls[0]["url"].endswith("/api/price-marketing-reconciliation/stripe-sale"))
 
     def test_service_custom_fields_become_intake(self):
         offer = self.offer("quick_marketing_audit_35", "plink_35", 3500)
