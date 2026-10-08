@@ -1,5 +1,5 @@
 {
-  "version": 41,
+  "version": 42,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -796,7 +796,7 @@
       "token_budget": 120000,
       "stage_token_limit": 34000,
       "title_template": "Short-Video Media Farm — {channel_angle}",
-      "brief_template": "OWNED AI SHORT-VIDEO MEDIA FARM\\nCHANNEL ANGLE: {channel_angle}\\nPLATFORMS: {platforms}\\nBATCH SIZE: {batch_size}\\nPRIMARY MONETIZATION CTA: {primary_cta}\\nEXTRA NOTES: {notes}\\n\\nRead config/short_video_media.json and docs/SHORT_VIDEO_MEDIA_FARM_PROMPT.md as host-owned policy. Build original owned media, not clip-repost spam. Default toward real AI Agent Farm / build-in-public material when it fits. Prefer one 65-90 second master plus a 20-40 second derivative per strong idea. Research current platform rules before making eligibility claims. Monetization priority: owned product/direct checkout -> approved relevant affiliate -> sponsor/UGC -> platform programs once actually eligible. NO AUTO-PUBLISH, NO AUTO-SPEND, NO ACCOUNT CREATION, NO FAKE METRICS OR INCOME CLAIMS. Stop for Commander approval.",
+      "brief_template": "OWNED AI SHORT-VIDEO MEDIA FARM\\nCHANNEL ANGLE: {channel_angle}\\nPLATFORMS: {platforms}\\nBATCH SIZE: {batch_size}\\nPRIMARY MONETIZATION CTA: {primary_cta}\\nEXTRA NOTES: {notes}\\nOBSERVED PERFORMANCE FEEDBACK FROM PRIOR BATCH (may be empty): {performance_feedback}\\n\\nRead config/short_video_media.json and docs/SHORT_VIDEO_MEDIA_FARM_PROMPT.md as host-owned policy. Build original owned media, not clip-repost spam. Default toward real AI Agent Farm / build-in-public material when it fits. Prefer one 65-90 second master plus a 20-40 second derivative per strong idea. Research current platform rules before making eligibility claims. Monetization priority: owned product/direct checkout -> approved relevant affiliate -> sponsor/UGC -> platform programs once actually eligible. NO AUTO-PUBLISH, NO AUTO-SPEND, NO ACCOUNT CREATION, NO FAKE METRICS OR INCOME CLAIMS. Stop for Commander approval.",
       "parameters": [
         {
           "name": "channel_angle",
@@ -832,6 +832,13 @@
           "required": false,
           "default": "Start with $0-upfront tools where practical. Optimize for originality, retention, useful information, and repeatable series.",
           "max_length": 3000
+        },
+        {
+          "name": "performance_feedback",
+          "label": "Observed prior-batch performance",
+          "required": false,
+          "default": "",
+          "max_length": 12000
         }
       ]
     }
