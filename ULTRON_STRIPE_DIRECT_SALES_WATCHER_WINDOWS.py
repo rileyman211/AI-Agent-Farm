@@ -216,12 +216,12 @@ def record_paid_session(token: str, session: dict, offer: dict | None = None) ->
     email = str(details.get("email") or "")[:320]
 
     created_raw = session.get("created")
-    provider_paid_at = ""
+    provider_event_at = ""
     try:
         if created_raw is not None:
-            provider_paid_at = datetime.fromtimestamp(int(created_raw), timezone.utc).isoformat()
+            provider_event_at = datetime.fromtimestamp(int(created_raw), timezone.utc).isoformat()
     except Exception:
-        provider_paid_at = ""
+        provider_event_at = ""
 
     payload = {
         "confirm": "RECONCILE VERIFIED LIVE STRIPE SALE",
@@ -234,7 +234,8 @@ def record_paid_session(token: str, session: dict, offer: dict | None = None) ->
         "buyer": buyer,
         "customer_email": email,
         "checkout_session_id": sid,
-        "provider_paid_at": provider_paid_at,
+        "provider_event_at": provider_event_at,
+        "provider_event_kind": "stripe_checkout_session_created",
         "intake": intake,
     }
     return request_json(
