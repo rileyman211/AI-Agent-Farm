@@ -11,6 +11,9 @@ class ChatControlTests(unittest.TestCase):
     def test_buyer_scout_alias(self):
         self.assertEqual(control.parse_command("buyer scout")["action"], "buyer_scout")
 
+    def test_applications_alias(self):
+        self.assertEqual(control.parse_command("application queue")["action"], "applications")
+
     def test_approvals_alias(self):
         self.assertEqual(control.parse_command("what needs me")["action"], "approvals")
 
@@ -37,6 +40,8 @@ class ChatControlTests(unittest.TestCase):
                 return {"counts":{"RUNNING":1},"jobs":[]}
             if path == "/api/active-cash":
                 return {"summary":{}}
+            if path == "/api/application-conversion":
+                return {"summary":{"discovered_roles":1,"operator_reported_submitted":0},"review_queue":[]}
             if path == "/api/passive-launch":
                 return {"state":"BUILDING","next_action":"LET_FARM_WORK","operator_required":False,"packages_ready":False,"progress":{"current_stage_id":"production"}}
             if path == "/api/operator-queue":
@@ -51,6 +56,7 @@ class ChatControlTests(unittest.TestCase):
         self.assertEqual(result["passive"]["state"], "BUILDING")
         self.assertEqual(result["passive"]["progress"]["current_stage_id"], "production")
         self.assertIn("vacation", result)
+        self.assertEqual(result["application_conversion"]["summary"]["discovered_roles"], 1)
 
     def test_arbitrary_shell_is_rejected(self):
         with self.assertRaises(ValueError):
