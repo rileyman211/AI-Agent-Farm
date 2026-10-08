@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "policy": "TODAY CASH / MONETIZATION MODE: convert existing sent applications and replies first; keep the verified live $29 Restaurant Direct-Order Starter Kit active for zero-cost owned distribution; use only bounded fresh short-cycle opportunity refills when backlog is low. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, stale/expired links, legacy $19 promotion, and disabled $49/$149 tiers remain blocked.",
+  "policy": "TODAY CASH / MONETIZATION MODE: convert submitted applications and replies first; keep the verified live $29 Restaurant Direct-Order Starter Kit, $35 Quick Marketing Audit, and $49 Same-Day Promo Pack active as zero-upfront cash offers. Upwork/Connects, Fiverr paid routes, Etsy spend, paid ads, application fees, stale/expired links, legacy $19 promotion, disabled Restaurant Growth $49 tier, and disabled $149 Custom tier remain blocked.",
   "blocked_source_hosts": [
     "upwork.com",
     "fiverr.com",
@@ -50,26 +50,28 @@
     {
       "id": "quick_marketing_audit",
       "label": "Quick Marketing Audit",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 205,
       "speed_score": 42,
       "typical_price": "$35",
       "workflow_pack_id": "active_cash_microservice",
       "checkout_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
       "checkout_provider": "stripe_live",
-      "cold_start_action": "Offer a concise website/Google/CTA audit with three priority fixes and digital delivery within 24 hours after required business details are confirmed."
+      "cold_start_action": "Promote the live $35 Quick Marketing Audit through zero-cost owned/distribution channels. Require website or Google profile intake. After verified live payment, queue active_cash_paid_fulfillment for the agreed audit scope; external delivery remains human-approved.",
+      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT"
     },
     {
       "id": "same_day_promo_pack",
       "label": "Same-Day Promo Pack",
-      "enabled": false,
-      "cash_priority": 0,
+      "enabled": true,
+      "cash_priority": 202,
       "speed_score": 40,
       "typical_price": "$49",
       "workflow_pack_id": "active_cash_microservice",
-      "cold_start_action": "Prioritize warm local-business prospects or existing contacts. Offer one flyer, one square social post, one verified QR/CTA graphic, and one revision with same-day fulfillment after required details are confirmed.",
+      "cold_start_action": "Promote the live $49 Same-Day Promo Pack through zero-cost owned/distribution channels. Require website/business-page URL plus promotion details. After verified live payment, queue active_cash_paid_fulfillment for one flyer, one square social post, one verified QR/CTA graphic, and one revision; external delivery remains human-approved.",
       "checkout_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
-      "checkout_provider": "stripe_live"
+      "checkout_provider": "stripe_live",
+      "readiness": "LIVE_MANUAL_DELIVERY_AFTER_VERIFIED_PAYMENT"
     },
     {
       "id": "existing_client_upsell",
