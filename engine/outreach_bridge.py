@@ -92,6 +92,8 @@ class OutreachConnectorBridge:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_outcome TEXT NOT NULL DEFAULT ''")
             if 'reply_summary' not in cols:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_summary TEXT NOT NULL DEFAULT ''")
+            if 'send_authorization_status' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN send_authorization_status TEXT NOT NULL DEFAULT ''")
 
     def db(self):
         c = connect(self.path)
@@ -292,7 +294,7 @@ class OutreachConnectorBridge:
             if not self._approval_valid(handoff, approval):
                 raise OutreachBridgeError('no valid approval exists for this exact Gmail draft/content hash')
             c.execute(
-                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,updated_at=? WHERE id=?",
+                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status='APPROVED_EXACT_DRAFT',updated_at=? WHERE id=?",
                 (msg, thread, utcnow(), hid),
             )
             self._event(c, hid, 'SEND_OBSERVED', f'message={msg}; thread={thread}')
@@ -302,6 +304,77 @@ class OutreachConnectorBridge:
                 'id': case_id,
                 'sent_reference': f'gmail-message:{msg}',
                 'followup_hours': followup_hours,
+                'confirm': 'RECORD EXTERNAL SEND',
+            }
+        )
+        return self.get(hid)
+
+    def record_provider_send_observed(self, data: Dict[str, Any]):
+        """Record a provider-observed Gmail send without converting authorization into truth.
+
+        This path does not authorize or perform a send. It exists so a real provider-side send
+        remains observable even when no ULTRON approval receipt exists (for example, a manual
+        send outside ULTRON). Exact current draft/message/thread/hash identifiers are required.
+        """
+        if data.get('confirm') != 'RECORD PROVIDER GMAIL SEND OBSERVED':
+            raise OutreachBridgeError('provider send reconciliation requires confirm="RECORD PROVIDER GMAIL SEND OBSERVED"')
+        hid = int(data.get('id') or 0)
+        request_sha = _text(data.get('request_sha256'), 128)
+        draft_id = _text(data.get('gmail_draft_id'), 300)
+        draft_message_id = _text(data.get('gmail_message_id'), 300)
+        draft_thread_id = _text(data.get('gmail_thread_id'), 300)
+        msg = _text(data.get('sent_message_id'), 300)
+        thread = _text(data.get('sent_thread_id'), 300)
+        source = _text(data.get('observation_source'), 160)
+        receipt = _text(data.get('provider_receipt_id'), 500)
+        if not all([request_sha, draft_id, draft_message_id, draft_thread_id, msg, thread, source, receipt]):
+            raise OutreachBridgeError(
+                'request_sha256, gmail_draft_id, gmail_message_id, gmail_thread_id, '
+                'sent_message_id, sent_thread_id, observation_source, and provider_receipt_id are required'
+            )
+        now = utcnow()
+        with self.lock, closing(self.db()) as c, c:
+            row = c.execute('SELECT * FROM outreach_handoffs WHERE id=?', (hid,)).fetchone()
+            if not row:
+                raise OutreachBridgeError('handoff not found')
+            handoff = dict(row)
+            if request_sha != str(handoff.get('request_sha256') or ''):
+                raise OutreachBridgeError('provider observation hash does not match current handoff content')
+            if draft_id != str(handoff.get('gmail_draft_id') or ''):
+                raise OutreachBridgeError('provider observation draft_id does not match current Gmail draft')
+            if draft_message_id != str(handoff.get('gmail_message_id') or ''):
+                raise OutreachBridgeError('provider observation message_id does not match current Gmail draft message')
+            if draft_thread_id != str(handoff.get('gmail_thread_id') or ''):
+                raise OutreachBridgeError('provider observation thread_id does not match current Gmail draft thread')
+            if thread != draft_thread_id:
+                raise OutreachBridgeError('observed sent thread does not match the tracked Gmail thread')
+
+            if handoff['status'] in {'SEND_OBSERVED', 'REPLY_OBSERVED'}:
+                if (
+                    str(handoff.get('sent_message_id') or '') == msg
+                    and str(handoff.get('sent_thread_id') or '') == thread
+                ):
+                    return self._public(handoff, self._approval(c, hid))
+                raise OutreachBridgeError('handoff already has different observed send evidence')
+            if handoff['status'] != 'GMAIL_DRAFT_CREATED':
+                raise OutreachBridgeError('handoff is not awaiting provider send reconciliation')
+
+            approval = self._approval(c, hid)
+            approved = self._approval_valid(handoff, approval)
+            auth_status = 'APPROVED_EXACT_DRAFT' if approved else 'NO_RECORDED_APPROVAL_AT_OBSERVATION'
+            c.execute(
+                "UPDATE outreach_handoffs SET status='SEND_OBSERVED',sent_message_id=?,sent_thread_id=?,send_authorization_status=?,updated_at=? WHERE id=?",
+                (msg, thread, auth_status, now, hid),
+            )
+            event = 'SEND_OBSERVED' if approved else 'UNAUTHORIZED_SEND_OBSERVED'
+            self._event(c, hid, event, f'source={source}; receipt={receipt}; message={msg}; thread={thread}')
+            case_id = int(row['case_id'])
+
+        self.cash_closer.report_sent(
+            {
+                'id': case_id,
+                'sent_reference': f'gmail-message:{msg}',
+                'followup_hours': max(1, min(336, int(data.get('followup_hours') or 48))),
                 'confirm': 'RECORD EXTERNAL SEND',
             }
         )
