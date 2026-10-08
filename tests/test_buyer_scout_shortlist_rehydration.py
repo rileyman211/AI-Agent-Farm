@@ -54,6 +54,9 @@ class BuyerScoutShortlistRehydrationTests(unittest.TestCase):
                     "role_title": "Research Operations Analyst",
                     "application_url": url,
                     "final_verdict": "verified",
+                    "current_open": True,
+                    "zero_upfront": True,
+                    "application_path": True,
                     "checks_attempted": ["opened ATS source"],
                     "sources": [{"url": url, "label": "ATS"}],
                 }]
@@ -128,6 +131,9 @@ class BuyerScoutShortlistRehydrationTests(unittest.TestCase):
                     "role_title": "Operations Analyst",
                     "application_url": url,
                     "final_verdict": "qualified",
+                    "current_open": True,
+                    "zero_upfront": True,
+                    "application_path": True,
                     "sources": [{"url": url, "label": "ATS"}],
                 }]
             }
