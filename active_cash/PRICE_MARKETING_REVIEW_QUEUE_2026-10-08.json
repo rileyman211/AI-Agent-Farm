@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "created_at": "2026-10-08",
   "sender_email": "pricemarketing727@gmail.com",
   "external_send_status": "NOT_APPROVED_TO_SEND",
@@ -16,7 +16,9 @@
         "https://www.tripadvisor.ca/Restaurant_Review-g34607-d32730193-Reviews-St_Pete_Bakery_Cafe-St_Petersburg_Florida.html"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "Kickin Caribbean",
@@ -30,7 +32,9 @@
         "https://kickincaribbean.com/"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "Wrigley's Pizza",
@@ -44,7 +48,9 @@
         "https://wrigleyspizza.com/catering/"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "NOVU Bistro Bar",
@@ -58,7 +64,9 @@
         "https://www.novubistro.com/catering"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "John B's Barbecue",
@@ -73,7 +81,9 @@
         "https://johnbsbarbecue.com/contact"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "Pipo's Cuban Cafe",
@@ -87,7 +97,9 @@
         "https://pipos1979.com/"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     },
     {
       "business": "Skyway Jack's",
@@ -101,7 +113,9 @@
         "https://skywayjacksstpete.com/"
       ],
       "status": "DRAFT_READY",
-      "send_approval_status": "NOT_APPROVED"
+      "send_approval_status": "NOT_APPROVED",
+      "gmail_draft_exists": true,
+      "sent_observed": false
     }
   ],
   "rules": {
@@ -127,5 +141,13 @@
     "approval_survives_content_change": false,
     "batch_approval_must_name_or_enumerate_exact_drafts": true,
     "no_implicit_approval_from_next_step_or_milestone_requests": true
+  },
+  "gmail_reconciliation": {
+    "account": "pricemarketing727@gmail.com",
+    "verified_at": "2026-10-08T18:09:00Z",
+    "tracked_drafts_checked": 7,
+    "tracked_drafts_existing": 7,
+    "sent_mail_matches_for_tracked_recipients": 0,
+    "baseline_truth": "All 7 tracked Gmail drafts still exist; no matching sent mail was observed for those recipients in the checked recent window."
   }
 }
