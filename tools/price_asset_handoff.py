@@ -1,0 +1,244 @@
+"""Price Marketing verified-scout -> A/B/C request -> local preview + Gmail review queue.
+
+Fail-closed. No live website visits, no Google/Gmail actions, no external sends.
+A new Strong Lead yields a source-backed A/B/C BUILD REQUEST, not a fake PDF.
+A completed Forge-produced spec + an actual licensed local photo unlocks the
+existing deterministic PDF builder and a human-only message draft.
+
+SCOUT:
+    python tools/price_asset_handoff.py stage --shortlist <path> --crm-db <path> --out <dir>
+PRODUCTION:
+    python tools/price_asset_handoff.py build --request <request.json> \
+      --spec <authored-spec.json> --photo <licensed-photo.jpg> --out <dir>
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+from engine.scouting import ProspectFinderPolicy
+
+ROOT = Path(__file__).resolve().parents[1]
+BLOCKED_CRM = {"CONTACTED", "INTERESTED", "FOLLOW_UP", "CLIENT", "NOT_A_FIT"}
+ACCEPTED_SECOND_PASS = {"strong lead", "strong_lead", "qualified", "keep", "pass", "confirmed"}
+EMAIL_PATTERN = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
+
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_json(path: Path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    temp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temp.replace(path)
+
+
+def _clean(value):
+    return " ".join(str(value or "").split())
+
+
+def _http_source(url: str) -> bool:
+    u = urlparse(str(url or ""))
+    return u.scheme in {"http", "https"} and bool(u.netloc) and not u.username
+
+
+def _crm_exclusions(db_path: Path):
+    if not db_path.exists():
+        raise FileNotFoundError(f"CRM missing; cannot safely dedupe: {db_path}")
+    con = sqlite3.connect(str(db_path))
+    con.row_factory = sqlite3.Row
+    try:
+        columns = {x[1] for x in con.execute("PRAGMA table_info(prospects)").fetchall()}
+        if not {"business_name", "city", "crm_stage", "scout_fingerprint"}.issubset(columns):
+            raise ValueError("CRM lacks required dedupe columns")
+        result = {}
+        for row in con.execute("SELECT business_name, city, scout_fingerprint, crm_stage FROM prospects"):
+            d = dict(row)
+            finger = _clean(d.get("scout_fingerprint")).lower()
+            if finger:
+                result["fp:" + finger] = _clean(d.get("crm_stage")).upper()
+            result["name:" + _clean(d.get("business_name")).lower() + "|" +
+                   _clean(d.get("city")).lower()] = _clean(d.get("crm_stage")).upper()
+        return result
+    finally:
+        con.close()
+
+
+def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8):
+    if limit < 1 or limit > 20:
+        raise ValueError("limit must be 1..20")
+    finder = ProspectFinderPolicy(ROOT / "config" / "prospect_finder.json")
+    validated = finder.validate_shortlist(_read_json(shortlist))
+    crm = _crm_exclusions(crm_db)
+    staged, skipped = [], []
+    for p in validated["strong_leads"]:
+        name = _clean(p["business_name"])
+        pid = _clean(p["fingerprint"])
+        verdict = _clean((p.get("second_pass") or {}).get("final_verdict")).lower().replace("_", " ")
+        email = _clean((p.get("contact_information") or {}).get("email")).lower()
+        email_url = _clean((p.get("contact_information") or {}).get("email_source_url"))
+        sources = sorted({str(x.get("url")) for x in p.get("sources", []) if
+                          isinstance(x, dict) and _http_source(str(x.get("url") or ""))})
+        crm_stage = crm.get("fp:" + pid.lower(), "")
+        if not crm_stage:
+            crm_stage = crm.get("name:" + name.lower() + "|" +
+                                _clean(p.get("city") or p.get("route_group")).lower(), "")
+        reasons = []
+        if crm_stage in BLOCKED_CRM:
+            reasons.append("already contacted/client/declined CRM stage")
+        if verdict not in ACCEPTED_SECOND_PASS:
+            reasons.append("second pass did not explicitly approve a strong lead")
+        if not sources:
+            reasons.append("no verifiable public research URL")
+        if not p.get("verified_marketing_gaps") or not p.get("best_first_project"):
+            reasons.append("verified gap or first project missing")
+        if reasons:
+            skipped.append({"prospect_id":pid,"business_name":name,"reasons":reasons})
+            continue
+        public_email_verified = bool(EMAIL_PATTERN.fullmatch(email) and email_url in sources)
+        request = {
+            "version":1, "prospect_id":pid,
+            "business_name":name, "location":p["location"], "city":_clean(p.get("city")),
+            "category":_clean(p.get("category")), "business_status":_clean(p.get("status")),
+            "verified_strengths":p.get("verified_strengths",[]),
+            "verified_marketing_gaps":p.get("verified_marketing_gaps",[]),
+            "first_project":_clean(p["best_first_project"]),
+            "second_pass":p.get("second_pass"),
+            "research_sources":sources,
+            "public_contact":{
+                "email":email if public_email_verified else "",
+                "source_url":email_url if public_email_verified else "",
+                "status":"VERIFIED_PUBLIC_BUSINESS_EMAIL" if public_email_verified else "NEEDS_VERIFIED_PUBLIC_EMAIL"
+            },
+            "build_status":"NEEDS_SOURCE_BACKED_FORGE_SPEC_AND_LICENSED_PHOTO",
+            "email_status":"HOLD_NO_ASSETS_NO_APPROVAL",
+            "required_spec_keys":["business","photo","asset_a","asset_b","asset_c","evidence"],
+            "master":"docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+        }
+        path=output/"requests"/(pid+".json")
+        if path.exists():
+            old=_read_json(path)
+            if old.get("build_status") not in ("NEEDS_SOURCE_BACKED_FORGE_SPEC_AND_LICENSED_PHOTO", None):
+                skipped.append({"prospect_id":pid,"business_name":name,"reasons":["existing request may be in progress"]})
+                continue
+        _save_json(path,request)
+        staged.append({"prospect_id":pid, "business_name":name,
+                       "request_file":str(path), "email_verified":public_email_verified})
+        if len(staged)>=limit:
+            break
+    summary={"status":"STAGED_REQUESTS_ONLY_NOT_EMAIL_READY",
+             "source_file":str(shortlist),"strong_leads":len(validated["strong_leads"]),
+             "staged":staged,"skipped":skipped,"no_email_sent":True}
+    _save_json(output/"handoff_status.json",summary)
+    return summary
+
+
+def _verify_spec(request, spec):
+    if request.get("build_status") != "NEEDS_SOURCE_BACKED_FORGE_SPEC_AND_LICENSED_PHOTO":
+        raise ValueError("Request not in prepared-for-Forge state")
+    if request.get("prospect_id") != spec.get("prospect_id"):
+        raise ValueError("Prospect identity mismatch")
+    business=spec.get("business") or {}
+    if _clean(business.get("name")).casefold()!=_clean(request.get("business_name")).casefold():
+        raise ValueError("Business name mismatch")
+    evidence=spec.get("evidence")
+    if not isinstance(evidence,list) or not evidence:
+        raise ValueError("Spec missing source-backed evidence")
+    if not all(isinstance(s,str) and s.strip() for s in evidence):
+        raise ValueError("Evidence entries must be non-empty strings")
+    if not request.get("verified_marketing_gaps"):
+        raise ValueError("Prospect has no researched sellable gap")
+    if not (spec.get("photo") or {}).get("source_url"):
+        raise ValueError("Photo provenance missing")
+
+
+def build_request(request_path: Path, spec_file: Path, photo: Path, out: Path, *,
+                  policy_path: Path | None = None):
+    from tools.price_asset_factory import build
+    request=_read_json(request_path)
+    spec=_read_json(spec_file)
+    _verify_spec(request,spec)
+    # No user claims that the business approved the creative.
+    files=build(spec_file,photo,out)
+    report=_read_json(out/"qa_report.json")
+    if report.get("status")!="MECHANICAL_RENDER_PASS_VISUAL_AND_OWNER_APPROVAL_REQUIRED":
+        raise ValueError("PDF builder did not emit required review status")
+    policy=_read_json(policy_path or ROOT/"config"/"price_marketing_online_outreach.json")
+    website=str(policy.get("sender",{}).get("website") or "").strip()
+    phone=str(policy.get("sender",{}).get("phone") or "").strip()
+    if not _http_source(website) or not phone:
+        raise ValueError("Current sender configuration incomplete")
+    pc=request["public_contact"]
+    to=pc["email"] if pc.get("status")=="VERIFIED_PUBLIC_BUSINESS_EMAIL" else ""
+    source=pc.get("source_url") if to else ""
+    if to and not (_http_source(source) and source in request.get("research_sources",[])):
+        raise ValueError("Public email provenance no longer matches research sources")
+    subject=str(request["business_name"])
+    body=(f"Hey, this is Riley with Price Marketing. I put together two quick concepts for "
+          f"{request['business_name']} — one growth idea and one customer-facing design. "
+          "Wanted to send them over and see what you thought.\n\n"
+          "If you like the direction, I can go over it with you and show you what "
+          f"I'd actually change or build.\n\n{website}\n\nRiley\n{phone}")
+    if len(body.split())>135:
+        raise ValueError("Draft exceeds 135 words")
+    body_digest=hashlib.sha256((to+"\n"+subject+"\n"+body).encode("utf-8")).hexdigest()
+    # Even with public email, no "ready to SEND": unapproved real business content,
+    # mailing-address/compliance state, and exact-draft owner approval remain open.
+    status=("DRAFT_REVIEW_ONLY_NO_SEND" if to else "HOLD_MISSING_PUBLIC_CONTACT")
+    draft={
+       "prospect_id":request["prospect_id"],"business_name":request["business_name"],
+       "to":to,"source_url":source,"subject":subject,"body":body,
+       "request_sha256":body_digest,
+       "attachment_paths":[str(files["A"]),str(files["B"])],
+       "asset_a_path":str(files["A"]), "asset_b_path":str(files["B"]),
+       "asset_c_internal_path":str(files["C"]),
+       "follow_up_number":0, "delivery_status":status,
+       "gmail_draft_id":None,"external_send_approved":False,
+       "visual_owner_approved":False,
+       "notes":"Not yet a Gmail draft. Requires image/source/fact visual inspection, "
+               "business concept review, correct cold-email postal-address compliance, "
+               "and approval of the exact Gmail draft before any send.",
+    }
+    _save_json(out/"gmail_draft_review_queue.json",{"prospects":[draft]})
+    result={"status":status,"prospect_id":request["prospect_id"],
+            "pdfs":{k:str(v) for k,v in files.items()},
+            "review_queue":str(out/"gmail_draft_review_queue.json"),
+            "internal_c_excluded":True,"no_email_sent":True}
+    _save_json(out/"handoff_build_status.json",result)
+    return result
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    subs=parser.add_subparsers(dest="action",required=True)
+    a=subs.add_parser("stage")
+    a.add_argument("--shortlist",type=Path,required=True)
+    a.add_argument("--crm-db",type=Path,required=True)
+    a.add_argument("--out",type=Path,required=True)
+    a.add_argument("--limit",type=int,default=8)
+    b=subs.add_parser("build")
+    b.add_argument("--request",type=Path,required=True)
+    b.add_argument("--spec",type=Path,required=True)
+    b.add_argument("--photo",type=Path,required=True)
+    b.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    try:
+        if args.action=="stage":
+            result=stage_shortlist(args.shortlist,args.crm_db,args.out,args.limit)
+        else:
+            result=build_request(args.request,args.spec,args.photo,args.out)
+        print(json.dumps(result,indent=2))
+    except Exception as exc:
+        print(json.dumps({"ok":False,"error":str(exc),"no_email_sent":True}))
+        raise SystemExit(2)
+
+if __name__=="__main__":
+    main()
