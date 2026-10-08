@@ -109,55 +109,74 @@ class PriceMarketingConversionLearning:
                 return {}, "OFFER_ID_MISMATCH"
             return handoff, match
 
-        sale_candidates: dict[str, list[int]] = {}
+        identity_candidates: dict[str, list[int]] = {}
+        for index, prospect in enumerate(prospects):
+            recipient = _email(prospect.get("recipient"))
+            offer_id = _text(prospect.get("selected_offer"), 120)
+            if not recipient or not offer_id:
+                continue
+            for sale in verified_sales:
+                if (
+                    _email(sale.get("customer_email")) == recipient
+                    and _text(sale.get("offer_id"), 120) == offer_id
+                ):
+                    ref = _text(sale.get("payment_reference"), 1000)
+                    identity_candidates.setdefault(ref, []).append(index)
+
         causal_rejections = {
             "NO_SEND_TIMESTAMP": 0,
             "NO_PROVIDER_TIMESTAMP": 0,
             "UNSUPPORTED_PROVIDER_EVENT": 0,
             "PRE_SEND": 0,
             "OUTSIDE_WINDOW": 0,
+            "NO_CAUSAL_CANDIDATE": 0,
         }
-        for index, prospect in enumerate(prospects):
-            recipient = _email(prospect.get("recipient"))
-            offer_id = _text(prospect.get("selected_offer"), 120)
-            handoff, _ = resolve_handoff(prospect)
-            sent_at = _ts(handoff.get("sent_observed_at"))
-            sent = str(handoff.get("status") or "") in {"SEND_OBSERVED", "REPLY_OBSERVED"}
-            if not recipient or not offer_id:
+        attributed_sales_by_index: dict[int, list[dict]] = {}
+        ambiguous_sale_refs: set[str] = set()
+        identity_matched_refs: set[str] = set()
+
+        for sale in verified_sales:
+            ref = _text(sale.get("payment_reference"), 1000)
+            candidates = identity_candidates.get(ref) or []
+            if not candidates:
                 continue
-            for sale in verified_sales:
-                if _email(sale.get("customer_email")) != recipient or _text(sale.get("offer_id"), 120) != offer_id:
-                    continue
-                ref = _text(sale.get("payment_reference"), 1000)
-                provider_at = _ts(sale.get("provider_event_at"))
-                provider_kind = _text(sale.get("provider_event_kind"), 80)
+            identity_matched_refs.add(ref)
+
+            provider_at = _ts(sale.get("provider_event_at"))
+            provider_kind = _text(sale.get("provider_event_kind"), 80)
+            if not provider_at:
+                causal_rejections["NO_PROVIDER_TIMESTAMP"] += 1
+                continue
+            if provider_kind != "stripe_checkout_session_created":
+                causal_rejections["UNSUPPORTED_PROVIDER_EVENT"] += 1
+                continue
+
+            causal_candidates = []
+            failure_reasons = set()
+            for index in candidates:
+                handoff, _ = resolve_handoff(prospects[index])
+                sent_at = _ts(handoff.get("sent_observed_at"))
+                sent = str(handoff.get("status") or "") in {"SEND_OBSERVED", "REPLY_OBSERVED"}
                 if not sent or not sent_at:
-                    causal_rejections["NO_SEND_TIMESTAMP"] += 1
-                    continue
-                if not provider_at:
-                    causal_rejections["NO_PROVIDER_TIMESTAMP"] += 1
-                    continue
-                if provider_kind != "stripe_checkout_session_created":
-                    causal_rejections["UNSUPPORTED_PROVIDER_EVENT"] += 1
+                    failure_reasons.add("NO_SEND_TIMESTAMP")
                     continue
                 delta = provider_at - sent_at
                 if delta.total_seconds() < 0:
-                    causal_rejections["PRE_SEND"] += 1
+                    failure_reasons.add("PRE_SEND")
                     continue
                 if delta.total_seconds() > attribution_window_days * 86400:
-                    causal_rejections["OUTSIDE_WINDOW"] += 1
+                    failure_reasons.add("OUTSIDE_WINDOW")
                     continue
-                sale_candidates.setdefault(ref, []).append(index)
+                causal_candidates.append(index)
 
-        attributed_sales_by_index: dict[int, list[dict]] = {}
-        ambiguous_sale_refs: set[str] = set()
-        for sale in verified_sales:
-            ref = _text(sale.get("payment_reference"), 1000)
-            candidates = sale_candidates.get(ref) or []
-            if len(candidates) == 1:
-                attributed_sales_by_index.setdefault(candidates[0], []).append(sale)
-            elif len(candidates) > 1:
+            if len(causal_candidates) == 1:
+                attributed_sales_by_index.setdefault(causal_candidates[0], []).append(sale)
+            elif len(causal_candidates) > 1:
                 ambiguous_sale_refs.add(ref)
+            elif len(failure_reasons) == 1:
+                causal_rejections[next(iter(failure_reasons))] += 1
+            elif failure_reasons:
+                causal_rejections["NO_CAUSAL_CANDIDATE"] += 1
 
         rows = []
         by_offer: dict[str, dict] = {}
@@ -318,6 +337,7 @@ class PriceMarketingConversionLearning:
             "sales_attribution": {
                 "verified_sales_observed": len(verified_sales),
                 "ignored_unverified_sales": ignored_unverified_sales,
+                "identity_matched_verified_sales": len(identity_matched_refs),
                 "ambiguous_verified_sales": len(ambiguous_sale_refs),
                 "unattributed_verified_sales": unattributed_sales,
                 "causal_rejections": causal_rejections,
