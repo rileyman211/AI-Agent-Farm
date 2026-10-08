@@ -69,6 +69,13 @@ class PriceMarketingReconciliation:
             ).fetchone()
         return dict(row) if row else None
 
+    def _idempotent_or_conflict(self, existing: dict | None, payload: dict, label: str):
+        if not existing:
+            return None
+        if _text(existing.get('payload_sha256'), 128) != _sha(payload):
+            raise PriceMarketingReconciliationError(f'{label} is already bound to different reconciliation evidence')
+        return self._public_event(existing)
+
     def _record(self, *, kind: str, provider: str, external_key: str, handoff_id: int, status: str, payload: dict, detail: dict):
         now = utcnow()
         with self.lock, closing(self.db()) as c, c:
@@ -102,10 +109,6 @@ class PriceMarketingReconciliation:
         sent_message_id = _text(data.get('sent_message_id'), 300)
         if not sent_message_id:
             raise PriceMarketingReconciliationError('sent_message_id is required')
-        existing = self._existing('GMAIL_SEND', 'gmail', sent_message_id)
-        if existing:
-            return self._public_event(existing)
-
         payload = {
             'id': int(data.get('handoff_id') or data.get('id') or 0),
             'request_sha256': _text(data.get('request_sha256'), 128),
@@ -119,6 +122,10 @@ class PriceMarketingReconciliation:
             'followup_hours': int(data.get('followup_hours') or 48),
             'confirm': 'RECORD PROVIDER GMAIL SEND OBSERVED',
         }
+        existing = self._existing('GMAIL_SEND', 'gmail', sent_message_id)
+        prior = self._idempotent_or_conflict(existing, payload, 'sent_message_id')
+        if prior:
+            return prior
         handoff = self.outreach_bridge.record_provider_send_observed(payload)
         auth = _text(handoff.get('send_authorization_status'), 80)
         status = 'APPLIED_AUTHORIZED_SEND' if auth == 'APPROVED_EXACT_DRAFT' else 'APPLIED_UNAUTHORIZED_SEND'
@@ -139,9 +146,17 @@ class PriceMarketingReconciliation:
         reply_thread_id = _text(data.get('reply_thread_id'), 300)
         if handoff_id <= 0 or not reply_message_id or not reply_thread_id:
             raise PriceMarketingReconciliationError('handoff_id, reply_message_id, and reply_thread_id are required')
+        payload = {
+            'handoff_id': handoff_id,
+            'reply_message_id': reply_message_id,
+            'reply_thread_id': reply_thread_id,
+            'reply_summary': _text(data.get('reply_summary'), 4000),
+            'reply_outcome': _text(data.get('reply_outcome'), 40).lower(),
+        }
         existing = self._existing('GMAIL_REPLY', 'gmail', reply_message_id)
-        if existing:
-            return self._public_event(existing)
+        prior = self._idempotent_or_conflict(existing, payload, 'reply_message_id')
+        if prior:
+            return prior
 
         handoff = self.outreach_bridge.get(handoff_id)
         sent_thread = _text(handoff.get('sent_thread_id'), 300)
@@ -149,7 +164,7 @@ class PriceMarketingReconciliation:
             if _text(handoff.get('reply_message_id'), 300) == reply_message_id:
                 return self._record(
                     kind='GMAIL_REPLY', provider='gmail', external_key=reply_message_id,
-                    handoff_id=handoff_id, status='ALREADY_APPLIED', payload=data,
+                    handoff_id=handoff_id, status='ALREADY_APPLIED', payload=payload,
                     detail={'reply_outcome': handoff.get('reply_outcome') or ''},
                 )
             raise PriceMarketingReconciliationError('handoff already has different reply evidence')
@@ -158,8 +173,8 @@ class PriceMarketingReconciliation:
         if not sent_thread or reply_thread_id != sent_thread:
             raise PriceMarketingReconciliationError('reply thread does not match the observed sent Gmail thread')
 
-        outcome = _text(data.get('reply_outcome'), 40).lower()
-        summary = _text(data.get('reply_summary'), 4000)
+        outcome = payload['reply_outcome']
+        summary = payload['reply_summary']
         updated = self.outreach_bridge.record_reply_observed({
             'id': handoff_id,
             'reply_message_id': reply_message_id,
@@ -169,7 +184,7 @@ class PriceMarketingReconciliation:
         })
         return self._record(
             kind='GMAIL_REPLY', provider='gmail', external_key=reply_message_id,
-            handoff_id=handoff_id, status='APPLIED_REPLY', payload=data,
+            handoff_id=handoff_id, status='APPLIED_REPLY', payload=payload,
             detail={'reply_outcome': updated.get('reply_outcome') or ''},
         )
 
@@ -179,12 +194,12 @@ class PriceMarketingReconciliation:
         payment_reference = _text(data.get('payment_reference'), 1000)
         if not payment_reference:
             raise PriceMarketingReconciliationError('payment_reference is required')
-        existing = self._existing('STRIPE_SALE', 'stripe', payment_reference)
-        if existing:
-            return self._public_event(existing)
-
         payload = dict(data)
         payload['confirm'] = 'RECORD VERIFIED LIVE DIRECT SALE'
+        existing = self._existing('STRIPE_SALE', 'stripe', payment_reference)
+        prior = self._idempotent_or_conflict(existing, payload, 'payment_reference')
+        if prior:
+            return prior
         sale = self.direct_sales.record(payload)
         return self._record(
             kind='STRIPE_SALE', provider='stripe', external_key=payment_reference,
