@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "created_at": "2026-10-08",
+  "sender_email": "pricemarketing727@gmail.com",
+  "external_send_status": "HUMAN_APPROVAL_REQUIRED",
+  "prospects": [
+    {
+      "business": "St. Pete Bakery Cafe",
+      "recipient": "Stpetebakeryinc@gmail.com",
+      "selected_offer": "quick_marketing_audit_35",
+      "price_usd": 35,
+      "subject": "quick idea for St. Pete Bakery",
+      "gmail_draft_id": "r1053106396583863471",
+      "verified_observation": "TripAdvisor currently shows the business listing as unclaimed.",
+      "source_urls": [
+        "https://www.tripadvisor.ca/Restaurant_Review-g34607-d32730193-Reviews-St_Pete_Bakery_Cafe-St_Petersburg_Florida.html"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "Kickin Caribbean",
+      "recipient": "kickincaribbean@yahoo.com",
+      "selected_offer": "same_day_promo_pack_49",
+      "price_usd": 49,
+      "subject": "promo idea for Kickin Caribbean",
+      "gmail_draft_id": "r-8995393194646575030",
+      "verified_observation": "Business publicly promotes catering, private functions and events.",
+      "source_urls": [
+        "https://kickincaribbean.com/"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "Wrigley's Pizza",
+      "recipient": "info@wrigleyspizza.com",
+      "selected_offer": "same_day_promo_pack_49",
+      "price_usd": 49,
+      "subject": "quick catering promo idea for Wrigley’s Pizza",
+      "gmail_draft_id": "r7114832288691592203",
+      "verified_observation": "Official catering page invites customers to request catering for parties and events.",
+      "source_urls": [
+        "https://wrigleyspizza.com/catering/"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "NOVU Bistro Bar",
+      "recipient": "info@novubistro.com",
+      "selected_offer": "same_day_promo_pack_49",
+      "price_usd": 49,
+      "subject": "small catering promo idea for NOVU",
+      "gmail_draft_id": "r6742572771450380554",
+      "verified_observation": "Official site advertises full-service on- and off-site catering for birthdays, anniversaries and other events.",
+      "source_urls": [
+        "https://www.novubistro.com/catering"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "John B's Barbecue",
+      "recipient": "bsbbqj@gmail.com",
+      "selected_offer": "same_day_promo_pack_49",
+      "price_usd": 49,
+      "subject": "promo idea for John B’s catering",
+      "gmail_draft_id": "r7616095284310821554",
+      "verified_observation": "Official site promotes catering for corporate events, church functions, parties and other local events.",
+      "source_urls": [
+        "https://johnbsbarbecue.com/",
+        "https://johnbsbarbecue.com/contact"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "Pipo's Cuban Cafe",
+      "recipient": "ramonh@pipostogo.com",
+      "selected_offer": "restaurant_starter_29",
+      "price_usd": 29,
+      "subject": "direct-order + catering promo kit for Pipo’s",
+      "gmail_draft_id": "r588713065972799849",
+      "verified_observation": "Official site has online ordering and publicly highlights catering history.",
+      "source_urls": [
+        "https://pipos1979.com/"
+      ],
+      "status": "DRAFT_READY"
+    },
+    {
+      "business": "Skyway Jack's",
+      "recipient": "darrenskywayjacks@gmail.com",
+      "selected_offer": "same_day_promo_pack_49",
+      "price_usd": 49,
+      "subject": "quick catering promo idea for Skyway Jack’s",
+      "gmail_draft_id": "r8985473921329290183",
+      "verified_observation": "Official site actively promotes catering for corporate events, weddings, parties and other gatherings.",
+      "source_urls": [
+        "https://skywayjacksstpete.com/"
+      ],
+      "status": "DRAFT_READY"
+    }
+  ],
+  "rules": {
+    "do_not_auto_send": true,
+    "followups_only_after_observed_send": true,
+    "day3_followup": true,
+    "day7_final_followup": true,
+    "stop_on_reply_decline_bounce_or_sale": true
+  },
+  "metrics": {
+    "drafts_ready": 7,
+    "sends_observed": 0,
+    "replies_observed": 0,
+    "verified_paid_sales": 0
+  },
+  "truth_boundary": "DRAFT_READY is not sent. SENT is not replied. Checkout is not sale. Only verified live Stripe payment is revenue."
+}
