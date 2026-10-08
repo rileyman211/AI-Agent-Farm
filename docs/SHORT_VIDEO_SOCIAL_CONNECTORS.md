@@ -240,3 +240,14 @@ TikTok Desktop Login Kit uses a loopback redirect and PKCE. The returned token b
 ### Meta connectors
 
 Instagram and Facebook remain on the existing local credential setup path because production publishing also depends on the specific Meta app, professional Instagram account/Page relationship, permissions, and Page/Instagram IDs. The connector layer fails closed and reports re-authorization when supplied Meta expiry metadata says a token is expiring or expired.
+### Marking platform public-post review complete
+
+OAuth authorization and platform app audit are separate gates. After the platform actually approves public posting for the app/client, set the ULTRON audit gate without re-entering any token:
+
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat audit youtube_shorts
+
+or:
+
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat audit tiktok
+
+The helper asks for explicit confirmation and updates only the corresponding Windows user-environment audit flag. It does not read, replace, or print access/refresh tokens.
