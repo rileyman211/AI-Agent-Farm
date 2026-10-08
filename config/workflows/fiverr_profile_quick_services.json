@@ -1,0 +1,40 @@
+{
+  "id": "fiverr_profile_quick_services",
+  "name": "Fiverr Actual-Profile Quick Services",
+  "description": "Use observed @pricemarketing portfolio and verified narrow service catalog to prepare 4 non-overlapping Fiverr Gigs, cheap copy versus premium SEO, and a human-ready Etsy two-shop guidance handoff.",
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "FIVERR DEMAND AND POLICY RESEARCH",
+      "instructions": "Create intelligence/fiverr_demand_and_rules.md with current official Fiverr seller/Gig requirements and opened public comparable Gigs for low-effort local business promo copy, Google Business posts/review request copy, trade-specific local SEO and practical AI automation strategy. Cite URLs and checked dates, avoid guessing sales from ratings/reviews. Verify platform fees/requirements. Read config/fiverr_profile_operator.json and do not claim @pricemarketing Gigs are already live."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "4-GIG POSITIONING AND ENTRY STRATEGY",
+      "instructions": "Create plans/fiverr_profile_positioning.md. Read config/fiverr_profile_operator.json and observed portfolio context. Prioritize one simple $45 basic promo-copy Gig and a second $35 writing-only GBP posts/review-request Gig; keep contractor local SEO at $125/$350/$750 and AI workflow consulting $150/$350/$750. Explain new-seller 4-Gig cap and why cheap copy is not full SEO. Plan credible deliverables and constraints; no invented education, credentials, history, ratings, projects, or outcomes. Create an Etsy one-now/two-later shop decision section referencing official Etsy rules."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "BUILD REAL PORTFOLIO-BASED FIVERR PACK",
+      "instructions": "Create exactly these files, all starting with PROVENANCE:: output/fiverr_profile_summary.md, output/gig_1_promo_copy.md, output/gig_2_google_posts_review_copy.md, output/gig_3_contractor_local_seo.md, output/gig_4_ai_workflow_audit.md, output/fiverr_gig_gallery_specs.md, output/fiverr_real_samples.md, output/etsy_two_shop_decision_and_instructions.md, output/fiverr_etsy_launch_approval.md. For each Gig include original title (Fiverr I will convention), appropriate suggested category, exactly 5 relevant tags, 3 priced packages, deliverables, realistic delivery times/revisions, up to 1200 character description, 3-5 FAQs, buyer intake questions, proof/sample scope and exclusions. Source facts from config/fiverr_profile_operator.json. Include truthful user-supplied portfolio details and link only public GitHub AI-Automation-Portfolio, never private AI-Agent-Farm. No invented paid client case studies. Etsy guide must give exact first-shop onboarding steps and second-shop unique email/account/disclosure/bank/AI-design rules. No external actions."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "PREPUBLISH COPY AND FULFILLMENT QA",
+      "instructions": "Inspect config/fiverr_profile_operator.json, intelligence/fiverr_demand_and_rules.md, plans/fiverr_profile_positioning.md and all 9 exact output files. Fail copied gig text, service scope overlaps, cheap SEO implementation, invented experience/client results, missing Fiverr buyer intake/pricing/delivery/gallery details, false first-dollar/payment/approval claims, wrong public GitHub link, second Etsy account described as existing, false Etsy fee/AI policy claims, or generic filler. REQUIRE the final approval packet list specific actions only humans must take; write qa/fiverr_profile_quick_services.md.",
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED FIVERR GIG AND ETSY PLAN"
+    }
+  ]
+}
