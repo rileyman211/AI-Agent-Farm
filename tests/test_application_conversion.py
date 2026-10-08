@@ -200,6 +200,20 @@ class ApplicationConversionTests(unittest.TestCase):
         self.assertEqual(snap["summary"]["offers_reported"], 0)
         self.assertEqual(snap["history"][0]["operator_state"], "INTERVIEW_REPORTED")
 
+    def test_authenticated_runtime_and_cli_are_wired_without_auto_submit(self):
+        root = Path(__file__).resolve().parents[1]
+        runtime = (root / "runtime.py").read_text(encoding="utf-8")
+        cli = (root / "ULTRON_APPLICATIONS_WINDOWS.py").read_text(encoding="utf-8")
+        control = (root / "ULTRON_CHAT_CONTROL_WINDOWS.py").read_text(encoding="utf-8")
+        self.assertIn("application_conversion = ApplicationConversionDesk(", runtime)
+        self.assertIn("application_conversion.reconcile()", runtime)
+        self.assertIn("if parsed.path == '/api/application-conversion':", runtime)
+        self.assertIn("if parsed.path == '/api/application-conversion/action':", runtime)
+        self.assertIn("if low in {\"applications\"", control)
+        self.assertIn('"/api/application-conversion/action"', cli)
+        self.assertNotIn("selenium", cli.lower())
+        self.assertNotIn("playwright", cli.lower())
+
     def test_snapshot_does_not_call_external_actions(self):
         self.desk.snapshot()
         self.reviewed()
