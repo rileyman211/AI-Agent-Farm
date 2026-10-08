@@ -152,7 +152,7 @@ def _b(spec, photo, output):
     _base(c,b,"ASSET B / CUSTOMER CONCEPT")
     _fill(c, 0, 388, WIDTH, 330, CREAM)
     _photo(c, photo, 282, 388, 330, 330)
-    _small_label(c, "Local tailoring  /  St. Petersburg", 37, 685, NAVY)
+    _small_label(c, b["type"] + "  /  " + b["city"], 37, 685, NAVY)
     _paragraph(c, spec["asset_b"]["headline"], 36, 652, 248,
                size=28, leading=33, bold=True, max_height=146)
     _paragraph(c, spec["asset_b"]["subheadline"], 37, 499, 237,
@@ -169,7 +169,7 @@ def _b(spec, photo, output):
         c.setFont("Times-Bold", 17)
         c.drawString(x+12,320,str(idx+1).zfill(2))
         _paragraph(c,item,x+37,326,119,size=9.1,leading=12,max_height=51)
-    _small_label(c,"Your garments, your fit",36,232,NAVY)
+    _small_label(c,spec["asset_b"].get("section_label") or b["type"],36,232,NAVY)
     _paragraph(c,spec["asset_b"]["closing"],36,213,534,size=12,
                leading=16.5,bold=True,max_height=42)
     _paragraph(c, b["address"] + ", " + b["city"],36,159,523,
@@ -177,8 +177,8 @@ def _b(spec, photo, output):
     _paragraph(c,"Photo: " + spec["photo"]["attribution"] +
                ". Licensed general tailoring photograph, NOT this business.",
                36,119,530,size=7.4,leading=10,max_height=22)
-    _paragraph(c,"Photo license: https://creativecommons.org/licenses/by/2.0/",
-               36,99,530,size=7.6,leading=9,max_height=10)
+    _paragraph(c,"Photo rights: " + spec["photo"]["license_or_permission"],
+               36,99,530,size=7.1,leading=8.5,max_height=21)
     _paragraph(c,"Customer-facing private concept. Business approval required before public use.",
                36,82,530,size=7.6,leading=10,max_height=20)
     c.save()
@@ -190,7 +190,7 @@ def _c(spec, output):
     _base(c,b,"ASSET C",internal=True)
     _fill(c, 30, 626, 552, 75, CREAM, radius=8)
     _small_label(c,"Asset C  /  Internal personalized pitch",43,678,NAVY)
-    _paragraph(c,"Lead with the fitting-request idea, not a claim that their marketing is bad.",
+    _paragraph(c,spec["asset_c"].get("lead_with") or "Lead with the verified first-project opportunity, not criticism of the business.",
                43,658,525,size=13.3,leading=17,bold=True,max_height=42)
     boxes=[
       ("Contact / identity",spec["asset_c"]["contact"]),
@@ -209,7 +209,7 @@ def _c(spec, output):
     _small_label(c,"Evidence / status",33,123,NAVY)
     _paragraph(c,"; ".join(spec["evidence"]),33,110,539,
                size=7.7,leading=10,max_height=46)
-    _paragraph(c,"Do not send Asset C. Business decision-maker not independently identified.",
+    _paragraph(c,"Do not send Asset C. Verify all decision-maker claims before outreach.",
                33,57,538,size=7.5,leading=10,max_height=15)
     c.save()
 
