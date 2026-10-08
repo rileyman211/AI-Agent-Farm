@@ -50,6 +50,8 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('UNSUPPORTED PROVIDER EVENT', app)
         self.assertIn('PRE-SEND', app)
         self.assertIn('OUTSIDE WINDOW', app)
+        self.assertIn('IDENTITY MATCHED', app)
+        self.assertIn('NO CAUSAL CANDIDATE', app)
         self.assertIn('LOW_SAMPLE_SIGNAL', app)
 
 
