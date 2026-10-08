@@ -34,6 +34,7 @@ from engine.marketplace import DigitalMarketplaceDesk, MarketplaceError
 from engine.farm_control import FarmControlPlane, FarmControlError
 from engine.active_cash import ActiveCashEngine, ActiveCashError
 from engine.buyer_scout import BuyerScoutOS, BuyerScoutError
+from engine.application_conversion import ApplicationConversionDesk, ApplicationConversionError
 from engine.cash_closer import CashCloserDesk, CashCloserError
 from engine.outreach_bridge import OutreachConnectorBridge, OutreachBridgeError
 from engine.connector_work import ConnectorWorkQueue, ConnectorWorkError
@@ -267,6 +268,7 @@ for _opp in morning_launch.get('items', []):
         })
 morning_launch['jobs'] = morning_jobs
 buyer_scout = BuyerScoutOS(DATA / 'buyer_scout.sqlite3', CONFIG / 'buyer_scout.json', automation, active_cash, RUNS, live_research=LIVE_RESEARCH)
+application_conversion = ApplicationConversionDesk(DATA / 'application_conversion.sqlite3', buyer_scout, automation, store, RUNS)
 
 def _buyer_scout_reconcile_loop():
     # Import completed scout missions and queue downstream local application/proof
@@ -278,6 +280,13 @@ def _buyer_scout_reconcile_loop():
         except Exception as exc:
             try:
                 store.event('BUYER_SCOUT_RECONCILE', f'background reconcile deferred: {str(exc)[:300]}')
+            except Exception:
+                pass
+        try:
+            application_conversion.reconcile()
+        except Exception as exc:
+            try:
+                store.event('APPLICATION_CONVERSION_RECONCILE', f'application conversion reconcile deferred: {str(exc)[:300]}')
             except Exception:
                 pass
         time.sleep(15)
@@ -504,6 +513,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(buyer_scout.snapshot())
         if parsed.path == '/api/buyer-scout':
             return self.json_response(buyer_scout.snapshot())
+        if parsed.path == '/api/application-conversion':
+            return self.json_response(application_conversion.snapshot())
         if parsed.path == '/api/cash-closer':
             return self.json_response(cash_closer.snapshot())
         if parsed.path == '/api/outreach-bridge':
@@ -682,6 +693,11 @@ class Handler(SimpleHTTPRequestHandler):
                 result=content_pilot.enqueue(str(data.get('content_id') or ''),data.get('evidence'),prepared=parsed.path.endswith('/prepared')) if not parsed.path.endswith('/results') else content_pilot.record(data)
                 return self.json_response(result,201)
             except Exception as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/application-conversion/action':
+            try:
+                return self.json_response(application_conversion.action(data), 200)
+            except (ApplicationConversionError, ValueError) as exc:
+                return self.json_response({'error': str(exc)}, 400)
         if parsed.path == '/api/buyer-scout/start':
             try:
                 return self.json_response(buyer_scout.start(
