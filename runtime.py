@@ -48,6 +48,7 @@ from engine.revision_jobs import RevisionJobs
 from engine.revision_acceptance import RevisionAcceptanceDesk, RevisionAcceptanceError
 from engine.content import ContentPilot
 from engine.publication import PublicationDesk
+from engine.short_video_publish import ShortVideoPublishDesk, ShortVideoPublishError
 from engine.campaigns import CampaignLinks
 from engine.inquiries import InquiryLedger
 from engine.affiliate import AffiliateLedger, AffiliateError
@@ -222,6 +223,7 @@ conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'pric
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
 content_pilot = ContentPilot(DATA / 'content_pilot.sqlite3', automation, ROOT / 'content_pilot' / 'topic_queue.csv', ROOT / 'content_pilot' / 'first_batch')
 publication_desk = PublicationDesk(DATA / 'publication.sqlite3', OUTBOX, ROOT / 'publication_drafts', store)
+short_video_publish = ShortVideoPublishDesk(DATA / 'short_video_publish.sqlite3', DATA / 'short_video_reviews', DATA / 'short_video_uploads', automation=automation)
 campaign_links = CampaignLinks(DATA / 'publication.sqlite3', publication_desk)
 inquiry_ledger = InquiryLedger(campaign_links)
 affiliate_ledger = AffiliateLedger(DATA / 'publication.sqlite3', campaign_links)
@@ -485,6 +487,7 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/client-delivery': return self.json_response(client_delivery.snapshot())
         if parsed.path == '/api/content': return self.json_response(content_pilot.snapshot())
         if parsed.path == '/api/content/publications': return self.json_response(publication_desk.snapshot())
+        if parsed.path == '/api/short-video/publishing': return self.json_response(short_video_publish.snapshot())
         if parsed.path == '/api/content/affiliate': return self.json_response(affiliate_ledger.snapshot())
         if parsed.path == '/api/active-cash':
             payload=active_cash.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=outreach_bridge.snapshot(); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=direct_sales.snapshot(); payload['morning_launch']=morning_launch; return self.json_response(payload)
@@ -635,6 +638,24 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/content/publication/results':
             try:return self.json_response(publication_desk.record_results(data),201)
             except Exception as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/approve':
+            try:return self.json_response(short_video_publish.approve_video(data),201)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/package':
+            try:return self.json_response(short_video_publish.prepare_upload(data),201)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/publication':
+            try:return self.json_response(short_video_publish.report_publication(data),201)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/metrics':
+            try:return self.json_response(short_video_publish.record_metrics(data),201)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/feedback':
+            try:return self.json_response(short_video_publish.build_feedback(str(data.get('mission_id') or '')),200)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/short-video/next-batch':
+            try:return self.json_response(short_video_publish.queue_next_batch(data),201)
+            except (ShortVideoPublishError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/content/topics':
             try:return self.json_response(content_pilot.add_topic(data),201)
             except Exception as exc:return self.json_response({'error':str(exc)},400)
