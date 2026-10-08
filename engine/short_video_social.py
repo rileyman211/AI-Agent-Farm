@@ -408,7 +408,7 @@ class ShortVideoSocialDesk:
                 return out
             c.execute(
                 """INSERT INTO social_publish_plans
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     row["id"], mission_id, video_id, platform, manifest_hash,
                     row["connector_hash"], title, caption, privacy, source_url,
