@@ -132,6 +132,7 @@ class PriceMarketingOutcomeObserver:
             'read_only': True,
             'handoff_id': int(check.get('handoff_id') or 0),
             'recipient': _text(check.get('recipient'), 320),
+            'observe_not_before': _text(check.get('observe_not_before'), 80),
             'reason': _text(check.get('reason'), 1000),
         }
         if kind == 'SEND_CHECK':
