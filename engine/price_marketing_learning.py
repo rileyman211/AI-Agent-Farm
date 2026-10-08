@@ -57,7 +57,8 @@ class PriceMarketingConversionLearning:
         by_recipient: dict[str, dict] = {}
         for row in handoffs:
             email = _email(row.get("recipient"))
-            if email:
+            if email and email not in by_recipient:
+                # outreach_bridge snapshots are newest-first; preserve the latest row per recipient.
                 by_recipient[email] = row
 
         verified_sales = direct_sales.get("sales") or []
