@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updated_at_utc": "2026-10-07T17:35:00Z",
+  "version": 3,
+  "updated_at_utc": "2026-10-08T17:02:00Z",
   "canonical_payment_provider": "stripe_live",
   "stripe": {
     "ready": true,
@@ -18,10 +18,34 @@
         "price_id": "price_1UNx9zIVP6IwaaNgTao2qiFQ",
         "payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
         "payment_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
-        "fulfillment": "Successful checkout redirects to the verified buyer-delivery folder.",
-        "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+        "fulfillment": "Successful paid checkout redirects to the verified public buyer-delivery folder.",
+        "delivery_url": "https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29",
         "priority": 100,
         "auto_delivery": true
+      },
+      {
+        "id": "quick_marketing_audit_35",
+        "label": "Quick Marketing Audit",
+        "status": "LIVE_VERIFIED_PAYMENT_THEN_FULFILLMENT",
+        "enabled": true,
+        "price_usd": 35,
+        "payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
+        "payment_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+        "fulfillment": "Required website/Google-profile intake. Verified paid receipt queues active_cash_paid_fulfillment for three prioritized fixes; external delivery remains human-approved.",
+        "priority": 98,
+        "auto_delivery": false
+      },
+      {
+        "id": "same_day_promo_pack_49",
+        "label": "Same-Day Promo Pack",
+        "status": "LIVE_VERIFIED_PAYMENT_THEN_FULFILLMENT",
+        "enabled": true,
+        "price_usd": 49,
+        "payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0",
+        "payment_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+        "fulfillment": "Required website/business-page and promotion intake. Verified paid receipt queues active_cash_paid_fulfillment for the fixed promo scope; external delivery remains human-approved.",
+        "priority": 97,
+        "auto_delivery": false
       },
       {
         "id": "restaurant_growth_49",
@@ -44,23 +68,36 @@
         "priority": 0
       }
     ],
-    "canonical_offer_id": "restaurant_starter_29"
+    "canonical_offer_id": "restaurant_starter_29",
+    "live_cash_offer_ids": [
+      "restaurant_starter_29",
+      "quick_marketing_audit_35",
+      "same_day_promo_pack_49"
+    ]
   },
   "wix_fallback": {
     "ready": true,
     "note": "Previously created active Wix payment links remain available as a fallback checkout route."
   },
-  "truth_boundary": "Only the canonical $29 Starter is approved for new promotion. Live checkout does not prove a sale, available balance, payout, or bank arrival.",
+  "truth_boundary": "The $29 Starter, $35 Quick Marketing Audit, and $49 Same-Day Promo Pack are the only approved live low-ticket cash offers. The separate $49 Restaurant Growth Kit and $149 Custom tier remain disabled. Checkout readiness does not prove a sale, available balance, payout, or bank arrival.",
   "digital_product_fulfillment": {
-    "status": "PARTIAL_LIVE",
+    "status": "THREE_LIVE_CASH_OFFERS",
     "site": "Price Marketing on pricemarketing727@gmail.com",
     "starter_offer_id": "restaurant_starter_29",
     "starter_price_usd": 29,
     "starter_payment_link_id": "plink_1UNxA8IVP6IwaaNgI4mDu5oC",
     "starter_payment_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
-    "starter_delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29",
+    "starter_delivery_url": "https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29",
     "growth_status": "DISABLED_REBUILD_REQUIRED",
     "custom_status": "DISABLED_REVALIDATION_REQUIRED",
-    "truth_boundary": "Only exact verified live Stripe payment evidence may create a sale record."
+    "truth_boundary": "Only exact verified live Stripe payment evidence may create a sale record or paid-fulfillment job.",
+    "audit_offer_id": "quick_marketing_audit_35",
+    "audit_price_usd": 35,
+    "audit_payment_link_id": "plink_1UMiQfIVP6IwaaNgTEtEVwrL",
+    "audit_payment_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+    "promo_offer_id": "same_day_promo_pack_49",
+    "promo_price_usd": 49,
+    "promo_payment_link_id": "plink_1UMiQgIVP6IwaaNg9bQArla0",
+    "promo_payment_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201"
   }
 }
