@@ -1,0 +1,73 @@
+{
+  "prospect_id": "les-alterations-st-petersburg-343-39th-ave-n",
+  "business": {
+    "name": "Le's Alterations",
+    "type": "Clothing alterations",
+    "phone": "727-823-4900",
+    "address": "343 39th Ave N",
+    "city": "St. Petersburg, FL 33703"
+  },
+  "photo": {
+    "source_kind": "licensed_stock",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sewing_Machine_and_Hands_at_Raumfahrtagentur_(15456691332).jpg",
+    "license_or_permission": "CC BY 2.0 - original photographer I G (qubodup), cropped for composition; attribution required",
+    "attribution": "I G / CC BY 2.0, Wikimedia Commons (cropped)",
+    "description": "Real sewing-machine and hands photograph from another location; generic illustrative service visual.",
+    "depicts_real_business": false,
+    "business_usage_permission": false
+  },
+  "asset_a": {
+    "headline": "Make it easier to ask about alterations.",
+    "subtitle": "A focused first project that helps local shoppers describe the garment, their event date, and what they need before coming in.",
+    "strengths": [
+      "Established neighborhood shop with positive local feedback.",
+      "Public reviews mention both everyday and special-occasion alterations.",
+      "Phone and location are publicly listed."
+    ],
+    "gap_hypothesis": "A clear, mobile-friendly guide for garment questions and fitting requests could reduce uncertainty before a customer calls or visits. This is an opportunity hypothesis, not a verified failing.",
+    "moves": [
+      "Explain accepted alteration inquiries and what to bring.",
+      "Make event dates and fitting questions easy to submit.",
+      "Use one consistent call-to-action across business listings."
+    ],
+    "weeks": [
+      "Verify accepted services, photos and intake preferences with the shop.",
+      "Draft a one-page services and fitting-request concept.",
+      "Update approved contact language and link placement.",
+      "Track real inquiries, calls and staff feedback."
+    ],
+    "first_project": "Quick Marketing Audit - $35",
+    "offer": "Review the current service/contact path, outline three prioritized fixes, and agree on whether an inquiry page would help. No rankings or revenue promise.",
+    "impact": "Measure qualified fitting inquiries, repetitive phone questions and source of calls. Do not invent incremental bookings or sales."
+  },
+  "asset_b": {
+    "headline": "Your clothes.\nYour fit.",
+    "subheadline": "Bring the garment. Explain the adjustment. Ask what to prepare before your visit.",
+    "steps": [
+      "Tell us about your garment.",
+      "Share the fit or deadline you need.",
+      "Call to confirm when to visit."
+    ],
+    "closing": "Your next alteration starts with a conversation."
+  },
+  "asset_c": {
+    "contact": "Best role: owner or manager. Public phone: 727-823-4900. A named decision-maker has NOT been independently verified.",
+    "opener": "Hi, I'm with Price Marketing. I put together a clearer way for people to ask about alterations and fitting times before stopping by. Could I show you a one-page example?",
+    "questions": [
+      "What do callers ask most before they come in?",
+      "Are deadlines or fitting appointments difficult to clarify?",
+      "Would a simple inquiry form help or create extra work?"
+    ],
+    "objections": [
+      "We're busy: Keep it brief and practical.",
+      "We already get calls: This could reduce repeat questions.",
+      "No need for a site: Start with an audit, not a build."
+    ],
+    "next_step": "Show Asset B briefly, ask who decides on marketing, and offer the $35 audit only if they agree there is a real gap."
+  },
+  "evidence": [
+    "Nextdoor business listing: https://nextdoor.com/pages/les-alterations-2/ (name, address, public phone, service)",
+    "Yellow Pages: https://www.yellowpages.com/saint-petersburg-fl/mip/les-alterations-480178321 (business listing)",
+    "Research checked 2026-10-08; no owner identity independently established"
+  ]
+}
