@@ -39,6 +39,7 @@ from engine.application_followthrough import plan_followthrough
 from engine.cash_closer import CashCloserDesk, CashCloserError
 from engine.outreach_bridge import OutreachConnectorBridge, OutreachBridgeError
 from engine.price_marketing_learning import PriceMarketingConversionLearning
+from engine.price_marketing_reconciliation import PriceMarketingReconciliation, PriceMarketingReconciliationError
 from engine.connector_work import ConnectorWorkQueue, ConnectorWorkError
 from engine.payment_router import PaymentCloseRouter, PaymentRouterError
 from engine.payment_connector import PaymentConnectorBridge, PaymentConnectorError
@@ -309,6 +310,9 @@ connector_work = ConnectorWorkQueue(DATA / 'connector_work.sqlite3', outreach_br
 payment_router = PaymentCloseRouter(DATA / 'payment_router.sqlite3', CONFIG / 'payment_router.json', active_cash, automation)
 payment_connector = PaymentConnectorBridge(DATA / 'payment_connector.sqlite3', payment_router)
 direct_sales = DirectSaleIntakeRouter(DATA / 'direct_sales.sqlite3', CONFIG / 'direct_sales.json', automation, store)
+price_marketing_reconciliation = PriceMarketingReconciliation(
+    DATA / 'price_marketing_reconciliation.sqlite3', outreach_bridge, direct_sales
+)
 passive_launch = PassiveLaunchDesk(RUNS)
 passive_publication = PassivePublicationLedger(DATA / 'passive_publication.sqlite3', RUNS)
 farm_control = FarmControlPlane(ROOT, DATA / 'farm_control.sqlite3', store, revenue, conversion, launch_doctor, workflow_packs, marketplace,
@@ -515,7 +519,7 @@ class Handler(SimpleHTTPRequestHandler):
             payload=short_video_social.snapshot(); payload['supervisor']=short_video_social_supervisor.snapshot(); return self.json_response(payload)
         if parsed.path == '/api/content/affiliate': return self.json_response(affiliate_ledger.snapshot())
         if parsed.path == '/api/active-cash':
-            payload=active_cash.snapshot(); _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=_ob; payload['conversion_learning']=price_marketing_learning.snapshot(_ob,_ds); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=_ds; payload['morning_launch']=morning_launch; return self.json_response(payload)
+            payload=active_cash.snapshot(); _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=_ob; payload['conversion_learning']=price_marketing_learning.snapshot(_ob,_ds); payload['conversion_reconciliation']=price_marketing_reconciliation.snapshot(); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=_ds; payload['morning_launch']=morning_launch; return self.json_response(payload)
         if parsed.path == '/api/active-cash/scout':
             return self.json_response(buyer_scout.snapshot())
         if parsed.path == '/api/buyer-scout':
@@ -530,6 +534,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(outreach_bridge.snapshot())
         if parsed.path == '/api/price-marketing-learning':
             _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); return self.json_response(price_marketing_learning.snapshot(_ob,_ds))
+        if parsed.path == '/api/price-marketing-reconciliation':
+            return self.json_response(price_marketing_reconciliation.snapshot())
         if parsed.path == '/api/connector-work':
             return self.json_response(connector_work.snapshot())
         if parsed.path == '/api/payment-router':
@@ -781,6 +787,15 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/direct-sales/receipt':
             try:return self.json_response(direct_sales.record(data),201)
             except (DirectSaleError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/price-marketing-reconciliation/gmail-send':
+            try:return self.json_response(price_marketing_reconciliation.record_gmail_send(data),201)
+            except (PriceMarketingReconciliationError,OutreachBridgeError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/price-marketing-reconciliation/gmail-reply':
+            try:return self.json_response(price_marketing_reconciliation.record_gmail_reply(data),201)
+            except (PriceMarketingReconciliationError,OutreachBridgeError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/price-marketing-reconciliation/stripe-sale':
+            try:return self.json_response(price_marketing_reconciliation.record_stripe_sale(data),201)
+            except (PriceMarketingReconciliationError,DirectSaleError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/passive-publication/report':
             try:return self.json_response(passive_publication.report(data),201)
             except (PassivePublicationError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
