@@ -176,6 +176,15 @@ class PriceMarketingReconciliationTests(unittest.TestCase):
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(len(closer.sent), 1)
 
+    def test_conflicting_provider_event_replay_is_rejected(self):
+        _, _, handoff, _, reconcile = self.make()
+        payload = self.send_payload(handoff)
+        reconcile.record_gmail_send(payload)
+        conflict = dict(payload)
+        conflict["provider_receipt_id"] = "different-receipt"
+        with self.assertRaises(PriceMarketingReconciliationError):
+            reconcile.record_gmail_send(conflict)
+
     def test_reply_must_match_observed_sent_thread(self):
         bridge, closer, handoff, _, reconcile = self.make()
         reconcile.record_gmail_send(self.send_payload(handoff))
@@ -215,6 +224,11 @@ class PriceMarketingReconciliationTests(unittest.TestCase):
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(first["status"], "APPLIED_VERIFIED_SALE")
         self.assertEqual(direct.snapshot()["summary"]["payments_observed"], 1)
+
+        conflict = dict(payload)
+        conflict["amount_cents"] = 3500
+        with self.assertRaises(PriceMarketingReconciliationError):
+            reconcile.record_stripe_sale(conflict)
 
     def test_snapshot_exposes_checks_without_authorizing_send(self):
         bridge, _, handoff, _, reconcile = self.make()
