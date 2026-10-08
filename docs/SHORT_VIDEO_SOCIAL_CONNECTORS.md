@@ -60,6 +60,35 @@ ULTRON starts the Page Reel upload session, uploads the local MP4 to the returne
 5. For YouTube/TikTok public posting, set the corresponding audit flag true only when the platform project/client has actually cleared the required review.
 6. Restart ULTRON so environment and connector config reload.
 
+
+## Local credential setup helper
+
+To avoid editing tracked JSON or pasting tokens into chat/GitHub, use:
+
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat status
+
+Then configure only the platform you have authorized:
+
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat configure youtube_shorts
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat configure tiktok
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat configure instagram_reels
+    ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat configure facebook_reels
+
+Token prompts are hidden. The helper writes values to the Windows user environment and enables the connector through environment overrides, so config/social_connectors.json can remain safely disabled in Git. Restart ULTRON after configuring a platform.
+
+Environment enable overrides:
+- ULTRON_SOCIAL_ENABLE_YOUTUBE
+- ULTRON_SOCIAL_ENABLE_TIKTOK
+- ULTRON_SOCIAL_ENABLE_INSTAGRAM
+- ULTRON_SOCIAL_ENABLE_FACEBOOK
+
+Audit overrides, set only after the platform project/client actually qualifies:
+- ULTRON_YOUTUBE_PUBLIC_UPLOAD_AUDITED
+- ULTRON_TIKTOK_DIRECT_POST_AUDITED
+
+Instagram host allowlist override:
+- ULTRON_INSTAGRAM_ALLOWED_VIDEO_HOSTS
+
 ## Windows desk
 
 Run:
