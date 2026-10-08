@@ -40,6 +40,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("status")
+    sub.add_parser("reconcile")
 
     plan = sub.add_parser("plan")
     plan.add_argument("mission_id")
@@ -62,6 +63,8 @@ def main():
 
     if args.cmd == "status":
         out = req("/api/short-video/social", token=t)
+    elif args.cmd == "reconcile":
+        out = req("/api/short-video/social/reconcile", method="POST", token=t, body={})
     elif args.cmd == "plan":
         body = {
             "mission_id": args.mission_id,
