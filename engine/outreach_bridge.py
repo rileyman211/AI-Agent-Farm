@@ -345,6 +345,13 @@ class OutreachConnectorBridge:
         return self._public(dict(row), approval)
 
     def _public(self, row: dict, approval: dict | None = None):
+        try:
+            opp = self.active_cash.get(int(row.get('opportunity_id') or 0))
+        except Exception:
+            opp = {}
+        row['opportunity_name'] = _text(opp.get('name'), 240)
+        row['offer_id'] = _text(opp.get('offer_id'), 120)
+        row['offer_label'] = _text(opp.get('offer_label') or opp.get('offer_id'), 240)
         row['gmail_tool_request'] = {
             'tool': 'Gmail.create_draft',
             'to': row['recipient'],
@@ -387,10 +394,33 @@ class OutreachConnectorBridge:
             }
         rows = [self._public(x, approvals.get(int(x['id']))) for x in rows_raw]
         counts = {}
+        by_offer = {}
         for row in rows:
             counts[row['status']] = counts.get(row['status'], 0) + 1
+            offer_id = row.get('offer_id') or 'unknown'
+            bucket = by_offer.setdefault(
+                offer_id,
+                {
+                    'offer_id': offer_id,
+                    'offer_label': row.get('offer_label') or offer_id,
+                    'handoffs': 0,
+                    'drafts': 0,
+                    'approved': 0,
+                    'sent': 0,
+                    'replied': 0,
+                },
+            )
+            bucket['handoffs'] += 1
+            if row['status'] in {'GMAIL_DRAFT_CREATED', 'SEND_OBSERVED', 'REPLY_OBSERVED'}:
+                bucket['drafts'] += 1
+            if row['status'] == 'GMAIL_DRAFT_CREATED' and row['send_approval']['valid_for_current_draft']:
+                bucket['approved'] += 1
+            if row['status'] in {'SEND_OBSERVED', 'REPLY_OBSERVED'}:
+                bucket['sent'] += 1
+            if row['status'] == 'REPLY_OBSERVED':
+                bucket['replied'] += 1
         return {
-            'version': '0.60',
+            'version': '0.61',
             'handoffs': rows,
             'ready': [x for x in rows if x['status'] == 'HANDOFF_READY'],
             'gmail_drafts': [x for x in rows if x['status'] == 'GMAIL_DRAFT_CREATED'],
@@ -400,6 +430,7 @@ class OutreachConnectorBridge:
             ],
             'sent': [x for x in rows if x['status'] == 'SEND_OBSERVED'],
             'replied': [x for x in rows if x['status'] == 'REPLY_OBSERVED'],
+            'by_offer': list(by_offer.values()),
             'summary': {
                 'handoffs': len(rows),
                 'approved_to_send': sum(
