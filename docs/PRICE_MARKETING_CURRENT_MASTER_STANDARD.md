@@ -1,3 +1,5 @@
+> **CURRENT VISUAL / PRODUCTION OVERRIDE (Oct 8, 2026):** For A/B/C design, natural photography, rights/source evidence, iPad/PDF proofing and C privacy, follow [PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md](PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md). This Oct 2 standard still governs lead qualification and A/B/C business functions. If the two disagree about visual style or media requirements, the Oct 8 visual standard wins.
+
 # Price Marketing — Current Master Prompt Standard
 
 Source of truth: **Price Marketing / Master Prompt — Revised October 2, 2026**.
