@@ -288,6 +288,19 @@ class EngineTests(unittest.TestCase):
         self.base = base
 
     def tearDown(self):
+        # An auto mission can finish its last artifact write just after the test
+        # observes COMPLETE. Quiesce and join worker threads before deleting the
+        # test's temporary state tree to avoid a cross-thread rmtree race.
+        with self.store.lock:
+            for mission in self.store.state.get("missions", []):
+                if mission.get("run_mode") == "auto":
+                    mission["run_mode"] = "manual"
+        workers = list(self.engine._workers.values())
+        for worker in workers:
+            if worker.is_alive():
+                worker.join(timeout=5)
+        if any(worker.is_alive() for worker in workers):
+            self.fail("Auto mission worker still alive during test teardown")
         self.tmp.cleanup()
 
     def wait_status(self, mission_id, statuses, timeout=35):
