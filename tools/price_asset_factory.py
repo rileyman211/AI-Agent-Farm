@@ -1,4 +1,4 @@
-"""Price Marketing: deterministic three-PDF concept factory.
+r"""Price Marketing: deterministic three-PDF concept factory.
 
 Builds editable-text PDF layouts from a source-checked input JSON and an authorized
 photo supplied locally. Does not research prospects, grant image permissions,
@@ -60,6 +60,7 @@ def _fill(c, x, y, w, h, color, radius=0):
 
 def _photo(c, filepath, x, y, w, h):
     im = Image.open(filepath)
+    im.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
     iw, ih = im.size
     scale = max(w/iw, h/ih)
     dw, dh = iw*scale, ih*scale
@@ -242,6 +243,7 @@ def build(spec_file, photo_file, out_dir):
     _b(spec,photo_file,paths["B"])
     _c(spec,paths["C"])
     import pymupdf
+    from zipfile import ZipFile, ZIP_DEFLATED
     checks={}
     required={"A":["Three growth moves","30-day plan","Opportunity to test"],
               "B":[b["name"],b["phone"],"NOT this business"],
@@ -273,6 +275,10 @@ def build(spec_file, photo_file, out_dir):
        "visual_description":photo_info["description"],"file_path":str(photo_file)}
        for role in ("A","B")]}]}
     (out/"media_manifest.json").write_text(json.dumps(media,indent=2),encoding="utf-8")
+    # The business-facing package deliberately excludes the internal intelligence brief.
+    with ZipFile(out/f"{base}_Owner_Review_A_B_ONLY.zip", "w", ZIP_DEFLATED) as z:
+        for role in ("A", "B"):
+            z.write(paths[role], arcname=paths[role].name)
     (out/"qa_report.json").write_text(json.dumps({
        "status":"MECHANICAL_RENDER_PASS_VISUAL_AND_OWNER_APPROVAL_REQUIRED",
        "generated_at_utc":datetime.now(timezone.utc).isoformat(),
