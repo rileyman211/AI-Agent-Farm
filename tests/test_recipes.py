@@ -62,7 +62,9 @@ class RawShippingProvider(SimulationProvider):
 
 class RecipeTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(); self.base=Path(self.tmp.name)
+        # Background workflow may finish flushing local artifacts during teardown.
+        # Ignore transient concurrent-file removal errors in this disposable test tree.
+        self.tmp=tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.base=Path(self.tmp.name)
         self.recipe_path=self.base/'recipes.json'
         self.recipe_path.write_text(json.dumps({'version':1,'recipes':[
             {'id':'handoff','label':'Handoff','enabled':True,'connector_id':'hook','action_kind':'webhook.post','fields':{'instruction':{'type':'string','required':True,'max_length':1000}}},
