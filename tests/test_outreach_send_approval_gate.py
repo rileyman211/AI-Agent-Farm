@@ -9,6 +9,9 @@ class FakeActiveCash:
     def get(self, opportunity_id):
         return {
             "id": opportunity_id,
+            "name": "Example Buyer",
+            "offer_id": "same_day_promo_pack_49",
+            "offer_label": "Same-Day Promo Pack",
             "channel": "email",
             "contact_reference": "buyer@example.com",
         }
@@ -118,6 +121,26 @@ class ExactDraftApprovalGateTests(unittest.TestCase):
         })
         self.assertEqual(sent["status"], "SEND_OBSERVED")
         self.assertEqual(len(closer.sent), 1)
+
+    def test_snapshot_tracks_offer_level_conversion_counts(self):
+        bridge, _, handoff = self.make()
+        snap = bridge.snapshot()
+        self.assertEqual(len(snap["by_offer"]), 1)
+        bucket = snap["by_offer"][0]
+        self.assertEqual(bucket["offer_id"], "same_day_promo_pack_49")
+        self.assertEqual(bucket["drafts"], 1)
+        self.assertEqual(bucket["approved"], 0)
+        self.assertEqual(bucket["sent"], 0)
+        self.assertEqual(bucket["replied"], 0)
+
+        bridge.approve_send({
+            "id": handoff["id"],
+            "request_sha256": handoff["request_sha256"],
+            "gmail_draft_id": handoff["gmail_draft_id"],
+            "confirm": "APPROVE EXACT GMAIL DRAFT SEND",
+        })
+        snap = bridge.snapshot()
+        self.assertEqual(snap["by_offer"][0]["approved"], 1)
 
     def test_revoke_blocks_send_again(self):
         bridge, closer, handoff = self.make()
