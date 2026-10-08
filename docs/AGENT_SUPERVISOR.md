@@ -1,99 +1,112 @@
-# Agent Supervisor v1
+# Agent Supervisor v2
 
-Agent Supervisor is the host-owned reliability layer above ULTRON's durable automation queue.
+Agent Supervisor is the host-owned reliability and self-healing layer above ULTRON's durable automation queue.
 
-## What it does
+## Milestone 1 — reliability supervision
 
-- Observes recent automation jobs and mission steps.
-- Produces per-agent health scores for ORACLE, VECTOR, FORGE, WATCHDOG, SHIPPING, and any future agent IDs seen in mission history.
-- Produces per-workflow-pack recent success/failure health.
-- Normalizes repeated failure messages into stable signatures.
-- Classifies failures as transient, QA churn, host-code, budget, auth/external gate, or review-required.
-- Allows one bounded local **second-chance** retry after the normal queue retry budget is exhausted for:
-  - `active_cash_buyer_scout`
-  - `direct_employer_application_pack`
-  - `active_cash_microservice`
-  - `active_cash_white_label`
-- Suppresses duplicate recovery when an equivalent open or completed job already exists.
-- Marks repeated engineering/review signatures as **advisory quarantine** so more workload is not blindly piled onto the same failing path.
-- Exposes a single next engineering/operator action through `GET /api/agent-supervisor`.
-- Adds the supervisor summary to `ULTRON_CHAT_CONTROL_WINDOWS.py status`.
+- Observe recent automation jobs and mission steps.
+- Produce per-agent health scores for ORACLE, VECTOR, FORGE, WATCHDOG, SHIPPING, and future agent IDs.
+- Produce per-workflow-pack recent success/failure health.
+- Normalize repeated failure messages into stable signatures.
+- Classify transient provider/JSON/scope errors, QA churn, host-code failures, budget issues, auth/external gates, and review-required failures.
+- Allow one bounded local second-chance retry after normal queue retries are exhausted for approved money workflows.
+- Suppress duplicate recovery when an equivalent open or completed job already exists.
 
-## What it never does
+## Milestone 2 — quarantine + canary recovery
+
+A repeated local engineering/review failure now enters a host-owned quarantine after two distinct failed jobs share the same normalized signature.
+
+When that happens ULTRON:
+
+1. pauses only enabled schedules for the affected workflow pack;
+2. leaves unrelated schedules and workflows running;
+3. writes a remediation record under `data/agent_remediation/<signature>.json`;
+4. fingerprints workflow-affecting source/config files;
+5. waits for that fingerprint to change;
+6. launches exactly one canary job using the persisted source payload;
+7. keeps the lane quarantined if the canary fails/cancels/skips;
+8. resolves the quarantine and re-enables only the schedules it paused when the canary completes.
+
+The original failed job does not have to remain in the recent queue window because the supervisor persists the source params, inputs, priority, agent/stage and failure signature in `data/agent_supervisor.sqlite3`.
+
+A resolved quarantine reopens only after a **new distinct failed job** with the same signature appears. Re-scanning old historical failures cannot reopen it.
+
+## Automatic behavior
+
+Normal queue retries always run before Supervisor recovery.
+
+Supervisor second-chance retries are limited to:
+- `active_cash_buyer_scout`
+- `direct_employer_application_pack`
+- `active_cash_microservice`
+- `active_cash_white_label`
+
+Quarantine/canary applies only to local engineering/review/budget failure classes. Auth, payment, approval and other human/external gates are never canaried or bypassed.
+
+## Safety boundary
 
 Agent Supervisor does **not**:
 
 - send outreach;
-- submit job applications;
+- submit a job application;
+- answer work-authorization/legal attestations;
 - approve external actions;
-- answer legal attestations;
 - publish externally;
+- accept a contract;
 - spend money;
-- accept contracts;
-- record a payment that was not independently verified.
+- create or falsify a payment/settlement record.
 
-Existing human and external-action gates remain authoritative.
+Human and external-action gates remain authoritative.
 
-## Recovery policy
+## Health and status
 
-The durable queue gets the first opportunity to recover transient failures.
+Runtime database:
 
-Agent Supervisor only adds a second chance when:
+`data/agent_supervisor.sqlite3`
 
-1. the job is `FAILED`;
-2. the failure is one of the approved transient classes;
-3. the queue's normal transient retry allowance has already been exhausted;
-4. the workflow pack is in the bounded second-chance allowlist;
-5. no equivalent open or completed job already exists; and
-6. the source job has not already received a supervisor recovery.
+Remediation packets:
 
-QA revision loops, host-code bugs, budget failures, auth failures, payment/external gates, and unknown failures are **not** blindly retried.
+`data/agent_remediation/`
+
+Runtime endpoint:
+
+`GET /api/agent-supervisor`
+
+Normal `ULTRON_CHAT_CONTROL_WINDOWS.py --json status` includes:
+- supervisor version;
+- code fingerprint;
+- agent health;
+- pack health;
+- active quarantines;
+- current next action;
+- recent bounded recoveries;
+- recent Supervisor events.
+
+Default reconcile cadence is 20 seconds and can be changed with:
+
+`ULTRON_AGENT_SUPERVISOR_SECONDS`
 
 ## Health states
 
 ### Agent health
-
-- **GREEN**: score 80–100.
-- **AMBER**: score 55–79.
-- **RED**: score below 55.
-
-The score is derived from recent observed mission failures and revision pressure. It is an engineering signal, not a performance claim.
+- **GREEN**: 80–100
+- **AMBER**: 55–79
+- **RED**: below 55
 
 ### Pack health
+- **GREEN**: >= 75% completed among recent completed/failed observations
+- **AMBER**: 40–74%
+- **RED**: below 40% when enough observations exist
+- **LEARNING**: fewer than three recent terminal observations
 
-The supervisor looks at recent terminal jobs for each pack.
+These are engineering signals, not claims about business performance.
 
-- **GREEN**: recent completed-vs-failed success rate >= 75%.
-- **AMBER**: 40–74%.
-- **RED**: below 40% when enough observations exist.
-- **LEARNING**: fewer than three recent completed/failed observations.
-
-## Runtime integration
-
-Runtime creates:
-
-`data/agent_supervisor.sqlite3`
-
-The supervisor starts as a daemon thread after the automation queue starts. Default reconcile cadence is 20 seconds and can be changed with:
-
-`ULTRON_AGENT_SUPERVISOR_SECONDS`
-
-The runtime endpoint is:
-
-`GET /api/agent-supervisor`
-
-Normal remote status includes:
-
-- agent health;
-- pack health;
-- current next action;
-- advisory quarantine count;
-- recent bounded recoveries.
-
-## Tests
+## Regression tests
 
 Focused tests:
 
 `python -m unittest tests.test_agent_supervisor tests.test_agent_supervisor_wiring -q`
 
-Agent Supervisor is also included in `.github/workflows/direct-employer-yield.yml`.
+The broader direct-employer yield CI also includes the Supervisor tests in:
+
+`.github/workflows/direct-employer-yield.yml`
