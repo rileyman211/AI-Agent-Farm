@@ -15,6 +15,7 @@ on:
       - "config/workflows/direct_employer_application.json"
       - "tests/test_direct_application_quality_gate.py"
       - "tests/test_agent_supervisor.py"
+      - "tests/test_agent_supervisor_wiring.py"
       - "tests/test_direct_employer_application_prepare.py"
       - "tests/test_buyer_scout_direct_employer_policy.py"
       - "tests/test_buyer_scout_shortlist_rehydration.py"
@@ -57,6 +58,7 @@ jobs:
           python -m unittest
           tests.test_direct_application_quality_gate
           tests.test_agent_supervisor
+          tests.test_agent_supervisor_wiring
           tests.test_direct_employer_application_prepare
           tests.test_buyer_scout_direct_employer_policy
           tests.test_buyer_scout_shortlist_rehydration
