@@ -16,6 +16,7 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from .sqlite_utils import connect
+from .social_credentials import CredentialRefreshError, SocialCredentialManager
 
 
 class SocialConnectorError(RuntimeError):
@@ -122,6 +123,7 @@ class ShortVideoSocialDesk:
         self.upload_root = Path(upload_root)
         self.transport = transport or UrllibTransport()
         self.publication_recorder = publication_recorder
+        self.credentials = SocialCredentialManager(self.transport)
         self.lock = threading.RLock()
         self.connectors = self._load_config()
         with closing(self.db()) as c, c:
@@ -260,10 +262,29 @@ class ShortVideoSocialDesk:
             envs = self._env_names(cfg)
             present = {name: bool(os.environ.get(name, "").strip()) for name in envs}
             enabled = bool(cfg.get("enabled"))
+            credential = self.credentials.status(cid, cfg)
             extra_blockers = []
             if cid == "instagram_reels" and not (cfg.get("allowed_video_url_hosts") or []):
                 extra_blockers.append("configure at least one allowed_video_url_host")
-            ready = enabled and all(present.values()) and not extra_blockers
+            non_access_envs = [
+                name for name in envs
+                if name != str(cfg.get("access_token_env") or "").strip()
+            ]
+            identity_ready = all(present.get(name, False) for name in non_access_envs)
+            credential_ready = credential.get("health") in {
+                "READY",
+                "EXPIRY_UNKNOWN",
+                "REFRESH_AVAILABLE",
+                "REFRESH_DUE",
+            }
+            if credential.get("health") in {
+                "EXPIRED_REAUTH_REQUIRED",
+                "EXPIRING_REAUTH_REQUIRED",
+                "REFRESH_EXPIRED_REAUTH_REQUIRED",
+                "MISSING_ACCESS_TOKEN",
+            }:
+                extra_blockers.append(str(credential.get("health")))
+            ready = enabled and identity_ready and credential_ready and not extra_blockers
             rows.append(
                 {
                     "id": cid,
@@ -272,6 +293,7 @@ class ShortVideoSocialDesk:
                     "ready": ready,
                     "credential_envs": envs,
                     "credentials_present": present,
+                    "credential_health": credential,
                     "blockers": extra_blockers,
                     "secrets_persisted": False,
                 }
@@ -637,11 +659,91 @@ class ShortVideoSocialDesk:
         return self._save_result(plan, result)
 
     def _auth(self, cfg: dict[str, Any]) -> str:
-        env = str(cfg.get("access_token_env") or "").strip()
-        token = os.environ.get(env, "").strip()
-        if not token:
-            raise SocialConnectorError(f"missing connector credential env: {env}")
-        return token
+        platform = str(cfg.get("id") or "").strip()
+        try:
+            return self.credentials.ensure_fresh(platform, cfg)
+        except CredentialRefreshError as exc:
+            raise SocialConnectorError(str(exc), uncertain=False) from exc
+
+    def refresh_credentials(self) -> dict[str, Any]:
+        results = []
+        for platform in sorted(self.SUPPORTED):
+            cfg = self._effective_cfg(platform)
+            if not cfg.get("enabled"):
+                continue
+            before = self.credentials.status(platform, cfg)
+            row = {
+                "platform": platform,
+                "before": before.get("health"),
+                "after": before.get("health"),
+                "refreshed": False,
+            }
+            if platform in {"youtube_shorts", "tiktok"} and before.get("health") in {
+                "REFRESH_AVAILABLE",
+                "REFRESH_DUE",
+            }:
+                try:
+                    self.credentials.ensure_fresh(platform, cfg)
+                    after = self.credentials.status(platform, cfg)
+                    row["after"] = after.get("health")
+                    row["refreshed"] = True
+                except Exception as exc:
+                    row["error"] = str(exc)[:500]
+            results.append(row)
+        return {"results": results, "secret_values_stored_in_ledger": False}
+
+    def reconcile_pending(
+        self,
+        *,
+        min_age_seconds: int = 45,
+        limit: int = 8,
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        with closing(self.db()) as db:
+            rows = [
+                dict(x)
+                for x in db.execute(
+                    """SELECT r.plan_id,r.state,r.updated_at
+                       FROM social_publish_receipts r
+                       WHERE r.state IN ('SUBMITTED_PROCESSING','API_ACCEPTED')
+                       ORDER BY r.updated_at ASC
+                       LIMIT ?""",
+                    (max(1, min(int(limit), 25)),),
+                )
+            ]
+        results = []
+        for row in rows:
+            try:
+                updated = datetime.fromisoformat(
+                    str(row.get("updated_at") or "").replace("Z", "+00:00")
+                )
+                if updated.tzinfo is None:
+                    updated = updated.replace(tzinfo=timezone.utc)
+                age = (now - updated.astimezone(timezone.utc)).total_seconds()
+            except Exception:
+                age = float(min_age_seconds)
+            if age < max(15, int(min_age_seconds)):
+                continue
+            try:
+                receipt = self.refresh({"plan_id": row["plan_id"]})
+                results.append({
+                    "plan_id": row["plan_id"],
+                    "from_state": row["state"],
+                    "to_state": receipt.get("state"),
+                    "public_url": receipt.get("public_url"),
+                })
+            except Exception as exc:
+                results.append({
+                    "plan_id": row["plan_id"],
+                    "from_state": row["state"],
+                    "to_state": row["state"],
+                    "deferred_error": str(exc)[:500],
+                })
+        return {
+            "checked": len(rows),
+            "reconciled": results,
+            "policy": "poll pending receipts only; never replay FAILED or UNCERTAIN dispatches",
+        }
 
     def _json_request(
         self,
@@ -1180,6 +1282,6 @@ class ShortVideoSocialDesk:
             "audit": audit,
             "ready_for_live_publish": any(x["ready"] for x in self.connector_status()),
             "secrets_persisted": False,
-            "policy": "separate plan + explicit Commander publish approval; uncertain dispatches never auto-replay",
+            "policy": "separate plan + explicit Commander publish approval; pending receipts may auto-reconcile; uncertain dispatches never auto-replay",
             "truth_boundary": "planned != approved != dispatched != API accepted != processed != publicly viewable",
         }
