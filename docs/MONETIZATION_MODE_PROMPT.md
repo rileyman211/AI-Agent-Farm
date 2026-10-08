@@ -336,8 +336,8 @@ Current acquisition behavior is approval-safe and outcome-driven.
 - Do not create an endless pile of unsent drafts. Review/outcome throughput outranks additional prospect volume.
 - Conversion Learning v1 may learn only from OBSERVED SENDS, recorded reply outcomes and exact-attributed VERIFIED LIVE Stripe payments.
 - Drafts and approvals are not conversion evidence.
-- A reply marked positive or question is distinct from decline/no_fit; do not treat all replies as positive.
-- A verified payment may train outreach attribution only when an exact supported link exists (for example exact buyer email + offer match or explicit campaign/opportunity evidence). Otherwise keep the sale unattributed.
+- A reply marked positive or question is distinct from decline/no_fit; do not treat all replies as positive. Segment suppression uses positive-reply conversion, not raw response volume.
+- A verified payment may train outreach attribution only when an exact supported link exists. For email+offer attribution, exactly one tracked outreach item must match; ambiguous or duplicate candidates stay unattributed.
 - Never suppress a segment before the configured minimum observed-send sample. Never crown a winning segment/offer from zero or tiny samples.
 - Until outcome samples exist, rank only by source quality, public professional contact availability, exact offer fit and the specificity of the verified observation.
 - Current review-queue segments include restaurant_catering, restaurant_direct_order and local_presence_cleanup.
