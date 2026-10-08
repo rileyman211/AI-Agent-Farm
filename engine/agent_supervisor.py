@@ -29,6 +29,9 @@ TRANSIENT_FAILURE_KINDS = {
     "WEB_RESEARCH",
 }
 
+QUARANTINE_DISPOSITIONS = {"ENGINEERING", "REVIEW", "TUNE_BUDGET"}
+QUARANTINE_STATES = {"ACTIVE", "CANARY_RUNNING"}
+
 
 def _json(value: Any, default):
     if isinstance(value, (dict, list)):
@@ -44,13 +47,23 @@ def _compact_error(value: Any, limit: int = 1200) -> str:
 
 
 class AgentSupervisor:
-    """Host-owned reliability supervisor above the durable automation queue.
+    """Host-owned reliability + self-healing layer above the durable queue.
 
-    The queue remains responsible for normal transient retries. This supervisor:
-    - summarizes pack/agent health from observed queue + mission state;
-    - groups repeated failures by normalized signature;
-    - grants one extra local second-chance retry only after normal queue retries are exhausted;
-    - never approves, submits, publishes, pays, sends, or certifies anything externally.
+    V1:
+    - observes queue/mission health;
+    - groups normalized failure signatures;
+    - provides one bounded second-chance retry for approved transient local work.
+
+    V2:
+    - quarantines repeated engineering/review failures;
+    - pauses only matching enabled schedules;
+    - records a host-owned remediation packet;
+    - detects source/config changes with a deterministic code fingerprint;
+    - launches one canary after a change;
+    - reopens paused schedules only after that canary completes.
+
+    External sends, application submissions, approvals, payments, legal attestations,
+    publishing, and spending are never performed by this supervisor.
     """
 
     def __init__(
@@ -61,16 +74,21 @@ class AgentSupervisor:
         *,
         tick_seconds: float = 20.0,
         job_limit: int = 250,
+        quarantine_threshold: int = 2,
     ):
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.root = self.path.parent.parent
         self.automation = automation
         self.store = store
         self.tick_seconds = max(5.0, float(tick_seconds))
         self.job_limit = max(50, min(1000, int(job_limit)))
+        self.quarantine_threshold = max(2, min(10, int(quarantine_threshold)))
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
+        self.remediation_dir = self.path.parent / "agent_remediation"
+        self.remediation_dir.mkdir(parents=True, exist_ok=True)
         self._init_db()
 
     def _connect(self):
@@ -110,6 +128,33 @@ class AgentSupervisor:
                   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
 
+                CREATE TABLE IF NOT EXISTS quarantines(
+                  failure_signature TEXT PRIMARY KEY,
+                  pack_id TEXT NOT NULL,
+                  failure_kind TEXT,
+                  disposition TEXT,
+                  agent_id TEXT,
+                  stage_id TEXT,
+                  state TEXT NOT NULL,
+                  source_job_id TEXT,
+                  source_mission_id TEXT,
+                  code_fingerprint TEXT NOT NULL,
+                  canary_job_id TEXT,
+                  failure_count INTEGER NOT NULL DEFAULT 0,
+                  reason TEXT,
+                  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  resolved_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS quarantine_schedules(
+                  failure_signature TEXT NOT NULL,
+                  schedule_id TEXT NOT NULL,
+                  pack_id TEXT NOT NULL,
+                  was_enabled INTEGER NOT NULL DEFAULT 1,
+                  PRIMARY KEY(failure_signature,schedule_id)
+                );
+
                 CREATE TABLE IF NOT EXISTS supervisor_events(
                   id INTEGER PRIMARY KEY AUTOINCREMENT,
                   ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -135,6 +180,40 @@ class AgentSupervisor:
         normalized = re.sub(r"\s+", " ", normalized).strip()[:1200]
         raw = f"{pack_id}|{failure_kind}|{normalized}".encode("utf-8")
         return hashlib.sha256(raw).hexdigest()[:20]
+
+    def _code_fingerprint(self) -> str:
+        """Fingerprint workflow-affecting code/config, excluding mutable runtime data."""
+        candidates = []
+        for folder, patterns in (
+            (self.root / "engine", ("*.py",)),
+            (self.root / "config" / "workflows", ("*.json",)),
+        ):
+            if folder.is_dir():
+                for pattern in patterns:
+                    candidates.extend(folder.glob(pattern))
+        for rel in (
+            "runtime.py",
+            "config/workflow_packs.json",
+            "config/buyer_scout.json",
+            "config/active_cash_offers.json",
+            "config/swarm.json",
+        ):
+            p = self.root / rel
+            if p.is_file():
+                candidates.append(p)
+
+        digest = hashlib.sha256()
+        for path in sorted({p.resolve() for p in candidates}, key=lambda p: str(p).lower()):
+            try:
+                rel = path.relative_to(self.root.resolve()).as_posix()
+                data = path.read_bytes()
+            except Exception:
+                continue
+            digest.update(rel.encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(hashlib.sha256(data).digest())
+            digest.update(b"\0")
+        return digest.hexdigest()[:24]
 
     @staticmethod
     def _classify(job: Dict[str, Any], mission: Dict[str, Any] | None, normal_retry_limit: int) -> Dict[str, Any]:
@@ -339,9 +418,294 @@ class AgentSupervisor:
         )
         return recovery_id
 
+    def _write_remediation_packet(self, row: Dict[str, Any]):
+        signature = str(row.get("failure_signature") or "")
+        if not signature:
+            return
+        packet = {
+            "version": 2,
+            "failure_signature": signature,
+            "pack_id": row.get("pack_id"),
+            "failure_kind": row.get("failure_kind"),
+            "disposition": row.get("disposition"),
+            "agent_id": row.get("agent_id"),
+            "stage_id": row.get("stage_id"),
+            "state": row.get("state"),
+            "source_job_id": row.get("source_job_id"),
+            "source_mission_id": row.get("source_mission_id"),
+            "failure_count": row.get("failure_count"),
+            "code_fingerprint": row.get("code_fingerprint"),
+            "canary_job_id": row.get("canary_job_id"),
+            "reason": row.get("reason"),
+            "updated_at": row.get("updated_at"),
+            "truth_boundary": (
+                "Local engineering remediation only. Do not bypass approvals, submit applications, "
+                "send outreach, make payments, publish externally, or certify applicant/legal facts."
+            ),
+        }
+        target = self.remediation_dir / f"{signature}.json"
+        tmp = target.with_name(f".{target.name}.tmp")
+        try:
+            tmp.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            tmp.replace(target)
+        except Exception:
+            try:
+                target.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            except Exception:
+                pass
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except Exception:
+                pass
+
+    def _pause_matching_schedules(self, signature: str, pack_id: str, schedules: list[Dict[str, Any]]):
+        setter = getattr(self.automation, "set_schedule_enabled", None)
+        if not callable(setter):
+            return
+        for schedule in schedules:
+            if str(schedule.get("pack_id") or "") != pack_id or not bool(schedule.get("enabled")):
+                continue
+            schedule_id = str(schedule.get("id") or "")
+            if not schedule_id:
+                continue
+            try:
+                setter(schedule_id, False)
+                with closing(self._connect()) as con, con:
+                    con.execute(
+                        """
+                        INSERT OR IGNORE INTO quarantine_schedules(
+                          failure_signature,schedule_id,pack_id,was_enabled
+                        ) VALUES(?,?,?,1)
+                        """,
+                        (signature, schedule_id, pack_id),
+                    )
+                self._record_event(
+                    "SCHEDULE_QUARANTINE",
+                    "",
+                    f"paused schedule {schedule_id} for {pack_id} after repeated engineering failure {signature}",
+                )
+            except Exception as exc:
+                self._record_event(
+                    "SCHEDULE_QUARANTINE_ERROR",
+                    "",
+                    f"could not pause schedule {schedule_id}: {exc}",
+                )
+
+    def _restore_quarantined_schedules(self, signature: str):
+        setter = getattr(self.automation, "set_schedule_enabled", None)
+        if not callable(setter):
+            return
+        with closing(self._connect()) as con:
+            rows = con.execute(
+                "SELECT * FROM quarantine_schedules WHERE failure_signature=? AND was_enabled=1",
+                (signature,),
+            ).fetchall()
+        for row in rows:
+            try:
+                setter(str(row["schedule_id"]), True)
+                self._record_event(
+                    "SCHEDULE_REOPEN",
+                    "",
+                    f"re-enabled schedule {row['schedule_id']} after canary success for {signature}",
+                )
+            except Exception as exc:
+                self._record_event(
+                    "SCHEDULE_REOPEN_ERROR",
+                    "",
+                    f"could not re-enable schedule {row['schedule_id']}: {exc}",
+                )
+
+    def _create_or_update_quarantines(
+        self,
+        *,
+        jobs: list[Dict[str, Any]],
+        schedules: list[Dict[str, Any]],
+        current_fingerprint: str,
+    ):
+        with closing(self._connect()) as con:
+            repeated = con.execute(
+                """
+                SELECT failure_signature,pack_id,failure_kind,disposition,
+                       COUNT(*) AS failures,MAX(last_seen) AS last_seen
+                FROM observations
+                WHERE failure_signature<>'' AND disposition IN ('ENGINEERING','REVIEW','TUNE_BUDGET')
+                GROUP BY failure_signature,pack_id,failure_kind,disposition
+                HAVING COUNT(*)>=?
+                """,
+                (self.quarantine_threshold,),
+            ).fetchall()
+
+        by_id = {str(x.get("id") or ""): x for x in jobs}
+        for group in repeated:
+            signature = str(group["failure_signature"])
+            pack_id = str(group["pack_id"])
+            with closing(self._connect()) as con:
+                existing = con.execute(
+                    "SELECT * FROM quarantines WHERE failure_signature=?",
+                    (signature,),
+                ).fetchone()
+                latest = con.execute(
+                    """
+                    SELECT * FROM observations
+                    WHERE failure_signature=?
+                    ORDER BY last_seen DESC LIMIT 1
+                    """,
+                    (signature,),
+                ).fetchone()
+            if not latest:
+                continue
+
+            if not existing:
+                with closing(self._connect()) as con, con:
+                    con.execute(
+                        """
+                        INSERT INTO quarantines(
+                          failure_signature,pack_id,failure_kind,disposition,agent_id,stage_id,
+                          state,source_job_id,source_mission_id,code_fingerprint,failure_count,reason
+                        ) VALUES(?,?,?,?,?,?, 'ACTIVE',?,?,?,?,?)
+                        """,
+                        (
+                            signature,
+                            pack_id,
+                            str(group["failure_kind"] or ""),
+                            str(group["disposition"] or ""),
+                            str(latest["agent_id"] or ""),
+                            str(latest["stage_id"] or ""),
+                            str(latest["job_id"] or ""),
+                            str(latest["mission_id"] or ""),
+                            current_fingerprint,
+                            int(group["failures"] or 0),
+                            str(latest["error"] or "")[:1200],
+                        ),
+                    )
+                self._pause_matching_schedules(signature, pack_id, schedules)
+                self._record_event(
+                    "QUARANTINE",
+                    str(latest["job_id"] or ""),
+                    f"quarantined {pack_id} failure signature {signature} after {group['failures']} repeated engineering failures",
+                )
+            else:
+                with closing(self._connect()) as con, con:
+                    con.execute(
+                        """
+                        UPDATE quarantines SET
+                          failure_count=?,source_job_id=?,source_mission_id=?,
+                          agent_id=?,stage_id=?,reason=?,updated_at=CURRENT_TIMESTAMP
+                        WHERE failure_signature=?
+                        """,
+                        (
+                            int(group["failures"] or 0),
+                            str(latest["job_id"] or ""),
+                            str(latest["mission_id"] or ""),
+                            str(latest["agent_id"] or ""),
+                            str(latest["stage_id"] or ""),
+                            str(latest["error"] or "")[:1200],
+                            signature,
+                        ),
+                    )
+
+        # Canary lifecycle.
+        with closing(self._connect()) as con:
+            rows = [dict(x) for x in con.execute(
+                "SELECT * FROM quarantines WHERE state IN ('ACTIVE','CANARY_RUNNING') ORDER BY updated_at ASC"
+            ).fetchall()]
+
+        for quarantine in rows:
+            signature = str(quarantine["failure_signature"])
+            state = str(quarantine["state"])
+            canary_job_id = str(quarantine.get("canary_job_id") or "")
+            if state == "CANARY_RUNNING":
+                canary = by_id.get(canary_job_id)
+                if not canary:
+                    continue
+                cstate = str(canary.get("state") or "")
+                if cstate == "COMPLETE":
+                    with closing(self._connect()) as con, con:
+                        con.execute(
+                            """
+                            UPDATE quarantines SET state='RESOLVED',resolved_at=CURRENT_TIMESTAMP,
+                              updated_at=CURRENT_TIMESTAMP
+                            WHERE failure_signature=?
+                            """,
+                            (signature,),
+                        )
+                    self._restore_quarantined_schedules(signature)
+                    self._record_event(
+                        "CANARY_PASS",
+                        canary_job_id,
+                        f"canary passed; resolved quarantine {signature} and reopened affected schedules",
+                    )
+                elif cstate in {"FAILED", "CANCELLED", "SKIPPED"}:
+                    with closing(self._connect()) as con, con:
+                        con.execute(
+                            """
+                            UPDATE quarantines SET state='ACTIVE',code_fingerprint=?,
+                              canary_job_id=NULL,updated_at=CURRENT_TIMESTAMP
+                            WHERE failure_signature=?
+                            """,
+                            (current_fingerprint, signature),
+                        )
+                    self._record_event(
+                        "CANARY_FAIL",
+                        canary_job_id,
+                        f"canary did not complete; quarantine {signature} remains active until another code/config change",
+                    )
+                continue
+
+            if str(quarantine.get("code_fingerprint") or "") == current_fingerprint:
+                continue
+
+            source_job_id = str(quarantine.get("source_job_id") or "")
+            source = by_id.get(source_job_id)
+            if not source:
+                continue
+            # Do not canary human/external gates. Only quarantines created from local
+            # engineering/review dispositions reach this branch.
+            try:
+                params = _json(source.get("params_json"), {})
+                inputs = _json(source.get("inputs_json"), [])
+                priority = min(100, int(source.get("priority") or 50) + 7)
+                canary = self.automation.enqueue(
+                    str(source.get("pack_id") or ""),
+                    params,
+                    inputs,
+                    priority=priority,
+                    idempotency_key=f"agent-supervisor:{signature}:canary:{current_fingerprint}",
+                )
+                canary_id = str(canary.get("id") or "")
+                with closing(self._connect()) as con, con:
+                    con.execute(
+                        """
+                        UPDATE quarantines SET state='CANARY_RUNNING',
+                          code_fingerprint=?,canary_job_id=?,updated_at=CURRENT_TIMESTAMP
+                        WHERE failure_signature=?
+                        """,
+                        (current_fingerprint, canary_id, signature),
+                    )
+                self._record_event(
+                    "CANARY_START",
+                    canary_id,
+                    f"code/config changed; launched one canary for quarantined {source.get('pack_id')} signature {signature}",
+                )
+            except Exception as exc:
+                self._record_event(
+                    "CANARY_ERROR",
+                    source_job_id,
+                    f"could not launch canary for quarantine {signature}: {exc}",
+                )
+
+        with closing(self._connect()) as con:
+            packets = [dict(x) for x in con.execute(
+                "SELECT * FROM quarantines ORDER BY updated_at DESC LIMIT 80"
+            ).fetchall()]
+        for row in packets:
+            self._write_remediation_packet(row)
+
     def reconcile(self) -> Dict[str, Any]:
         snap = self.automation.snapshot(job_limit=self.job_limit)
         jobs = list(snap.get("jobs") or [])
+        schedules = list(snap.get("schedules") or [])
         normal_retry_limit = int(snap.get("transient_retries") or 0)
         missions = {str(x.get("id") or ""): x for x in self._missions() if x.get("id")}
 
@@ -370,7 +734,18 @@ class AgentSupervisor:
                         "pack_id": job.get("pack_id"),
                     }
                 )
-        return {"observed_jobs": len(jobs), "recoveries": recoveries}
+
+        current_fingerprint = self._code_fingerprint()
+        self._create_or_update_quarantines(
+            jobs=jobs,
+            schedules=schedules,
+            current_fingerprint=current_fingerprint,
+        )
+        return {
+            "observed_jobs": len(jobs),
+            "recoveries": recoveries,
+            "code_fingerprint": current_fingerprint,
+        }
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -404,7 +779,10 @@ class AgentSupervisor:
                 agent = str(step.get("agent_id") or step.get("agent") or "").lower()
                 if not agent:
                     continue
-                row = stats.setdefault(agent, {"steps": 0, "completed_steps": 0, "failed_missions": 0, "revision_steps": 0})
+                row = stats.setdefault(
+                    agent,
+                    {"steps": 0, "completed_steps": 0, "failed_missions": 0, "revision_steps": 0},
+                )
                 row["steps"] += 1
                 if str(step.get("status") or "").upper() == "COMPLETE":
                     row["completed_steps"] += 1
@@ -413,7 +791,10 @@ class AgentSupervisor:
             if str(mission.get("status") or "").upper() == "FAILED" and steps:
                 agent = str(steps[-1].get("agent_id") or steps[-1].get("agent") or "").lower()
                 if agent:
-                    stats.setdefault(agent, {"steps": 0, "completed_steps": 0, "failed_missions": 0, "revision_steps": 0})
+                    stats.setdefault(
+                        agent,
+                        {"steps": 0, "completed_steps": 0, "failed_missions": 0, "revision_steps": 0},
+                    )
                     stats[agent]["failed_missions"] += 1
 
         out = []
@@ -498,23 +879,39 @@ class AgentSupervisor:
                     "SELECT * FROM supervisor_events ORDER BY id DESC LIMIT 40"
                 ).fetchall()
             ]
+            quarantines = [
+                dict(x)
+                for x in con.execute(
+                    "SELECT * FROM quarantines ORDER BY updated_at DESC LIMIT 50"
+                ).fetchall()
+            ]
 
         engineering = [
             x for x in observations
-            if x.get("job_state") == "FAILED" and x.get("disposition") in {"ENGINEERING", "REVIEW", "TUNE_BUDGET"}
+            if x.get("job_state") == "FAILED"
+            and x.get("disposition") in {"ENGINEERING", "REVIEW", "TUNE_BUDGET"}
         ]
         human = [
             x for x in observations
             if x.get("job_state") == "FAILED" and x.get("disposition") == "HUMAN_GATE"
         ]
         open_jobs = [x for x in jobs if str(x.get("state") or "") in OPEN_STATES]
-        quarantined = [
-            {**x, "advisory_quarantine": True}
-            for x in repeated
-            if x.get("disposition") in {"ENGINEERING", "REVIEW"} and int(x.get("failures") or 0) >= 2
-        ]
+        active_quarantines = [x for x in quarantines if x.get("state") in QUARANTINE_STATES]
 
-        if engineering:
+        if active_quarantines:
+            q = active_quarantines[0]
+            next_action = {
+                "class": "QUARANTINE",
+                "failure_signature": q.get("failure_signature"),
+                "pack_id": q.get("pack_id"),
+                "state": q.get("state"),
+                "failure_kind": q.get("failure_kind"),
+                "instruction": (
+                    "Affected scheduled lane is paused. Repair code/config; Supervisor will launch one canary "
+                    "after the fingerprint changes and reopen the lane only if the canary completes."
+                ),
+            }
+        elif engineering:
             next_action = {
                 "class": "ENGINEERING",
                 "job_id": engineering[0].get("job_id"),
@@ -543,21 +940,25 @@ class AgentSupervisor:
             }
 
         return {
-            "version": 1,
+            "version": 2,
             "active": bool(self.thread and self.thread.is_alive()),
             "tick_seconds": self.tick_seconds,
+            "quarantine_threshold": self.quarantine_threshold,
+            "code_fingerprint": self._code_fingerprint(),
             "queue_counts": snap.get("counts") or {},
             "agent_health": self._agent_health(missions),
             "pack_health": self._pack_health(jobs),
             "recent_failures": observations,
             "repeated_failure_signatures": repeated,
-            "advisory_quarantine": quarantined,
+            "quarantines": quarantines,
+            "active_quarantines": active_quarantines,
             "recoveries": recovery_rows,
             "events": events,
             "next_action": next_action,
             "truth_boundary": (
-                "Supervisor may observe local jobs, classify failures, and queue one bounded local second-chance retry "
-                "for approved transient workflow packs. It never sends outreach, submits applications, approves "
-                "external actions, certifies legal statements, spends money, or records payment."
+                "Supervisor may observe local jobs, classify failures, pause/reopen matching local schedules, "
+                "and queue bounded local recovery/canary work. It never sends outreach, submits applications, "
+                "approves external actions, certifies legal statements, spends money, publishes externally, "
+                "or records payment."
             ),
         }
