@@ -87,7 +87,7 @@ def configure(platform: str) -> None:
     elif platform == "instagram_reels":
         token = _ask("Instagram/Meta access token (hidden): ", secret=True)
         user_id = _ask("Instagram professional account user ID: ")
-        version = _ask("Meta Graph API version (example: v24.0): ")
+        version = _ask("Meta Graph API version (format vNN.0): ")
         host = _ask("Public HTTPS host that Meta may fetch rendered MP4s from (hostname only): ")
         _set_user_env(cfg["access_token_env"], token)
         _set_user_env(cfg["user_id_env"], user_id)
@@ -98,7 +98,7 @@ def configure(platform: str) -> None:
     elif platform == "facebook_reels":
         token = _ask("Facebook Page access token (hidden): ", secret=True)
         page_id = _ask("Facebook Page ID: ")
-        version = _ask("Meta Graph API version (example: v24.0): ")
+        version = _ask("Meta Graph API version (format vNN.0): ")
         _set_user_env(cfg["access_token_env"], token)
         _set_user_env(cfg["page_id_env"], page_id)
         _set_user_env(cfg["graph_version_env"], version)
