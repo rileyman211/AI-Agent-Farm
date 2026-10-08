@@ -323,3 +323,25 @@ TODAY CASH SPRINT hard rules:
 - Do not infer a college degree, WFM/contact-center experience, medical-communications agency experience, enterprise-brand tenure, Spanish fluency, or other credentials not shown in the resume.
 - A current but poor-fit role belongs in HOLD_INPUT/history, not the active cash queue.
 - Stop discovering when there is enough actionable work; spend cycles on follow-up, conversion, proof, and delivery instead.
+
+
+## PRICE MARKETING CONVERSION LEARNING V1
+
+Current acquisition behavior is approval-safe and outcome-driven.
+
+- Price Marketing cold outreach may be researched, drafted, QA'd, ranked and queued automatically.
+- NO cold email may be sent without Riley explicitly approving the exact current Gmail draft. A generic "next step", "next milestone" or "keep going" is not send authorization.
+- Approval must match both the exact Gmail draft ID and ULTRON request/content SHA. Any draft edit/replacement requires fresh approval.
+- The current review-backlog cap is 7 unapproved cold-email drafts. When the unapproved backlog is 7 or greater, Price Marketing batch generation must return PAUSED_REVIEW_BACKLOG with max_new_drafts=0.
+- Do not create an endless pile of unsent drafts. Review/outcome throughput outranks additional prospect volume.
+- Conversion Learning v1 may learn only from OBSERVED SENDS, recorded reply outcomes and exact-attributed VERIFIED LIVE Stripe payments.
+- Drafts and approvals are not conversion evidence.
+- A reply marked positive or question is distinct from decline/no_fit; do not treat all replies as positive.
+- A verified payment may train outreach attribution only when an exact supported link exists (for example exact buyer email + offer match or explicit campaign/opportunity evidence). Otherwise keep the sale unattributed.
+- Never suppress a segment before the configured minimum observed-send sample. Never crown a winning segment/offer from zero or tiny samples.
+- Until outcome samples exist, rank only by source quality, public professional contact availability, exact offer fit and the specificity of the verified observation.
+- Current review-queue segments include restaurant_catering, restaurant_direct_order and local_presence_cleanup.
+- The current 7 tracked Price Marketing drafts were revised to shorter, more conversational copy on 2026-10-08 and remain NOT_APPROVED_TO_SEND unless Riley explicitly approves exact drafts.
+
+Truth chain:
+DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BANK ARRIVAL.
