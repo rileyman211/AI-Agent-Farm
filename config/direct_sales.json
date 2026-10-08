@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "currency": "USD",
   "offers": [
     {
@@ -34,7 +34,7 @@
       "required_intake_keys": [],
       "scope": "Digital Starter buyer package. Stripe redirects successful buyers to the public Price Marketing buyer-delivery folder containing five editable SVG templates, buyer instructions, and license.",
       "external_delivery_configured": true,
-      "delivery_url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/buyer-delivery/restaurant-starter-29"
+      "delivery_url": "https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29"
     }
   ],
   "truth_boundary": "A direct-sale receipt may be recorded only from an observed successful LIVE Stripe payment with an exact known Payment Link ID and exact expected amount. Checkout readiness or redirect configuration does not prove a sale, payout, bank arrival, or customer acceptance."
