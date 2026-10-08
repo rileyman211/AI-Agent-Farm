@@ -120,6 +120,7 @@ class ExactDraftApprovalGateTests(unittest.TestCase):
             "confirm": "RECORD GMAIL SEND OBSERVED",
         })
         self.assertEqual(sent["status"], "SEND_OBSERVED")
+        self.assertTrue(sent["sent_observed_at"])
         self.assertEqual(len(closer.sent), 1)
 
     def test_snapshot_tracks_offer_level_conversion_counts(self):
