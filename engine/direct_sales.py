@@ -58,8 +58,10 @@ class DirectSaleIntakeRouter:
                 """
             )
             cols = {str(x['name']) for x in c.execute('PRAGMA table_info(direct_sale_receipts)')}
-            if 'provider_paid_at' not in cols:
-                c.execute("ALTER TABLE direct_sale_receipts ADD COLUMN provider_paid_at TEXT NOT NULL DEFAULT ''")
+            if 'provider_event_at' not in cols:
+                c.execute("ALTER TABLE direct_sale_receipts ADD COLUMN provider_event_at TEXT NOT NULL DEFAULT ''")
+            if 'provider_event_kind' not in cols:
+                c.execute("ALTER TABLE direct_sale_receipts ADD COLUMN provider_event_kind TEXT NOT NULL DEFAULT ''")
 
     def db(self):
         c = connect(self.path)
@@ -110,7 +112,8 @@ class DirectSaleIntakeRouter:
         buyer = _text(data.get('buyer') or clean_intake.get('business') or data.get('customer_email') or 'Direct Stripe buyer', 240)
         email = _text(data.get('customer_email'), 320)
         checkout_session_id = _text(data.get('checkout_session_id'), 300)
-        provider_paid_at = _text(data.get('provider_paid_at'), 80)
+        provider_event_at = _text(data.get('provider_event_at'), 80)
+        provider_event_kind = _text(data.get('provider_event_kind'), 80)
         now = utcnow()
 
         with self.lock, closing(self.db()) as c, c:
@@ -127,28 +130,35 @@ class DirectSaleIntakeRouter:
                 )
                 if not same:
                     raise DirectSaleError('payment_reference is already bound to different sale evidence')
-                existing_paid_at = _text(row.get('provider_paid_at'), 80)
-                if existing_paid_at and provider_paid_at and existing_paid_at != provider_paid_at:
-                    raise DirectSaleError('payment_reference is already bound to a different provider payment time')
-                if provider_paid_at and not existing_paid_at:
+                existing_event_at = _text(row.get('provider_event_at'), 80)
+                existing_event_kind = _text(row.get('provider_event_kind'), 80)
+                if existing_event_at and provider_event_at and existing_event_at != provider_event_at:
+                    raise DirectSaleError('payment_reference is already bound to a different provider event time')
+                if existing_event_kind and provider_event_kind and existing_event_kind != provider_event_kind:
+                    raise DirectSaleError('payment_reference is already bound to a different provider event kind')
+                if (provider_event_at and not existing_event_at) or (provider_event_kind and not existing_event_kind):
+                    new_event_at = existing_event_at or provider_event_at
+                    new_event_kind = existing_event_kind or provider_event_kind
                     c.execute(
-                        'UPDATE direct_sale_receipts SET provider_paid_at=?,updated_at=? WHERE payment_reference=?',
-                        (provider_paid_at, now, payment_ref),
+                        'UPDATE direct_sale_receipts SET provider_event_at=?,provider_event_kind=?,updated_at=? WHERE payment_reference=?',
+                        (new_event_at, new_event_kind, now, payment_ref),
                     )
-                    row['provider_paid_at'] = provider_paid_at
+                    row['provider_event_at'] = new_event_at
+                    row['provider_event_kind'] = new_event_kind
                     row['updated_at'] = now
                 return self._public(row)
 
             c.execute(
                 """INSERT INTO direct_sale_receipts(
                      payment_reference,checkout_session_id,payment_link_id,offer_id,offer_label,
-                     amount_cents,currency,buyer,customer_email,intake_json,status,created_at,updated_at,provider_paid_at
-                   ) VALUES(?,?,?,?,?,?,?,?,?,?, 'PAYMENT_RECORDED',?,?,?)""",
+                     amount_cents,currency,buyer,customer_email,intake_json,status,created_at,updated_at,
+                     provider_event_at,provider_event_kind
+                   ) VALUES(?,?,?,?,?,?,?,?,?,?, 'PAYMENT_RECORDED',?,?,?,?)""",
                 (
                     payment_ref, checkout_session_id, payment_link_id,
                     str(offer.get('offer_id') or ''), str(offer.get('label') or ''),
                     amount_cents, currency, buyer, email,
-                    json.dumps(clean_intake, sort_keys=True), now, now, provider_paid_at,
+                    json.dumps(clean_intake, sort_keys=True), now, now, provider_event_at, provider_event_kind,
                 ),
             )
 
