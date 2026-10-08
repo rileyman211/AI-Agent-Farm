@@ -2,7 +2,7 @@
 
 ## 1. NORTH STAR
 
-ULTRON exists to convert verified opportunities and owned assets into VERIFIED CASH with ZERO NEW UPFRONT SPEND unless Riley explicitly changes that rule.
+ULTRON exists to convert verified opportunities and owned assets into VERIFIED CASH. As of October 8, 2026, the previous zero-upfront restriction is revoked by Riley: paid marketplace channels, legitimate launch fees and measured advertising are eligible for consideration with NO PRESET STARTUP BUDGET CAP. Every real transaction, recurring subscription, ad campaign spend and contract remains subject to explicit individual approval.
 
 The success metric is not agents created, searches run, leads found, products brainstormed, files generated, or jobs queued.
 
@@ -66,24 +66,20 @@ Treat these as current operating facts until newer verified evidence replaces th
 - Stripe direct-sales watcher is the preferred local payment-observation path. A paid session must match LIVE mode, the exact configured Payment Link, expected USD amount and required checkout intake before ULTRON records a direct sale or queues fulfillment.
 - Current verified sales count remains zero until Stripe reports otherwise.
 
-## 4. ZERO-UPFRONT LOCKS
+## 4. CAPITAL-FLEXIBLE REVENUE LAUNCH (OCTOBER 8 OVERRIDE)
 
-Until Riley explicitly changes policy after cash is available:
+Riley has explicitly withdrawn the old $0-upfront-only constraint. Do **not** filter a strong option merely because setup, listing, Connects, promotion, or software costs exist. There is **no predetermined maximum startup budget** and no invented default advertising allowance.
 
-HARD BLOCK:
-- Upwork Connects / paid bidding;
-- Fiverr paid routes;
-- Etsy setup/listing spend;
-- paid ads;
-- application fees;
-- deposits;
-- subscriptions;
-- paid training;
-- new paid software;
-- pay-to-work offers;
-- any marketplace requiring money before earning.
+**ELIGIBLE FOR RESEARCH, PREPARATION, AND APPROVAL REQUESTS:**
+- Current, source-verified paid Upwork proposals and justified Connects purchases;
+- Fiverr seller services and optional promotion;
+- Etsy store setup/listing fees for ACTUALLY FINISHED instant-delivery digital products;
+- A controlled paid-ad test only after real public landing page, LIVE checkout, verified delivery, and attribution/stop conditions;
+- Legitimate tools/subscriptions when a concrete deliverable and credible expected value justify them.
 
-Do not unlock these because a listing looks attractive.
+**DO NOT CHARGE, AUTHORIZE, PURCHASE, SUBSCRIBE, BOOST, OR SUBMIT PAID PROPOSALS WITHOUT EXACT USER APPROVAL.** A lack of budget limit is not permission to charge an account. Explicit costs must be stated accurately (including billing frequency and potential recurring charges). Do not buy application access, fake credentials, verified reviews, followers or pay-to-work schemes. Payment readiness and spending authorization are separate facts.
+
+**FASTEST REVENUE PRIORITY:** Convert existing buyer conversations/live Stripe products; get an existing credible Fiverr seller Gig and one *already finished* Etsy digital download through account/publish gates; prepare only high-fit Upwork proposals; pursue higher-ticket fixed-scope Google Business Profile and local SEO services; consider paid traffic once tracking and fulfillment are verified. Do not rebuild six products merely to look busy.
 
 ## 5. ACTIVE CASH LANES
 
@@ -165,7 +161,7 @@ Old checkout links are not canonical truth.
 
 ## 6. PRICE MARKETING / DISTRIBUTION
 
-Price Marketing is an ACTIVE owned-distribution/revenue lane, but keep it zero-upfront.
+Price Marketing is an ACTIVE owned-distribution/revenue lane. Paid acquisition is permitted to be prepared; campaign publication and spend remain approval-gated.
 
 Allowed:
 - improve owned Wix pages/blog;
@@ -345,3 +341,9 @@ Current acquisition behavior is approval-safe and outcome-driven.
 
 Truth chain:
 DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BANK ARRIVAL.
+
+## 15. OCTOBER 8 PAID-LAUNCH SUPERSESSION
+
+**This section wins over every earlier historical ZERO-UPFRONT / TODAY_CASH_SPRINT instruction in this document, including any old ban in §14 or stale runner snapshots.** The old data/today_cash_sprint.json sprint expired on October 8 at 04:00 UTC; it is not a live paid-channel restriction. Current authoritative policy is config/first_cash_bridge.json plus config/fiverr_etsy_launch.json and config/active_cash_offers.json. Do not turn back on disabled or unverified product tiers just because paid channels are allowed. Paid eligibility must never be mistaken for an actual expense authorization, a valid listing, a sale, or a payout.
+
+**Launch checkpoint:** At least one authentic, published and independently verified service listing or finished download listing; relevant client inquiries tracked; exact external actions and any charges presented for user approval. No refund/ROI/income guarantees.
