@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m py_compile engine/commander.py engine/runner.py engine/quality.py engine/passive_publish.py engine/passive_publication.py runtime.py ULTRON_GET_LATEST_PYTHON.py ULTRON_TONIGHT_CASH_WINDOWS.py ULTRON_PASSIVE_INCOME_WINDOWS.py ULTRON_VACATION_MODE_WINDOWS.py ULTRON_PROJECT_STATUS_WINDOWS.py ULTRON_CHAT_CONTROL_WINDOWS.py
+      - run: python -m py_compile engine/commander.py engine/runner.py engine/quality.py engine/passive_publish.py engine/passive_publication.py engine/price_marketing_reconciliation.py engine/price_marketing_outcome_observer.py runtime.py ULTRON_GET_LATEST_PYTHON.py ULTRON_TONIGHT_CASH_WINDOWS.py ULTRON_PASSIVE_INCOME_WINDOWS.py ULTRON_VACATION_MODE_WINDOWS.py ULTRON_PROJECT_STATUS_WINDOWS.py ULTRON_CHAT_CONTROL_WINDOWS.py ULTRON_PRICE_MARKETING_GMAIL_OBSERVER_WINDOWS.py
       - run: node --check frontend/app.js
       - name: Parse Windows updater PowerShell
         shell: pwsh
@@ -42,6 +42,16 @@ jobs:
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile('ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+      - name: Parse Gmail observer starter PowerShell
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('ULTRON_START_PRICE_MARKETING_GMAIL_OBSERVER_WINDOWS.ps1', [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) {
             $errors | ForEach-Object { Write-Error $_.Message }
             exit 1
