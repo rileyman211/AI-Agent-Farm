@@ -110,7 +110,13 @@ class PriceMarketingConversionLearning:
             return handoff, match
 
         sale_candidates: dict[str, list[int]] = {}
-        causal_rejections = {"NO_SEND_TIMESTAMP": 0, "NO_PROVIDER_TIMESTAMP": 0, "PRE_SEND": 0, "OUTSIDE_WINDOW": 0}
+        causal_rejections = {
+            "NO_SEND_TIMESTAMP": 0,
+            "NO_PROVIDER_TIMESTAMP": 0,
+            "UNSUPPORTED_PROVIDER_EVENT": 0,
+            "PRE_SEND": 0,
+            "OUTSIDE_WINDOW": 0,
+        }
         for index, prospect in enumerate(prospects):
             recipient = _email(prospect.get("recipient"))
             offer_id = _text(prospect.get("selected_offer"), 120)
@@ -124,11 +130,15 @@ class PriceMarketingConversionLearning:
                     continue
                 ref = _text(sale.get("payment_reference"), 1000)
                 provider_at = _ts(sale.get("provider_event_at"))
+                provider_kind = _text(sale.get("provider_event_kind"), 80)
                 if not sent or not sent_at:
                     causal_rejections["NO_SEND_TIMESTAMP"] += 1
                     continue
                 if not provider_at:
                     causal_rejections["NO_PROVIDER_TIMESTAMP"] += 1
+                    continue
+                if provider_kind != "stripe_checkout_session_created":
+                    causal_rejections["UNSUPPORTED_PROVIDER_EVENT"] += 1
                     continue
                 delta = provider_at - sent_at
                 if delta.total_seconds() < 0:
