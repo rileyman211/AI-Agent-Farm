@@ -1,7 +1,7 @@
 {
   "id": "price_marketing_revenue",
   "name": "Price Marketing Revenue Line",
-  "description": "Prospect research -> vertical-specific offer fit -> draft v1 -> conversion revision -> adversarial critique -> final approval packet -> final QA -> human-approved handoff.",
+  "description": "Prospect research -> verified gap -> best-fit live offer ($29/$35/$49) -> draft -> adversarial critique -> approval packet -> QA -> human-approved handoff.",
   "max_revisions": 2,
   "require_approval": true,
   "stages": [
@@ -15,13 +15,13 @@
       "id": "opportunity_audit",
       "agent_id": "vector",
       "label": "AUDITOR + SALES INTELLIGENCE / OFFER FIT",
-      "instructions": "Build plans/opportunity_audit.md and plans/sales_strategy.md. Read config/price_marketing_entry_ladder.json and config/price_marketing_outreach.json. CURRENT CANONICAL PRODUCT POLICY: the ONLY approved restaurant entry CTA is the $29 Restaurant Direct-Order Starter Kit at https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c. $49 Growth is DISABLED_REBUILD_REQUIRED and $149 Custom is DISABLED_REVALIDATION_REQUIRED; never quote or route buyers to those tiers or any legacy $19 checkout. Identify verified strengths first, then one practical direct-order/catering/promotion/conversion gap. Use zero-cost owned distribution. Paid ads remain blocked. Preserve truth rules and keep cold external sends human-gated."
+      "instructions": "Build plans/opportunity_audit.md and plans/sales_strategy.md. Read config/price_marketing_cash_acquisition.json, config/price_marketing_entry_ladder.json, config/active_cash_offers.json and config/price_marketing_outreach.json. Match exactly ONE live offer to the verified gap: (A) $29 Restaurant Direct-Order Starter Kit for independent restaurants/caterers that need reusable DIY direct-order/catering promotional templates; (B) $35 Quick Marketing Audit for a business whose website/Google/CTA path has a specific verifiable conversion gap and where a concise three-fix audit is the smallest useful first step; (C) $49 Same-Day Promo Pack for a business actively promoting catering, events, specials, launches or another concrete offer and likely to benefit from one flyer + one square social post + one verified QR/CTA graphic + one revision. The separate $49 Restaurant Growth Marketing Kit is DISABLED_REBUILD_REQUIRED and the $149 Custom tier is DISABLED_REVALIDATION_REQUIRED. Never quote or route buyers to disabled tiers or legacy $19. Identify verified strengths first, then one practical gap. Paid ads remain blocked. Cold external sends remain human-gated."
     },
     {
       "id": "sales_pack",
       "agent_id": "forge",
       "label": "ASSET BUILDER / A+B+C + PITCH KIT",
-      "instructions": "Create output/asset_a_service_sheet.md, output/asset_b_media_concept.md, output/asset_c_personalized_pitch.md, output/walk_in_script.md, and output/follow_up_draft.md. For restaurant/food prospects use ONE verified non-insulting observation and ONE CTA: the verified live $29 Restaurant Direct-Order Starter Kit only. Never promote $49 Growth, $149 Custom, or legacy $19. Do not list disabled tiers in first-touch copy. output/follow_up_draft.md MUST contain Initial Email, Day-3 Follow-up, Day-7 Final Follow-up. Keep messages concise and low-pressure. Use one tracked Wix/Price Marketing link or the canonical $29 checkout when appropriate. Only claim a personalized preview if the file physically exists and passed QA. Commercial cold send remains human-approved. Use pricemarketing727@gmail.com. Every Markdown file contains PROVENANCE:. Never fabricate imagery, testimonials, owners, schedules, products, pricing, review data, results, demand, urgency or scarcity."
+      "instructions": "Create output/asset_a_service_sheet.md, output/asset_b_media_concept.md, output/asset_c_personalized_pitch.md, output/walk_in_script.md, and output/follow_up_draft.md. Use ONE verified non-insulting observation and ONE selected live offer from the audit. Allowed CTAs only: $29 Starter https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c ; $35 Quick Audit https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200 ; $49 Same-Day Promo Pack https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201 . Do not mention the other offers unless the prospect asks. Do not promote the disabled $49 Restaurant Growth Kit, disabled $149 Custom tier, or legacy $19. output/follow_up_draft.md MUST contain Initial Email, Day-3 Follow-up, Day-7 Final Follow-up. Keep messages concise, specific and low-pressure. Only claim a personalized preview if the file physically exists and passed QA. Commercial cold send remains human-approved. Use pricemarketing727@gmail.com. Every Markdown file contains PROVENANCE:. Never fabricate imagery, testimonials, owners, schedules, products, pricing, review data, results, demand, urgency or scarcity."
     },
     {
       "id": "revision_strategy",
@@ -51,7 +51,7 @@
       "id": "qa",
       "agent_id": "watchdog",
       "label": "FINAL PRE-APPROVAL QA",
-      "instructions": "Inspect the original sales-pack files, draft/revised/final outreach, critique, approval packet, research/audit files, config/price_marketing_entry_ladder.json and config/price_marketing_outreach.json. REVISE if copy is unsupported, generic, claims a nonexistent preview, marks an external send as completed, promotes legacy $19 or disabled $49/$149 tiers, or omits the verified $29 Starter when a restaurant product CTA is appropriate. Write qa/sales_pack_report.md and name every inspected path. PASS only a truthful human-review-ready packet.",
+      "instructions": "Inspect the sales-pack files, revised/final outreach, critique, approval packet, research/audit files, config/price_marketing_cash_acquisition.json, config/price_marketing_entry_ladder.json, config/active_cash_offers.json and config/price_marketing_outreach.json. REVISE if copy is unsupported, generic, claims a nonexistent preview, marks an external send as completed, uses more than one first-touch CTA, promotes legacy $19, promotes the disabled Restaurant Growth $49 or $149 Custom tier, or mismatches the verified prospect need to the selected live $29/$35/$49 offer. Write qa/sales_pack_report.md and name every inspected path. PASS only a truthful human-review-ready packet.",
       "on_revise": "sales_pack",
       "on_pass": "approval"
     },
@@ -61,5 +61,5 @@
       "label": "COMMANDER-APPROVED SALES PACKAGE / LOCAL DELIVERY"
     }
   ],
-  "version": 5
+  "version": 6
 }
