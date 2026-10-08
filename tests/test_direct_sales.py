@@ -73,6 +73,8 @@ class DirectSaleTests(unittest.TestCase):
             'currency':'USD',
             'buyer':'Acme',
             'customer_email':'owner@example.com',
+            'provider_event_at':'2026-10-08T16:00:00+00:00',
+            'provider_event_kind':'stripe_checkout_session_created',
             'intake':{'website':'https://example.com'}
         }
         first=router.record(payload)
@@ -81,6 +83,51 @@ class DirectSaleTests(unittest.TestCase):
         self.assertEqual(second['fulfillment_job_id'],first['fulfillment_job_id'])
         self.assertEqual(len(automation.jobs),1)
         self.assertEqual(automation.jobs[0]['idempotency_key'],'direct-sale:pi_123')
+        self.assertEqual(first['provider_event_at'],'2026-10-08T16:00:00+00:00')
+        self.assertEqual(first['provider_event_kind'],'stripe_checkout_session_created')
+
+    def test_same_payment_reference_rejects_conflicting_provider_event(self):
+        router,_=self.make()
+        base={
+            'confirm':'RECORD VERIFIED LIVE DIRECT SALE',
+            'livemode':True,
+            'payment_status':'paid',
+            'payment_link_id':'plink_kit',
+            'payment_reference':'pi_event',
+            'amount_cents':1900,
+            'currency':'USD',
+            'customer_email':'buyer@example.com',
+            'provider_event_at':'2026-10-08T16:00:00+00:00',
+            'provider_event_kind':'stripe_checkout_session_created',
+            'intake':{}
+        }
+        router.record(base)
+        changed=dict(base)
+        changed['provider_event_at']='2026-10-08T16:01:00+00:00'
+        with self.assertRaises(DirectSaleError):
+            router.record(changed)
+
+    def test_legacy_sale_can_be_enriched_once_with_provider_event(self):
+        router,_=self.make()
+        base={
+            'confirm':'RECORD VERIFIED LIVE DIRECT SALE',
+            'livemode':True,
+            'payment_status':'paid',
+            'payment_link_id':'plink_kit',
+            'payment_reference':'pi_enrich',
+            'amount_cents':1900,
+            'currency':'USD',
+            'customer_email':'buyer@example.com',
+            'intake':{}
+        }
+        first=router.record(base)
+        self.assertEqual(first['provider_event_at'],'')
+        enriched=dict(base)
+        enriched['provider_event_at']='2026-10-08T16:00:00+00:00'
+        enriched['provider_event_kind']='stripe_checkout_session_created'
+        second=router.record(enriched)
+        self.assertEqual(second['provider_event_at'],'2026-10-08T16:00:00+00:00')
+        self.assertEqual(second['provider_event_kind'],'stripe_checkout_session_created')
 
     def test_digital_sale_records_without_service_job(self):
         router,automation=self.make()
