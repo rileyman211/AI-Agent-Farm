@@ -54,13 +54,23 @@ jobs:
           cfg=json.loads(Path("config/first_cash_bridge.json").read_text())
           alloc=cfg["allocation"]
           assert cfg["enabled"] is True
-          assert cfg["mode"] == "TODAY_CASH_MODE"
-          assert alloc["existing_conversion_and_followup_percent"] == 60
-          assert alloc["live_29_product_distribution_percent"] == 30
-          assert alloc["bounded_fresh_direct_employer_refill_percent"] == 10
+          assert cfg["mode"] in {"TODAY_CASH_MODE", "CAPITAL_FLEXIBLE_REVENUE_LAUNCH"}
           assert sum(alloc.values()) == 100
           rules = cfg["direct_employer_rules"]
-          assert rules["upwork_locked"] and rules["paid_marketplaces_locked"]
+          if cfg["mode"] == "TODAY_CASH_MODE":
+              assert alloc["existing_conversion_and_followup_percent"] == 60
+              assert alloc["live_29_product_distribution_percent"] == 30
+              assert alloc["bounded_fresh_direct_employer_refill_percent"] == 10
+              assert rules["upwork_locked"] and rules["paid_marketplaces_locked"]
+          else:
+              assert alloc["marketplace_launch_and_proposals_percent"] > 0
+              assert alloc["premium_services_and_owned_store_percent"] > 0
+              policy = cfg["capital_policy"]
+              assert policy["budget_status"] == "NO_PRESET_CEILING"
+              assert policy["startup_budget_cap_usd"] is None
+              assert policy["automatic_spend_approved"] is False
+              assert policy["per_transaction_approval_required"] is True
+              assert rules["marketplace_scope"].startswith("Paid Upwork bids")
           assert rules["must_be_current_open"] and rules["must_have_free_direct_apply_url"]
           assert rules["reject_expired_or_closed_or_missing_apply"]
           assert cfg["canonical_product"]["price_usd"] == 29
