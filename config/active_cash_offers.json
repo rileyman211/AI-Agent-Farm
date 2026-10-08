@@ -2,6 +2,7 @@
   "version": 8,
   "policy": "CAPITAL-FLEXIBLE REVENUE LAUNCH: preserve verified Stripe $29/$35/$49 offers while adding paid distribution and higher-value service opportunities to the operator's review queue. Upwork Connects, Fiverr seller channels, Etsy listing/setup spend and measurable ads are eligible for review, not automatically chargeable. No budget ceiling; user approves each actual charge. Existing sent applications/replies prioritized, and marketplace jobs only when source-open/current and specifically in the paid proposal lane. Zero claims of payment or completed listing without evidence.",
   "blocked_source_hosts": [
+    "upwork.com",
     "fiverr.com",
     "etsy.com"
   ],
@@ -193,5 +194,5 @@
       "unverified assets"
     ]
   },
-  "marketplace_source_policy": "Upwork opportunities permitted only in dedicated verified paid-proposal review; Fiverr/Etsy never treated as employer/buyer jobs. Never infer that eligibility authorizes submissions, fees or ads."
+  "marketplace_source_policy": "The direct-employer/ATS scout keeps Upwork, Fiverr, Etsy excluded as sources. A SEPARATE reviewed paid-proposal lane may prepare Upwork applications/Connects requests; therefore marketplace spending is eligible despite the employer-scout filter."
 }
