@@ -209,6 +209,10 @@ class PriceMarketingConversionLearning:
             item = {
                 **p,
                 "baseline_priority_score": baseline,
+                "handoff_id": int(handoff.get("id") or 0) if handoff else 0,
+                "current_request_sha256": _text(handoff.get("request_sha256"), 128),
+                "current_gmail_draft_id": _text(handoff.get("gmail_draft_id"), 300),
+                "current_handoff_status": _text(handoff.get("status"), 80),
                 "approval_valid": approval,
                 "send_observed": sent,
                 "reply_observed": replied,
@@ -361,6 +365,56 @@ class PriceMarketingConversionLearning:
             ),
         )
 
+        review_cfg = cfg.get("review_compression") or {}
+        active_review_limit = max(1, min(7, int(review_cfg.get("active_review_limit") or 3)))
+        active_review = []
+        deferred_review = []
+        hold_verify = []
+        for item in ranked:
+            if item.get("send_observed") or item.get("approval_valid"):
+                item["review_lane"] = "ALREADY_ACTIONED"
+                continue
+            exact_ready = (
+                item.get("handoff_match") == "EXACT_DRAFT"
+                and item.get("current_handoff_status") == "GMAIL_DRAFT_CREATED"
+                and bool(item.get("handoff_id"))
+                and bool(item.get("current_request_sha256"))
+                and bool(item.get("current_gmail_draft_id"))
+            )
+            if not exact_ready:
+                item["review_lane"] = "HOLD_VERIFY"
+                item["review_reason"] = "Exact current Gmail draft/handoff proof is incomplete."
+                hold_verify.append(item)
+                continue
+            if len(active_review) < active_review_limit:
+                item["review_lane"] = "ACTIVE_REVIEW"
+                item["review_reason"] = "Highest current evidence/outcome-informed priority among exact unapproved drafts."
+                active_review.append(item)
+            else:
+                item["review_lane"] = "DEFERRED_REVIEW"
+                item["review_reason"] = "Overflow deferred to keep the human review set bounded; not resolved or rejected."
+                deferred_review.append(item)
+
+        exact_batch_items = [
+            {
+                "id": int(item.get("handoff_id") or 0),
+                "gmail_draft_id": _text(item.get("current_gmail_draft_id"), 300),
+                "request_sha256": _text(item.get("current_request_sha256"), 128),
+                "business": _text(item.get("business"), 240),
+                "recipient": _email(item.get("recipient")),
+            }
+            for item in active_review
+        ]
+        batch_request = (
+            {
+                "confirm": "APPROVE EXACT GMAIL DRAFT BATCH",
+                "operator_note": "Explicit approval from bounded Price Marketing review packet",
+                "items": exact_batch_items,
+            }
+            if exact_batch_items
+            else None
+        )
+
         attributed_refs = {
             _text(sale.get("payment_reference"), 1000)
             for sales in attributed_sales_by_index.values()
@@ -373,7 +427,7 @@ class PriceMarketingConversionLearning:
         )
 
         return {
-            "version": 2,
+            "version": 3,
             "mode": cfg.get("mode") or "OBSERVED_OUTCOME_LEARNING_ONLY",
             "review_queue": ranked,
             "offer_stats": sorted(offer_stats, key=lambda x: x["key"]),
@@ -381,6 +435,22 @@ class PriceMarketingConversionLearning:
             "priority_segments": sorted(priority_segment_set),
             "priority_offers": sorted(priority_offer_set),
             "suppressed_segments": sorted(suppressed_segment_set),
+            "review_compression": {
+                "mode": "BOUNDED_EXACT_DRAFT_REVIEW",
+                "active_review_limit": active_review_limit,
+                "total_unapproved": unapproved,
+                "active_review_count": len(active_review),
+                "deferred_review_count": len(deferred_review),
+                "hold_verify_count": len(hold_verify),
+                "active_review": active_review,
+                "deferred_review": deferred_review,
+                "hold_verify": hold_verify,
+                "exact_batch_approval_request": batch_request,
+                "rule": (
+                    "Compression changes review order only. Deferred/hold drafts remain unapproved and "
+                    "continue to count toward the true review backlog until explicitly resolved."
+                ),
+            },
             "adaptive_ranking": {
                 "mode": "OUTCOME_INFORMED_WITH_EXPLORATION",
                 "exploration_share": exploration_share,
