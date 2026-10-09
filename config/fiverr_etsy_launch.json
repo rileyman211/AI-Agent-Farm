@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "status": "CAPITAL_FLEXIBLE_LAUNCH_REVIEW",
   "account_email": "pricemarketing727@gmail.com",
   "objective": "Get one source-backed service Gig live and one truly finished instant-download digital product listed, then pursue a small set of evidence-verified Upwork proposals. Startup fees eligible for approval, but no automatic payment.",
@@ -12,44 +12,19 @@
     "account_state": "EXISTING FIVERR PROFILE @pricemarketing AND PRICE MARKETING PORTFOLIO OBSERVED; selling activation/Gig publication/unlocks NOT VERIFIED",
     "proposed_gigs": [
       {
-        "id": "local_promo_copy_pack",
-        "name": "Fast Local Business Promotional Copy Pack",
-        "packages_usd": [
-          45,
-          95,
-          165
-        ],
-        "category": "writing and marketing content only"
-      },
-      {
-        "id": "google_posts_review_copy",
-        "name": "Google Business Posts and Compliant Review Request Copy",
-        "packages_usd": [
-          35,
-          75,
-          145
-        ],
-        "category": "writing only, not SEO implementation"
-      },
-      {
         "id": "contractor_local_seo",
-        "name": "Roofing and Plumbing Local SEO",
-        "packages_usd": [
-          125,
-          350,
-          750
-        ],
-        "category": "audit / authorized GBP implementation / authorized bounded on-page SEO"
+        "name": "One-location Local SEO and Google Business Profile",
+        "public_basic_usd": 125,
+        "custom_offer_premium_usd": 350,
+        "basic_target_hours": 1.25,
+        "premium_max_hours": 3.5,
+        "no_website_edits": true
       },
       {
-        "id": "ai_workflow_audit",
-        "name": "Small Business AI Workflow Opportunity Audit",
-        "packages_usd": [
-          150,
-          350,
-          750
-        ],
-        "category": "planning deliverables, no production integration"
+        "id": "local_promo_copy_pack",
+        "name": "Local Business Promotional Copy",
+        "public_basic_usd": 59,
+        "custom_offer_premium_usd": 149
       }
     ],
     "human_gates": [
@@ -61,12 +36,19 @@
     "public_profile_url": "https://www.fiverr.com/pricemarketing",
     "portfolio_url": "https://github.com/rileyman211/AI-Automation-Portfolio",
     "launch_sequence": [
+      "Build and QA exactly two phase-one gigs, not the legacy four",
       "review/correct existing Gig copy and truthful tier scopes",
       "confirm Fiverr account, seller verification and payout",
       "produce proof samples from original assets",
       "request approval for final Gig publication",
       "observe public live Gig URL before counting launched"
-    ]
+    ],
+    "paused_launch_candidates": [
+      "google_posts_review_copy",
+      "ai_workflow_audit"
+    ],
+    "seller_earnings_share": 0.8,
+    "package_mode": "One flat Basic public package per Gig; Premium by buyer-reviewed Custom Offer"
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
