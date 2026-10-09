@@ -59,6 +59,10 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('ADAPTIVE', app)
         self.assertIn('EXPLOIT', app)
         self.assertIn('EXPLORE', app)
+        self.assertIn('AUTONOMOUS REFILL:', app)
+        self.assertIn('REUSABLE STRONG LEADS', app)
+        self.assertIn('OPEN SCOUTS', app)
+        self.assertIn('LIVE RESEARCH', app)
 
 
 if __name__ == '__main__':
