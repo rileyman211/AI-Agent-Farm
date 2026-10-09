@@ -263,6 +263,85 @@ class OutreachConnectorBridge:
             self._event(c, hid, 'SEND_APPROVED', f'draft={draft_id}; sha={request_sha}')
         return self.get(hid)
 
+    def approve_send_batch(self, data: Dict[str, Any]):
+        if data.get('confirm') != 'APPROVE EXACT GMAIL DRAFT BATCH':
+            raise OutreachBridgeError(
+                'batch send approval requires confirm="APPROVE EXACT GMAIL DRAFT BATCH"'
+            )
+        items = data.get('items') or []
+        if not isinstance(items, list) or not items:
+            raise OutreachBridgeError('batch approval requires a non-empty items list')
+        if len(items) > 7:
+            raise OutreachBridgeError('batch approval is limited to 7 exact drafts')
+        note = _text(data.get('operator_note'), 2000)
+        now = utcnow()
+        validated = []
+        seen = set()
+        with self.lock, closing(self.db()) as c, c:
+            for raw in items:
+                if not isinstance(raw, dict):
+                    raise OutreachBridgeError('every batch approval item must be an object')
+                hid = int(raw.get('id') or 0)
+                request_sha = _text(raw.get('request_sha256'), 128)
+                draft_id = _text(raw.get('gmail_draft_id'), 300)
+                if hid <= 0 or not request_sha or not draft_id:
+                    raise OutreachBridgeError(
+                        'each batch item requires id, request_sha256, and gmail_draft_id'
+                    )
+                if hid in seen:
+                    raise OutreachBridgeError('duplicate handoff id in batch approval')
+                seen.add(hid)
+                row = c.execute(
+                    'SELECT * FROM outreach_handoffs WHERE id=?',
+                    (hid,),
+                ).fetchone()
+                if not row:
+                    raise OutreachBridgeError(f'handoff {hid} not found')
+                handoff = dict(row)
+                if handoff['status'] != 'GMAIL_DRAFT_CREATED':
+                    raise OutreachBridgeError(
+                        f'handoff {hid} is not a recorded Gmail draft'
+                    )
+                if request_sha != str(handoff.get('request_sha256') or ''):
+                    raise OutreachBridgeError(
+                        f'handoff {hid} request hash does not match current draft content'
+                    )
+                if draft_id != str(handoff.get('gmail_draft_id') or ''):
+                    raise OutreachBridgeError(
+                        f'handoff {hid} draft_id does not match current Gmail draft'
+                    )
+                validated.append((hid, request_sha, draft_id))
+
+            for hid, request_sha, draft_id in validated:
+                c.execute(
+                    """INSERT INTO outreach_send_approvals(
+                         handoff_id,request_sha256,gmail_draft_id,approval_scope,operator_note,approved_at,revoked_at
+                       ) VALUES(?,?,?,?,?,?,'')
+                       ON CONFLICT(handoff_id) DO UPDATE SET
+                         request_sha256=excluded.request_sha256,
+                         gmail_draft_id=excluded.gmail_draft_id,
+                         approval_scope='single_exact_draft',
+                         operator_note=excluded.operator_note,
+                         approved_at=excluded.approved_at,
+                         revoked_at=''""",
+                    (hid, request_sha, draft_id, 'single_exact_draft', note, now),
+                )
+                self._event(
+                    c,
+                    hid,
+                    'SEND_APPROVED_BATCH',
+                    f'draft={draft_id}; sha={request_sha}',
+                )
+
+        return {
+            'approved_count': len(validated),
+            'approved': [self.get(hid) for hid, _, _ in validated],
+            'truth_boundary': (
+                'Batch approval records explicit authorization for only the enumerated exact drafts. '
+                'It does not send email, prove a send, or authorize changed/replaced drafts.'
+            ),
+        }
+
     def revoke_send_approval(self, data: Dict[str, Any]):
         if data.get('confirm') != 'REVOKE GMAIL DRAFT SEND APPROVAL':
             raise OutreachBridgeError('revoke requires confirm="REVOKE GMAIL DRAFT SEND APPROVAL"')
