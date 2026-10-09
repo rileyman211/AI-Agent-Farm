@@ -85,7 +85,9 @@
         "passive_distribution_prep",
         "fiverr_etsy_launch",
         "etsy_demand_monitor",
-        "etsy_production"
+        "etsy_production",
+        "service_demand_monitor",
+        "service_offer_factory"
       ],
       "agent_ids": [
         "oracle"
@@ -101,7 +103,9 @@
         "passive_distribution_prep",
         "fiverr_etsy_launch",
         "etsy_demand_monitor",
-        "etsy_production"
+        "etsy_production",
+        "service_demand_monitor",
+        "service_offer_factory"
       ],
       "agent_ids": [
         "vector"
@@ -117,7 +121,9 @@
         "passive_distribution_prep",
         "fiverr_etsy_launch",
         "etsy_demand_monitor",
-        "etsy_production"
+        "etsy_production",
+        "service_demand_monitor",
+        "service_offer_factory"
       ],
       "agent_ids": [
         "forge"
@@ -133,7 +139,9 @@
         "passive_distribution_prep",
         "fiverr_etsy_launch",
         "etsy_demand_monitor",
-        "etsy_production"
+        "etsy_production",
+        "service_demand_monitor",
+        "service_offer_factory"
       ],
       "agent_ids": [
         "watchdog"
@@ -331,7 +339,9 @@
         "etsy_demand_monitor",
         "etsy_product_factory",
         "fiverr_etsy_launch",
-        "fiverr_profile_quick_services"
+        "fiverr_profile_quick_services",
+        "service_demand_monitor",
+        "service_offer_factory"
       ],
       "priority_boost": 25,
       "allocation_percent": 20
