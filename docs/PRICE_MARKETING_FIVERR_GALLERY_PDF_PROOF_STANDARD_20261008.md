@@ -27,3 +27,6 @@ Current generated user-facing files are available in the conversation artifact: 
 
 Sources: https://help.fiverr.com/hc/en-us/articles/360010451397-Creating-a-Gig
 https://help.fiverr.com/hc/en-us/articles/360011421218-Requirements-and-guidelines-for-your-Gig
+
+## LIVE FIRST SEO GIG OVERRIDE — 2026-10-08
+The owner-selected and screenshot-observed Fiverr Local Visibility Audit Basic package has **$100 public price and 2-day delivery**, not the archived $99/3-day plan. Two-day timeframe and five prioritized improvements must match every gallery image, PDF, requirements answer, copy field and generated zip. The one-profile plus one-homepage review and two-page PDF remain unchanged. No claim that archived three-day gallery art is ready. Treat screenshot as observed, not as independently verified buyer availability.
