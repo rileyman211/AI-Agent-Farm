@@ -413,3 +413,18 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - The controller may import research, queue local sales-pack work, and stage source-backed local asset requests. It cannot send cold email, approve drafts, publish listings, submit applications, spend money, purchase Connects, run ads, accept contracts, or claim revenue.
 - When the current seven-draft Price Marketing review backlog remains full, expected controller state is PAUSED_REVIEW_BACKLOG with zero new scouts, sales-pack jobs, or A/B/C requests.
 
+
+### REVIEW QUEUE COMPRESSION V1
+
+- Price Marketing may compress a large unapproved review queue into a bounded ACTIVE_REVIEW packet (default 3 exact drafts) to reduce operator decision load.
+- Only a handoff with an EXACT_DRAFT match, recorded GMAIL_DRAFT_CREATED state, current handoff ID, current Gmail draft ID, and current request SHA may enter ACTIVE_REVIEW.
+- Overflow exact drafts become DEFERRED_REVIEW. This changes visibility/order only; it is not approval, rejection, send, resolution, deletion, or evidence.
+- Drafts missing exact current provider/handoff proof become HOLD_VERIFY and are excluded from batch approval.
+- TRUE UNAPPROVED remains the full count of unapproved/unsent drafts. Review compression must never lower the real backlog count or unlock autonomous refill by relabeling drafts.
+- The active packet is ranked by the same evidence/outcome-informed priority already used by Conversion Learning. Low-sample evidence does not gain an outcome boost.
+- Exact batch approval is optional and operator-triggered. It must enumerate every handoff ID, Gmail draft ID, and request SHA.
+- Batch approval validates every item before writing any approval. One missing/stale/mismatched item rejects the whole batch; partial approval is forbidden.
+- Batch approval only creates exact-draft approval receipts. It does not invoke Gmail send, prove a send, create a reply, or prove revenue.
+- Editing or replacing any approved draft invalidates that draft's approval under the existing exact-draft gate.
+- Generic requests such as "next step", "next milestone", or "keep going" never count as batch approval.
+
