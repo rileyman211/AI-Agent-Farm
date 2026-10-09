@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "mode": "OBSERVED_OUTCOME_LEARNING_ONLY",
   "max_unapproved_review_backlog": 7,
   "max_new_drafts_when_below_cap": 3,
@@ -37,7 +37,9 @@
     "Do not crown a segment from a tiny sample; priority boost requires the configured minimum observed sends plus a qualifying reply/sale signal.",
     "Outcome-informed ranking must use only minimum-sample qualified signals; LOW_SAMPLE_SIGNAL cannot change priority score.",
     "When qualified outcome signals exist and drafting capacity is available, reserve the configured exploration share for non-suppressed unproven opportunities.",
-    "Suppressed segments are deprioritized, not deleted from history; suppression never rewrites observed outcomes."
+    "Suppressed segments are deprioritized, not deleted from history; suppression never rewrites observed outcomes.",
+    "Review compression may reorder or defer visibility only; DEFERRED_REVIEW is not approval, rejection, send, or resolution.",
+    "Batch approval must enumerate every exact current handoff ID, Gmail draft ID, and request SHA and validate all items atomically before recording any approval."
   ],
   "suppression_positive_reply_rate_below": 0.05,
   "outreach_sale_attribution_window_days": 14,
@@ -46,5 +48,11 @@
     "qualified_segment": 4,
     "qualified_offer": 2,
     "suppressed_segment": -4
+  },
+  "review_compression": {
+    "active_review_limit": 3,
+    "require_exact_draft_match": true,
+    "require_recorded_gmail_draft": true,
+    "defer_overflow_without_resolving": true
   }
 }
