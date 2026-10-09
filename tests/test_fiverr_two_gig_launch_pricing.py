@@ -32,7 +32,7 @@ class FiverrTwoGigLaunchProofTests(unittest.TestCase):
     def test_premium_is_not_an_unbounded_website_build(self):
         seo=next(g for g in self.p["gigs"] if g["id"]=="contractor_local_seo")
         for package in seo["packages"]:
-            self.assertIn("NO" if package["tier"]=="Basic" else "No",package["scope"] if package["tier"]=="Basic" else "No")
+            self.assertNotIn("website page implementation",package["scope"].lower())
             self.assertLessEqual(package["target_hours_cap"],3.5)
         self.assertIn("website edits",seo["excluded"])
         self.assertEqual(self.p["pricing_strategy"]["public_package_count"],1)
