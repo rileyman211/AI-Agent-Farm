@@ -1,3 +1,5 @@
+> ACTIVE MULTIMARKET OVERRIDE 2026-10-08: Use docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md + config/price_marketing_multimarket_gold_standard_v1.json. Previous $125/$350/$750 SEO tiers and Upwork-blocked note are superseded by owner-approved preparation of compliant Fiverr/Etsy/Upwork assets; all publication/spend/submissions stay human-approved.
+
 # ULTRON | FIRST VERIFIED DOLLAR TONIGHT | 2026-10-08
 
 ## Objective
