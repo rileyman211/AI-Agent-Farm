@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -263,6 +264,13 @@ def run(cmd, cwd: Path, *, check=True):
     print("      RUN:", " ".join(str(x) for x in cmd))
     return subprocess.run(cmd, cwd=str(cwd), check=check)
 
+def _port_open(host: str = "127.0.0.1", port: int = 8765, timeout: float = 0.25) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
 def stop_local_runtime():
     if os.name != "nt":
         return
@@ -276,6 +284,11 @@ def stop_local_runtime():
         ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
     )
+    deadline = time.time() + 10
+    while time.time() < deadline and _port_open():
+        time.sleep(0.25)
+    if _port_open():
+        raise RuntimeError("stale ULTRON runtime did not release port 8765 after shutdown")
 
 def verify_frontend(root: Path):
     app = root / "frontend" / "app.js"
@@ -364,9 +377,12 @@ def start_ultron(root: Path):
             cmd = ["cmd.exe", "/d", "/c", str(bat)]
         else:
             cmd = ["cmd.exe", "/d", "/c", str(fallback)]
+        env = os.environ.copy()
+        env["ULTRON_FORCE_RESTART"] = "1"
         subprocess.Popen(
             cmd,
             cwd=str(root),
+            env=env,
             stdin=subprocess.DEVNULL,
             stdout=handle,
             stderr=subprocess.STDOUT,
@@ -375,6 +391,34 @@ def start_ultron(root: Path):
         )
     finally:
         handle.close()
+
+def wait_for_runtime(timeout_seconds: int = 45):
+    deadline = time.time() + max(5, int(timeout_seconds))
+    last = None
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(
+                "http://127.0.0.1:8765/api/health",
+                headers={"User-Agent": USER_AGENT, "Cache-Control": "no-cache"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if bool(payload.get("ok")):
+                print(
+                    "      Runtime health verified:",
+                    payload.get("mode"),
+                    "/",
+                    payload.get("model"),
+                )
+                return payload
+            last = f"health response not OK: {payload}"
+        except Exception as exc:
+            last = str(exc)
+        time.sleep(0.5)
+    raise RuntimeError(
+        "updated ULTRON did not become healthy on port 8765 after restart; "
+        f"last probe: {last or 'no response'}"
+    )
 
 def main():
     ap = argparse.ArgumentParser()
@@ -452,6 +496,7 @@ def main():
         print()
         print("Starting ULTRON...")
         start_ultron(root)
+        wait_for_runtime()
 
 if __name__ == "__main__":
     try:
