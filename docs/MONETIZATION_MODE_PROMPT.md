@@ -427,4 +427,7 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - Batch approval only creates exact-draft approval receipts. It does not invoke Gmail send, prove a send, create a reply, or prove revenue.
 - Editing or replacing any approved draft invalidates that draft's approval under the existing exact-draft gate.
 - Generic requests such as "next step", "next milestone", or "keep going" never count as batch approval.
+- Existing provider drafts may be imported into the review bridge only after exact read-only Gmail verification of recipient, subject, body, draft ID, message ID and thread ID.
+- VERIFIED_EXISTING_GMAIL_DRAFT imports use standalone negative local case IDs and opportunity_id=0; they must never fabricate an Active Cash opportunity or Cash Closer case.
+- Refreshing an imported provider draft with changed exact content/provider identifiers revokes any prior exact-draft approval. After an observed send/reply, conflicting replacement facts are rejected.
 
