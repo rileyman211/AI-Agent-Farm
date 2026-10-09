@@ -98,6 +98,17 @@ class OutreachConnectorBridge:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN sent_observed_at TEXT NOT NULL DEFAULT ''")
             if 'reply_observed_at' not in cols:
                 c.execute("ALTER TABLE outreach_handoffs ADD COLUMN reply_observed_at TEXT NOT NULL DEFAULT ''")
+            if 'origin' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN origin TEXT NOT NULL DEFAULT 'cash_closer'")
+            if 'business_name_override' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN business_name_override TEXT NOT NULL DEFAULT ''")
+            if 'offer_id_override' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN offer_id_override TEXT NOT NULL DEFAULT ''")
+            if 'provider_observed_at' not in cols:
+                c.execute("ALTER TABLE outreach_handoffs ADD COLUMN provider_observed_at TEXT NOT NULL DEFAULT ''")
+            c.execute(
+                "CREATE INDEX IF NOT EXISTS outreach_handoffs_gmail_draft ON outreach_handoffs(gmail_draft_id)"
+            )
 
     def db(self):
         c = connect(self.path)
@@ -189,6 +200,120 @@ class OutreachConnectorBridge:
                 )
                 hid = int(cur.lastrowid)
                 self._event(c, hid, 'HANDOFF_READY', sha)
+        return self.get(hid)
+
+    def import_verified_existing_draft(self, data: Dict[str, Any]):
+        if data.get('confirm') != 'IMPORT VERIFIED EXISTING GMAIL DRAFT FOR REVIEW':
+            raise OutreachBridgeError(
+                'existing draft import requires confirm="IMPORT VERIFIED EXISTING GMAIL DRAFT FOR REVIEW"'
+            )
+        recipient = _email(data.get('recipient') or '')
+        subject = _text(data.get('subject'), 240)
+        body = _text(data.get('body'), 40000)
+        draft_id = _text(data.get('gmail_draft_id'), 300)
+        message_id = _text(data.get('gmail_message_id'), 300)
+        thread_id = _text(data.get('gmail_thread_id'), 300)
+        account = _email(data.get('account_reference') or '')
+        business = _text(data.get('business'), 240)
+        offer_id = _text(data.get('offer_id'), 120)
+        observed_at = _text(data.get('provider_observed_at'), 120)
+        if not all([
+            recipient, subject, body, draft_id, message_id, thread_id,
+            account, business, offer_id, observed_at,
+        ]):
+            raise OutreachBridgeError(
+                'recipient, subject, body, gmail_draft_id, gmail_message_id, gmail_thread_id, '
+                'account_reference, business, offer_id, and provider_observed_at are required'
+            )
+        payload = {
+            'provider': 'gmail',
+            'operation': 'verified_existing_draft_review',
+            'to': recipient,
+            'subject': subject,
+            'body': body,
+            'gmail_draft_id': draft_id,
+            'gmail_message_id': message_id,
+            'gmail_thread_id': thread_id,
+            'account_reference': account,
+        }
+        request_sha = _sha(payload)
+        now = utcnow()
+        with self.lock, closing(self.db()) as c, c:
+            existing = c.execute(
+                'SELECT * FROM outreach_handoffs WHERE gmail_draft_id=? ORDER BY id DESC LIMIT 1',
+                (draft_id,),
+            ).fetchone()
+            if existing:
+                row = dict(existing)
+                hid = int(row['id'])
+                if str(row.get('origin') or 'cash_closer') != 'verified_existing_gmail_draft':
+                    raise OutreachBridgeError(
+                        'gmail draft id is already bound to a different outreach origin'
+                    )
+                changed = any([
+                    str(row.get('request_sha256') or '') != request_sha,
+                    str(row.get('gmail_message_id') or '') != message_id,
+                    str(row.get('gmail_thread_id') or '') != thread_id,
+                    str(row.get('recipient') or '').lower() != recipient,
+                ])
+                if row.get('status') in {'SEND_OBSERVED', 'REPLY_OBSERVED'} and changed:
+                    raise OutreachBridgeError(
+                        'cannot replace exact draft facts after a send/reply was observed'
+                    )
+                c.execute(
+                    """UPDATE outreach_handoffs
+                       SET recipient=?,subject=?,body=?,request_sha256=?,status='GMAIL_DRAFT_CREATED',
+                           account_reference=?,gmail_message_id=?,gmail_thread_id=?,
+                           business_name_override=?,offer_id_override=?,provider_observed_at=?,
+                           updated_at=?
+                       WHERE id=?""",
+                    (
+                        recipient, subject, body, request_sha, account, message_id, thread_id,
+                        business, offer_id, observed_at, now, hid,
+                    ),
+                )
+                if changed:
+                    c.execute(
+                        "UPDATE outreach_send_approvals SET revoked_at=? WHERE handoff_id=? AND revoked_at=''",
+                        (now, hid),
+                    )
+                    self._event(
+                        c,
+                        hid,
+                        'SEND_APPROVAL_INVALIDATED',
+                        'verified provider draft facts changed',
+                    )
+                self._event(
+                    c,
+                    hid,
+                    'VERIFIED_EXISTING_GMAIL_DRAFT_REFRESHED',
+                    f'draft={draft_id}; message={message_id}; thread={thread_id}',
+                )
+            else:
+                min_case = c.execute(
+                    'SELECT MIN(case_id) AS n FROM outreach_handoffs WHERE case_id < 0'
+                ).fetchone()
+                case_id = int((min_case['n'] if min_case and min_case['n'] is not None else 0) or 0) - 1
+                cur = c.execute(
+                    """INSERT INTO outreach_handoffs(
+                         case_id,opportunity_id,provider,recipient,subject,body,request_sha256,status,
+                         account_reference,gmail_draft_id,gmail_message_id,gmail_thread_id,
+                         origin,business_name_override,offer_id_override,provider_observed_at,
+                         created_at,updated_at
+                       ) VALUES(0 + ?,0,'gmail',?,?,?,?, 'GMAIL_DRAFT_CREATED',?,?,?,?,?,?,?, ?,?,?)""",
+                    (
+                        case_id, recipient, subject, body, request_sha, account, draft_id,
+                        message_id, thread_id, 'verified_existing_gmail_draft',
+                        business, offer_id, observed_at, now, now,
+                    ),
+                )
+                hid = int(cur.lastrowid)
+                self._event(
+                    c,
+                    hid,
+                    'VERIFIED_EXISTING_GMAIL_DRAFT_IMPORTED',
+                    f'draft={draft_id}; message={message_id}; thread={thread_id}; provider_observed_at={observed_at}',
+                )
         return self.get(hid)
 
     def record_draft_created(self, data: Dict[str, Any]):
@@ -382,14 +507,16 @@ class OutreachConnectorBridge:
             )
             self._event(c, hid, 'SEND_OBSERVED', f'message={msg}; thread={thread}')
             case_id = int(row['case_id'])
-        self.cash_closer.report_sent(
-            {
-                'id': case_id,
-                'sent_reference': f'gmail-message:{msg}',
-                'followup_hours': followup_hours,
-                'confirm': 'RECORD EXTERNAL SEND',
-            }
-        )
+            origin = str(row['origin'] or 'cash_closer')
+        if origin == 'cash_closer':
+            self.cash_closer.report_sent(
+                {
+                    'id': case_id,
+                    'sent_reference': f'gmail-message:{msg}',
+                    'followup_hours': followup_hours,
+                    'confirm': 'RECORD EXTERNAL SEND',
+                }
+            )
         return self.get(hid)
 
     def record_provider_send_observed(self, data: Dict[str, Any]):
@@ -452,15 +579,17 @@ class OutreachConnectorBridge:
             event = 'SEND_OBSERVED' if approved else 'UNAUTHORIZED_SEND_OBSERVED'
             self._event(c, hid, event, f'source={source}; receipt={receipt}; message={msg}; thread={thread}')
             case_id = int(row['case_id'])
+            origin = str(row['origin'] or 'cash_closer')
 
-        self.cash_closer.report_sent(
-            {
-                'id': case_id,
-                'sent_reference': f'gmail-message:{msg}',
-                'followup_hours': max(1, min(336, int(data.get('followup_hours') or 48))),
-                'confirm': 'RECORD EXTERNAL SEND',
-            }
-        )
+        if origin == 'cash_closer':
+            self.cash_closer.report_sent(
+                {
+                    'id': case_id,
+                    'sent_reference': f'gmail-message:{msg}',
+                    'followup_hours': max(1, min(336, int(data.get('followup_hours') or 48))),
+                    'confirm': 'RECORD EXTERNAL SEND',
+                }
+            )
         return self.get(hid)
 
     def record_reply_observed(self, data: Dict[str, Any]):
@@ -486,15 +615,17 @@ class OutreachConnectorBridge:
             )
             self._event(c, hid, 'REPLY_OBSERVED', f'{outcome}: {msg}: {summary}')
             case_id = int(row['case_id'])
-        self.cash_closer.report_reply(
-            {
-                'id': case_id,
-                'reply_reference': f'gmail-message:{msg}',
-                'reply_summary': summary,
-                'reply_outcome': outcome,
-                'confirm': 'RECORD EXTERNAL REPLY',
-            }
-        )
+            origin = str(row['origin'] or 'cash_closer')
+        if origin == 'cash_closer':
+            self.cash_closer.report_reply(
+                {
+                    'id': case_id,
+                    'reply_reference': f'gmail-message:{msg}',
+                    'reply_summary': summary,
+                    'reply_outcome': outcome,
+                    'confirm': 'RECORD EXTERNAL REPLY',
+                }
+            )
         return self.get(hid)
 
     def get(self, handoff_id: int):
@@ -510,11 +641,24 @@ class OutreachConnectorBridge:
             opp = self.active_cash.get(int(row.get('opportunity_id') or 0))
         except Exception:
             opp = {}
-        row['opportunity_name'] = _text(opp.get('name'), 240)
-        row['offer_id'] = _text(opp.get('offer_id'), 120)
-        row['offer_label'] = _text(opp.get('offer_label') or opp.get('offer_id'), 240)
+        row['opportunity_name'] = _text(
+            row.get('business_name_override') or opp.get('name'),
+            240,
+        )
+        row['offer_id'] = _text(
+            row.get('offer_id_override') or opp.get('offer_id'),
+            120,
+        )
+        row['offer_label'] = _text(
+            opp.get('offer_label') or row.get('offer_id_override') or opp.get('offer_id'),
+            240,
+        )
         row['gmail_tool_request'] = {
-            'tool': 'Gmail.create_draft',
+            'tool': (
+                'Gmail.verify_existing_draft'
+                if str(row.get('origin') or '') == 'verified_existing_gmail_draft'
+                else 'Gmail.create_draft'
+            ),
             'to': row['recipient'],
             'subject': row['subject'],
             'body': row['body'],
