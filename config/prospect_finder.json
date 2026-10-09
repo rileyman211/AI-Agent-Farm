@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "policy_name": "Price Marketing Master Local Prospect Finder",
   "default_area": "Pinellas County, FL",
   "default_quantity": 30,
@@ -105,7 +105,10 @@
     "classification",
     "contact_information",
     "sources",
-    "second_pass"
+    "second_pass",
+    "conversion_segment",
+    "conversion_offer_id",
+    "conversion_fit_evidence"
   ],
   "required_second_pass": [
     "search_for_other_official_website",
@@ -131,5 +134,14 @@
     ]
   },
   "current_production_master": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
-  "source_prompts_note": "Legacy source PDFs remain archival inputs. The Oct 8 source is the current visual/production rule; do not treat generated storefront imagery as actual photos."
+  "source_prompts_note": "Legacy source PDFs remain archival inputs. The Oct 8 source is the current visual/production rule; do not treat generated storefront imagery as actual photos.",
+  "conversion_learning": {
+    "allowed_segment_offer_pairs": {
+      "restaurant_catering": "same_day_promo_pack_49",
+      "restaurant_direct_order": "restaurant_starter_29",
+      "local_presence_cleanup": "quick_marketing_audit_35"
+    },
+    "classification_rule": "Assign a pair only when current sourced evidence specifically supports that conversion problem and offer. Otherwise leave both blank; blank means exploration-only, not an error.",
+    "required_fit_evidence": "conversion_fit_evidence must name the sourced observed gap that justifies the segment/offer pair."
+  }
 }
