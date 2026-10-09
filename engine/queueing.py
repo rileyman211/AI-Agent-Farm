@@ -883,6 +883,8 @@ class AutomationQueue:
     def _service_monitor_config(self) -> Dict[str, Any]:
         path = self.path.parent.parent / 'config' / 'service_demand_monitor.json'
         if not path.is_file():
+            path = Path(__file__).resolve().parents[1] / 'config' / 'service_demand_monitor.json'
+        if not path.is_file():
             return {}
         try:
             raw = json.loads(path.read_text(encoding='utf-8'))
