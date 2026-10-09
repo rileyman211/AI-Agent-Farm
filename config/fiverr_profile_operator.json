@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "updated_at": "2026-10-08",
   "profile": {
     "platform": "Fiverr",
@@ -32,45 +32,46 @@
     }
   },
   "goals": {
-    "tonight": "Prepare only two authentic QA-reviewed gigs; publish each public Basic only after exact owner approval and seller verification.",
+    "tonight": "Prepare only 2 fully proofed real Fiverr Gigs with one public Basic package each; Premium only as exact scoped Custom Offer. User publishes after review.",
     "capacity_limit_new_seller_gigs": 2,
     "primary_first_gig": "contractor_local_seo",
     "priority_order": [
       "contractor_local_seo",
       "local_promo_copy_pack"
     ],
-    "platform_package_constraint": "One public fixed package OR Fiverr three-package toggle, not a supported two-column Basic/Premium configuration. For launch: public Basic and Premium as manually negotiated Custom Offer with exact scope; do not claim two native Fiverr columns.",
+    "platform_package_constraint": "Fiverr officially documents one flat-rate Gig or three package toggle, NOT an exact two native tier interface. Public Basic + buyer-requested Premium Custom Offer only.",
     "launch_only_two_gigs": true,
     "hold_until_demand": [
       "google_posts_review_copy",
       "ai_workflow_audit"
-    ]
+    ],
+    "launch_active_gig_count_target": 2
   },
   "gigs": [
     {
       "id": "local_promo_copy_pack",
-      "proposed_title": "I will write a local business promo campaign with ready to use copy",
-      "positioning": "LOCAL PROMOTIONAL COPY ONLY. No graphics, publishing, SEO implementation, account access, fabricated specials or guaranteed performance.",
+      "proposed_title": "I will write local business promotional captions and Google post copy",
+      "positioning": "Writing only. No flyer, photo, graphic, posting or advertising/SEO work included. Owner-approved true offer and local CTA.",
       "packages": [
         {
           "tier": "Basic",
-          "price_usd": 59,
+          "listing_visibility": "PUBLIC_BASIC_ONLY",
+          "price_usd": 49,
           "days": 2,
           "revisions": 1,
-          "listing_visibility": "PUBLIC_BASIC_ONLY",
-          "scope": "One verified business offer, 3 localized social captions, 1 GBP post draft, 2 CTA variations, text-only .docx/.txt; one revision to the same angle.",
-          "target_hours_cap": 0.75,
-          "expected_seller_earnings_usd": 47.2
+          "target_hours_cap": 0.5,
+          "expected_seller_earnings_usd": 39.2,
+          "scope": "ONE approved offer: three distinct short social captions, one Google Business post draft and two clear CTA variations, in DOCX/TXT. No graphics or posting."
         },
         {
           "tier": "PremiumCustomOffer",
-          "price_usd": 149,
+          "listing_visibility": "BUYER_REQUESTED_CUSTOM_OFFER_ONLY",
+          "price_usd": 129,
           "days": 4,
-          "revisions": 2,
-          "listing_visibility": "CUSTOM_OFFER_ON_REQUEST_ONLY",
-          "scope": "Up to 2 verified offer angles, 8 unique social captions, 3 GBP post drafts, 1 concise promotional email, 7-day suggested publishing plan, text-only .docx/.txt; up to two same-scope revisions.",
-          "target_hours_cap": 1.5,
-          "expected_seller_earnings_usd": 119.2
+          "revisions": 1,
+          "target_hours_cap": 1.25,
+          "expected_seller_earnings_usd": 103.2,
+          "scope": "Up to TWO approved offer angles: eight social captions, three GBP post drafts, one 120-180 word promotional email, four CTA variations and a seven-day suggested posting schedule, in DOCX/TXT. No graphics or account posting."
         }
       ],
       "required_inputs": [
@@ -98,28 +99,28 @@
     },
     {
       "id": "contractor_local_seo",
-      "proposed_title": "I will audit your local SEO and optimize your Google Business Profile",
-      "positioning": "ONE LOCATION ONLY. Basic is read-only; Premium changes only owner-approved, editable GBP fields. Neither includes verification, reinstatement, guaranteed rankings or website page edits.",
+      "proposed_title": "I will audit your Google Business Profile and local SEO for one business",
+      "positioning": "Real, evidenced GBP audit versus approved single-location profile changes; not roof/house engineering inspection, not SEO rank promises.",
       "packages": [
         {
           "tier": "Basic",
-          "price_usd": 125,
+          "listing_visibility": "PUBLIC_BASIC_ONLY",
+          "price_usd": 99,
           "days": 3,
           "revisions": 1,
-          "listing_visibility": "PUBLIC_BASIC_ONLY",
-          "scope": "Read-only one-location GBP + website homepage review; up to 5 source-checked issues, prioritized quick fixes and a concise 2-page PDF; no live edits, competitor database, citations or site page changes.",
-          "target_hours_cap": 1.25,
-          "expected_seller_earnings_usd": 100
+          "target_hours_cap": 1,
+          "expected_seller_earnings_usd": 79.2,
+          "scope": "Read-only 1-location Google Business Profile and 1 website homepage; one 2-page PDF with up to FIVE specific issues and recommended fixes. No owner login or account edits."
         },
         {
           "tier": "PremiumCustomOffer",
-          "price_usd": 350,
+          "listing_visibility": "BUYER_REQUESTED_CUSTOM_OFFER_ONLY",
+          "price_usd": 299,
           "days": 7,
           "revisions": 1,
-          "listing_visibility": "CUSTOM_OFFER_ON_REQUEST_ONLY",
-          "scope": "Basic deliverable PLUS up to 3.5 hours total: legitimate manager-approved one-location GBP updates to applicable business description, primary/secondary categories and up to 5 service descriptions, subject to Google interface/policies; dated before/after change log and 30-day self-maintenance checklist. No website implementation, ranking guarantees or ongoing management.",
-          "target_hours_cap": 3.5,
-          "expected_seller_earnings_usd": 280
+          "target_hours_cap": 3,
+          "expected_seller_earnings_usd": 239.2,
+          "scope": "Basic 2-page audit PLUS up to FIVE owner-approved permissible GBP edits for one existing profile with role-based manager access (never password), dated before/after change log, one-page 30-day maintenance checklist. No website editing, citations, verification or ranking promises."
         }
       ],
       "required_inputs": [
@@ -217,5 +218,15 @@
     "net_rate_target": "For local SEO, Basic $125/1.25 hr and Premium $350/3.5 hr target ≈ $80/hour after Fiverr seller commission, before taxes and overhead; if work needs longer, rescope/reprice.",
     "launch_test_period": "Evaluate after 14-30 days of observed Gig impressions/inquiries, not synthetic forecasts.",
     "premium_website_implementation": "Not in $350. Offer separately with signed scope, estimated work hours and pricing that considers 20% Fiverr fee; no automatic $750 three-page deliverable."
+  },
+  "pricing_master": "docs/PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md",
+  "pricing_validation": {
+    "study_type": "non-random live Fiverr spot-check and labor economics; NOT confirmed conversion research",
+    "original_farm_links_valid": false,
+    "commission_pct": 20,
+    "net_payout_share": 0.8,
+    "approved_to_publish": false,
+    "observed_sales_from_pricing": 0,
+    "pricing_policy": "introductory test; track real impressions/inquiries, buyer sales and labor; no guaranteed results"
   }
 }
