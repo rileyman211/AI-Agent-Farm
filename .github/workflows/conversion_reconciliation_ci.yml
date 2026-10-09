@@ -19,6 +19,7 @@ on:
       - 'tools/price_asset_handoff.py'
       - 'tests/test_scouting.py'
       - 'tests/test_price_asset_handoff.py'
+      - 'tests/test_price_marketing_refill_runtime.py'
       - 'config/price_marketing_conversion_learning.json'
       - 'runtime.py'
       - 'frontend/app.js'
@@ -49,6 +50,7 @@ on:
       - 'tools/price_asset_handoff.py'
       - 'tests/test_scouting.py'
       - 'tests/test_price_asset_handoff.py'
+      - 'tests/test_price_marketing_refill_runtime.py'
       - 'config/price_marketing_conversion_learning.json'
       - 'runtime.py'
       - 'frontend/app.js'
@@ -99,4 +101,5 @@ jobs:
             tests.test_stripe_direct_sales_watcher \
             tests.test_direct_sales \
             tests.test_scouting \
-            tests.test_price_asset_handoff
+            tests.test_price_asset_handoff \
+            tests.test_price_marketing_refill_runtime
