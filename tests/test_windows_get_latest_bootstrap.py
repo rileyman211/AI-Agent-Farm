@@ -37,6 +37,12 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('requeue_latest_commander_safe_failures.py', text)
         self.assertIn('Commander default prompt verified: NON-PRICE / NON-ETSY.', text)
 
+    def test_python_updater_stops_stale_runtime_without_readonly_pid_collision(self):
+        text = (ROOT / 'ULTRON_GET_LATEST_PYTHON.py').read_text(encoding='utf-8')
+        self.assertIn('$procId=[int]$row.OwningProcess', text)
+        self.assertIn("Stop-Process -Id $procId", text)
+        self.assertNotIn('$pid=[int]$row.OwningProcess', text)
+
     def test_python_updater_relaunches_live_runtime_headlessly(self):
         text = (ROOT / 'ULTRON_GET_LATEST_PYTHON.py').read_text(encoding='utf-8')
         self.assertIn('launch_local_ollama_farm_windows.ps1', text)
