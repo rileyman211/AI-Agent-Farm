@@ -30,3 +30,6 @@ https://help.fiverr.com/hc/en-us/articles/360011421218-Requirements-and-guidelin
 
 ## LIVE FIRST SEO GIG OVERRIDE — 2026-10-08
 The owner-selected and screenshot-observed Fiverr Local Visibility Audit Basic package has **$100 public price and 2-day delivery**, not the archived $99/3-day plan. Two-day timeframe and five prioritized improvements must match every gallery image, PDF, requirements answer, copy field and generated zip. The one-profile plus one-homepage review and two-page PDF remain unchanged. No claim that archived three-day gallery art is ready. Treat screenshot as observed, not as independently verified buyer availability.
+
+## FINAL SEO BASIC TERMS - 2026-10-08
+Price Marketing Fiverr Local Visibility Audit, Basic public offer: **$100, 2-day delivery, 3 same-scope revisions**, one Google Business Profile + one website homepage reviewed, and a two-page report with up to five prioritized recommendations. This specific live Basic offer supersedes archived 1-revision / 3-day / $99 wording. Premium Custom Offer is separately priced and scoped. Align gallery images and buyer-facing PDFs to these terms before QA approval; user controls platform edits and publication.
