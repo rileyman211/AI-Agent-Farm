@@ -1,3 +1,5 @@
+> ACTIVE MARKETPLACE OVERRIDE 2026-10-08: Use docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md and config/price_marketing_multimarket_gold_standard_v1.json for Fiverr, Etsy and Upwork. Owner review required for listing submission, publication, Connects, fees, account actions and order acceptance. Ignore contradictory archived Fiverr rates/Gig counts and Etsy SEO service proposals.
+
 ﻿# ULTRON CANONICAL CASH-MACHINE OPERATING PROMPT
 
 ## 1. NORTH STAR
