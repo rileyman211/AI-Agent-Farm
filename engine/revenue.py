@@ -42,6 +42,7 @@ class PriceMarketingRevenueOS:
         self.runs_dir = Path(runs_dir) if runs_dir else None
         self.live_research = bool(live_research)
         self.scout_policy = ProspectFinderPolicy(scout_config_path) if scout_config_path else None
+        self.conversion_learning_provider = None
         self._init_db()
 
     def _connect(self):
@@ -111,12 +112,157 @@ class PriceMarketingRevenueOS:
             'scout_sources_json': "TEXT NOT NULL DEFAULT '[]'", 'second_pass_json': "TEXT NOT NULL DEFAULT '{}'",
             'source_scout_mission_id': 'TEXT', 'scout_fingerprint': 'TEXT', 'scout_policy_hash': 'TEXT',
             'last_visit_at': 'TEXT', 'last_visit_outcome': 'TEXT', 'visit_count': 'INTEGER NOT NULL DEFAULT 0',
-            'last_visit_note': 'TEXT'
+            'last_visit_note': 'TEXT',
+            'conversion_segment': "TEXT NOT NULL DEFAULT ''",
+            'conversion_offer_id': "TEXT NOT NULL DEFAULT ''",
+            'conversion_fit_evidence': "TEXT NOT NULL DEFAULT ''",
+            'conversion_learning_status': "TEXT NOT NULL DEFAULT ''",
+            'adaptive_ranking_lane': "TEXT NOT NULL DEFAULT ''",
+            'adaptive_scout_score': 'REAL'
         }
         for name, ddl in cols.items():
             if name not in existing:
                 con.execute(f'ALTER TABLE prospects ADD COLUMN {name} {ddl}')
         con.execute('CREATE INDEX IF NOT EXISTS prospects_scout_fingerprint ON prospects(scout_fingerprint)')
+
+    def set_conversion_learning_provider(self, provider):
+        if provider is not None and not callable(provider):
+            raise RevenueError('conversion learning provider must be callable')
+        self.conversion_learning_provider = provider
+
+    def _conversion_learning_snapshot(self):
+        if self.conversion_learning_provider is None:
+            return None
+        try:
+            snap = self.conversion_learning_provider()
+            if not isinstance(snap, dict):
+                raise ValueError('conversion learner returned a non-object snapshot')
+            return snap
+        except Exception as exc:
+            self.store.event('SCOUT', f'conversion learning unavailable; Price Marketing auto-prep paused: {str(exc)[:300]}')
+            return {
+                'next_batch': {'status': 'LEARNING_UNAVAILABLE', 'max_new_drafts': 0},
+                'priority_segments': [],
+                'priority_offers': [],
+                'suppressed_segments': [],
+                'adaptive_ranking': {'mode': 'FAIL_CLOSED', 'exploration_share': 0.25},
+            }
+
+    @staticmethod
+    def _conversion_rank_meta(prospect: Dict[str, Any], learning: Dict[str, Any] | None):
+        base = float(prospect.get('marketing_need_score') or 0)
+        if not learning:
+            return {'lane': 'BASELINE', 'adjustment': 0, 'score': base, 'reason': 'NO_LEARNING_PROVIDER'}
+
+        status = str(prospect.get('conversion_learning_status') or '')
+        segment = str(prospect.get('conversion_segment') or '')
+        offer_id = str(prospect.get('conversion_offer_id') or '')
+        ranking = learning.get('adaptive_ranking') or {}
+        if status != 'SUPPORTED' or not segment or not offer_id:
+            return {'lane': 'EXPLORE', 'adjustment': 0, 'score': base, 'reason': 'UNCLASSIFIED_EXPLORATION'}
+
+        priority_segments = set(learning.get('priority_segments') or [])
+        priority_offers = set(learning.get('priority_offers') or [])
+        suppressed_segments = set(learning.get('suppressed_segments') or [])
+        segment_bonus = int(ranking.get('qualified_segment_bonus') or 4)
+        offer_bonus = int(ranking.get('qualified_offer_bonus') or 2)
+        suppress_penalty = abs(int(ranking.get('suppressed_segment_penalty') or 4))
+
+        if segment in suppressed_segments:
+            return {
+                'lane': 'SUPPRESSED',
+                'adjustment': -suppress_penalty,
+                'score': base - suppress_penalty,
+                'reason': 'SUPPRESSED_SEGMENT',
+            }
+
+        adjustment = 0
+        reasons = []
+        if segment in priority_segments:
+            adjustment += segment_bonus
+            reasons.append('QUALIFIED_SEGMENT')
+        if offer_id in priority_offers:
+            adjustment += offer_bonus
+            reasons.append('QUALIFIED_OFFER')
+        return {
+            'lane': 'EXPLOIT' if reasons else 'EXPLORE',
+            'adjustment': adjustment,
+            'score': base + adjustment,
+            'reason': '+'.join(reasons) if reasons else 'UNPROVEN_SUPPORTED_PAIR',
+        }
+
+    def _select_scout_preparation(self, prospects: List[Dict[str, Any]], limit: int, learning: Dict[str, Any] | None):
+        limit = max(0, int(limit or 0))
+        enriched = []
+        for p in prospects:
+            meta = self._conversion_rank_meta(p, learning)
+            enriched.append((p, meta))
+            try:
+                with self._connect() as con:
+                    con.execute(
+                        'UPDATE prospects SET adaptive_ranking_lane=?,adaptive_scout_score=?,updated_at=? WHERE id=?',
+                        (meta['lane'], float(meta['score']), utcnow(), p['id']),
+                    )
+            except Exception:
+                pass
+
+        enriched.sort(key=lambda x: (-float(x[1]['score']), -float(x[0].get('marketing_need_score') or 0), x[0].get('business_name') or ''))
+        if limit <= 0:
+            return [], {
+                'mode': 'PAUSED',
+                'requested_slots': 0,
+                'exploit_slots': 0,
+                'exploration_slots': 0,
+                'selected': [],
+            }
+
+        if not learning:
+            selected = [p for p, _ in enriched[:limit]]
+            return selected, {
+                'mode': 'BASELINE_NO_LEARNING_PROVIDER',
+                'requested_slots': limit,
+                'exploit_slots': 0,
+                'exploration_slots': len(selected),
+                'selected': [p.get('id') for p in selected],
+            }
+
+        exploit_pool = [(p, m) for p, m in enriched if m['lane'] == 'EXPLOIT']
+        explore_pool = [(p, m) for p, m in enriched if m['lane'] == 'EXPLORE']
+        suppressed_count = sum(1 for _, m in enriched if m['lane'] == 'SUPPRESSED')
+        share = min(0.5, max(0.0, float((learning.get('adaptive_ranking') or {}).get('exploration_share') or 0.25)))
+
+        if exploit_pool:
+            exploration_target = 0 if limit == 1 else max(1, int(round(limit * share)))
+            exploration_target = min(limit, exploration_target, len(explore_pool))
+            exploit_target = min(limit - exploration_target, len(exploit_pool))
+        else:
+            exploit_target = 0
+            exploration_target = min(limit, len(explore_pool))
+
+        selected_pairs = exploit_pool[:exploit_target] + explore_pool[:exploration_target]
+        if len(selected_pairs) < limit:
+            chosen = {p.get('id') for p, _ in selected_pairs}
+            backfill = [(p, m) for p, m in exploit_pool + explore_pool if p.get('id') not in chosen]
+            selected_pairs += backfill[:limit - len(selected_pairs)]
+
+        selected = [p for p, _ in selected_pairs]
+        selected_meta = {p.get('id'): m for p, m in selected_pairs}
+        return selected, {
+            'mode': 'OUTCOME_INFORMED_WITH_EXPLORATION',
+            'requested_slots': limit,
+            'exploit_slots': sum(selected_meta.get(p.get('id'), {}).get('lane') == 'EXPLOIT' for p in selected),
+            'exploration_slots': sum(selected_meta.get(p.get('id'), {}).get('lane') == 'EXPLORE' for p in selected),
+            'suppressed_not_selected': suppressed_count,
+            'selected': [
+                {
+                    'prospect_id': p.get('id'),
+                    'business_name': p.get('business_name'),
+                    'fingerprint': p.get('scout_fingerprint'),
+                    **selected_meta.get(p.get('id'), {}),
+                }
+                for p in selected
+            ],
+        }
 
     @staticmethod
     def _norm_status(value: Any, allowed: set[str]) -> str:
@@ -602,13 +748,17 @@ class PriceMarketingRevenueOS:
         with self._connect() as con:
             con.execute('''UPDATE prospects SET qualification_json=?, crm_stage=CASE WHEN crm_stage IN ('NEW','QUALIFIED','NOT_A_FIT','NEEDS_ATTENTION') THEN 'QUALIFIED' ELSE crm_stage END,
                            address=?, website_url=?, public_email=?, business_status=?, lead_classification=?, marketing_need_score=?, first_project=?, spec_asset=?, pitch_angle=?, route_group=?,
-                           verified_strengths_json=?, verified_gaps_json=?, scout_sources_json=?, second_pass_json=?, source_scout_mission_id=?, scout_fingerprint=?, scout_policy_hash=?, updated_at=? WHERE id=?''',
+                           verified_strengths_json=?, verified_gaps_json=?, scout_sources_json=?, second_pass_json=?, source_scout_mission_id=?, scout_fingerprint=?, scout_policy_hash=?,
+                           conversion_segment=?,conversion_offer_id=?,conversion_fit_evidence=?,conversion_learning_status=?,updated_at=? WHERE id=?''',
                         (json.dumps(q), address, str(contact.get('website') or candidate.get('website_url') or '')[:500] or None, str(contact.get('email') or '')[:240] or None,
                          str(candidate.get('status') or '')[:80], candidate.get('classification'), float(candidate.get('marketing_need_score') or 0),
                          str(candidate.get('best_first_project') or '')[:1000], str(candidate.get('spec_asset') or '')[:1000], str(candidate.get('pitch_angle') or '')[:2000],
                          str(candidate.get('route_group') or '')[:180], json.dumps(candidate.get('verified_strengths') or []), json.dumps(candidate.get('verified_marketing_gaps') or []),
                          json.dumps(sources[:40]), json.dumps(candidate.get('second_pass') or {}), mission_id, fingerprint,
-                         str(candidate.get('policy_hash') or self.scout_policy.source_policy_hash()), utcnow(), pid))
+                         str(candidate.get('policy_hash') or self.scout_policy.source_policy_hash()),
+                         str(candidate.get('conversion_segment') or '')[:120], str(candidate.get('conversion_offer_id') or '')[:120],
+                         str(candidate.get('conversion_fit_evidence') or '')[:1200], str(candidate.get('conversion_learning_status') or '')[:80],
+                         utcnow(), pid))
             self._event(con, pid, 'SCOUT_IMPORT', f"{candidate.get('classification')} / need score {candidate.get('marketing_need_score')}",
                         {'mission_id': mission_id, 'first_project': candidate.get('best_first_project'), 'route_group': candidate.get('route_group')})
         return pid, created
