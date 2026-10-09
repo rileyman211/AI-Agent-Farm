@@ -268,9 +268,9 @@ def stop_local_runtime():
         return
     ps = (
         "$rows=Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue;"
-        "foreach($row in $rows){$pid=[int]$row.OwningProcess;"
-        "$p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$pid) -ErrorAction SilentlyContinue;"
-        "if($p -and $p.CommandLine -match 'runtime\\.py'){Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue}}"
+        "foreach($row in $rows){$procId=[int]$row.OwningProcess;"
+        "$p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$procId) -ErrorAction SilentlyContinue;"
+        "if($p -and $p.CommandLine -match 'runtime\\.py'){Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue}}"
     )
     subprocess.run(
         ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
