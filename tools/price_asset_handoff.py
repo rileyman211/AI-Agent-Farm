@@ -80,6 +80,12 @@ def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8,
     allowed = None if allowed_fingerprints is None else {str(x).strip() for x in allowed_fingerprints if str(x).strip()}
     finder = ProspectFinderPolicy(ROOT / "config" / "prospect_finder.json")
     validated = finder.validate_shortlist(_read_json(shortlist))
+    if limit == 0:
+        summary={"status":"PAUSED_BY_CONVERSION_BACKLOG",
+                 "source_file":str(shortlist),"strong_leads":len(validated["strong_leads"]),
+                 "staged":[],"skipped":[],"no_email_sent":True}
+        _save_json(output/"handoff_status.json",summary)
+        return summary
     crm = _crm_exclusions(crm_db)
     staged, skipped = [], []
     for p in validated["strong_leads"]:
