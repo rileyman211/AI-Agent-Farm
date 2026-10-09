@@ -197,6 +197,102 @@ class ScoutRevenueImportTests(unittest.TestCase):
         self.assertEqual(len(r['prepared_job_ids']),4)
         self.assertEqual(len(r['asset_handoff']['staged']),4)
 
+    def room_learning(self, capacity=2, backlog=5):
+        return {
+            'next_batch': {
+                'status':'ROOM_FOR_BOUNDED_TOP_UP',
+                'max_new_drafts':capacity,
+                'unapproved_review_backlog':backlog,
+                'backlog_cap':7,
+            },
+            'priority_segments': [],
+            'priority_offers': [],
+            'suppressed_segments': [],
+            'adaptive_ranking': {
+                'exploration_share':0.25,
+                'qualified_segment_bonus':4,
+                'qualified_offer_bonus':2,
+                'suppressed_segment_penalty':4,
+            },
+        }
+
+    def test_autonomous_refill_pauses_at_full_review_backlog(self):
+        self.rev.set_conversion_learning_provider(lambda: {
+            'next_batch': {
+                'status':'PAUSED_REVIEW_BACKLOG',
+                'max_new_drafts':0,
+                'unapproved_review_backlog':7,
+                'backlog_cap':7,
+            },
+            'adaptive_ranking': {'exploration_share':0.25},
+        })
+        result=self.rev.autonomous_refill_tick()
+        self.assertEqual(result['state']['last_status'],'PAUSED_REVIEW_BACKLOG')
+        self.assertEqual(result['open_scouts'],[])
+        jobs=self.queue.snapshot()['jobs']
+        self.assertFalse(any(j.get('pack_id')=='price_marketing_scout' for j in jobs))
+
+    def test_autonomous_refill_reuses_existing_strong_lead_once(self):
+        self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=1,backlog=6))
+        p=self.rev.add_prospect({
+            'business_name':'Existing Verified Lead',
+            'website_status':'dated',
+            'city':'St. Petersburg, FL',
+        })
+        with self.rev._connect() as con:
+            con.execute(
+                "UPDATE prospects SET lead_classification='Strong Lead',marketing_need_score=8,scout_fingerprint='existing-fp' WHERE id=?",
+                (p['id'],),
+            )
+        first=self.rev.autonomous_refill_tick()
+        self.assertEqual(first['state']['last_status'],'PREPARED_EXISTING')
+        prepared=self.rev.get(p['id'])
+        self.assertIsNotNone(prepared['automation_job_id'])
+        second=self.rev.autonomous_refill_tick()
+        self.assertEqual(second['state']['last_status'],'NO_CHANGE_ALREADY_ACTED')
+        jobs=[j for j in self.queue.snapshot()['jobs'] if j.get('pack_id')=='price_marketing_prospect']
+        self.assertEqual(len(jobs),1)
+
+    def test_autonomous_refill_reuses_imported_source_and_stages_asset_request(self):
+        self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=1,backlog=6))
+        mid='scout-refill-source'; out=self.base/'runs'/mid/'workspace'/'output'; out.mkdir(parents=True)
+        cand=self.fixture_candidate('Reusable Source Lead')
+        (out/'prospect_shortlist.json').write_text(json.dumps({
+            'strong_leads':[cand],'possibilities':[],'skips':[],'route_groups':[]
+        }))
+        with self.rev._connect() as con:
+            con.execute("INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at) VALUES('srefill','jrefill','St. Petersburg, FL',10,0,'WAITING_HUMAN','2026-10-08T00:00:00Z','2026-10-08T00:00:00Z')")
+        imported=self.rev.import_scout_mission({'id':'srefill','auto_prepare_count':0},mid)
+        self.assertEqual(imported['prepared_job_ids'],[])
+        result=self.rev.autonomous_refill_tick()
+        self.assertEqual(result['state']['last_status'],'PREPARED_EXISTING')
+        requests=self.base/'data'/'price_asset_handoff'/'requests'
+        self.assertTrue(requests.is_dir())
+        self.assertEqual(len(list(requests.glob('*.json'))),1)
+
+    def test_autonomous_refill_starts_only_one_fresh_scout_for_unchanged_state(self):
+        self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=2,backlog=5))
+        first=self.rev.autonomous_refill_tick()
+        self.assertEqual(first['state']['last_status'],'STARTED_FRESH_SCOUT')
+        self.assertEqual(len(first['open_scouts']),1)
+        second=self.rev.autonomous_refill_tick()
+        self.assertEqual(second['state']['last_status'],'NO_CHANGE_ALREADY_ACTED')
+        jobs=[j for j in self.queue.snapshot()['jobs'] if j.get('pack_id')=='price_marketing_scout']
+        self.assertEqual(len(jobs),1)
+
+    def test_autonomous_refill_respects_recent_fresh_scout_cooldown(self):
+        self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=2,backlog=5))
+        now=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+        with self.rev._connect() as con:
+            con.execute(
+                "INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,imported_at,created_at,updated_at) VALUES('recent','recent-job','St. Petersburg, FL',10,0,'FAILED','done',?,?)",
+                (now,now),
+            )
+        result=self.rev.autonomous_refill_tick()
+        self.assertEqual(result['state']['last_status'],'HOLD_FRESH_SCOUT_COOLDOWN')
+        jobs=[j for j in self.queue.snapshot()['jobs'] if j.get('pack_id')=='price_marketing_scout']
+        self.assertEqual(jobs,[])
+
     def test_live_scout_enqueues_correct_pack(self):
         row=self.rev.start_scout('Pinellas Park, FL',12,'auto repair',0)
         job=self.queue.get_job(row['job_id'])
