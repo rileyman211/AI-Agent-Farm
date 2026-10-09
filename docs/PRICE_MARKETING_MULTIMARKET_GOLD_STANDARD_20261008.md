@@ -3,6 +3,9 @@ STATUS: ACTIVE OPERATOR STANDARD / PREPARE + QA ONLY / OWNER CONTROLS PUBLICATIO
 Applies to: Price Marketing owned Fiverr, Etsy, Upwork Project Catalog, selective Upwork proposals and optional direct/other future channels.
 This document takes precedence over older marketplace mission drafts, old Fiverr $125/$350/$59/$149 prices and 3-4 Gig proposal drafts. Never infer that prepared means published or ordered.
 Cross-platform price source: config/price_marketing_multimarket_gold_standard_v1.json. This document is the execution policy, not evidence of transactions.
+## ACTIVE FIVERR GALLERY FACTORY 2026-10-08
+Use docs/ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md and config/ultron_fiverr_gallery_factory_v1.json for the current Fiverr gallery/upload proof protocol and operator handoff. This overrides ZIP-only or internal-intake-as-public-gallery instructions.
+
 ## ONE SOURCE OF TRUTH
 * Fiverr two launch Gigs ONLY: GBP/local SEO one-location read-only 2-page five-action audit at $99 public Basic (3d, one correction); $299 owner-requested Custom Offer (7d after legitimate Google manager access, up to five approved permitted GBP edits, dated change log + owner checklist). Labor budgets 1h/3h respectively. Seller share 80% before taxes. No ranking/revenue promise, no password, no website edits, no reviews, no account verification.
 * Fiverr copywriting: $49 public Basic (2d, 3 captions + 1 GBP post draft + 2 CTAs around one approved offer); $129 owner-requested Custom Offer (4d, 8 captions + 3 GBP drafts + 1 120-180-word email + 4 CTAs + 7-day sequence, up to two verified offer angles). Labor budgets 0.5h/1.25h. Copy only: no graphics, posting, emails sent, ads, SEO edits.
