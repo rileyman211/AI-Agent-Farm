@@ -1,3 +1,5 @@
+> **SUPERSEDED FOR ACTIVE GIG PRICING (Oct 8 V3):** This document's $125/$350 SEO and $59/$149 promotional prices are ARCHIVED cost-based proposals, not the current launch plan. Current owner-review introductory tiers are $99/$299 and $49/$129 in [PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md](PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md). Do not publish old numbers.
+
 # PRICE MARKETING · TWO-GIG FIVERR PRICING PROOF
 **Reviewed:** 2026-10-08 · **Status:** Publication copy subject to owner approval · **Applies to:** `@pricemarketing`
 
