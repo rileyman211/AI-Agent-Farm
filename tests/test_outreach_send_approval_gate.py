@@ -143,6 +143,68 @@ class ExactDraftApprovalGateTests(unittest.TestCase):
         snap = bridge.snapshot()
         self.assertEqual(snap["by_offer"][0]["approved"], 1)
 
+    def test_exact_batch_approval_validates_all_items_before_writing_any(self):
+        bridge, _, first = self.make()
+        second = bridge.prepare({"case_id": 2})
+        second = bridge.record_draft_created({
+            "id": second["id"],
+            "draft_id": "draft-2",
+            "message_id": "msg-2",
+            "thread_id": "thread-2",
+            "account_reference": "pricemarketing727@gmail.com",
+            "confirm": "RECORD GMAIL DRAFT CREATED",
+        })
+        with self.assertRaises(OutreachBridgeError):
+            bridge.approve_send_batch({
+                "confirm": "APPROVE EXACT GMAIL DRAFT BATCH",
+                "items": [
+                    {
+                        "id": first["id"],
+                        "request_sha256": first["request_sha256"],
+                        "gmail_draft_id": first["gmail_draft_id"],
+                    },
+                    {
+                        "id": second["id"],
+                        "request_sha256": "wrong-sha",
+                        "gmail_draft_id": second["gmail_draft_id"],
+                    },
+                ],
+            })
+        self.assertEqual(bridge.snapshot()["summary"]["approved_to_send"], 0)
+
+    def test_exact_batch_approval_approves_only_enumerated_exact_drafts(self):
+        bridge, _, first = self.make()
+        second = bridge.prepare({"case_id": 2})
+        second = bridge.record_draft_created({
+            "id": second["id"],
+            "draft_id": "draft-2",
+            "message_id": "msg-2",
+            "thread_id": "thread-2",
+            "account_reference": "pricemarketing727@gmail.com",
+            "confirm": "RECORD GMAIL DRAFT CREATED",
+        })
+        result = bridge.approve_send_batch({
+            "confirm": "APPROVE EXACT GMAIL DRAFT BATCH",
+            "operator_note": "Explicit bounded review packet approval",
+            "items": [
+                {
+                    "id": first["id"],
+                    "request_sha256": first["request_sha256"],
+                    "gmail_draft_id": first["gmail_draft_id"],
+                },
+                {
+                    "id": second["id"],
+                    "request_sha256": second["request_sha256"],
+                    "gmail_draft_id": second["gmail_draft_id"],
+                },
+            ],
+        })
+        self.assertEqual(result["approved_count"], 2)
+        snap = bridge.snapshot()
+        self.assertEqual(snap["summary"]["approved_to_send"], 2)
+        self.assertTrue(all(x["send_approval"]["valid_for_current_draft"] for x in result["approved"]))
+        self.assertTrue(all(x["gmail_send_tool_request"] for x in result["approved"]))
+
     def test_revoke_blocks_send_again(self):
         bridge, closer, handoff = self.make()
         bridge.approve_send({
