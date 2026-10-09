@@ -103,7 +103,7 @@ def create_private_repo_archive(root: Path, work: Path, zip_path: Path) -> tuple
             if len(head) < 7:
                 raise RuntimeError("git fetch returned no valid head")
             subprocess.run(
-                [git, "-C", str(root), "archive", "--format=zip", f"--output={zip_path}", head],
+                [git, "-C", str(root), "archive", "--format=zip", f"--prefix=AI-Agent-Farm-{head}/", f"--output={zip_path}", head],
                 env=_git_env(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
@@ -131,7 +131,7 @@ def create_private_repo_archive(root: Path, work: Path, zip_path: Path) -> tuple
             )
             head = _quiet_command([git, "-C", str(clone), "rev-parse", "HEAD"], timeout=30)
             subprocess.run(
-                [git, "-C", str(clone), "archive", "--format=zip", f"--output={zip_path}", head],
+                [git, "-C", str(clone), "archive", "--format=zip", f"--prefix=AI-Agent-Farm-{head}/", f"--output={zip_path}", head],
                 env=_git_env(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
