@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "policy_name": "Price Marketing Master Local Prospect Finder",
   "default_area": "Pinellas County, FL",
   "default_quantity": 30,
@@ -143,5 +143,26 @@
     },
     "classification_rule": "Assign a pair only when current sourced evidence specifically supports that conversion problem and offer. Otherwise leave both blank; blank means exploration-only, not an error.",
     "required_fit_evidence": "conversion_fit_evidence must name the sourced observed gap that justifies the segment/offer pair."
+  },
+  "autonomous_refill": {
+    "enabled": true,
+    "check_interval_seconds": 60,
+    "fresh_scout_quantity": 12,
+    "min_hours_between_fresh_scouts": 12,
+    "error_retry_minutes": 30,
+    "default_categories": "restaurants, catering, local services, auto repair, contractors, local retail",
+    "segment_categories": {
+      "restaurant_catering": "independent restaurants, catering, bakeries, delis, pizza, family restaurants",
+      "restaurant_direct_order": "independent restaurants, takeout restaurants, delis, pizza, Caribbean, Cuban, Mexican",
+      "local_presence_cleanup": "local services, auto repair, contractors, specialty retail, restaurants"
+    },
+    "rules": [
+      "Reuse verified unprepared Strong Leads before launching fresh research.",
+      "Never launch while PAUSED_REVIEW_BACKLOG or when max_new_drafts is zero.",
+      "At most one refill action per unchanged conversion-learning decision state.",
+      "Never launch a fresh scout while another Price Marketing scout is unresolved.",
+      "Fresh discovery obeys the configured cooldown and source/second-pass policy.",
+      "Refill may prepare local work only; it never authorizes email sends, publication, spend, purchases, or contracts."
+    ]
   }
 }
