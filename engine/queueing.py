@@ -133,6 +133,24 @@ class AutomationQueue:
             );
             CREATE INDEX IF NOT EXISTS etsy_demand_candidate_time
               ON etsy_demand_history(candidate_id, recorded_at DESC);
+            CREATE TABLE IF NOT EXISTS service_demand_history (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              mission_id TEXT NOT NULL,
+              checked_at TEXT NOT NULL,
+              service_id TEXT NOT NULL,
+              service_name TEXT NOT NULL DEFAULT '',
+              score REAL NOT NULL DEFAULT 0,
+              decision TEXT NOT NULL DEFAULT '',
+              evidence_json TEXT NOT NULL DEFAULT '[]',
+              visible_competition TEXT NOT NULL DEFAULT '',
+              visible_price_band TEXT NOT NULL DEFAULT '',
+              current_price TEXT NOT NULL DEFAULT '',
+              premium_price TEXT NOT NULL DEFAULT '',
+              recorded_at TEXT NOT NULL,
+              UNIQUE(mission_id,service_id)
+            );
+            CREATE INDEX IF NOT EXISTS service_demand_service_time
+              ON service_demand_history(service_id, recorded_at DESC);
             ''')
             columns = {str(row['name']) for row in con.execute('PRAGMA table_info(jobs)').fetchall()}
             if 'retry_count' not in columns:
@@ -316,6 +334,9 @@ class AutomationQueue:
             completed_etsy_demand = con.execute(
                 "SELECT mission_id FROM jobs WHERE pack_id='etsy_demand_monitor' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
             ).fetchall()
+            completed_service_demand = con.execute(
+                "SELECT mission_id FROM jobs WHERE pack_id='service_demand_monitor' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
+            ).fetchall()
         starter = getattr(self.engine, 'start_auto', None)
         if callable(starter):
             for mission_id in dict.fromkeys(safe_auto_resume):
@@ -328,6 +349,8 @@ class AutomationQueue:
             self._ensure_passive_publish_packet(row['mission_id'])
         for row in completed_etsy_demand:
             self._queue_etsy_product_followup(row['mission_id'])
+        for row in completed_service_demand:
+            self._queue_service_offer_followup(row['mission_id'])
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -857,6 +880,251 @@ class AutomationQueue:
             ),
         }
 
+    def _service_monitor_config(self) -> Dict[str, Any]:
+        path = self.path.parent.parent / 'config' / 'service_demand_monitor.json'
+        if not path.is_file():
+            return {}
+        try:
+            raw = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            return {}
+        return raw if isinstance(raw, dict) else {}
+
+    def _record_service_demand_snapshot(self, mission_id: str, ranking: Dict[str, Any]):
+        checked_at = str(ranking.get('checked_at') or utcnow())[:120]
+        recorded_at = utcnow()
+        rows = [x for x in (ranking.get('candidates') or []) if isinstance(x, dict)]
+        with self._connect() as con:
+            for candidate in rows:
+                sid = str(candidate.get('service_id') or '').strip()[:160]
+                if not sid:
+                    continue
+                sources = self._candidate_sources(candidate)
+                try:
+                    score = max(0.0, min(100.0, float(candidate.get('score_0_100') or 0)))
+                except Exception:
+                    score = 0.0
+                con.execute(
+                    """INSERT INTO service_demand_history(
+                         mission_id,checked_at,service_id,service_name,score,decision,evidence_json,
+                         visible_competition,visible_price_band,current_price,premium_price,recorded_at
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(mission_id,service_id) DO UPDATE SET
+                         checked_at=excluded.checked_at,
+                         service_name=excluded.service_name,
+                         score=excluded.score,
+                         decision=excluded.decision,
+                         evidence_json=excluded.evidence_json,
+                         visible_competition=excluded.visible_competition,
+                         visible_price_band=excluded.visible_price_band,
+                         current_price=excluded.current_price,
+                         premium_price=excluded.premium_price,
+                         recorded_at=excluded.recorded_at""",
+                    (
+                        str(mission_id), checked_at, sid,
+                        str(candidate.get('service_name') or '')[:300], score,
+                        str(candidate.get('decision') or '')[:80],
+                        json.dumps(sources, sort_keys=True),
+                        str(candidate.get('visible_competition') or '')[:1000],
+                        str(candidate.get('visible_price_band') or '')[:500],
+                        str(candidate.get('current_price_usd') if candidate.get('current_price_usd') is not None else '')[:120],
+                        str(candidate.get('premium_price_usd') if candidate.get('premium_price_usd') is not None else '')[:120],
+                        recorded_at,
+                    ),
+                )
+
+    def _service_factory_usage(self) -> Dict[str, List[Dict[str, Any]]]:
+        used: Dict[str, List[Dict[str, Any]]] = {}
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT params_json,state,created_at FROM jobs WHERE pack_id='service_offer_factory' ORDER BY created_at DESC"
+            ).fetchall()
+        for row in rows:
+            if str(row['state'] or '') == 'CANCELLED':
+                continue
+            try:
+                params = json.loads(row['params_json'] or '{}')
+            except Exception:
+                continue
+            sid = str(params.get('service_id') or '').strip()
+            if sid:
+                used.setdefault(sid, []).append({
+                    'state': str(row['state'] or ''),
+                    'created_at': str(row['created_at'] or ''),
+                })
+        return used
+
+    def _service_factory_open_count(self) -> int:
+        with self._connect() as con:
+            row = con.execute(
+                """SELECT COUNT(*) n FROM jobs
+                   WHERE pack_id='service_offer_factory'
+                     AND state IN ('QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED')"""
+            ).fetchone()
+        return int(row['n'] or 0)
+
+    def service_demand_snapshot(self, *, limit: int = 100) -> Dict[str, Any]:
+        limit = max(1, min(500, int(limit or 100)))
+        with self._connect() as con:
+            rows = [
+                dict(r) for r in con.execute(
+                    """SELECT * FROM service_demand_history
+                       ORDER BY recorded_at DESC,id DESC LIMIT ?""",
+                    (limit,),
+                ).fetchall()
+            ]
+        latest = {}
+        previous = {}
+        for row in rows:
+            sid = str(row.get('service_id') or '')
+            if not sid:
+                continue
+            if sid not in latest:
+                latest[sid] = row
+            elif sid not in previous:
+                previous[sid] = row
+        usage = self._service_factory_usage()
+        out_rows = []
+        for sid, row in latest.items():
+            old = previous.get(sid)
+            out = dict(row)
+            out['evidence_urls'] = json.loads(out.pop('evidence_json') or '[]')
+            out['score_delta'] = (
+                round(float(row.get('score') or 0) - float(old.get('score') or 0), 1)
+                if old else None
+            )
+            out['prepared_before'] = sid in usage
+            out['open_build'] = any(
+                x.get('state') in {'QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED'}
+                for x in usage.get(sid, [])
+            )
+            out_rows.append(out)
+        out_rows.sort(key=lambda x: (-float(x.get('score') or 0), str(x.get('service_id') or '')))
+        return {
+            'version': 1,
+            'services': out_rows,
+            'history_rows': len(rows),
+            'last_checked_at': out_rows[0].get('checked_at') if out_rows else None,
+            'truth_boundary': (
+                'Scores summarize public service demand, competition and fulfillment evidence. '
+                'They are not sales counts, conversion rates, revenue forecasts, or proof that our offer has buyers.'
+            ),
+        }
+
+    def _queue_service_offer_followup(self, mission_id: str | None):
+        mission = self._mission(mission_id)
+        if not mission or str(mission.get('status') or '') != 'COMPLETE':
+            return None
+        if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'service_demand_monitor':
+            return None
+        workspace = getattr(self.engine, 'workspace', None)
+        if workspace is None or not hasattr(workspace, 'root'):
+            return None
+        root = workspace.root(mission['id'])
+        ranking_path = root / 'output' / 'service_demand_rankings.json'
+        if not ranking_path.is_file():
+            self.store.event('SERVICE_DEMAND','service monitor completed without ranking JSON; no offer build queued',mission['id'])
+            return None
+        try:
+            ranking = json.loads(ranking_path.read_text(encoding='utf-8'))
+        except Exception as exc:
+            self.store.event('SERVICE_DEMAND',f'invalid service demand JSON: {str(exc)[:300]}',mission['id'])
+            return None
+        if not isinstance(ranking, dict) or not isinstance(ranking.get('candidates'), list):
+            self.store.event('SERVICE_DEMAND','service ranking JSON missing candidates; no offer build queued',mission['id'])
+            return None
+
+        self._record_service_demand_snapshot(str(mission['id']), ranking)
+        cfg = self._service_monitor_config()
+        monitor = cfg.get('monitor') or {}
+        min_score = max(0, min(100, int(monitor.get('minimum_build_score') or 68)))
+        min_sources = max(1, int(monitor.get('minimum_distinct_public_sources') or 2))
+        max_open = max(1, int(monitor.get('max_offer_builds_preparing') or 2))
+        reopt_delta = max(1, int(monitor.get('reoptimize_score_delta') or 10))
+        if self._service_factory_open_count() >= max_open:
+            self.store.event('SERVICE_DEMAND',f'service offer factory hold: {max_open} offer build(s) already open',mission['id'])
+            return None
+
+        policy_services = {
+            str(x.get('id') or ''): x for x in (cfg.get('services') or [])
+            if isinstance(x, dict) and x.get('id')
+        }
+        usage = self._service_factory_usage()
+        history = self.service_demand_snapshot(limit=200)
+        deltas = {str(x.get('service_id') or ''): x.get('score_delta') for x in history.get('services') or []}
+        recommendation = ranking.get('recommendation') or {}
+        preferred = str(recommendation.get('top_service_id') or '').strip()
+        rows = [x for x in ranking.get('candidates') or [] if isinstance(x, dict)]
+        rows.sort(key=lambda x:(
+            0 if str(x.get('service_id') or '') == preferred else 1,
+            -float(x.get('score_0_100') or 0),
+            str(x.get('service_id') or ''),
+        ))
+        selected = None
+        reasons = []
+        for candidate in rows:
+            sid = str(candidate.get('service_id') or '').strip()
+            decision = str(candidate.get('decision') or '').upper()
+            try:
+                score = max(0.0,min(100.0,float(candidate.get('score_0_100') or 0)))
+            except Exception:
+                score = 0.0
+            sources = self._candidate_sources(candidate)
+            if not sid or sid not in policy_services:
+                reasons.append(f'{sid or "unknown"}: not in configured five-service catalog')
+                continue
+            if decision not in {'OPTIMIZE_NOW','OPTIMIZE_NEXT'}:
+                reasons.append(f'{sid}: decision={decision or "UNKNOWN"}')
+                continue
+            if score < min_score:
+                reasons.append(f'{sid}: score {score:.1f} below {min_score}')
+                continue
+            if len(sources) < min_sources:
+                reasons.append(f'{sid}: only {len(sources)} public evidence URL(s)')
+                continue
+            prior = usage.get(sid, [])
+            if prior:
+                delta = deltas.get(sid)
+                if delta is None or abs(float(delta)) < reopt_delta:
+                    reasons.append(f'{sid}: already prepared and score change below {reopt_delta}')
+                    continue
+            selected=(candidate,sid,score,sources,policy_services[sid])
+            break
+
+        if not selected:
+            self.store.event('SERVICE_DEMAND','no service met the current auto-optimization gate',mission['id'],reasons=reasons[:12])
+            return None
+
+        candidate,sid,score,sources,policy = selected
+        evidence=(
+            'DEMAND/SUPPLY SIGNALS ONLY; NOT SALES OR CONVERSION COUNTS.\n'
+            + str(candidate.get('evidence_summary') or '').strip() + '\n'
+            + 'Visible competition: ' + str(candidate.get('visible_competition') or 'UNKNOWN') + '\n'
+            + 'Visible price band: ' + str(candidate.get('visible_price_band') or 'UNKNOWN') + '\n'
+            + '\n'.join(f'SOURCE: {u}' for u in sources)
+        )
+        params={
+            'service_id':sid,
+            'service_name':str(candidate.get('service_name') or policy.get('name') or sid)[:240],
+            'current_price':str(candidate.get('current_price_usd') if candidate.get('current_price_usd') is not None else policy.get('current_public_price_usd')),
+            'premium_price':str(candidate.get('premium_price_usd') if candidate.get('premium_price_usd') is not None else policy.get('premium_custom_price_usd') or 'none'),
+            'channels':', '.join(str(x) for x in (candidate.get('channels') or policy.get('channels') or [])),
+            'score':str(round(score,1)),
+            'evidence':evidence[:12000],
+            'optimization_brief':str(candidate.get('optimization_brief') or candidate.get('differentiation') or policy.get('positioning') or '')[:5000],
+            'hard_limits':'\n'.join('- '+str(x) for x in (policy.get('hard_limits') or []))[:5000],
+        }
+        job=self.enqueue(
+            'service_offer_factory',params,[],priority=82,
+            idempotency_key=f'service-offer-factory:{sid}:{mission["id"]}',
+        )
+        self.store.event(
+            'SERVICE_DEMAND',
+            f'queued service offer optimization for {sid} from monitor {mission["id"][:8]}',
+            mission['id'],job_id=job.get('id'),service_id=sid,score=score,evidence_urls=sources,
+        )
+        return job
+
     def _etsy_monitor_config(self) -> Dict[str, Any]:
         path = self.path.parent.parent / 'config' / 'etsy_demand_monitor.json'
         if not path.is_file():
@@ -1195,6 +1463,7 @@ class AutomationQueue:
         passive_followups = []
         distribution_packets = []
         etsy_product_followups = []
+        service_offer_followups = []
         with self._connect() as con:
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED')").fetchall()
             for row in rows:
@@ -1214,6 +1483,11 @@ class AutomationQueue:
                     and mission is not None
                     and str(mission.get('status') or '') == 'COMPLETE'
                 )
+                should_service_follow = (
+                    str(row['pack_id'] or '') == 'service_demand_monitor'
+                    and mission is not None
+                    and str(mission.get('status') or '') == 'COMPLETE'
+                )
                 self._reconcile_row(con, row)
                 if should_follow:
                     passive_followups.append(str(row['mission_id'] or ''))
@@ -1221,6 +1495,8 @@ class AutomationQueue:
                     distribution_packets.append(str(row['mission_id'] or ''))
                 if should_etsy_follow:
                     etsy_product_followups.append(str(row['mission_id'] or ''))
+                if should_service_follow:
+                    service_offer_followups.append(str(row['mission_id'] or ''))
         for mission_id in passive_followups:
             self._queue_passive_distribution_followup(mission_id)
             self._queue_passive_content_followup(mission_id)
@@ -1228,6 +1504,8 @@ class AutomationQueue:
             self._ensure_passive_publish_packet(mission_id)
         for mission_id in etsy_product_followups:
             self._queue_etsy_product_followup(mission_id)
+        for mission_id in service_offer_followups:
+            self._queue_service_offer_followup(mission_id)
 
     def _sched_event(self, kind, schedule_id, job_id, message, con=None):
         owns = con is None
