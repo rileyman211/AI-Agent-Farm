@@ -1,3 +1,5 @@
+> ARCHIVED OFFER WARNING 2026-10-08: This earlier plan is superseded by docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md and config/price_marketing_multimarket_gold_standard_v1.json. Do not publish legacy $20/$40 plans or treat Upwork as fully forbidden; prepare Project Catalog drafts but require approval before actual submissions or paid Connects.
+
 # Fiverr + Etsy Same-Day Launch Plan
 
 ## Goal
