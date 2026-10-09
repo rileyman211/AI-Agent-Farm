@@ -83,7 +83,9 @@
       "workflow_ids": [
         "passive_income_factory",
         "passive_distribution_prep",
-        "fiverr_etsy_launch"
+        "fiverr_etsy_launch",
+        "etsy_demand_monitor",
+        "etsy_production"
       ],
       "agent_ids": [
         "oracle"
@@ -97,7 +99,9 @@
       "workflow_ids": [
         "passive_income_factory",
         "passive_distribution_prep",
-        "fiverr_etsy_launch"
+        "fiverr_etsy_launch",
+        "etsy_demand_monitor",
+        "etsy_production"
       ],
       "agent_ids": [
         "vector"
@@ -111,7 +115,9 @@
       "workflow_ids": [
         "passive_income_factory",
         "passive_distribution_prep",
-        "fiverr_etsy_launch"
+        "fiverr_etsy_launch",
+        "etsy_demand_monitor",
+        "etsy_production"
       ],
       "agent_ids": [
         "forge"
@@ -125,7 +131,9 @@
       "workflow_ids": [
         "passive_income_factory",
         "passive_distribution_prep",
-        "fiverr_etsy_launch"
+        "fiverr_etsy_launch",
+        "etsy_demand_monitor",
+        "etsy_production"
       ],
       "agent_ids": [
         "watchdog"
