@@ -892,6 +892,90 @@
           "max_length": 500
         }
       ]
+    },
+    {
+      "id": "etsy_demand_monitor",
+      "label": "Etsy Demand Scout",
+      "description": "Recurring read-only Etsy market scout that ranks buildable original digital products from current public demand and competition evidence.",
+      "enabled": true,
+      "workflow_id": "etsy_demand_monitor",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 90000,
+      "stage_token_limit": 26000,
+      "title_template": "Etsy Demand Scout — {focus}",
+      "brief_template": "CONTINUOUS ETSY DEMAND SCOUT.\\nFOCUS: {focus}\\nMAX CANDIDATES: {max_candidates}\\n\\nRead config/etsy_demand_monitor.json as policy and seed candidates, then use CURRENT public Etsy evidence. The mission is to discover what appears to have real buyer activity and what ULTRON can truthfully manufacture as an original instant digital product. Review counts, bestseller badges, result counts and public item reviews are demand signals only—not sales counts or guaranteed velocity. Compare competition breadth, visible pricing, buyer-review evidence, product format, differentiation opportunity and our physical build capability. Favor narrow service-business niches where SVG/PNG/PDF/CSV/XLSX/ZIP output creates a useful product. Do not copy competitor text/design/files. No Canva claim unless a real Canva-editable asset exists. No PLR/MRR packs, legal-contract templates, medical-result claims, login, seller-only Marketplace Insights, fee authorization, publication or sales claims. Produce the exact workflow outputs and rank only evidence-backed opportunities.",
+      "parameters": [
+        {
+          "name": "focus",
+          "label": "Demand research focus",
+          "required": false,
+          "default": "Find current Etsy digital-product opportunities ULTRON can build and sell, prioritizing narrow service-business niches plus any newly emerging adjacent categories.",
+          "max_length": 1600
+        },
+        {
+          "name": "max_candidates",
+          "label": "Max ranked candidates",
+          "required": false,
+          "default": "12",
+          "max_length": 3
+        }
+      ]
+    },
+    {
+      "id": "etsy_product_factory",
+      "label": "Etsy Product Factory",
+      "description": "Build one evidence-backed original Etsy instant-download product and listing packet; stop for owner review before publication or fees.",
+      "enabled": true,
+      "workflow_id": "etsy_production",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 110000,
+      "stage_token_limit": 30000,
+      "title_template": "Etsy Product Factory — {product_name}",
+      "brief_template": "ETSY ORIGINAL DIGITAL PRODUCT FACTORY.\\nCANDIDATE ID: {candidate_id}\\nPRODUCT: {product_name}\\nNICHE: {niche}\\nDEMAND SCORE: {score}\\nTARGET TEST PRICE: {target_price}\\nBUILD FORMATS: {build_formats}\\nCURRENT PUBLIC EVIDENCE:\\n{evidence}\\n\\nDIFFERENTIATION / BUILD BRIEF:\\n{build_brief}\\n\\nBuild an ORIGINAL instant-download product that matches only formats ULTRON can physically generate and QA. Prefer SVG source layouts + rendered PNG previews + PDF instructions/checklists + CSV content libraries where appropriate. If a spreadsheet is promised, generate the real XLSX/CSV and validate formulas/file structure. Never claim Canva, stock photography, PLR/MRR, legal templates, client results, rankings, leads or sales unless physically/evidentially true. Competitor evidence proves only market structure/demand signals; never copy wording, visual layout or files. Create output/product_brief.md, output/listing_draft.md, output/buyer_instructions.md, output/license.md, output/editability_check.md and all promised buyer files. Package a truthful buyer ZIP and QA it. Stop at human approval before any Etsy listing publication, setup/listing fee, tax/identity/payout action, terms acceptance or price change. A prepared product is not a live listing or sale.",
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "required": true,
+          "max_length": 120
+        },
+        {
+          "name": "product_name",
+          "required": true,
+          "max_length": 240
+        },
+        {
+          "name": "niche",
+          "required": true,
+          "max_length": 200
+        },
+        {
+          "name": "score",
+          "required": true,
+          "max_length": 5
+        },
+        {
+          "name": "target_price",
+          "required": true,
+          "max_length": 20
+        },
+        {
+          "name": "build_formats",
+          "required": true,
+          "max_length": 500
+        },
+        {
+          "name": "evidence",
+          "required": true,
+          "max_length": 10000
+        },
+        {
+          "name": "build_brief",
+          "required": true,
+          "max_length": 5000
+        }
+      ]
     }
   ]
 }
