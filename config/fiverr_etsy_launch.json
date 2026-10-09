@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "status": "CAPITAL_FLEXIBLE_LAUNCH_REVIEW",
   "account_email": "pricemarketing727@gmail.com",
   "objective": "Get one source-backed service Gig live and one truly finished instant-download digital product listed, then pursue a small set of evidence-verified Upwork proposals. Startup fees eligible for approval, but no automatic payment.",
@@ -13,18 +13,25 @@
     "proposed_gigs": [
       {
         "id": "contractor_local_seo",
-        "name": "One-location Local SEO and Google Business Profile",
-        "public_basic_usd": 125,
-        "custom_offer_premium_usd": 350,
-        "basic_target_hours": 1.25,
-        "premium_max_hours": 3.5,
-        "no_website_edits": true
+        "name": "One-location GBP/Local SEO Audit",
+        "public_basic_usd": 99,
+        "custom_offer_premium_usd": 299,
+        "public_package_mode": "SINGLE_BASIC",
+        "basic_target_hours": 1,
+        "premium_max_hours": 3,
+        "scope": "Read-only 2-page five-fix audit vs manager-authorized up-to-five live profile updates and a change log; no website edits or ranking claims.",
+        "launch_status": "OWNER_REVIEW_BEFORE_PUBLISH"
       },
       {
         "id": "local_promo_copy_pack",
         "name": "Local Business Promotional Copy",
-        "public_basic_usd": 59,
-        "custom_offer_premium_usd": 149
+        "public_basic_usd": 49,
+        "custom_offer_premium_usd": 129,
+        "public_package_mode": "SINGLE_BASIC",
+        "basic_target_hours": 0.5,
+        "premium_max_hours": 1.25,
+        "scope": "3 captions, 1 GBP draft, 2 CTAs vs 8 captions, 3 GBP drafts, 1 email, 4 CTAs, seven-day plan; writing only, no graphics or posting.",
+        "launch_status": "OWNER_REVIEW_BEFORE_PUBLISH"
       }
     ],
     "human_gates": [
@@ -59,7 +66,15 @@
       "ai_workflow_audit"
     ],
     "package_display_policy": "Public single Basic package on each Gig + optional Premium Custom Offer. Fiverr documented pricing switch is one or three packages; do NOT claim native two-tier columns.",
-    "pricing_source": "config/fiverr_profile_operator.json and docs/PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md"
+    "pricing_source": "config/fiverr_profile_operator.json and docs/PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md",
+    "pricing_master": "docs/PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md",
+    "launch_gig_count": 2,
+    "held_gigs": [
+      "google_posts_review_copy",
+      "ai_workflow_audit"
+    ],
+    "pricing_caveat": "Real Fiverr competition shows cheaper offers; prices are test hypotheses, not sales-tested average. Fiverr seller 80% before tax. Exact buyer-facing publication requires user approval.",
+    "platform_display": "Official Fiverr docs describe one package or three; 2 commercial scopes represented by public Basic and on-request Custom Offer Premium."
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
