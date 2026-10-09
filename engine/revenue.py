@@ -773,46 +773,107 @@ class PriceMarketingRevenueOS:
             if pid:
                 imported_ids.append(pid)
                 created += 1 if was_created else 0
+
+        learning = self._conversion_learning_snapshot()
+        requested_limit = max(0, int(scout_row.get('auto_prepare_count') or 0))
+        effective_limit = requested_limit
+        learning_status = 'NOT_CONNECTED'
+        if learning is not None:
+            next_batch = learning.get('next_batch') or {}
+            learning_status = str(next_batch.get('status') or 'UNKNOWN')
+            try:
+                effective_limit = min(requested_limit, max(0, int(next_batch.get('max_new_drafts') or 0)))
+            except Exception:
+                effective_limit = 0
+
+        strong_fps = {x.get('fingerprint') for x in normalized.get('strong_leads', [])}
+        strong_pool = []
+        for pid in imported_ids:
+            p = self.get(pid)
+            if (
+                p.get('scout_fingerprint') in strong_fps
+                and not p.get('automation_job_id')
+                and p.get('crm_stage') == 'QUALIFIED'
+            ):
+                strong_pool.append(p)
+
+        selected, selection_plan = self._select_scout_preparation(strong_pool, effective_limit, learning)
+        selection_plan.update({
+            'learning_status': learning_status,
+            'requested_auto_prepare_count': requested_limit,
+            'effective_auto_prepare_count': effective_limit,
+            'review_backlog_gate_applied': learning is not None,
+        })
+
         counts = dict(normalized.get('counts') or {})
-        counts.update({'imported': len(imported_ids), 'new_prospects': created})
+        counts.update({
+            'imported': len(imported_ids),
+            'new_prospects': created,
+            'selected_for_preparation': len(selected),
+            'requested_auto_prepare_count': requested_limit,
+            'effective_auto_prepare_count': effective_limit,
+        })
         with self._connect() as con:
-            con.execute('UPDATE scout_runs SET mission_id=?, state=?, imported_at=?, counts_json=?, updated_at=? WHERE id=?',
-                        (mission_id, 'IMPORTED', utcnow(), json.dumps(counts), utcnow(), scout_row['id']))
+            con.execute(
+                'UPDATE scout_runs SET mission_id=?, state=?, imported_at=?, counts_json=?, updated_at=? WHERE id=?',
+                (mission_id, 'IMPORTED', utcnow(), json.dumps(counts), utcnow(), scout_row['id']),
+            )
+
         prepared = []
-        limit = max(0, int(scout_row.get('auto_prepare_count') or 0))
-        if limit:
-            strong_fps = {x.get('fingerprint') for x in normalized.get('strong_leads', [])}
-            ranked = []
-            for pid in imported_ids:
-                p = self.get(pid)
-                if p.get('scout_fingerprint') in strong_fps and not p.get('automation_job_id') and p.get('crm_stage') == 'QUALIFIED':
-                    ranked.append(p)
-            ranked.sort(key=lambda p: -float(p.get('marketing_need_score') or 0))
-            for p in ranked[:limit]:
-                try:
-                    prepared.append(self.enqueue(p['id'], priority=80)['job']['id'])
-                except Exception as exc:
-                    self.store.event('SCOUT', f"auto-prepare failed for {p.get('business_name')}: {exc}", mission_id, prospect_id=p['id'])
-        # Deterministic, non-sending asset handoff. A qualified Strong Lead creates
-        # an evidence-preserving request for Forge; it is not yet an asset or Gmail draft.
+        for p in selected:
+            try:
+                prepared.append(self.enqueue(p['id'], priority=80)['job']['id'])
+            except Exception as exc:
+                self.store.event(
+                    'SCOUT',
+                    f"auto-prepare failed for {p.get('business_name')}: {exc}",
+                    mission_id,
+                    prospect_id=p['id'],
+                )
+
+        # Deterministic, non-sending asset handoff. Only prospects selected by the
+        # same conversion-aware batch plan may create new source-backed asset requests.
         handoff = {'status': 'NOT_STAGED'}
         try:
             from tools.price_asset_handoff import stage_shortlist
             path = self.runs_dir / mission_id / 'workspace' / 'output' / 'prospect_shortlist.json'
+            selected_fps = {str(p.get('scout_fingerprint') or '') for p in selected if p.get('scout_fingerprint')}
+            asset_limit = min(8, len(selected))
             handoff = stage_shortlist(
-                path, self.db_path, self.db_path.parent / 'price_asset_handoff',
-                limit=min(8, max(1, int(scout_row.get('auto_prepare_count') or 8)))
+                path,
+                self.db_path,
+                self.db_path.parent / 'price_asset_handoff',
+                limit=asset_limit,
+                allowed_fingerprints=selected_fps,
             )
             self.store.event(
-                'SCOUT', f"Staged {len(handoff.get('staged') or [])} source-backed Price Marketing asset request(s)",
-                mission_id, status=handoff.get('status')
+                'SCOUT',
+                f"Staged {len(handoff.get('staged') or [])} source-backed Price Marketing asset request(s)",
+                mission_id,
+                status=handoff.get('status'),
+                conversion_learning_status=learning_status,
             )
         except Exception as exc:
-            handoff = {'status':'STAGING_FAILED','error':str(exc)}
+            handoff = {'status': 'STAGING_FAILED', 'error': str(exc)}
             self.store.event('SCOUT', f'asset request staging needs attention: {exc}', mission_id)
-        self.store.event('SCOUT', f"Imported {len(imported_ids)} verified prospect(s); auto-prepared {len(prepared)} sales pack(s)",
-                         mission_id, imported=len(imported_ids), prepared=len(prepared), counts=normalized.get('counts'))
-        return {'counts': normalized.get('counts'), 'imported_ids': imported_ids, 'prepared_job_ids': prepared}
+
+        self.store.event(
+            'SCOUT',
+            f"Imported {len(imported_ids)} verified prospect(s); selected {len(selected)}; auto-prepared {len(prepared)} sales pack(s)",
+            mission_id,
+            imported=len(imported_ids),
+            selected=len(selected),
+            prepared=len(prepared),
+            counts=normalized.get('counts'),
+            selection_plan=selection_plan,
+        )
+        return {
+            'counts': counts,
+            'imported_ids': imported_ids,
+            'prepared_job_ids': prepared,
+            'selection_plan': selection_plan,
+            'asset_handoff': handoff,
+        }
 
     def _reconcile_scouts(self, automation_snapshot: Dict[str, Any], missions: List[Dict[str, Any]]):
         jobs = {j.get('id'): j for j in automation_snapshot.get('jobs', [])}
