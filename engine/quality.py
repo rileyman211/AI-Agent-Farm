@@ -237,6 +237,48 @@ class QualityGate:
                 'generic output/deliverable.md cannot replace opportunity_rankings.md and tonight_plan.md',
             )
 
+        if mission.get('workflow_id') == 'fiverr_profile_quick_services':
+            # Host-owned contract: buyer-facing marketplace content must be both
+            # physical and consistent with actual delivered inventory and offer scope.
+            required = ['output/first_fiverr_gig.md', 'output/first_etsy_listing.md']
+            missing = [rel for rel in required if rel not in by_path]
+            self._check(
+                checks, 'marketplace_required_physical_files', not missing,
+                'both current marketplace approval drafts exist' if not missing
+                else 'missing required marketplace files: ' + ', '.join(missing),
+            )
+            uncovered = [rel for rel in required if rel not in inspected]
+            self._check(
+                checks, 'marketplace_watchdog_complete_coverage', not uncovered,
+                'WATCHDOG inspected both exact marketplace draft paths' if not uncovered
+                else 'WATCHDOG did not inspect: ' + ', '.join(uncovered),
+            )
+            if not missing:
+                ft = str(by_path['output/first_fiverr_gig.md'].get('preview') or '')
+                et = str(by_path['output/first_etsy_listing.md'].get('preview') or '')
+                violations = []
+                if not all(v in ft for v in ('$45', '$95', '$165')):
+                    violations.append('Fiverr promotional writing package price ladder differs from approved $45/$95/$165')
+                if not re.search(r'\b3\s+(?:social\s+)?captions\b', ft, re.I):
+                    violations.append('Basic Fiverr package must include 3 social captions')
+                if not re.search(r'\bGoogle\s+Business\b', ft, re.I):
+                    violations.append('Basic Fiverr package must include 1 Google Business post')
+                if re.search(r'(?:request|get|solicit)\s+(?:a\s+)?5.star\s+reviews?|5.star prompts?', ft, re.I):
+                    violations.append('biased 5-star review solicitation must not be offered')
+                if 'https://github.com/rileyman211/AI-Agent-Farm' in ft:
+                    violations.append('private repository cannot be advertised as public portfolio proof')
+                if not all(v in et for v in ('1080', '12', '24', 'SVG', 'PNG')):
+                    violations.append('Etsy description contradicts or omits verified 1080px/12/24 SVG/PNG asset inventory')
+                if re.search(r'\b600\s*[x×]\s*(?:600|1200)\b', et, re.I):
+                    violations.append('Etsy product files are 1080px wide, not 600px')
+                if re.search(r'\beditable\s+in\s+Canva\b|\bCanva\s+link\s+included\b|(?<!not )\bCanva\s+templates\b', et, re.I):
+                    violations.append('real delivered files are SVG/PNG, not Canva-editable templates')
+                self._check(
+                    checks, 'marketplace_buyer_truth_contract', not violations,
+                    'Fiverr/Etsy copy matches verified packages and file inventory'
+                    if not violations else '; '.join(violations),
+                )
+
         if mission.get('workflow_id') == 'price_marketing_scout':
             required = [
                 'intelligence/candidate_research.json', 'plans/prospect_screening.json',
