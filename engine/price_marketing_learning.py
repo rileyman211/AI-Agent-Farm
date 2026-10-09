@@ -253,9 +253,15 @@ class PriceMarketingConversionLearning:
         min_pos = int(cfg.get("minimum_positive_replies_for_priority_boost") or 2)
         min_sales = int(cfg.get("minimum_attributed_paid_sales_for_priority_boost") or 2)
         min_priority_sends = int(cfg.get("minimum_observed_sends_for_priority_boost") or min_rate)
+        exploration_share = min(0.5, max(0.0, float(cfg.get("exploration_share") or 0.25)))
+        outcome_weights = cfg.get("outcome_ranking_weights") or {}
+        qualified_segment_bonus = int(outcome_weights.get("qualified_segment") or 4)
+        qualified_offer_bonus = int(outcome_weights.get("qualified_offer") or 2)
+        suppressed_segment_penalty = abs(int(outcome_weights.get("suppressed_segment") or -4))
 
         suppressed_segments = []
         priority_segments = []
+        priority_offers = []
 
         def finalize(bucket: dict):
             sent = int(bucket.get("sent") or 0)
@@ -274,31 +280,82 @@ class PriceMarketingConversionLearning:
         offer_stats = [finalize(x) for x in by_offer.values()]
         segment_stats = [finalize(x) for x in by_segment.values()]
 
+        def qualify_priority(bucket: dict):
+            sent = int(bucket.get("sent") or 0)
+            has_signal = (
+                int(bucket.get("positive_replies") or 0) >= min_pos
+                or int(bucket.get("attributed_verified_sales") or 0) >= min_sales
+            )
+            bucket["priority_eligible"] = sent >= min_priority_sends and has_signal
+            bucket["priority_signal_state"] = (
+                "QUALIFIED_SIGNAL" if bucket["priority_eligible"]
+                else ("LOW_SAMPLE_SIGNAL" if has_signal else "NO_PRIORITY_SIGNAL")
+            )
+            return bucket
+
+        offer_stats = [qualify_priority(x) for x in offer_stats]
+        segment_stats = [qualify_priority(x) for x in segment_stats]
+
         for b in segment_stats:
             sent = int(b.get("sent") or 0)
             rate = b.get("positive_reply_rate")
             if sent >= min_suppress and rate is not None and rate < suppress_below and not b.get("attributed_verified_sales"):
                 suppressed_segments.append(b["key"])
-            has_signal = (
-                int(b.get("positive_replies") or 0) >= min_pos
-                or int(b.get("attributed_verified_sales") or 0) >= min_sales
-            )
-            b["priority_eligible"] = sent >= min_priority_sends and has_signal
-            b["priority_signal_state"] = (
-                "QUALIFIED_SIGNAL" if b["priority_eligible"]
-                else ("LOW_SAMPLE_SIGNAL" if has_signal else "NO_PRIORITY_SIGNAL")
-            )
             if b["priority_eligible"]:
                 priority_segments.append(b["key"])
+
+        for b in offer_stats:
+            if b["priority_eligible"]:
+                priority_offers.append(b["key"])
+
+        priority_segment_set = set(priority_segments)
+        priority_offer_set = set(priority_offers)
+        suppressed_segment_set = set(suppressed_segments)
+        for item in rows:
+            segment = _text(item.get("segment") or "unknown", 120)
+            offer_id = _text(item.get("selected_offer") or "unknown", 120)
+            adjustment = 0
+            reasons = []
+            if segment in priority_segment_set:
+                adjustment += qualified_segment_bonus
+                reasons.append("QUALIFIED_SEGMENT")
+            if offer_id in priority_offer_set:
+                adjustment += qualified_offer_bonus
+                reasons.append("QUALIFIED_OFFER")
+            if segment in suppressed_segment_set:
+                adjustment -= suppressed_segment_penalty
+                reasons.append("SUPPRESSED_SEGMENT")
+            item["outcome_priority_adjustment"] = adjustment
+            item["adaptive_priority_score"] = int(item.get("baseline_priority_score") or 0) + adjustment
+            item["ranking_lane"] = (
+                "SUPPRESSED"
+                if segment in suppressed_segment_set
+                else ("EXPLOIT" if segment in priority_segment_set or offer_id in priority_offer_set else "EXPLORE")
+            )
+            item["ranking_reason"] = "+".join(reasons) if reasons else "BASELINE_EXPLORATION"
 
         cap = int(cfg.get("max_unapproved_review_backlog") or 7)
         room = max(0, cap - unapproved)
         new_cap = min(room, int(cfg.get("max_new_drafts_when_below_cap") or 3))
         batch_status = "PAUSED_REVIEW_BACKLOG" if unapproved >= cap else "ROOM_FOR_BOUNDED_TOP_UP"
 
+        has_qualified_exploitation = bool(priority_segment_set or priority_offer_set)
+        if new_cap <= 0:
+            exploit_slots = 0
+            exploration_slots = 0
+        elif not has_qualified_exploitation:
+            exploit_slots = 0
+            exploration_slots = new_cap
+        else:
+            exploration_slots = max(1, int(round(new_cap * exploration_share))) if exploration_share > 0 else 0
+            exploration_slots = min(new_cap, exploration_slots)
+            exploit_slots = new_cap - exploration_slots
+
         ranked = sorted(
             rows,
             key=lambda x: (
+                1 if x.get("ranking_lane") == "SUPPRESSED" else 0,
+                -int(x.get("adaptive_priority_score") or 0),
                 -int(x.get("baseline_priority_score") or 0),
                 x.get("business") or "",
             ),
@@ -316,18 +373,37 @@ class PriceMarketingConversionLearning:
         )
 
         return {
-            "version": 1,
+            "version": 2,
             "mode": cfg.get("mode") or "OBSERVED_OUTCOME_LEARNING_ONLY",
             "review_queue": ranked,
             "offer_stats": sorted(offer_stats, key=lambda x: x["key"]),
             "segment_stats": sorted(segment_stats, key=lambda x: x["key"]),
-            "priority_segments": sorted(set(priority_segments)),
-            "suppressed_segments": sorted(set(suppressed_segments)),
+            "priority_segments": sorted(priority_segment_set),
+            "priority_offers": sorted(priority_offer_set),
+            "suppressed_segments": sorted(suppressed_segment_set),
+            "adaptive_ranking": {
+                "mode": "OUTCOME_INFORMED_WITH_EXPLORATION",
+                "exploration_share": exploration_share,
+                "qualified_segment_bonus": qualified_segment_bonus,
+                "qualified_offer_bonus": qualified_offer_bonus,
+                "suppressed_segment_penalty": suppressed_segment_penalty,
+                "exploit_slots": exploit_slots,
+                "exploration_slots": exploration_slots,
+                "exploit_segments": sorted(priority_segment_set),
+                "exploit_offers": sorted(priority_offer_set),
+                "rule": (
+                    "Only minimum-sample qualified outcome signals can boost ranking. "
+                    "A fixed exploration share is reserved whenever qualified exploitation exists; "
+                    "low-sample signals never receive an outcome boost."
+                ),
+            },
             "next_batch": {
                 "status": batch_status,
                 "unapproved_review_backlog": unapproved,
                 "backlog_cap": cap,
                 "max_new_drafts": new_cap,
+                "exploit_slots": exploit_slots,
+                "exploration_slots": exploration_slots,
                 "reason": (
                     "Review existing unapproved drafts before generating more."
                     if batch_status == "PAUSED_REVIEW_BACKLOG"
@@ -349,6 +425,7 @@ class PriceMarketingConversionLearning:
             },
             "truth_boundary": (
                 "Conversion learning uses observed sends/replies and exact-attributed verified payments only. "
-                "No-send drafts do not create conversion evidence, and insufficient samples cannot suppress a segment."
+                "No-send drafts do not create conversion evidence, insufficient samples cannot suppress a segment, "
+                "and low-sample signals cannot alter outcome-informed ranking."
             ),
         }
