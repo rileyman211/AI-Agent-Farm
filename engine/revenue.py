@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import uuid
@@ -99,6 +100,17 @@ class PriceMarketingRevenueOS:
               error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS scout_runs_state ON scout_runs(state, updated_at DESC);
+            CREATE TABLE IF NOT EXISTS price_marketing_refill_state (
+              id INTEGER PRIMARY KEY CHECK(id=1),
+              last_tick_at TEXT,
+              last_status TEXT NOT NULL DEFAULT 'NEVER_RUN',
+              last_reason TEXT NOT NULL DEFAULT '',
+              last_decision_key TEXT NOT NULL DEFAULT '',
+              last_action_at TEXT,
+              last_scout_id TEXT,
+              detail_json TEXT NOT NULL DEFAULT '{}'
+            );
+            INSERT OR IGNORE INTO price_marketing_refill_state(id) VALUES(1);
             ''')
             self._ensure_columns(con)
 
@@ -147,6 +159,378 @@ class PriceMarketingRevenueOS:
                 'suppressed_segments': [],
                 'adaptive_ranking': {'mode': 'FAIL_CLOSED', 'exploration_share': 0.25},
             }
+
+    def _refill_config(self) -> Dict[str, Any]:
+        if not self.scout_policy:
+            return {}
+        raw = self.scout_policy.config.get('autonomous_refill') or {}
+        return raw if isinstance(raw, dict) else {}
+
+    def _read_refill_state(self) -> Dict[str, Any]:
+        with self._connect() as con:
+            row = con.execute('SELECT * FROM price_marketing_refill_state WHERE id=1').fetchone()
+        if not row:
+            return {'last_status': 'NEVER_RUN', 'detail': {}}
+        out = dict(row)
+        try:
+            out['detail'] = json.loads(out.pop('detail_json') or '{}')
+        except Exception:
+            out['detail'] = {}
+        out.pop('id', None)
+        return out
+
+    def _write_refill_state(
+        self,
+        status: str,
+        reason: str,
+        *,
+        detail: Dict[str, Any] | None = None,
+        decision_key: str | None = None,
+        scout_id: str | None = None,
+        touch_action: bool = False,
+    ) -> Dict[str, Any]:
+        now = utcnow()
+        with self._connect() as con:
+            current = con.execute('SELECT * FROM price_marketing_refill_state WHERE id=1').fetchone()
+            current = dict(current) if current else {}
+            last_decision_key = current.get('last_decision_key') or ''
+            last_action_at = current.get('last_action_at')
+            last_scout_id = current.get('last_scout_id')
+            if decision_key is not None:
+                last_decision_key = str(decision_key)
+            if touch_action:
+                last_action_at = now
+            if scout_id is not None:
+                last_scout_id = str(scout_id)
+            con.execute(
+                '''INSERT INTO price_marketing_refill_state(
+                     id,last_tick_at,last_status,last_reason,last_decision_key,last_action_at,last_scout_id,detail_json
+                   ) VALUES(1,?,?,?,?,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET
+                     last_tick_at=excluded.last_tick_at,last_status=excluded.last_status,last_reason=excluded.last_reason,
+                     last_decision_key=excluded.last_decision_key,last_action_at=excluded.last_action_at,
+                     last_scout_id=excluded.last_scout_id,detail_json=excluded.detail_json''',
+                (
+                    now,
+                    str(status or '')[:100],
+                    str(reason or '')[:1000],
+                    last_decision_key,
+                    last_action_at,
+                    last_scout_id,
+                    json.dumps(detail or {}, sort_keys=True),
+                ),
+            )
+        return self.refill_snapshot()
+
+    @staticmethod
+    def _refill_decision_key(learning: Dict[str, Any]) -> str:
+        next_batch = learning.get('next_batch') or {}
+        payload = {
+            'status': str(next_batch.get('status') or ''),
+            'unapproved_review_backlog': int(next_batch.get('unapproved_review_backlog') or 0),
+            'backlog_cap': int(next_batch.get('backlog_cap') or 0),
+            'max_new_drafts': int(next_batch.get('max_new_drafts') or 0),
+            'priority_segments': sorted(str(x) for x in (learning.get('priority_segments') or [])),
+            'priority_offers': sorted(str(x) for x in (learning.get('priority_offers') or [])),
+            'suppressed_segments': sorted(str(x) for x in (learning.get('suppressed_segments') or [])),
+        }
+        return hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        ).hexdigest()[:24]
+
+    def _open_refill_scouts(self) -> List[Dict[str, Any]]:
+        terminal = {'FAILED', 'PAUSED', 'CANCELLED', 'IMPORTED', 'NEEDS_ATTENTION'}
+        rows = self.scout_runs(limit=100)
+        return [
+            row for row in rows
+            if not row.get('imported_at') and str(row.get('state') or '').upper() not in terminal
+        ]
+
+    def _eligible_refill_prospects(self) -> List[Dict[str, Any]]:
+        with self._connect() as con:
+            rows = con.execute(
+                '''SELECT * FROM prospects
+                   WHERE crm_stage='QUALIFIED'
+                     AND COALESCE(lead_classification,'')='Strong Lead'
+                     AND automation_job_id IS NULL
+                   ORDER BY COALESCE(adaptive_scout_score,marketing_need_score,0) DESC,
+                            COALESCE(marketing_need_score,0) DESC,
+                            business_name ASC
+                   LIMIT 100'''
+            ).fetchall()
+        return [self._row(row) for row in rows]
+
+    def _stage_refill_assets(self, selected: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if not selected or not self.runs_dir:
+            return []
+        grouped: Dict[str, set[str]] = {}
+        for p in selected:
+            mission_id = str(p.get('source_scout_mission_id') or '').strip()
+            fingerprint = str(p.get('scout_fingerprint') or '').strip()
+            if mission_id and fingerprint:
+                grouped.setdefault(mission_id, set()).add(fingerprint)
+        if not grouped:
+            return []
+        from tools.price_asset_handoff import stage_shortlist
+        results = []
+        for mission_id, fingerprints in sorted(grouped.items()):
+            path = self.runs_dir / mission_id / 'workspace' / 'output' / 'prospect_shortlist.json'
+            if not path.is_file():
+                results.append({
+                    'mission_id': mission_id,
+                    'status': 'SOURCE_SHORTLIST_MISSING',
+                    'selected': len(fingerprints),
+                })
+                continue
+            try:
+                result = stage_shortlist(
+                    path,
+                    self.db_path,
+                    self.db_path.parent / 'price_asset_handoff',
+                    limit=min(20, len(fingerprints)),
+                    allowed_fingerprints=fingerprints,
+                )
+                results.append({
+                    'mission_id': mission_id,
+                    'status': result.get('status'),
+                    'selected': len(fingerprints),
+                    'staged': len(result.get('staged') or []),
+                    'skipped': len(result.get('skipped') or []),
+                })
+            except Exception as exc:
+                results.append({
+                    'mission_id': mission_id,
+                    'status': 'STAGING_FAILED',
+                    'selected': len(fingerprints),
+                    'error': str(exc)[:300],
+                })
+        return results
+
+    def _fresh_refill_categories(self, learning: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+        mapping = cfg.get('segment_categories') or {}
+        categories = []
+        for segment in learning.get('priority_segments') or []:
+            value = str(mapping.get(str(segment)) or '').strip()
+            if value and value not in categories:
+                categories.append(value)
+        if categories:
+            return ', '.join(categories)[:600]
+        return str(
+            cfg.get('default_categories')
+            or 'restaurants, catering, local services, auto repair, contractors, local retail'
+        )[:600]
+
+    def refill_snapshot(self) -> Dict[str, Any]:
+        cfg = self._refill_config()
+        state = self._read_refill_state()
+        try:
+            eligible_count = len(self._eligible_refill_prospects())
+        except Exception:
+            eligible_count = 0
+        try:
+            open_scouts = self._open_refill_scouts()
+        except Exception:
+            open_scouts = []
+        return {
+            'version': 1,
+            'enabled': bool(cfg.get('enabled', False)),
+            'live_research_available': self.live_research,
+            'check_interval_seconds': max(15, int(cfg.get('check_interval_seconds') or 60)),
+            'min_hours_between_fresh_scouts': max(1, int(cfg.get('min_hours_between_fresh_scouts') or 12)),
+            'eligible_existing_strong_leads': eligible_count,
+            'open_scouts': [
+                {
+                    'id': row.get('id'),
+                    'job_id': row.get('job_id'),
+                    'state': row.get('state'),
+                    'area': row.get('area'),
+                    'created_at': row.get('created_at'),
+                }
+                for row in open_scouts[:10]
+            ],
+            'state': state,
+            'truth_boundary': (
+                'Autonomous refill may reuse verified Strong Leads or start one bounded research scout. '
+                'It never authorizes external email, publication, spending, purchases, applications, or contracts.'
+            ),
+        }
+
+    def autonomous_refill_tick(self) -> Dict[str, Any]:
+        cfg = self._refill_config()
+        if not bool(cfg.get('enabled', False)):
+            return self._write_refill_state('DISABLED', 'Autonomous refill is disabled by configuration.')
+
+        learning = self._conversion_learning_snapshot()
+        if not learning:
+            return self._write_refill_state(
+                'HOLD_NO_LEARNING_PROVIDER',
+                'Conversion learning is not connected; fail closed.',
+            )
+
+        next_batch = learning.get('next_batch') or {}
+        status = str(next_batch.get('status') or '')
+        try:
+            capacity = max(0, int(next_batch.get('max_new_drafts') or 0))
+        except Exception:
+            capacity = 0
+        if status in {'PAUSED_REVIEW_BACKLOG', 'LEARNING_UNAVAILABLE'} or capacity <= 0:
+            return self._write_refill_state(
+                'PAUSED_REVIEW_BACKLOG' if status == 'PAUSED_REVIEW_BACKLOG' else 'HOLD_NO_CAPACITY',
+                'No Price Marketing acquisition capacity is currently available.',
+                detail={
+                    'learning_status': status,
+                    'max_new_drafts': capacity,
+                    'unapproved_review_backlog': int(next_batch.get('unapproved_review_backlog') or 0),
+                    'backlog_cap': int(next_batch.get('backlog_cap') or 0),
+                },
+            )
+
+        decision_key = self._refill_decision_key(learning)
+        prior = self._read_refill_state()
+        if str(prior.get('last_decision_key') or '') == decision_key:
+            return self._write_refill_state(
+                'NO_CHANGE_ALREADY_ACTED',
+                'This exact conversion-learning capacity state already produced one refill action.',
+                detail={'decision_key': decision_key, 'max_new_drafts': capacity},
+            )
+
+        retry_minutes = max(5, int(cfg.get('error_retry_minutes') or 30))
+        if str(prior.get('last_status') or '') == 'ERROR' and prior.get('last_action_at'):
+            prior_dt = self._parse_iso(prior.get('last_action_at'))
+            if prior_dt and datetime.now(timezone.utc) < prior_dt + timedelta(minutes=retry_minutes):
+                return self._write_refill_state(
+                    'HOLD_ERROR_RETRY_COOLDOWN',
+                    'The previous refill attempt failed; bounded retry cooldown is still active.',
+                    detail={'retry_minutes': retry_minutes, 'decision_key': decision_key},
+                )
+
+        open_scouts = self._open_refill_scouts()
+        if open_scouts:
+            return self._write_refill_state(
+                'HOLD_SCOUT_ALREADY_OPEN',
+                'A Price Marketing scout is already unresolved; no duplicate scout or refill action was started.',
+                detail={
+                    'decision_key': decision_key,
+                    'open_scout_ids': [x.get('id') for x in open_scouts[:10]],
+                    'max_new_drafts': capacity,
+                },
+            )
+
+        existing = self._eligible_refill_prospects()
+        selected, plan = self._select_scout_preparation(existing, capacity, learning)
+        if selected:
+            prepared = []
+            failures = []
+            prepared_prospects = []
+            for p in selected:
+                try:
+                    job = self.enqueue(p['id'], priority=80)['job']
+                    prepared.append(str(job.get('id') or ''))
+                    prepared_prospects.append(self.get(p['id']))
+                except Exception as exc:
+                    failures.append({
+                        'prospect_id': p.get('id'),
+                        'business_name': p.get('business_name'),
+                        'error': str(exc)[:300],
+                    })
+            if prepared:
+                asset_results = self._stage_refill_assets(prepared_prospects)
+                detail = {
+                    'decision_key': decision_key,
+                    'selection_plan': plan,
+                    'prepared_job_ids': prepared,
+                    'failures': failures,
+                    'asset_handoff': asset_results,
+                }
+                self.store.event(
+                    'SCOUT_REFILL',
+                    f'Autonomous refill reused {len(prepared)} existing verified Strong Lead(s)',
+                    prepared=len(prepared),
+                    decision_key=decision_key,
+                )
+                return self._write_refill_state(
+                    'PREPARED_EXISTING',
+                    'Reused verified Strong Leads before fresh discovery.',
+                    detail=detail,
+                    decision_key=decision_key,
+                    touch_action=True,
+                )
+            return self._write_refill_state(
+                'ERROR',
+                'Existing Strong Leads were selected but every preparation attempt failed.',
+                detail={'decision_key': decision_key, 'selection_plan': plan, 'failures': failures},
+                touch_action=True,
+            )
+
+        if not self.live_research:
+            return self._write_refill_state(
+                'HOLD_NO_LIVE_RESEARCH',
+                'No reusable Strong Lead exists and live research is unavailable.',
+                detail={'decision_key': decision_key, 'max_new_drafts': capacity},
+            )
+
+        min_hours = max(1, int(cfg.get('min_hours_between_fresh_scouts') or 12))
+        recent = self.scout_runs(limit=1)
+        if recent:
+            last_dt = self._parse_iso(recent[0].get('created_at'))
+            if last_dt:
+                next_allowed = last_dt + timedelta(hours=min_hours)
+                if datetime.now(timezone.utc) < next_allowed:
+                    return self._write_refill_state(
+                        'HOLD_FRESH_SCOUT_COOLDOWN',
+                        'No reusable Strong Lead exists, but the fresh-scout cooldown is still active.',
+                        detail={
+                            'decision_key': decision_key,
+                            'last_scout_id': recent[0].get('id'),
+                            'next_fresh_scout_after': next_allowed.isoformat().replace('+00:00', 'Z'),
+                            'min_hours_between_fresh_scouts': min_hours,
+                        },
+                    )
+
+        quantity = max(1, min(
+            self.scout_policy.max_quantity if self.scout_policy else 50,
+            int(cfg.get('fresh_scout_quantity') or 12),
+        ))
+        categories = self._fresh_refill_categories(learning, cfg)
+        try:
+            scout = self.start_scout(
+                self.scout_policy.config.get('default_area') if self.scout_policy else 'Pinellas County, FL',
+                quantity,
+                categories,
+                capacity,
+                priority=90,
+            )
+        except Exception as exc:
+            return self._write_refill_state(
+                'ERROR',
+                'Fresh refill scout could not be started.',
+                detail={'decision_key': decision_key, 'error': str(exc)[:500]},
+                touch_action=True,
+            )
+
+        self.store.event(
+            'SCOUT_REFILL',
+            'Autonomous refill started one bounded Price Marketing scout',
+            scout_run_id=scout.get('id'),
+            decision_key=decision_key,
+            requested_count=quantity,
+            auto_prepare_count=capacity,
+        )
+        return self._write_refill_state(
+            'STARTED_FRESH_SCOUT',
+            'No reusable Strong Lead was available, so one bounded fresh scout was started.',
+            detail={
+                'decision_key': decision_key,
+                'scout_id': scout.get('id'),
+                'job_id': scout.get('job_id'),
+                'quantity': quantity,
+                'categories': categories,
+                'auto_prepare_count': capacity,
+            },
+            decision_key=decision_key,
+            scout_id=scout.get('id'),
+            touch_action=True,
+        )
 
     @staticmethod
     def _conversion_rank_meta(prospect: Dict[str, Any], learning: Dict[str, Any] | None):
