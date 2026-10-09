@@ -96,7 +96,7 @@ def default_state():
     return {
         'version': '0.50', 'booted_at': utcnow(), 'event_seq': 0,
         'missions': [], 'events': [], 'agents': [],
-        'runtime': {'mode': MODE, 'event_stream': True, 'workspace_tools': True, 'watcher': True, 'semantic_ingestion': True, 'provider_bridge': provider.name if 'provider' in globals() else MODE, 'native_provider_projection': MODE == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'agent_supervisor': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'client_conversion_os': True, 'truthful_signed_paid_attestations': True, 'client_onboarding_gate': True, 'fulfillment_kickoff_queue': True, 'digital_marketplace_truth_ledger': True, 'money_lane_control_plane': True, 'live_commander_launch_desk': True, 'canonical_lane_merge': True, 'revision_acceptance_gate': True, 'client_delivery_packets': True, 'content_publication_desk': True, 'affiliate_truth_ledger': True, 'external_evidence_vault': True, 'active_cash_engine': True, 'non_price_cash_first': True, 'active_cash_buyer_scout': True, 'buyer_scout_auto_import': True, 'autonomous_buyer_scout': True, 'cash_closer_desk': True, 'human_approved_outreach': True, 'outcome_informed_price_marketing_ranking': True, 'autonomous_price_marketing_refill': True, 'price_marketing_conversion_learning': True, 'exact_draft_send_approval_gate': True, 'connector_handoff_bridge': True, 'gmail_draft_handoff': True, 'provider_id_sync': True, 'payment_close_router': True, 'verified_paid_fulfillment': True, 'connector_work_queue': True, 'connector_receipt_gate': True, 'payment_connector_bridge': True, 'stripe_payment_links_bridge': True, 'stripe_settlement_receipt_bridge': True, 'stripe_settlement_reconciliation': True, 'stripe_payout_observation_journal': True, 'idempotent_paid_fulfillment': True, 'direct_stripe_sales_router': True, 'morning_launch_queue': True, 'commander_one_prompt': True, 'commander_build_only': True, 'passive_publication_truth_ledger': True},
+        'runtime': {'mode': MODE, 'event_stream': True, 'workspace_tools': True, 'watcher': True, 'semantic_ingestion': True, 'provider_bridge': provider.name if 'provider' in globals() else MODE, 'native_provider_projection': MODE == 'starnet', 'deterministic_quality_gate': True, 'evidence_lineage': True, 'token_budgets': True, 'crash_recovery': True, 'delivery_policy': 'human_approved_shipping', 'persistent_memory': True, 'research_evidence_ledger': True, 'human_approval_gate': True, 'shipping_agent': True, 'floor_roles': 5, 'commander_power_console': True, 'host_tool_broker': True, 'controlled_external_actions': True, 'external_action_double_approval': True, 'action_recipe_bay': True, 'raw_external_actions_enabled': False, 'generic_external_actions_disabled': True, 'host_shell_is_not_a_sandbox': True, 'workflow_packs': True, 'automation_queue': True, 'durable_scheduler': True, 'agent_supervisor': True, 'scheduler_never_auto_approves': True, 'price_marketing_revenue_os': True, 'sales_crm': True, 'revenue_review_inbox': True, 'live_prospect_scout': True, 'prospect_false_positive_second_pass': True, 'auto_sales_pack_from_scout': True, 'revenue_launch_doctor': True, 'active_oracle_web_probe': True, 'commander_revenue_inbox': True, 'field_visit_logging': True, 'follow_up_due_queue': True, 'batch_sales_pack_review': True, 'client_conversion_os': True, 'truthful_signed_paid_attestations': True, 'client_onboarding_gate': True, 'fulfillment_kickoff_queue': True, 'digital_marketplace_truth_ledger': True, 'money_lane_control_plane': True, 'live_commander_launch_desk': True, 'canonical_lane_merge': True, 'revision_acceptance_gate': True, 'client_delivery_packets': True, 'content_publication_desk': True, 'affiliate_truth_ledger': True, 'external_evidence_vault': True, 'active_cash_engine': True, 'non_price_cash_first': True, 'active_cash_buyer_scout': True, 'buyer_scout_auto_import': True, 'autonomous_buyer_scout': True, 'cash_closer_desk': True, 'human_approved_outreach': True, 'outcome_informed_price_marketing_ranking': True, 'autonomous_price_marketing_refill': True, 'etsy_continuous_demand_factory': True, 'price_marketing_conversion_learning': True, 'exact_draft_send_approval_gate': True, 'connector_handoff_bridge': True, 'gmail_draft_handoff': True, 'provider_id_sync': True, 'payment_close_router': True, 'verified_paid_fulfillment': True, 'connector_work_queue': True, 'connector_receipt_gate': True, 'payment_connector_bridge': True, 'stripe_payment_links_bridge': True, 'stripe_settlement_receipt_bridge': True, 'stripe_settlement_reconciliation': True, 'stripe_payout_observation_journal': True, 'idempotent_paid_fulfillment': True, 'direct_stripe_sales_router': True, 'morning_launch_queue': True, 'commander_one_prompt': True, 'commander_build_only': True, 'passive_publication_truth_ledger': True},
         'metrics': {
             'runs': 0, 'completed': 0, 'failed': 0, 'cancelled': 0, 'revisions': 0, 'spend': 0.0,
             'input_tokens': 0, 'output_tokens': 0, 'tool_writes': 0, 'triggered': 0, 'ingested_files': 0, 'extracted_chars': 0, 'provider_events': 0, 'provider_tool_events': 0, 'quality_downgrades': 0, 'budget_failures': 0, 'recovered_missions': 0, 'approval_requests': 0, 'approvals': 0, 'approval_rejections': 0, 'approval_stale': 0, 'memories_committed': 0, 'memory_candidates': 0, 'evidence_sources': 0, 'tool_backed_sources': 0, 'power_grants': 0, 'power_revokes': 0, 'host_tool_requests': 0, 'host_tool_execs': 0, 'host_tool_denials': 0, 'external_action_plans': 0, 'external_action_approvals': 0, 'external_action_rejections': 0, 'external_action_execs': 0, 'external_action_failures': 0, 'external_action_uncertain': 0, 'action_recipe_plans': 0, 'raw_external_action_blocks': 0, 'automation_jobs_queued': 0, 'automation_jobs_started': 0, 'automation_schedule_fires': 0,
@@ -225,6 +225,96 @@ fulfillment = FulfillmentService(automation)
 client_projects = ClientProjects(automation, fulfillment, store, workspace)
 client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery')
 automation.start()
+
+def _ensure_etsy_demand_lane():
+    path = CONFIG / 'etsy_demand_monitor.json'
+    try:
+        cfg = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+    except Exception as exc:
+        store.event('ETSY_DEMAND', f'Etsy demand monitor config unreadable: {str(exc)[:300]}')
+        return {'enabled': False, 'error': str(exc)[:300]}
+    monitor = cfg.get('monitor') or {}
+    if not bool(monitor.get('enabled', False)):
+        return {'enabled': False, 'reason': 'disabled by config'}
+    interval = max(60, min(10080, int(monitor.get('interval_minutes') or 720)))
+    priority = max(0, min(100, int(monitor.get('priority') or 72)))
+    snap = automation.snapshot(job_limit=200, event_limit=20)
+    schedules = [
+        x for x in (snap.get('schedules') or [])
+        if str(x.get('pack_id') or '') == 'etsy_demand_monitor'
+    ]
+    if schedules:
+        schedule = schedules[0]
+        if not schedule.get('enabled'):
+            schedule = automation.set_schedule_enabled(schedule['id'], True)
+    else:
+        schedule = automation.add_schedule(
+            'Etsy Demand Scout — continuous',
+            'etsy_demand_monitor',
+            {},
+            kind='interval',
+            interval_minutes=interval,
+            enabled=True,
+            priority=priority,
+            overlap_policy=str(monitor.get('overlap_policy') or 'SKIP_IF_OPEN'),
+        )
+    jobs = [
+        x for x in (snap.get('jobs') or [])
+        if str(x.get('pack_id') or '') == 'etsy_demand_monitor'
+    ]
+    bootstrap_job = None
+    if bool(monitor.get('bootstrap_immediately', True)) and not jobs:
+        bootstrap_job = automation.enqueue(
+            'etsy_demand_monitor',
+            {},
+            [],
+            priority=priority,
+            idempotency_key='etsy-demand-bootstrap:v1',
+        )
+    return {
+        'enabled': True,
+        'schedule_id': schedule.get('id'),
+        'schedule_enabled': bool(schedule.get('enabled')),
+        'interval_minutes': interval,
+        'bootstrap_job_id': (bootstrap_job or {}).get('id'),
+    }
+
+ETSY_DEMAND_LANE = _ensure_etsy_demand_lane()
+
+def _etsy_demand_status():
+    snap = automation.snapshot(job_limit=200, event_limit=40)
+    scout_jobs = [
+        x for x in (snap.get('jobs') or [])
+        if str(x.get('pack_id') or '') == 'etsy_demand_monitor'
+    ]
+    product_jobs = [
+        x for x in (snap.get('jobs') or [])
+        if str(x.get('pack_id') or '') == 'etsy_product_factory'
+    ]
+    schedules = [
+        x for x in (snap.get('schedules') or [])
+        if str(x.get('pack_id') or '') == 'etsy_demand_monitor'
+    ]
+    return {
+        'version': 1,
+        'enabled': bool(ETSY_DEMAND_LANE.get('enabled')),
+        'schedule': schedules[0] if schedules else None,
+        'latest_scout_job': scout_jobs[0] if scout_jobs else None,
+        'latest_product_job': product_jobs[0] if product_jobs else None,
+        'scout_jobs': scout_jobs[:10],
+        'product_jobs': product_jobs[:20],
+        'open_product_builds': sum(
+            str(x.get('state') or '') in {'QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED'}
+            for x in product_jobs
+        ),
+        'policy_path': 'config/etsy_demand_monitor.json',
+        'truth_boundary': (
+            'Etsy demand scout uses public demand signals and may prepare original local products. '
+            'It does not prove sales, publish listings, authorize Etsy fees, create accounts, '
+            'accept terms, or change payout/identity settings.'
+        ),
+    }
+
 agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20))
 agent_supervisor.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
@@ -555,7 +645,7 @@ class Handler(SimpleHTTPRequestHandler):
             payload=short_video_social.snapshot(); payload['supervisor']=short_video_social_supervisor.snapshot(); return self.json_response(payload)
         if parsed.path == '/api/content/affiliate': return self.json_response(affiliate_ledger.snapshot())
         if parsed.path == '/api/active-cash':
-            payload=active_cash.snapshot(); _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=_ob; payload['conversion_learning']=price_marketing_learning.snapshot(_ob,_ds); payload['price_marketing_refill']=revenue.refill_snapshot(); payload['conversion_reconciliation']=price_marketing_reconciliation.snapshot(); payload['outcome_observer']=price_marketing_outcome_observer.snapshot(); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=_ds; payload['morning_launch']=morning_launch; return self.json_response(payload)
+            payload=active_cash.snapshot(); _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); payload['buyer_scout']=buyer_scout.snapshot(); payload['cash_closer']=cash_closer.snapshot(); payload['outreach_bridge']=_ob; payload['conversion_learning']=price_marketing_learning.snapshot(_ob,_ds); payload['price_marketing_refill']=revenue.refill_snapshot(); payload['etsy_demand_monitor']=_etsy_demand_status(); payload['conversion_reconciliation']=price_marketing_reconciliation.snapshot(); payload['outcome_observer']=price_marketing_outcome_observer.snapshot(); payload['connector_work']=connector_work.snapshot(); payload['payment_router']=payment_router.snapshot(); payload['payment_connector']=payment_connector.snapshot(); payload['direct_sales']=_ds; payload['morning_launch']=morning_launch; return self.json_response(payload)
         if parsed.path == '/api/active-cash/scout':
             return self.json_response(buyer_scout.snapshot())
         if parsed.path == '/api/buyer-scout':
@@ -572,6 +662,8 @@ class Handler(SimpleHTTPRequestHandler):
             _ob=outreach_bridge.snapshot(); _ds=direct_sales.snapshot(); return self.json_response(price_marketing_learning.snapshot(_ob,_ds))
         if parsed.path == '/api/price-marketing-refill':
             return self.json_response(revenue.refill_snapshot())
+        if parsed.path == '/api/etsy-demand-monitor':
+            return self.json_response(_etsy_demand_status())
         if parsed.path == '/api/price-marketing-reconciliation':
             return self.json_response(price_marketing_reconciliation.snapshot())
         if parsed.path == '/api/price-marketing-outcome-observer':
