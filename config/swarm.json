@@ -319,7 +319,11 @@
       "label": "Passive Products",
       "pack_ids": [
         "passive_income_factory",
-        "passive_distribution_prep"
+        "passive_distribution_prep",
+        "etsy_demand_monitor",
+        "etsy_product_factory",
+        "fiverr_etsy_launch",
+        "fiverr_profile_quick_services"
       ],
       "priority_boost": 25,
       "allocation_percent": 20
