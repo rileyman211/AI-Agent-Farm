@@ -976,6 +976,88 @@
           "max_length": 5000
         }
       ]
+    },
+    {
+      "id": "service_demand_monitor",
+      "label": "Five-Service Demand Monitor",
+      "description": "Recurring read-only demand/competition monitor for five customer-facing service offers.",
+      "enabled": true,
+      "workflow_id": "service_demand_monitor",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 95000,
+      "stage_token_limit": 28000,
+      "title_template": "Service Demand Monitor — {focus}",
+      "brief_template": "CONTINUOUS FIVE-SERVICE DEMAND MONITOR.\\nFOCUS: {focus}\\n\\nRead config/service_demand_monitor.json. Research all five configured customer-facing offers using CURRENT public evidence. Result counts, reviews and badges are demand/supply signals only, never sales or conversion. Preserve live price truth and service boundaries. Do not publish, send outreach, change live prices, buy ads/Connects, accept orders, log in, or perform account/KYC/payout actions. Produce the exact workflow outputs and rank only evidence-backed opportunities.",
+      "parameters": [
+        {
+          "name": "focus",
+          "required": false,
+          "default": "Refresh public demand, competition, pricing, differentiation, proof readiness and fulfillment economics for all five configured services.",
+          "max_length": 1200
+        }
+      ]
+    },
+    {
+      "id": "service_offer_factory",
+      "label": "Service Offer Optimization Factory",
+      "description": "Prepare one evidence-backed service listing/sales/proof packet and stop for owner review.",
+      "enabled": true,
+      "workflow_id": "service_offer_factory",
+      "run_mode": "auto",
+      "delivery_recipe_id": null,
+      "token_budget": 100000,
+      "stage_token_limit": 30000,
+      "title_template": "Service Offer Factory — {service_name}",
+      "brief_template": "SERVICE OFFER OPTIMIZATION FACTORY.\\nSERVICE ID: {service_id}\\nSERVICE: {service_name}\\nCURRENT PRICE: {current_price}\\nPREMIUM/CUSTOM PRICE: {premium_price}\\nCHANNELS: {channels}\\nSCORE: {score}\\nPUBLIC EVIDENCE:\\n{evidence}\\n\\nDIFFERENTIATION / OPTIMIZATION BRIEF:\\n{optimization_brief}\\n\\nHARD LIMITS:\\n{hard_limits}\\n\\nBuild only local sales/proof/fulfillment materials for this exact service. Preserve current live price as fact; any alternate price is a proposed owner-reviewed test only. No publishing, outreach, order acceptance, live price edits, account actions, or spend. Never invent customers, results, demand, conversions or testimonials.",
+      "parameters": [
+        {
+          "name": "service_id",
+          "required": true,
+          "max_length": 120
+        },
+        {
+          "name": "service_name",
+          "required": true,
+          "max_length": 240
+        },
+        {
+          "name": "current_price",
+          "required": true,
+          "max_length": 40
+        },
+        {
+          "name": "premium_price",
+          "required": false,
+          "default": "none",
+          "max_length": 40
+        },
+        {
+          "name": "channels",
+          "required": true,
+          "max_length": 500
+        },
+        {
+          "name": "score",
+          "required": true,
+          "max_length": 8
+        },
+        {
+          "name": "evidence",
+          "required": true,
+          "max_length": 12000
+        },
+        {
+          "name": "optimization_brief",
+          "required": true,
+          "max_length": 5000
+        },
+        {
+          "name": "hard_limits",
+          "required": true,
+          "max_length": 5000
+        }
+      ]
     }
   ]
 }
