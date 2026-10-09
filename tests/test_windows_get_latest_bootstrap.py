@@ -30,7 +30,7 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('GIT_TERMINAL_PROMPT', text)
         self.assertIn('GCM_INTERACTIVE', text)
         self.assertIn('fetch", "--quiet", "origin", "main"', text)
-        self.assertIn('git", "clone"', text)
+        self.assertIn('[git, "clone"', text)
         self.assertIn('discover_github_token', text)
         self.assertIn('--prefix=AI-Agent-Farm-{head}/', text)
         self.assertIn('/zipball/{head}', text)
