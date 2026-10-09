@@ -233,7 +233,7 @@ class EtsyDemandFactoryTests(unittest.TestCase):
         passive = next(x for x in swarm['money_lanes'] if x['id'] == 'passive_products')
         self.assertIn('etsy_demand_monitor', passive['pack_ids'])
         self.assertIn('etsy_product_factory', passive['pack_ids'])
-        lanes = {x['id']: x for x in swarm['lanes']}
+        lanes = {x['id']: x for x in swarm['pools']}
         self.assertIn('etsy_demand_monitor', lanes['passive_research']['workflow_ids'])
         self.assertIn('etsy_production', lanes['passive_build']['workflow_ids'])
 
