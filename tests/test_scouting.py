@@ -281,6 +281,24 @@ class ScoutRevenueImportTests(unittest.TestCase):
         jobs=[j for j in self.queue.snapshot()['jobs'] if j.get('pack_id')=='price_marketing_scout']
         self.assertEqual(len(jobs),1)
 
+    def test_autonomous_refill_error_cooldown_survives_hold_ticks(self):
+        self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=2,backlog=5))
+        seeded=self.rev._write_refill_state(
+            'ERROR',
+            'synthetic transient refill failure',
+            detail={'error':'synthetic'},
+            touch_action=True,
+        )
+        self.assertTrue(seeded['state']['last_error_at'])
+        first=self.rev.autonomous_refill_tick()
+        self.assertEqual(first['state']['last_status'],'HOLD_ERROR_RETRY_COOLDOWN')
+        error_at=first['state']['last_error_at']
+        second=self.rev.autonomous_refill_tick()
+        self.assertEqual(second['state']['last_status'],'HOLD_ERROR_RETRY_COOLDOWN')
+        self.assertEqual(second['state']['last_error_at'],error_at)
+        jobs=[j for j in self.queue.snapshot()['jobs'] if j.get('pack_id')=='price_marketing_scout']
+        self.assertEqual(jobs,[])
+
     def test_autonomous_refill_respects_recent_fresh_scout_cooldown(self):
         self.rev.set_conversion_learning_provider(lambda: self.room_learning(capacity=2,backlog=5))
         now=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
