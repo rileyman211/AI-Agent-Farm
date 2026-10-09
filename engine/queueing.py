@@ -116,6 +116,23 @@ class AutomationQueue:
             CREATE TABLE IF NOT EXISTS scheduler_events (
               id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, schedule_id TEXT, job_id TEXT, message TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS etsy_demand_history (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              mission_id TEXT NOT NULL,
+              checked_at TEXT NOT NULL,
+              candidate_id TEXT NOT NULL,
+              product_name TEXT NOT NULL DEFAULT '',
+              niche TEXT NOT NULL DEFAULT '',
+              score REAL NOT NULL DEFAULT 0,
+              decision TEXT NOT NULL DEFAULT '',
+              evidence_json TEXT NOT NULL DEFAULT '[]',
+              visible_competition TEXT NOT NULL DEFAULT '',
+              visible_price_band TEXT NOT NULL DEFAULT '',
+              recorded_at TEXT NOT NULL,
+              UNIQUE(mission_id,candidate_id)
+            );
+            CREATE INDEX IF NOT EXISTS etsy_demand_candidate_time
+              ON etsy_demand_history(candidate_id, recorded_at DESC);
             ''')
             columns = {str(row['name']) for row in con.execute('PRAGMA table_info(jobs)').fetchall()}
             if 'retry_count' not in columns:
@@ -749,6 +766,97 @@ class AutomationQueue:
         )
         return job
 
+    @staticmethod
+    def _etsy_candidate_score(candidate: Dict[str, Any]) -> float:
+        try:
+            return max(0.0, min(100.0, float(candidate.get('score_0_100') or 0)))
+        except Exception:
+            return 0.0
+
+    def _record_etsy_demand_snapshot(self, mission_id: str, ranking: Dict[str, Any]):
+        checked_at = str(ranking.get('checked_at') or utcnow())[:120]
+        recorded_at = utcnow()
+        rows = [x for x in (ranking.get('candidates') or []) if isinstance(x, dict)]
+        with self._connect() as con:
+            for candidate in rows:
+                cid = str(candidate.get('candidate_id') or '').strip()[:160]
+                if not cid:
+                    continue
+                sources = self._candidate_sources(candidate)
+                con.execute(
+                    """INSERT INTO etsy_demand_history(
+                         mission_id,checked_at,candidate_id,product_name,niche,score,decision,
+                         evidence_json,visible_competition,visible_price_band,recorded_at
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(mission_id,candidate_id) DO UPDATE SET
+                         checked_at=excluded.checked_at,
+                         product_name=excluded.product_name,
+                         niche=excluded.niche,
+                         score=excluded.score,
+                         decision=excluded.decision,
+                         evidence_json=excluded.evidence_json,
+                         visible_competition=excluded.visible_competition,
+                         visible_price_band=excluded.visible_price_band,
+                         recorded_at=excluded.recorded_at""",
+                    (
+                        str(mission_id),
+                        checked_at,
+                        cid,
+                        str(candidate.get('product_name') or '')[:300],
+                        str(candidate.get('niche') or '')[:240],
+                        self._etsy_candidate_score(candidate),
+                        str(candidate.get('decision') or '')[:80],
+                        json.dumps(sources, sort_keys=True),
+                        str(candidate.get('visible_competition') or '')[:1000],
+                        str(candidate.get('visible_price_band') or '')[:500],
+                        recorded_at,
+                    ),
+                )
+
+    def etsy_demand_snapshot(self, *, limit: int = 50) -> Dict[str, Any]:
+        limit = max(1, min(500, int(limit or 50)))
+        with self._connect() as con:
+            rows = [
+                dict(r) for r in con.execute(
+                    """SELECT * FROM etsy_demand_history
+                       ORDER BY recorded_at DESC,id DESC LIMIT ?""",
+                    (limit,),
+                ).fetchall()
+            ]
+        latest = {}
+        previous = {}
+        for row in rows:
+            cid = str(row.get('candidate_id') or '')
+            if not cid:
+                continue
+            if cid not in latest:
+                latest[cid] = row
+            elif cid not in previous:
+                previous[cid] = row
+        used = self._etsy_factory_candidates_already_used()
+        candidates = []
+        for cid, row in latest.items():
+            old = previous.get(cid)
+            out = dict(row)
+            out['evidence_urls'] = json.loads(out.pop('evidence_json') or '[]')
+            out['score_delta'] = (
+                round(float(row.get('score') or 0) - float(old.get('score') or 0), 1)
+                if old else None
+            )
+            out['already_queued_or_built'] = cid in used
+            candidates.append(out)
+        candidates.sort(key=lambda x: (-float(x.get('score') or 0), str(x.get('candidate_id') or '')))
+        return {
+            'version': 1,
+            'candidates': candidates,
+            'history_rows': len(rows),
+            'last_checked_at': candidates[0].get('checked_at') if candidates else None,
+            'truth_boundary': (
+                'Scores summarize public demand/competition/buildability evidence over time. '
+                'They are not sales counts, revenue forecasts, or Etsy search-volume measurements.'
+            ),
+        }
+
     def _etsy_monitor_config(self) -> Dict[str, Any]:
         path = self.path.parent.parent / 'config' / 'etsy_demand_monitor.json'
         if not path.is_file():
@@ -831,6 +939,8 @@ class AutomationQueue:
             )
             return None
 
+        self._record_etsy_demand_snapshot(str(mission['id']), ranking)
+
         cfg = self._etsy_monitor_config()
         monitor = cfg.get('monitor') or {}
         min_score = max(0, min(100, int(monitor.get('minimum_build_score') or 70)))
@@ -851,7 +961,7 @@ class AutomationQueue:
         rows.sort(
             key=lambda x: (
                 0 if str(x.get('candidate_id') or '') == preferred else 1,
-                -float(x.get('score_0_100') or 0),
+                -self._etsy_candidate_score(x),
                 str(x.get('candidate_id') or ''),
             )
         )
@@ -860,10 +970,7 @@ class AutomationQueue:
         for candidate in rows:
             cid = str(candidate.get('candidate_id') or '').strip()
             decision = str(candidate.get('decision') or '').upper()
-            try:
-                score = float(candidate.get('score_0_100') or 0)
-            except Exception:
-                score = 0.0
+            score = self._etsy_candidate_score(candidate)
             sources = self._candidate_sources(candidate)
             if not cid:
                 rejection_notes.append('candidate missing candidate_id')
