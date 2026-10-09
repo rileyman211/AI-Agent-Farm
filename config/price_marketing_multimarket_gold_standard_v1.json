@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-10-08",
+  "mode": "OWNER_REVIEW_ONLY",
+  "priority": "FIRST_VERIFIED_PAID_ORDER",
+  "pricing_master": "docs/PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md",
+  "operator_standard": "docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md",
+  "historic_prior_prices_archived": true,
+  "platforms": {
+    "fiverr": {
+      "max_phase_one_gigs": 2,
+      "mode": "ONE_PUBLIC_BASIC_PLUS_OPTIONAL_CUSTOM_OFFER",
+      "seller_share": 0.8,
+      "offer_packages_toggle": false
+    },
+    "etsy": {
+      "digital_only": "ORIGINAL_ORIGINALLY_DESIGNED_OR_CUSTOM_CREATIVE_WRITING",
+      "allow_sole_seo_audit_service": false,
+      "fee_model_US": {
+        "listing_usd": 0.2,
+        "transaction_pct": 6.5,
+        "processing_pct": 3,
+        "processing_flat_usd": 0.25,
+        "offsite_ads_excluded": true
+      },
+      "listing_cost_gate": true,
+      "custom_digital_is_made_to_order": true,
+      "existing_instant_kits_preserved": true
+    },
+    "upwork": {
+      "mode": "PROJECT_CATALOG_PLUS_OWNER_APPROVED_PROPOSALS",
+      "freelancer_fee_pct_range": [
+        0,
+        15
+      ],
+      "project_tiers_max": 3,
+      "connects_spend_requires_approval": true,
+      "submission_requires_approval": true,
+      "auto_visibility_after_approval_possible": true
+    }
+  },
+  "offers": [
+    {
+      "id": "local_seo",
+      "fiverr": "ACTIVE_DRAFT",
+      "etsy": "PROHIBITED_AS_STANDALONE_SERVICE",
+      "upwork": "PROJECT_CATALOG_DRAFT",
+      "public_price_usd": 99,
+      "upgraded_price_usd": 299,
+      "public_delivery_days": 3,
+      "upgraded_delivery_days": 7,
+      "public_revisions": 1,
+      "upgraded_revisions": 1,
+      "public_hours_cap": 1,
+      "premium_hours_cap": 3,
+      "base_deliverables": [
+        "read-only one-location GBP and homepage audit",
+        "2-page PDF with up to five evidenced prioritized actions"
+      ],
+      "premium_deliverables": [
+        "all Basic",
+        "up to five approved policy-permitted GBP edits",
+        "dated change log",
+        "30-day owner checklist"
+      ],
+      "no_passwords": true,
+      "website_edits": false,
+      "rank_guarantee": false
+    },
+    {
+      "id": "promo_copy",
+      "fiverr": "ACTIVE_DRAFT",
+      "etsy": "MADE_TO_ORDER_DIGITAL_WRITING_DRAFT",
+      "upwork": "PROJECT_CATALOG_DRAFT",
+      "public_price_usd": 49,
+      "upgraded_price_usd": 129,
+      "public_delivery_days": 2,
+      "upgraded_delivery_days": 4,
+      "public_revisions": 1,
+      "upgraded_revisions": 1,
+      "public_hours_cap": 0.5,
+      "premium_hours_cap": 1.25,
+      "base_deliverables": [
+        "3 social captions",
+        "1 GBP post draft",
+        "2 CTA variants"
+      ],
+      "premium_deliverables": [
+        "8 captions",
+        "3 GBP posts",
+        "1 short promotional email",
+        "4 CTA variants",
+        "7-day suggested calendar"
+      ],
+      "graphics": false,
+      "posting": false,
+      "actual_sales_claims": false
+    }
+  ],
+  "gates": [
+    "owner approvals before listings/Upwork submission",
+    "no account enrollment/ID/tax/bank operation",
+    "no spending or paid proposal submission",
+    "no paid order status without evidence",
+    "no new agents/failure loops from repeated retries",
+    "no user focus interruption"
+  ],
+  "stage_labels": [
+    "PREPARED",
+    "QA_PASSED",
+    "OWNER_APPROVED",
+    "SUBMITTED",
+    "PUBLIC_VERIFIED",
+    "PAID_ORDER_VERIFIED",
+    "FUNDS_AVAILABLE",
+    "BANK_ARRIVED"
+  ],
+  "sources": [
+    "https://help.fiverr.com/hc/en-us/articles/360010559138-Creating-and-managing-Gig-packages",
+    "https://support.upwork.com/hc/en-us/articles/360057397533-How-to-create-a-project-in-Project-Catalog",
+    "https://www.etsy.com/legal/policy/services/242665313101"
+  ]
+}
