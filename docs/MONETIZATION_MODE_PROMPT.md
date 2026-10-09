@@ -398,3 +398,18 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - If the conversion-learning provider is configured but unavailable/erroring, Price Marketing auto-preparation fails closed to zero until learning state is readable again.
 - None of these ranking rules authorize external sends, publication, ad spend, or purchases. Exact human gates remain unchanged.
 
+
+### AUTONOMOUS REFILL CONTROLLER V1
+
+- Price Marketing acquisition capacity is self-refilling; Riley should not need to type "next step" merely to restart safe local preparation.
+- The controller reads Conversion Learning first. PAUSED_REVIEW_BACKLOG, LEARNING_UNAVAILABLE, or max_new_drafts=0 means zero refill work.
+- Reuse already-verified, unprepared Strong Leads before launching any fresh public-web discovery.
+- Existing candidates are selected through the same outcome-informed EXPLOIT / EXPLORE / SUPPRESSED rules used by Conversion Learning.
+- If a reused Strong Lead came from a source-qualified scout mission, only that selected fingerprint may be passed into the A/B/C asset handoff.
+- If no reusable Strong Lead exists, start at most one bounded fresh Price Marketing scout, only when live research is available, no scout is unresolved, and the fresh-scout cooldown has elapsed.
+- The default fresh scout is intentionally bounded (12 candidates) and inherits the current conversion capacity for downstream auto-preparation.
+- A durable decision key prevents the same unchanged learning/backlog state from spawning repeated scouts or preparation jobs across timer ticks or runtime restarts.
+- Controller errors use a bounded retry cooldown rather than a tight failure loop.
+- The controller may import research, queue local sales-pack work, and stage source-backed local asset requests. It cannot send cold email, approve drafts, publish listings, submit applications, spend money, purchase Connects, run ads, accept contracts, or claim revenue.
+- When the current seven-draft Price Marketing review backlog remains full, expected controller state is PAUSED_REVIEW_BACKLOG with zero new scouts, sales-pack jobs, or A/B/C requests.
+
