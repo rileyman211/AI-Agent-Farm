@@ -14,13 +14,14 @@
       {
         "id": "contractor_local_seo",
         "name": "One-location GBP/Local SEO Audit",
-        "public_basic_usd": 99,
+        "public_basic_usd": 100,
         "custom_offer_premium_usd": 299,
         "public_package_mode": "SINGLE_BASIC",
         "basic_target_hours": 1,
         "premium_max_hours": 3,
         "scope": "Read-only 2-page five-fix audit vs manager-authorized up-to-five live profile updates and a change log; no website edits or ranking claims.",
-        "launch_status": "OWNER_REVIEW_BEFORE_PUBLISH"
+        "launch_status": "PUBLIC_GIG_SCREENSHOT_OBSERVED_PENDING_INDEPENDENT_CHECK",
+        "public_delivery_days": 2
       },
       {
         "id": "local_promo_copy_pack",
@@ -74,7 +75,8 @@
       "ai_workflow_audit"
     ],
     "pricing_caveat": "Real Fiverr competition shows cheaper offers; prices are test hypotheses, not sales-tested average. Fiverr seller 80% before tax. Exact buyer-facing publication requires user approval.",
-    "platform_display": "Official Fiverr docs describe one package or three; 2 commercial scopes represented by public Basic and on-request Custom Offer Premium."
+    "platform_display": "Official Fiverr docs describe one package or three; 2 commercial scopes represented by public Basic and on-request Custom Offer Premium.",
+    "current_seo_public_basic": "One public $100 Basic, two-day delivery, up to five fixes, two-page PDF"
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
