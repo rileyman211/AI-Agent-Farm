@@ -20,8 +20,8 @@ class FiverrTwoGigPriceProofTests(unittest.TestCase):
     def test_prices_and_seller_fee_are_correct(self):
         self.assertEqual(self.p["research_integrity"]["seller_earnings_rate"],0.8)
         ids={g["id"]:g for g in self.p["gigs"]}
-        self.assertEqual([t["price_usd"] for t in ids["contractor_local_seo"]["packages"]],[125,350])
-        self.assertEqual([t["price_usd"] for t in ids["local_promo_copy_pack"]["packages"]],[59,149])
+        self.assertEqual([t["price_usd"] for t in ids["contractor_local_seo"]["packages"]],[99,299])
+        self.assertEqual([t["price_usd"] for t in ids["local_promo_copy_pack"]["packages"]],[49,129])
         for gig in self.p["gigs"]:
             self.assertEqual([t["tier"] for t in gig["packages"]],["Basic","PremiumCustomOffer"])
             self.assertEqual(gig["platform_package_mode"],"SINGLE_PUBLIC_BASIC_WITH_PREMIUM_CUSTOM_OFFER")
