@@ -295,6 +295,7 @@ def _etsy_demand_status():
         x for x in (snap.get('schedules') or [])
         if str(x.get('pack_id') or '') == 'etsy_demand_monitor'
     ]
+    demand = automation.etsy_demand_snapshot(limit=120)
     return {
         'version': 1,
         'enabled': bool(ETSY_DEMAND_LANE.get('enabled')),
@@ -307,6 +308,8 @@ def _etsy_demand_status():
             str(x.get('state') or '') in {'QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED'}
             for x in product_jobs
         ),
+        'demand_history': demand,
+        'top_candidates': (demand.get('candidates') or [])[:8],
         'policy_path': 'config/etsy_demand_monitor.json',
         'truth_boundary': (
             'Etsy demand scout uses public demand signals and may prepare original local products. '
