@@ -83,6 +83,34 @@ class PriceAssetHandoffTests(unittest.TestCase):
             self.assertTrue(req["verified_marketing_gaps"])
             self.assertFalse((root/"handoff"/"gmail_draft_review_queue.json").exists())
 
+    def test_zero_limit_is_true_noop_for_full_review_backlog(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            db=root/"crm.sqlite";make_db(db)
+            shortlist=root/"list.json"
+            shortlist.write_text(json.dumps({"strong_leads":[candidate()]}))
+            result=stage_shortlist(shortlist,db,root/"handoff",limit=0,allowed_fingerprints=set())
+            self.assertEqual(result["status"],"PAUSED_BY_CONVERSION_BACKLOG")
+            self.assertEqual(result["staged"],[])
+            self.assertFalse((root/"handoff"/"requests").exists())
+            self.assertTrue(result["no_email_sent"])
+
+    def test_allowed_fingerprint_limits_asset_requests_to_selected_batch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            db=root/"crm.sqlite";make_db(db)
+            first=candidate()
+            second=candidate()
+            second["business_name"]="Second Qualified Shop"
+            second["location"]="999 Central Ave, St. Petersburg, FL"
+            shortlist=root/"list.json"
+            shortlist.write_text(json.dumps({"strong_leads":[first,second]}))
+            allowed={ProspectFinderPolicy.fingerprint(second)}
+            result=stage_shortlist(shortlist,db,root/"handoff",limit=2,allowed_fingerprints=allowed)
+            self.assertEqual(len(result["staged"]),1)
+            self.assertEqual(result["staged"][0]["business_name"],"Second Qualified Shop")
+            self.assertTrue(any("outcome-informed batch plan" in x["reasons"][0] for x in result["skipped"]))
+
     def test_duplicate_contact_stage_suppresses_build_request(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
