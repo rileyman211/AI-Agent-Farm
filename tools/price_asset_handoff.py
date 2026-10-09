@@ -74,9 +74,10 @@ def _crm_exclusions(db_path: Path):
         con.close()
 
 
-def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8):
-    if limit < 1 or limit > 20:
-        raise ValueError("limit must be 1..20")
+def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8, *, allowed_fingerprints=None):
+    if limit < 0 or limit > 20:
+        raise ValueError("limit must be 0..20")
+    allowed = None if allowed_fingerprints is None else {str(x).strip() for x in allowed_fingerprints if str(x).strip()}
     finder = ProspectFinderPolicy(ROOT / "config" / "prospect_finder.json")
     validated = finder.validate_shortlist(_read_json(shortlist))
     crm = _crm_exclusions(crm_db)
@@ -94,6 +95,8 @@ def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8)
             crm_stage = crm.get("name:" + name.lower() + "|" +
                                 _clean(p.get("city") or p.get("route_group")).lower(), "")
         reasons = []
+        if allowed is not None and pid not in allowed:
+            reasons.append("not selected by current outcome-informed batch plan")
         if crm_stage in BLOCKED_CRM:
             reasons.append("already contacted/client/declined CRM stage")
         if verdict not in ACCEPTED_SECOND_PASS:
@@ -113,6 +116,10 @@ def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8)
             "verified_strengths":p.get("verified_strengths",[]),
             "verified_marketing_gaps":p.get("verified_marketing_gaps",[]),
             "first_project":_clean(p["best_first_project"]),
+            "conversion_segment":_clean(p.get("conversion_segment")),
+            "conversion_offer_id":_clean(p.get("conversion_offer_id")),
+            "conversion_fit_evidence":_clean(p.get("conversion_fit_evidence")),
+            "conversion_learning_status":_clean(p.get("conversion_learning_status")),
             "second_pass":p.get("second_pass"),
             "research_sources":sources,
             "public_contact":{
@@ -136,7 +143,7 @@ def stage_shortlist(shortlist: Path, crm_db: Path, output: Path, limit: int = 8)
                        "request_file":str(path), "email_verified":public_email_verified})
         if len(staged)>=limit:
             break
-    summary={"status":"STAGED_REQUESTS_ONLY_NOT_EMAIL_READY",
+    summary={"status":("PAUSED_BY_CONVERSION_BACKLOG" if limit == 0 else "STAGED_REQUESTS_ONLY_NOT_EMAIL_READY"),
              "source_file":str(shortlist),"strong_leads":len(validated["strong_leads"]),
              "staged":staged,"skipped":skipped,"no_email_sent":True}
     _save_json(output/"handoff_status.json",summary)
