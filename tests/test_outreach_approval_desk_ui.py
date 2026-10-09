@@ -53,6 +53,12 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('IDENTITY MATCHED', app)
         self.assertIn('NO CAUSAL CANDIDATE', app)
         self.assertIn('LOW_SAMPLE_SIGNAL', app)
+        self.assertIn('OUTCOME-INFORMED RANKING', app)
+        self.assertIn('EXPLORATION RESERVE', app)
+        self.assertIn('Priority offers:', app)
+        self.assertIn('ADAPTIVE', app)
+        self.assertIn('EXPLOIT', app)
+        self.assertIn('EXPLORE', app)
 
 
 if __name__ == '__main__':
