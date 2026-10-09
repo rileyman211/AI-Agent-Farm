@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "updated_at": "2026-10-08",
+  "status": "ACTIVE_GALLERY_FACTORY",
+  "operator_doc": "docs/ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md",
+  "handoff": "FIVE_INDIVIDUAL_UPLOAD_FILES_PLUS_OWNER_GUIDE",
+  "image_slots": [
+    "01_*_Gallery_Cover.png",
+    "02_*_Whats_Included.png",
+    "03_*_How_It_Works.png"
+  ],
+  "pdf_slots": [
+    "04_*_DEMO_Sample.pdf",
+    "05_*_Service_and_Process.pdf"
+  ],
+  "internal_outputs": [
+    "06_*_Fiverr_Setup_Guide.pdf",
+    "06_*_Copy_Paste.txt",
+    "08_*_Offer_Manifest.json"
+  ],
+  "image_png": true,
+  "authoring_dimensions": [
+    1600,
+    960
+  ],
+  "max_public_document_preview_pages": 3,
+  "zip_optional": true,
+  "price_law": {
+    "seo": {
+      "price_usd": 100,
+      "days": 2,
+      "revisions": 3,
+      "report_pages": 2,
+      "max_fixes": 5
+    },
+    "promo_copy": {
+      "price_usd": 49,
+      "days": 2,
+      "revisions": 1,
+      "social_captions": 3,
+      "gbp_posts": 1,
+      "cta_choices": 2,
+      "premium_custom_offer_usd": 129,
+      "premium_days": 4
+    }
+  },
+  "QA": [
+    "original_assets",
+    "image_thumbnail_readable",
+    "PDF_pages_render",
+    "spelling_no_AI_garble",
+    "price_deadline_revisions_match",
+    "all_direct_links",
+    "no_client_claim_fabrication",
+    "no_private_passwords",
+    "human_publish_spend_gate"
+  ],
+  "phase_one": [
+    "local_visibility_audit",
+    "local_promo_copy_pack"
+  ],
+  "frozen_gigs": [
+    "google_posts_only",
+    "ai_workflow_audit"
+  ]
+}
