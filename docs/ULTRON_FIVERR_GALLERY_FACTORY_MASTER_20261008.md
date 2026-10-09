@@ -39,3 +39,6 @@ Etsy: custom digital creative and original instant digital goods only; no standa
 
 ## Local artifact note
 An owner-facing Price_Marketing_Fiverr_Promo_Ready artifact kit was generated in ChatGPT, but its downloadable files are NOT automatically on the Windows machine. Do not claim they are locally available until actual transfer verified. Agent docs and config ARE installed on the Windows machine / private GitHub.
+
+## CATEGORY-SPECIFIC LIVE-FORM OVERRIDE
+For Social Media Copywriting / promotional captions Gig, the screenshot-verified Pricing form and owner-ready page-specific fields are in `docs/FIVERR_PROMO_COPY_CATEGORY_FIELD_MAP_20261008.md`. Read it instead of assuming SEO strategy fields; never treat inferred fields on unauthenticated tabs as confirmed.
