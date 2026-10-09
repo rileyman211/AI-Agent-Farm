@@ -791,6 +791,9 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/outreach-bridge/approve-send':
             try:return self.json_response(outreach_bridge.approve_send(data),200)
             except (OutreachBridgeError,CashCloserError,ActiveCashError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/outreach-bridge/approve-batch':
+            try:return self.json_response(outreach_bridge.approve_send_batch(data),200)
+            except (OutreachBridgeError,CashCloserError,ActiveCashError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/outreach-bridge/revoke-send-approval':
             try:return self.json_response(outreach_bridge.revoke_send_approval(data),200)
             except (OutreachBridgeError,CashCloserError,ActiveCashError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
