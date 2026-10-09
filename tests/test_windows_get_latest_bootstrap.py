@@ -50,6 +50,10 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('subprocess.DEVNULL', text)
         self.assertIn('DETACHED_PROCESS', text)
         self.assertIn('updater_runtime_start.log', text)
+        self.assertIn('env["ULTRON_FORCE_RESTART"] = "1"', text)
+        self.assertIn('wait_for_runtime()', text)
+        self.assertIn('Runtime health verified:', text)
+        self.assertIn('stale ULTRON runtime did not release port 8765', text)
         self.assertNotIn('["cmd.exe", "/c", "start", "", str(launcher)]', text)
 
     def test_full_update_retries_branch_and_archive_downloads(self):
