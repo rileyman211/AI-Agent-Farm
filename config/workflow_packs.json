@@ -1,5 +1,5 @@
 {
-  "version": 47,
+  "version": 48,
   "packs": [
     {
       "id": "money_opportunity_scout",
@@ -874,7 +874,7 @@
     {
       "id": "fiverr_profile_quick_services",
       "label": "Fiverr @pricemarketing Quick Services + Etsy Shop Strategy",
-      "description": "Observed Fiverr portfolio to four distinct Gig launch drafts, truthful portfolio proof, quick writing services and premium SEO, plus Etsy one-shop-now/two-shops-later instructions. All publication/payment human gated.",
+      "description": "Proof-of-demand first: prioritize actual purchased comparable gigs/listings, create two physical publish drafts, and require host file QA.",
       "enabled": true,
       "workflow_id": "fiverr_profile_quick_services",
       "run_mode": "auto",
@@ -882,7 +882,7 @@
       "token_budget": 100000,
       "stage_token_limit": 28000,
       "title_template": "Fiverr actual profile and Etsy setup — {goal}",
-      "brief_template": "FIVERR FIRST TWO GIGS — INTRODUCTORY PRICE PROOF, October 8, 2026. GOAL: {goal}. Read source of truth docs/PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md and config/fiverr_profile_operator.json BEFORE using any legacy price examples. User is @pricemarketing with self-founded Price Marketing portfolio, NOT claimed paying clients. Keep private AI-Agent-Farm private; portfolio https://github.com/rileyman211/AI-Automation-Portfolio only. Prepare EXACTLY 2 phase-one Gig publication packets with authentic samples/rights and actual text/copy QA: (1) single public Local GBP/SEO Audit Basic $99, 3d, 1 revision, 1 public GBP + 1 homepage, 2-page report with up to five source-backed fixes and no live edits; on-request Premium $299, 7d after authorized manager access, up to FIVE lawful edits for ONE profile and evidence log, no website changes. (2) single public Local Promo COPY Basic $49, 2d, 1 revision, 3 social captions +1 GBP post draft +2 CTAs for one real offer; on-request Premium $129, 4d, 1 revision, up to two offer angles, 8 captions +3 GBP drafts +1 short email +4 CTAs +7d suggested schedule. Both are WRITING ONLY where relevant: Promo package includes NO graphics, publishing, mailing, posting or promises. Fiverr officially has a single-price OR 3-package toggle, NOT two native columns; premium is a buyer-agreed Custom Offer, never a fake selectable column. Maintain two deferred concepts only: Google posts-only and AI workflow strategy. Never resume them merely to fill the four-slot new seller allowance. Old fake competitor URLs and 15% commission claim are invalid; seller proceeds are 80% before tax. Review actual competition and elapsed production time, no guaranteed buyer results or conversion rates. Public listings require original rights-safe gallery assets plus operator publication approval. Etsy seller setup separate and near completed; do not invent live listing or spend. No external sends, subscriptions, Gig publications or tax/identity actions without explicit operator step.",
+      "brief_template": "FIRST VERIFIED CUSTOMER DEMAND BEFORE NEW LISTING. Read config/marketplace_customer_demand.json, source links, config/fiverr_profile_operator.json and docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md. Distinguish ACTUAL order-in-queue / item-specific buyer review from shop lifetime sales or listing popularity. Never fabricate sales counts. First practical Fiverr @pricemarketing Gig: local-business promo copy (writing only; not SEO) priced $45/$95/$165. Additional future Gigs may be local GBP post/review-request copy, contractor SEO $125/$350/$750, AI workflow audits $150/$350/$750. First real Etsy SKU: Plumbing Social Content Kit, original file generator tools/build_plumbing_marketplace_product.py creates 12 square+12 vertical editable SVG files, 24 PNG previews, CSV captions and instructions. Don't claim Canva files or immediate live listing. Always use host write_text to physically create requested workspace output files. Final proof needs actual file existence/QA + human publication approval. Etsy Marketplace Insights requires seller login; do not invent authenticated 30-day searches. Never spend, publish, login, authorize fees, submit forms, or claim a sale.",
       "parameters": [
         {
           "name": "goal",
