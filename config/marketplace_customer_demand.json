@@ -48,21 +48,13 @@
     },
     {
       "platform": "Etsy",
-      "category": "plumbing templates",
-      "exact_url": "https://www.etsy.com/listing/1611306137/plumbing-business-instagram-post",
-      "observed_listing": "Plumber social template",
-      "evidence_grade": "B",
-      "customer_action_signal": "Verified item reviews; a buyer reviewed purchase",
-      "limitations": "Not a count of monthly buyers."
-    },
-    {
-      "platform": "Etsy",
       "category": "roofing templates",
       "exact_url": "https://www.etsy.com/listing/1876524360/roofing-social-media-templates-100-canva",
       "observed_listing": "100 roofing social media editable templates",
-      "evidence_grade": "B",
+      "evidence_grade": "D",
       "customer_action_signal": "5 listing-specific buyer reviews, including Mar 2026",
-      "limitations": "Shop 226 sales cannot be treated as SKU sales; Canva competitors differ from our SVG deliverables."
+      "limitations": "Etsy live opening reports item unavailable; historical item reviews cannot establish current listing availability. Historical only; not current product-comparison proof.",
+      "availability": "UNAVAILABLE_ON_LATEST_REOPEN"
     },
     {
       "platform": "Etsy",
@@ -102,6 +94,17 @@
       "evidence_grade": "B",
       "customer_action_signal": "56 Gig reviews; seller has 5,500 orders across their seller activity",
       "limitations": "Seller is Vetted Pro; new seller cannot assume the same conversion rates."
+    },
+    {
+      "platform": "Etsy",
+      "category": "roofing templates",
+      "exact_url": "https://www.etsy.com/listing/1714989070/70-social-media-templates-for-roofing",
+      "observed_listing": "70 roofers social-media templates",
+      "observed_price_usd": 18.35,
+      "evidence_grade": "B",
+      "availability": "OPEN_ON_LATEST_REOPEN",
+      "customer_action_signal": "Item has 2 purchase-linked reviews shown; shop 81 total sales (not this listing).",
+      "limitations": "Reviews dated May 2024: evidence of historical purchases, not current monthly volume."
     }
   ],
   "decisions": [
@@ -140,7 +143,7 @@
   ],
   "optimization": {
     "live_validation": "Refresh URLs, public evidence, pricing, buyer review dates and availability before recommendation or publication.",
-    "seller_only_validation": "Once Etsy seller is fully onboarded, user should open Shop Manager > Stats > Marketplace Insights; 15 keyword searches/week are free. Capture last-30-day search counts and competing listings, then rank by search/listing ratio; no guessed volumes.",
+    "seller_only_validation": "Etsy Marketplace Insights on Etsy.com: Shop Manager > Stats > Marketplace Insights. 15 searches/week free; inspect last-30-day searches and competing listings. Authentication needed; never invent metrics.",
     "insight_queries": [
       "plumber social media templates",
       "plumbing business templates",
@@ -152,5 +155,6 @@
       "https://help.etsy.com/hc/en-us/articles/35122361353239-How-Do-I-Use-Etsy-s-Marketplace-Insights-Tool"
     ],
     "stop_if": "No verified direct buyer signal or actual product assets; write NOT VERIFIED instead of guessing."
-  }
+  },
+  "availability_law": "If exact page redirects to 'item unavailable', do not count it as a currently sellable comparator; maintain separate historical evidence record."
 }
