@@ -107,12 +107,16 @@ class PriceMarketingRevenueOS:
               last_reason TEXT NOT NULL DEFAULT '',
               last_decision_key TEXT NOT NULL DEFAULT '',
               last_action_at TEXT,
+              last_error_at TEXT,
               last_scout_id TEXT,
               detail_json TEXT NOT NULL DEFAULT '{}'
             );
             INSERT OR IGNORE INTO price_marketing_refill_state(id) VALUES(1);
             ''')
             self._ensure_columns(con)
+            refill_cols = {r['name'] for r in con.execute('PRAGMA table_info(price_marketing_refill_state)').fetchall()}
+            if 'last_error_at' not in refill_cols:
+                con.execute('ALTER TABLE price_marketing_refill_state ADD COLUMN last_error_at TEXT')
 
     def _ensure_columns(self, con):
         existing = {r['name'] for r in con.execute('PRAGMA table_info(prospects)').fetchall()}
@@ -195,27 +199,33 @@ class PriceMarketingRevenueOS:
             current = dict(current) if current else {}
             last_decision_key = current.get('last_decision_key') or ''
             last_action_at = current.get('last_action_at')
+            last_error_at = current.get('last_error_at')
             last_scout_id = current.get('last_scout_id')
             if decision_key is not None:
                 last_decision_key = str(decision_key)
             if touch_action:
                 last_action_at = now
+            if str(status or '') == 'ERROR':
+                last_error_at = now
+            elif touch_action and decision_key is not None:
+                last_error_at = None
             if scout_id is not None:
                 last_scout_id = str(scout_id)
             con.execute(
                 '''INSERT INTO price_marketing_refill_state(
-                     id,last_tick_at,last_status,last_reason,last_decision_key,last_action_at,last_scout_id,detail_json
-                   ) VALUES(1,?,?,?,?,?,?,?)
+                     id,last_tick_at,last_status,last_reason,last_decision_key,last_action_at,last_error_at,last_scout_id,detail_json
+                   ) VALUES(1,?,?,?,?,?,?,?,?)
                    ON CONFLICT(id) DO UPDATE SET
                      last_tick_at=excluded.last_tick_at,last_status=excluded.last_status,last_reason=excluded.last_reason,
                      last_decision_key=excluded.last_decision_key,last_action_at=excluded.last_action_at,
-                     last_scout_id=excluded.last_scout_id,detail_json=excluded.detail_json''',
+                     last_error_at=excluded.last_error_at,last_scout_id=excluded.last_scout_id,detail_json=excluded.detail_json''',
                 (
                     now,
                     str(status or '')[:100],
                     str(reason or '')[:1000],
                     last_decision_key,
                     last_action_at,
+                    last_error_at,
                     last_scout_id,
                     json.dumps(detail or {}, sort_keys=True),
                 ),
@@ -395,8 +405,8 @@ class PriceMarketingRevenueOS:
             )
 
         retry_minutes = max(5, int(cfg.get('error_retry_minutes') or 30))
-        if str(prior.get('last_status') or '') == 'ERROR' and prior.get('last_action_at'):
-            prior_dt = self._parse_iso(prior.get('last_action_at'))
+        if prior.get('last_error_at'):
+            prior_dt = self._parse_iso(prior.get('last_error_at'))
             if prior_dt and datetime.now(timezone.utc) < prior_dt + timedelta(minutes=retry_minutes):
                 return self._write_refill_state(
                     'HOLD_ERROR_RETRY_COOLDOWN',
