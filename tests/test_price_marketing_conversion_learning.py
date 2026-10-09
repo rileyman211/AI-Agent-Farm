@@ -36,6 +36,12 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
                 'qualified_offer': 2,
                 'suppressed_segment': -4,
             },
+            'review_compression': {
+                'active_review_limit': 3,
+                'require_exact_draft_match': True,
+                'require_recorded_gmail_draft': True,
+                'defer_overflow_without_resolving': True,
+            },
             'evidence_weights': {
                 'official_site_current': 4,
                 'third_party_current': 2,
@@ -91,6 +97,54 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertEqual(snap['priority_segments'], [])
         self.assertEqual(snap['suppressed_segments'], [])
         self.assertEqual(snap['segment_stats'][0]['learning_state'], 'INSUFFICIENT_OUTCOME_DATA')
+
+    def test_review_compression_limits_active_packet_without_resolving_overflow(self):
+        prospects = []
+        handoffs = []
+        for i in range(5):
+            p = self.prospect(i)
+            p['gmail_draft_id'] = f'draft-{i}'
+            prospects.append(p)
+            handoffs.append({
+                'id': i + 100,
+                'recipient': f'b{i}@example.com',
+                'gmail_draft_id': f'draft-{i}',
+                'gmail_message_id': f'msg-{i}',
+                'status': 'GMAIL_DRAFT_CREATED',
+                'request_sha256': f'sha-{i}',
+                'send_approval': {'valid_for_current_draft': False},
+            })
+        engine = self.make_engine(prospects)
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
+        review = snap['review_compression']
+        self.assertEqual(review['total_unapproved'], 5)
+        self.assertEqual(review['active_review_count'], 3)
+        self.assertEqual(review['deferred_review_count'], 2)
+        self.assertEqual(review['hold_verify_count'], 0)
+        self.assertEqual(len(review['exact_batch_approval_request']['items']), 3)
+        self.assertTrue(all(x['review_lane'] == 'ACTIVE_REVIEW' for x in review['active_review']))
+        self.assertTrue(all(x['review_lane'] == 'DEFERRED_REVIEW' for x in review['deferred_review']))
+        self.assertEqual(snap['next_batch']['unapproved_review_backlog'], 5)
+
+    def test_review_compression_holds_non_exact_drafts_out_of_batch_approval(self):
+        p = self.prospect(1)
+        p['gmail_draft_id'] = 'draft-current'
+        engine = self.make_engine([p])
+        handoff = {
+            'id': 99,
+            'recipient': 'b1@example.com',
+            'gmail_draft_id': 'draft-other',
+            'gmail_message_id': 'msg-other',
+            'status': 'GMAIL_DRAFT_CREATED',
+            'request_sha256': 'sha-other',
+            'send_approval': {'valid_for_current_draft': False},
+        }
+        snap = engine.snapshot({'handoffs': [handoff]}, {'sales': []})
+        review = snap['review_compression']
+        self.assertEqual(review['active_review_count'], 0)
+        self.assertEqual(review['hold_verify_count'], 1)
+        self.assertIsNone(review['exact_batch_approval_request'])
+        self.assertEqual(review['hold_verify'][0]['review_lane'], 'HOLD_VERIFY')
 
     def test_official_site_evidence_ranks_above_third_party_when_other_factors_match(self):
         prospects = [
