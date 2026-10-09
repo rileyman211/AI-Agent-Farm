@@ -105,11 +105,11 @@
         {
           "tier": "Basic",
           "listing_visibility": "PUBLIC_BASIC_ONLY",
-          "price_usd": 99,
-          "days": 3,
+          "price_usd": 100,
+          "days": 2,
           "revisions": 1,
           "target_hours_cap": 1,
-          "expected_seller_earnings_usd": 79.2,
+          "expected_seller_earnings_usd": 80,
           "scope": "Read-only 1-location Google Business Profile and 1 website homepage; one 2-page PDF with up to FIVE specific issues and recommended fixes. No owner login or account edits."
         },
         {
@@ -137,7 +137,7 @@
         "platform ownership bypass"
       ],
       "platform_package_mode": "SINGLE_PUBLIC_BASIC_WITH_PREMIUM_CUSTOM_OFFER",
-      "launch_status": "PRIORITY_1_REVIEW_THEN_PUBLIC_BASIC",
+      "launch_status": "PUBLIC_GIG_SCREENSHOT_OBSERVED_PENDING_INDEPENDENT_CHECK",
       "excluded": [
         "website edits",
         "citations/link building",
