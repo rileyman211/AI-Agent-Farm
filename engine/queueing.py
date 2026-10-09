@@ -296,6 +296,9 @@ class AutomationQueue:
             completed_distribution = con.execute(
                 "SELECT mission_id FROM jobs WHERE pack_id='passive_distribution_prep' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
             ).fetchall()
+            completed_etsy_demand = con.execute(
+                "SELECT mission_id FROM jobs WHERE pack_id='etsy_demand_monitor' AND state='COMPLETE' AND mission_id IS NOT NULL ORDER BY updated_at DESC LIMIT 20"
+            ).fetchall()
         starter = getattr(self.engine, 'start_auto', None)
         if callable(starter):
             for mission_id in dict.fromkeys(safe_auto_resume):
@@ -306,6 +309,8 @@ class AutomationQueue:
             self._queue_passive_content_followup(row['mission_id'])
         for row in completed_distribution:
             self._ensure_passive_publish_packet(row['mission_id'])
+        for row in completed_etsy_demand:
+            self._queue_etsy_product_followup(row['mission_id'])
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -744,6 +749,196 @@ class AutomationQueue:
         )
         return job
 
+    def _etsy_monitor_config(self) -> Dict[str, Any]:
+        path = self.path.parent.parent / 'config' / 'etsy_demand_monitor.json'
+        if not path.is_file():
+            return {}
+        try:
+            raw = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            return {}
+        return raw if isinstance(raw, dict) else {}
+
+    @staticmethod
+    def _candidate_sources(candidate: Dict[str, Any]) -> List[str]:
+        seen = []
+        for raw in candidate.get('evidence_urls') or []:
+            url = str(raw or '').strip()
+            if url.startswith(('https://', 'http://')) and url not in seen:
+                seen.append(url)
+        return seen
+
+    def _etsy_factory_candidates_already_used(self) -> set[str]:
+        used = set()
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT params_json,state FROM jobs WHERE pack_id='etsy_product_factory' ORDER BY created_at DESC"
+            ).fetchall()
+        for row in rows:
+            if str(row['state'] or '') == 'CANCELLED':
+                continue
+            try:
+                params = json.loads(row['params_json'] or '{}')
+            except Exception:
+                continue
+            cid = str(params.get('candidate_id') or '').strip()
+            if cid:
+                used.add(cid)
+        return used
+
+    def _etsy_factory_open_count(self) -> int:
+        with self._connect() as con:
+            row = con.execute(
+                """SELECT COUNT(*) n FROM jobs
+                   WHERE pack_id='etsy_product_factory'
+                     AND state IN ('QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED')"""
+            ).fetchone()
+        return int(row['n'] or 0)
+
+    def _queue_etsy_product_followup(self, mission_id: str | None):
+        """Queue one evidence-backed Etsy product after a completed demand scout."""
+        mission = self._mission(mission_id)
+        if not mission or str(mission.get('status') or '') != 'COMPLETE':
+            return None
+        if str((mission.get('workflow_pack') or {}).get('pack_id') or '') != 'etsy_demand_monitor':
+            return None
+        workspace = getattr(self.engine, 'workspace', None)
+        if workspace is None or not hasattr(workspace, 'root'):
+            return None
+        root = workspace.root(mission['id'])
+        ranking_path = root / 'output' / 'etsy_demand_rankings.json'
+        if not ranking_path.is_file():
+            self.store.event(
+                'ETSY_DEMAND',
+                'demand scout completed without output/etsy_demand_rankings.json; no product queued',
+                mission['id'],
+            )
+            return None
+        try:
+            ranking = json.loads(ranking_path.read_text(encoding='utf-8'))
+        except Exception as exc:
+            self.store.event(
+                'ETSY_DEMAND',
+                f'invalid Etsy demand ranking JSON; no product queued: {str(exc)[:300]}',
+                mission['id'],
+            )
+            return None
+        if not isinstance(ranking, dict) or not isinstance(ranking.get('candidates'), list):
+            self.store.event(
+                'ETSY_DEMAND',
+                'Etsy demand ranking JSON had no candidates list; no product queued',
+                mission['id'],
+            )
+            return None
+
+        cfg = self._etsy_monitor_config()
+        monitor = cfg.get('monitor') or {}
+        min_score = max(0, min(100, int(monitor.get('minimum_build_score') or 70)))
+        min_sources = max(1, int(monitor.get('minimum_distinct_public_sources') or 2))
+        max_preparing = max(1, int(monitor.get('max_products_preparing') or 2))
+        if self._etsy_factory_open_count() >= max_preparing:
+            self.store.event(
+                'ETSY_DEMAND',
+                f'Etsy product factory hold: {max_preparing} product(s) already open/preparing for review',
+                mission['id'],
+            )
+            return None
+
+        used = self._etsy_factory_candidates_already_used()
+        recommendation = ranking.get('recommendation') or {}
+        preferred = str(recommendation.get('top_candidate_id') or '').strip()
+        rows = [x for x in ranking.get('candidates') or [] if isinstance(x, dict)]
+        rows.sort(
+            key=lambda x: (
+                0 if str(x.get('candidate_id') or '') == preferred else 1,
+                -float(x.get('score_0_100') or 0),
+                str(x.get('candidate_id') or ''),
+            )
+        )
+        selected = None
+        rejection_notes = []
+        for candidate in rows:
+            cid = str(candidate.get('candidate_id') or '').strip()
+            decision = str(candidate.get('decision') or '').upper()
+            try:
+                score = float(candidate.get('score_0_100') or 0)
+            except Exception:
+                score = 0.0
+            sources = self._candidate_sources(candidate)
+            if not cid:
+                rejection_notes.append('candidate missing candidate_id')
+                continue
+            if cid in used:
+                rejection_notes.append(f'{cid}: already queued/built')
+                continue
+            if decision not in {'BUILD_NOW', 'BUILD_NEXT'}:
+                rejection_notes.append(f'{cid}: decision={decision or "UNKNOWN"}')
+                continue
+            if score < min_score:
+                rejection_notes.append(f'{cid}: score {score:.1f} below {min_score}')
+                continue
+            if len(sources) < min_sources:
+                rejection_notes.append(f'{cid}: only {len(sources)} distinct public evidence URL(s)')
+                continue
+            formats = candidate.get('build_formats') or []
+            if not isinstance(formats, list) or not formats:
+                rejection_notes.append(f'{cid}: no physical build formats')
+                continue
+            selected = (candidate, cid, score, sources, formats)
+            break
+
+        if not selected:
+            self.store.event(
+                'ETSY_DEMAND',
+                'no new Etsy product met the current auto-build gate',
+                mission['id'],
+                reasons=rejection_notes[:12],
+            )
+            return None
+
+        candidate, cid, score, sources, formats = selected
+        product_name = str(candidate.get('product_name') or cid).strip()[:240]
+        niche = str(candidate.get('niche') or '').strip()[:200]
+        target_price = candidate.get('target_price_usd')
+        evidence_summary = str(candidate.get('evidence_summary') or '').strip()
+        visible_competition = str(candidate.get('visible_competition') or '').strip()
+        visible_price_band = str(candidate.get('visible_price_band') or '').strip()
+        evidence = (
+            f'DEMAND SIGNALS ONLY; NOT SALES COUNTS.\n'
+            f'{evidence_summary}\n'
+            f'Visible competition: {visible_competition or "UNKNOWN"}\n'
+            f'Visible price band: {visible_price_band or "UNKNOWN"}\n'
+            + '\n'.join(f'SOURCE: {url}' for url in sources)
+        )
+        build_brief = str(candidate.get('build_brief') or candidate.get('differentiation') or '').strip()
+        params = {
+            'candidate_id': cid,
+            'product_name': product_name,
+            'niche': niche or 'evidence-backed Etsy niche',
+            'score': str(round(score, 1)),
+            'target_price': str(target_price if target_price is not None else 'research-derived test price'),
+            'build_formats': ', '.join(str(x) for x in formats),
+            'evidence': evidence[:10000],
+            'build_brief': build_brief[:5000] or 'Create an original differentiated product from the verified market structure.',
+        }
+        job = self.enqueue(
+            'etsy_product_factory',
+            params,
+            [],
+            priority=74,
+            idempotency_key=f'etsy-product-factory:{cid}',
+        )
+        self.store.event(
+            'ETSY_DEMAND',
+            f'queued Etsy Product Factory for {cid} after demand scout {mission["id"][:8]}',
+            mission['id'],
+            job_id=job.get('id'),
+            candidate_id=cid,
+            score=score,
+            evidence_urls=sources,
+        )
+        return job
+
     def _ensure_passive_publish_packet(self, distribution_mission_id: str | None):
         """Build the host-owned storefront publish handoff after approved distribution SHIPPING."""
         mission = self._mission(distribution_mission_id)
@@ -892,6 +1087,7 @@ class AutomationQueue:
     def _reconcile_jobs(self):
         passive_followups = []
         distribution_packets = []
+        etsy_product_followups = []
         with self._connect() as con:
             rows = con.execute("SELECT * FROM jobs WHERE state IN ('STARTING','RUNNING','WAITING_HUMAN','PAUSED')").fetchall()
             for row in rows:
@@ -906,16 +1102,25 @@ class AutomationQueue:
                     and mission is not None
                     and str(mission.get('status') or '') == 'COMPLETE'
                 )
+                should_etsy_follow = (
+                    str(row['pack_id'] or '') == 'etsy_demand_monitor'
+                    and mission is not None
+                    and str(mission.get('status') or '') == 'COMPLETE'
+                )
                 self._reconcile_row(con, row)
                 if should_follow:
                     passive_followups.append(str(row['mission_id'] or ''))
                 if should_packet:
                     distribution_packets.append(str(row['mission_id'] or ''))
+                if should_etsy_follow:
+                    etsy_product_followups.append(str(row['mission_id'] or ''))
         for mission_id in passive_followups:
             self._queue_passive_distribution_followup(mission_id)
             self._queue_passive_content_followup(mission_id)
         for mission_id in distribution_packets:
             self._ensure_passive_publish_packet(mission_id)
+        for mission_id in etsy_product_followups:
+            self._queue_etsy_product_followup(mission_id)
 
     def _sched_event(self, kind, schedule_id, job_id, message, con=None):
         owns = con is None
