@@ -589,6 +589,9 @@ class PriceMarketingRevenueOS:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
             raise RevenueError('LIVE SCOUT requires an evidence-capable live research path: StarNet native web tools or direct Ollama with ULTRON bounded host web research; non-web modes are blocked to prevent fake prospects')
+        learning = self._conversion_learning_snapshot()
+        if learning is not None and str((learning.get('next_batch') or {}).get('status') or '') == 'PAUSED_REVIEW_BACKLOG':
+            raise RevenueError('Price Marketing review backlog is full; review existing drafts/outcomes before starting another cold-acquisition scout')
         area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or self.scout_policy.config.get('default_quantity', 30))))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
@@ -612,6 +615,9 @@ class PriceMarketingRevenueOS:
             raise RevenueError('prospect finder policy is not configured')
         if not self.live_research:
             raise RevenueError('scheduled LIVE SCOUT requires an evidence-capable live research path')
+        learning = self._conversion_learning_snapshot()
+        if learning is not None and str((learning.get('next_batch') or {}).get('status') or '') == 'PAUSED_REVIEW_BACKLOG':
+            raise RevenueError('Price Marketing review backlog is full; do not arm another acquisition scout until review capacity reopens')
         area = str(area or self.scout_policy.config.get('default_area') or 'Pinellas County, FL').strip()[:160]
         quantity = max(1, min(self.scout_policy.max_quantity, int(quantity or 30)))
         auto_prepare_count = max(0, min(20, int(auto_prepare_count or 0)))
