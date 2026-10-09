@@ -67,7 +67,7 @@ def design(idx, spec, width, height):
        f'<circle cx="{width-90}" cy="80" r="220" fill="{accent}" opacity=".13"/>',
        f'<circle cx="110" cy="{upper-35}" r="130" fill="{accent}" opacity=".10"/>',
        f'<path d="M 70 {upper-105} L 430 {upper-105}" stroke="{accent}" stroke-width="12"/>',
-       f'<text x="75" y="130" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="{accent}">LOCAL PLUMBING CONTENT TEMPLATE</text>',
+       f'<text x="75" y="130" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="{accent}">PLUMBING SERVICE UPDATE</text>',
        f'<rect x="75" y="{title_y-66}" width="14" height="{2*title_size+25}" fill="{accent}"/>',
     ]
     for pos,line in enumerate(lines):
@@ -89,7 +89,7 @@ def design(idx, spec, width, height):
     draw.ellipse((width-310,-140,width+130,300),fill="#173F52")
     draw.ellipse((-20,upper-165,240,upper+95),fill="#14364D")
     draw.line((70,upper-105,430,upper-105), fill=accent, width=12)
-    draw.text((75,95),"LOCAL PLUMBING CONTENT TEMPLATE",font=font(36,True),fill=accent)
+    draw.text((75,95),"PLUMBING SERVICE UPDATE",font=font(36,True),fill=accent)
     draw.rectangle((75,title_y-66,89,title_y+title_size+55),fill=accent)
     for pos,line in enumerate(lines):
         draw.text((115,title_y-title_size+pos*title_size),line,font=font(title_size,True),fill="white")
