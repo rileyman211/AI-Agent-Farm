@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "updated_at": "2026-10-08",
   "profile": {
     "platform": "Fiverr",
@@ -32,14 +32,12 @@
     }
   },
   "goals": {
-    "tonight": "publish at least one authentic, QA-reviewed buyer-ready Gig after seller verification and explicit user approval; first successful paid order if a buyer actually purchases, not guaranteed",
-    "capacity_limit_new_seller_gigs": 4,
-    "primary_first_gig": "local_promo_copy_pack",
+    "tonight": "Prepare only two authentic QA-reviewed gigs; publish each public Basic only after exact owner approval and seller verification.",
+    "capacity_limit_new_seller_gigs": 2,
+    "primary_first_gig": "contractor_local_seo",
     "priority_order": [
-      "local_promo_copy_pack",
-      "google_posts_review_copy",
       "contractor_local_seo",
-      "ai_workflow_audit"
+      "local_promo_copy_pack"
     ]
   },
   "gigs": [
@@ -50,22 +48,15 @@
       "packages": [
         {
           "tier": "Basic",
-          "price_usd": 45,
-          "scope": "1 verified offer angle, 3 social captions, 1 Google Business post draft, 3 CTA choices",
+          "price_usd": 59,
+          "scope": "Original local promotional copy based on buyer-provided verified facts; no publishing",
           "days": 2,
           "revisions": 1
         },
         {
-          "tier": "Standard",
-          "price_usd": 95,
-          "scope": "2 offer angles, 6 social captions, 2 Google post drafts, 1 email promotion, CTA variations",
-          "days": 3,
-          "revisions": 1
-        },
-        {
-          "tier": "Premium",
-          "price_usd": 165,
-          "scope": "3 offer angles, 10 social captions, 4 Google post drafts, 2 email promotions, 2-week suggested posting calendar",
+          "tier": "PremiumCustomOffer",
+          "price_usd": 149,
+          "scope": "Expanded original promotional copy campaign by buyer-reviewed custom offer; no publishing",
           "days": 4,
           "revisions": 2
         }
@@ -84,70 +75,25 @@
       ]
     },
     {
-      "id": "google_posts_review_copy",
-      "proposed_title": "I will create Google Business posts and review request copy for your business",
-      "positioning": "QUICK WRITING SERVICE: no live profile editing, search ranking promises, customer data, review gating, or fabricated reviews",
-      "packages": [
-        {
-          "tier": "Basic",
-          "price_usd": 35,
-          "scope": "3 original Google Business post drafts and 2 honest review request scripts",
-          "days": 2,
-          "revisions": 1
-        },
-        {
-          "tier": "Standard",
-          "price_usd": 75,
-          "scope": "6 Google posts, 4 review request messages, review response examples, service CTA options",
-          "days": 3,
-          "revisions": 1
-        },
-        {
-          "tier": "Premium",
-          "price_usd": 145,
-          "scope": "12 Google posts, 6 compliant review request scripts, FAQ-style copy suggestions, one-month content calendar",
-          "days": 4,
-          "revisions": 2
-        }
-      ],
-      "required_inputs": [
-        "public profile/business URL",
-        "business details and service area",
-        "approved service facts and offers",
-        "contact CTA"
-      ],
-      "prohibited_claims": [
-        "SEO rankings",
-        "review buying or incentives",
-        "selective requests only to positive customers",
-        "review fabrication"
-      ]
-    },
-    {
       "id": "contractor_local_seo",
       "proposed_title": "I will audit and optimize local SEO for roofing and plumbing businesses",
-      "positioning": "PREMIUM SEO: audit is diagnostic; optimization requires approved manager/site access and bounded implementation",
+      "positioning": "One-location read-only local SEO/Google Business Profile audit; no site edits. Premium only by buyer-reviewed Fiverr Custom Offer with approved GBP fields.",
       "packages": [
         {
           "tier": "Basic",
           "price_usd": 125,
-          "scope": "one-location evidence-backed Google profile + local website audit, 10 prioritized fixes; NO implementation",
+          "scope": "One-location read-only GBP and public local website audit; prioritized evidence-backed recommendations; no site edits or GBP edits",
+          "target_hours": 1.25,
           "days": 3,
           "revisions": 1
         },
         {
-          "tier": "Standard",
+          "tier": "PremiumCustomOffer",
           "price_usd": 350,
-          "scope": "one location Google Business Profile optimization implementation with approved manager access, category/service recommendations, copy, baseline and handoff",
+          "scope": "Only buyer-approved GBP fields with authorized manager access; no website edits",
+          "max_hours": 3.5,
           "days": 7,
           "revisions": 1
-        },
-        {
-          "tier": "Premium",
-          "price_usd": 750,
-          "scope": "Standard plus on-page local SEO implementation on at most 3 website pages, baseline and 30-day follow-up plan",
-          "days": 14,
-          "revisions": 2
         }
       ],
       "required_inputs": [
@@ -163,46 +109,6 @@
         "ongoing monthly work included in one-time package",
         "platform ownership bypass"
       ]
-    },
-    {
-      "id": "ai_workflow_audit",
-      "proposed_title": "I will map practical AI workflow automation opportunities for your business",
-      "positioning": "AI AUTOMATION STRATEGY: analysis, workflow diagrams and specifications; integration/production deployment not included",
-      "packages": [
-        {
-          "tier": "Basic",
-          "price_usd": 150,
-          "scope": "3 feasible workflows + risk/effort matrix",
-          "days": 3,
-          "revisions": 1
-        },
-        {
-          "tier": "Standard",
-          "price_usd": 350,
-          "scope": "5 workflows, process maps, prioritized roadmap",
-          "days": 5,
-          "revisions": 1
-        },
-        {
-          "tier": "Premium",
-          "price_usd": 750,
-          "scope": "Standard plus implementation-ready specifications for top 2 workflows and QA acceptance checklist",
-          "days": 10,
-          "revisions": 2
-        }
-      ],
-      "required_inputs": [
-        "business type",
-        "current workflow descriptions",
-        "tools currently in use",
-        "non-sensitive sample inputs/outputs",
-        "desired outcome and constraints"
-      ],
-      "prohibited_claims": [
-        "guaranteed cost savings",
-        "working integrations before access",
-        "production deployment included"
-      ]
     }
   ],
   "qa_law": [
@@ -211,7 +117,8 @@
     "Never publish copied competitor listing text or graphics",
     "Lower-price writing Gigs are not SEO implementation; preserve premium SEO floor",
     "Buyer files and delivery samples must be original, actual and tested",
-    "Seller account and Gig live status must be verified separately"
+    "Seller account and Gig live status must be verified separately",
+    "Only two phase-one gigs; no third or fourth Gig without new approval."
   ],
   "etsy_architecture": {
     "launch_plan": "ONE SHARED OWNER, FIRST SHOP NOW; SECOND SHOP ONLY AFTER FIRST LAUNCH REACHES PUBLIC LISTING AND VALIDATED NEED",
@@ -242,5 +149,11 @@
       "assume bank linkage means payouts ready",
       "cross-list identical content solely to manipulate discovery"
     ]
-  }
+  },
+  "paused_launch_candidates": [
+    "google_posts_review_copy",
+    "ai_workflow_audit"
+  ],
+  "fiverr_earnings_share": 0.8,
+  "package_mode": "One flat public Basic per Gig; Premium via buyer-reviewed Custom Offer; do not represent as two native columns"
 }
