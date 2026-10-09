@@ -34,3 +34,6 @@ Upwork catalog https://support.upwork.com/hc/en-us/articles/360057397533-How-to-
 Upwork requirements https://support.upwork.com/hc/en-us/articles/4407894806547-How-to-set-and-manage-project-requirements
 Etsy digital https://help.etsy.com/hc/en-us/articles/115015628347-How-to-Manage-Your-Digital-Listings
 Etsy creative https://www.etsy.com/legal/creativity/
+
+## GALLERY PDF OVERRIDE - 2026-10-08
+For all new Fiverr Gigs, REQUIRED: read `docs/PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md`. Public PDF #1 = a clearly fictional sample deliverable; public PDF #2 = customer-facing process/scope proof. Internal intake forms are NOT gallery samples. Verify both PDFs render, have <=3 preview pages, agree with live Gig pricing/scope, and have no false results before marking QA_PASSED.
