@@ -151,6 +151,27 @@ class EtsyDemandFactoryTests(unittest.TestCase):
         self.assertIn('DEMAND SIGNALS ONLY; NOT SALES COUNTS', params['evidence'])
         self.assertEqual(job['idempotency_key'], 'etsy-product-factory:pool_service_social_kit')
 
+    def test_demand_history_tracks_latest_score_delta_and_used_state(self):
+        first = self._completed_monitor(
+            [self._candidate(score=82)],
+            mission_id='etsy-monitor-history-1',
+        )
+        self.q._queue_etsy_product_followup(first['id'])
+        second_candidate = self._candidate(score=91)
+        second_candidate['decision'] = 'BUILD_NEXT'
+        second = self._completed_monitor(
+            [second_candidate],
+            mission_id='etsy-monitor-history-2',
+        )
+        self.q._queue_etsy_product_followup(second['id'])
+        snap = self.q.etsy_demand_snapshot(limit=20)
+        row = next(x for x in snap['candidates'] if x['candidate_id'] == 'pool_service_social_kit')
+        self.assertEqual(row['score'], 91.0)
+        self.assertEqual(row['score_delta'], 9.0)
+        self.assertTrue(row['already_queued_or_built'])
+        self.assertEqual(len(row['evidence_urls']), 2)
+        self.assertIn('not sales counts', snap['truth_boundary'])
+
     def test_duplicate_candidate_is_not_queued_twice(self):
         mission = self._completed_monitor([self._candidate()])
         first = self.q._queue_etsy_product_followup(mission['id'])
@@ -204,6 +225,8 @@ class EtsyDemandFactoryTests(unittest.TestCase):
         self.assertIn('AUTO-BUILD PER SCOUT: 1', app)
         self.assertIn('MAX OPEN PREPARING: 2', app)
         self.assertIn('PUBLISH / FEES: HUMAN ONLY', app)
+        self.assertIn('DEMAND SCOREBOARD', app)
+        self.assertIn('Score changes compare the latest public-evidence scout', app)
 
     def test_swarm_routes_etsy_lane_as_passive_products(self):
         swarm = json.loads((ROOT / 'config' / 'swarm.json').read_text(encoding='utf-8'))
