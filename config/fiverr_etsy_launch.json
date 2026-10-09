@@ -21,7 +21,8 @@
         "premium_max_hours": 3,
         "scope": "Read-only 2-page five-fix audit vs manager-authorized up-to-five live profile updates and a change log; no website edits or ranking claims.",
         "launch_status": "PUBLIC_GIG_SCREENSHOT_OBSERVED_PENDING_INDEPENDENT_CHECK",
-        "public_delivery_days": 2
+        "public_delivery_days": 2,
+        "public_revisions": 3
       },
       {
         "id": "local_promo_copy_pack",
