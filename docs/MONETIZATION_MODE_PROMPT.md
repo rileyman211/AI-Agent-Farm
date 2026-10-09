@@ -382,3 +382,19 @@ DRAFT != APPROVAL != SEND != REPLY != SALE != AVAILABLE BALANCE != PAYOUT != BAN
 - Pre-send sales, out-of-window sales, missing timestamps, unsupported provider event types, and ambiguous duplicate matches must not train outreach conversion.
 - Priority boosts require both the configured minimum observed-send sample and a qualifying reply/sale signal. Tiny samples may surface as LOW_SAMPLE_SIGNAL but cannot become a winning segment.
 - Conservative false negatives are preferred over fabricated conversion credit.
+
+### OUTCOME-INFORMED RANKING V1
+
+- Price Marketing acquisition uses qualified observed outcomes to rank future preparation; raw draft volume, approvals, and low-sample noise never create a boost.
+- Supported learning pairs are currently: restaurant_catering -> same_day_promo_pack_49; restaurant_direct_order -> restaurant_starter_29; local_presence_cleanup -> quick_marketing_audit_35.
+- A scout may assign one of those pairs only when current sourced evidence specifically supports the buyer problem and includes conversion_fit_evidence. Invalid/mismatched/missing evidence is forced to exploration-only.
+- A segment/offer can enter EXPLOIT only after the configured minimum observed-send sample and a qualifying positive-reply or causally attributed verified-sale signal.
+- LOW_SAMPLE_SIGNAL remains EXPLORE and contributes zero outcome priority adjustment.
+- Qualified segment and offer boosts are bounded. Suppressed segments receive a bounded penalty and remain in historical truth; suppression never deletes evidence.
+- When qualified exploitation exists and preparation capacity is available, reserve the configured exploration share (currently 25%) for non-suppressed unproven opportunities.
+- The conversion review-backlog cap is upstream of scout preparation. When next_batch.max_new_drafts is zero, completed scout evidence may be recorded in CRM but auto-preparation and new A/B/C asset requests must both remain zero.
+- New live Price Marketing scouts and new recurring scout schedules must refuse to start while PAUSED_REVIEW_BACKLOG is active.
+- The source-qualified A/B/C handoff accepts only fingerprints selected by the same outcome-informed batch plan. It may never bypass the conversion backlog by independently staging up to its local limit.
+- If the conversion-learning provider is configured but unavailable/erroring, Price Marketing auto-preparation fails closed to zero until learning state is readable again.
+- None of these ranking rules authorize external sends, publication, ad spend, or purchases. Exact human gates remain unchanged.
+
