@@ -66,6 +66,102 @@ class ExactDraftApprovalGateTests(unittest.TestCase):
         })
         return bridge, closer, handoff
 
+    def import_existing(self, bridge, *, draft_id='draft-existing', body='Observed provider body.'):
+        return bridge.import_verified_existing_draft({
+            'recipient': 'existing@example.com',
+            'subject': 'Observed existing draft',
+            'body': body,
+            'gmail_draft_id': draft_id,
+            'gmail_message_id': 'msg-existing',
+            'gmail_thread_id': 'thread-existing',
+            'account_reference': 'pricemarketing727@gmail.com',
+            'business': 'Existing Review Business',
+            'offer_id': 'same_day_promo_pack_49',
+            'provider_observed_at': '2026-10-08T19:15:00-04:00',
+            'confirm': 'IMPORT VERIFIED EXISTING GMAIL DRAFT FOR REVIEW',
+        })
+
+    def test_verified_existing_draft_import_needs_no_fake_closer_case(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        closer = FakeCashCloser()
+        bridge = OutreachConnectorBridge(
+            Path(td.name) / 'outreach.sqlite3',
+            FakeActiveCash(),
+            closer,
+        )
+        imported = self.import_existing(bridge)
+        self.assertEqual(imported['origin'], 'verified_existing_gmail_draft')
+        self.assertLess(imported['case_id'], 0)
+        self.assertEqual(imported['opportunity_id'], 0)
+        self.assertEqual(imported['status'], 'GMAIL_DRAFT_CREATED')
+        self.assertEqual(imported['gmail_draft_id'], 'draft-existing')
+        self.assertEqual(imported['opportunity_name'], 'Existing Review Business')
+        self.assertEqual(imported['offer_id'], 'same_day_promo_pack_49')
+        self.assertFalse(imported['send_approval']['valid_for_current_draft'])
+        self.assertIsNone(imported['gmail_send_tool_request'])
+        self.assertEqual(closer.sent, [])
+        self.assertEqual(closer.replies, [])
+
+    def test_existing_draft_import_is_idempotent_and_change_invalidates_approval(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        closer = FakeCashCloser()
+        bridge = OutreachConnectorBridge(
+            Path(td.name) / 'outreach.sqlite3',
+            FakeActiveCash(),
+            closer,
+        )
+        first = self.import_existing(bridge)
+        approved = bridge.approve_send({
+            'id': first['id'],
+            'request_sha256': first['request_sha256'],
+            'gmail_draft_id': first['gmail_draft_id'],
+            'confirm': 'APPROVE EXACT GMAIL DRAFT SEND',
+        })
+        self.assertTrue(approved['send_approval']['valid_for_current_draft'])
+        same = self.import_existing(bridge)
+        self.assertEqual(same['id'], first['id'])
+        self.assertTrue(same['send_approval']['valid_for_current_draft'])
+        changed = self.import_existing(bridge, body='Provider body changed after approval.')
+        self.assertEqual(changed['id'], first['id'])
+        self.assertFalse(changed['send_approval']['valid_for_current_draft'])
+        self.assertNotEqual(changed['request_sha256'], first['request_sha256'])
+
+    def test_imported_draft_send_and_reply_observation_do_not_fake_closer_history(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        closer = FakeCashCloser()
+        bridge = OutreachConnectorBridge(
+            Path(td.name) / 'outreach.sqlite3',
+            FakeActiveCash(),
+            closer,
+        )
+        imported = self.import_existing(bridge)
+        approved = bridge.approve_send({
+            'id': imported['id'],
+            'request_sha256': imported['request_sha256'],
+            'gmail_draft_id': imported['gmail_draft_id'],
+            'confirm': 'APPROVE EXACT GMAIL DRAFT SEND',
+        })
+        sent = bridge.record_send_observed({
+            'id': approved['id'],
+            'sent_message_id': 'sent-existing',
+            'sent_thread_id': 'thread-existing',
+            'confirm': 'RECORD GMAIL SEND OBSERVED',
+        })
+        self.assertEqual(sent['status'], 'SEND_OBSERVED')
+        self.assertEqual(closer.sent, [])
+        replied = bridge.record_reply_observed({
+            'id': sent['id'],
+            'reply_message_id': 'reply-existing',
+            'reply_outcome': 'question',
+            'reply_summary': 'Observed buyer question.',
+            'confirm': 'RECORD GMAIL REPLY OBSERVED',
+        })
+        self.assertEqual(replied['status'], 'REPLY_OBSERVED')
+        self.assertEqual(closer.replies, [])
+
     def test_draft_is_not_send_approved_by_default(self):
         bridge, _, handoff = self.make()
         self.assertEqual(handoff["status"], "GMAIL_DRAFT_CREATED")
