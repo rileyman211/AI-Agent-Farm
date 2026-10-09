@@ -110,6 +110,34 @@ class ProspectFinderPolicy:
         established = bool(established)
         major_gap = bool(candidate.get('major_sellable_gap', False))
 
+        learning_cfg = self.config.get('conversion_learning') or {}
+        allowed_pairs = learning_cfg.get('allowed_segment_offer_pairs') or {}
+        claimed_segment = str(candidate.get('conversion_segment') or '').strip()
+        claimed_offer = str(candidate.get('conversion_offer_id') or '').strip()
+        fit_evidence = str(candidate.get('conversion_fit_evidence') or '').strip()
+        conversion_notes = []
+        if not claimed_segment and not claimed_offer:
+            conversion_segment = ''
+            conversion_offer_id = ''
+            conversion_fit_evidence = ''
+            conversion_learning_status = 'UNCLASSIFIED_EXPLORATION_ONLY'
+        elif (
+            claimed_segment
+            and claimed_offer
+            and allowed_pairs.get(claimed_segment) == claimed_offer
+            and fit_evidence
+        ):
+            conversion_segment = claimed_segment
+            conversion_offer_id = claimed_offer
+            conversion_fit_evidence = fit_evidence[:1200]
+            conversion_learning_status = 'SUPPORTED'
+        else:
+            conversion_segment = ''
+            conversion_offer_id = ''
+            conversion_fit_evidence = ''
+            conversion_learning_status = 'INVALID_PAIR_EXPLORATION_ONLY'
+            conversion_notes.append('conversion segment/offer claim was invalid or lacked fit evidence; forced to exploration only')
+
         skip_reasons = []
         if chain:
             skip_reasons.append('chain/franchise or corporate-controlled marketing')
@@ -163,7 +191,13 @@ class ProspectFinderPolicy:
             'spec_asset': spec_asset[:400],
             'pitch_angle': pitch_angle[:1200],
             'second_pass': second,
-            'host_notes': skip_reasons,
+            'agent_conversion_segment': claimed_segment[:120],
+            'agent_conversion_offer_id': claimed_offer[:120],
+            'conversion_segment': conversion_segment[:120],
+            'conversion_offer_id': conversion_offer_id[:120],
+            'conversion_fit_evidence': conversion_fit_evidence,
+            'conversion_learning_status': conversion_learning_status,
+            'host_notes': skip_reasons + conversion_notes,
             'fingerprint': self.fingerprint(candidate),
         }
 
