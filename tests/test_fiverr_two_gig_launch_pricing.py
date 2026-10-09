@@ -42,7 +42,7 @@ class FiverrTwoGigLaunchProofTests(unittest.TestCase):
         self.assertIn("placeholder",self.p["research_integrity"]["prior_farm_research"])
         master=(ROOT/"docs/PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md").read_text(encoding="utf-8")
         self.assertIn("not a statistical market average",master.lower())
-        self.assertIn("single public basic",master.lower())
+        self.assertIn("one public basic",master.lower())
         self.assertIn("80%",master)
 
     def test_hold_other_two_without_deleting(self):
