@@ -1,0 +1,27 @@
+{
+  "id": "service_demand_monitor",
+  "name": "Five-Service Demand Monitor",
+  "description": "Read-only public demand/competition monitor for the five customer-facing service offers. Ranks offer opportunities and never publishes, sends, spends or changes live pricing.",
+  "max_revisions": 2,
+  "require_approval": false,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "CURRENT SERVICE MARKET RESEARCH",
+      "instructions": "Read config/service_demand_monitor.json first. For EACH of the five services, use current public evidence from Fiverr category/gig pages and other public comparable-service pages when available. Record checked date, exact URLs, visible result-count bands, visible prices, review counts where shown, common deliverables, turnaround, and market saturation. Treat counts/reviews/badges as demand/supply signals only, NEVER sales counts or conversion rates. Do not log in, buy anything, submit proposals, message sellers/buyers, alter live offers, or use seller-only analytics. Write intelligence/service_demand_research.md with PROVENANCE: and explicit source URLs."
+    },
+    {
+      "id": "rank",
+      "agent_id": "vector",
+      "label": "SERVICE DEMAND + MARGIN RANKING",
+      "instructions": "Read intelligence/service_demand_research.md and config/service_demand_monitor.json. Rank all five services using demand signal, competition opportunity, fulfillment fit, margin/speed, differentiation and proof readiness. Preserve existing live prices as current facts; price changes are recommendations only. Keep service boundaries distinct: $35 Quick Marketing Audit must stay materially smaller than the $100 Local SEO/GBP Audit; Promo Copy is writing-only; Same-Day Promo Pack is graphic output; AI Workflow Audit is diagnosis/specification unless separately scoped. Write plans/service_demand_strategy.md and output/service_demand_rankings.json. JSON object must include checked_at,candidates,recommendation. Each candidate: service_id,service_name,score_0_100,decision (OPTIMIZE_NOW|OPTIMIZE_NEXT|MONITOR|HOLD),evidence_urls (2+ distinct URLs for OPTIMIZE_NOW),evidence_summary,visible_competition,visible_price_band,current_price_usd,premium_price_usd,channels,differentiation,optimization_brief. recommendation: top_service_id,why_now. Never claim what sells most without real order evidence."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "SERVICE DEMAND EVIDENCE QA",
+      "instructions": "Verify intelligence/service_demand_research.md, plans/service_demand_strategy.md and output/service_demand_rankings.json. FAIL/REVISE if an OPTIMIZE_NOW service lacks 2 distinct public URLs, reviews/result counts are turned into sales, prices are silently changed, offer boundaries are blurred, fulfillment promises exceed ULTRON capability, copied competitor text appears, or any automatic publication/outreach/spend/account action is proposed. Validate JSON shape, score range 0-100, all five service IDs present, and at most one recommendation.top_service_id. On pass write qa/service_demand_monitor_report.md. This read-only workflow may complete locally without human approval."
+    }
+  ]
+}
