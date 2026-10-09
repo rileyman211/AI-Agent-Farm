@@ -57,12 +57,31 @@ if not defined PYTHON_CMD (
 set "PYUPDATER=%INSTALL_ROOT%\ULTRON_GET_LATEST_PYTHON.py"
 
 if not exist "%PYUPDATER%" (
-  echo [BOOTSTRAP] Fetching Python-native updater through Python TLS...
-  %PYTHON_CMD% -c "import urllib.request; u='https://raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py'; r=urllib.request.Request(u,headers={'User-Agent':'ULTRON-Updater'}); open(r'%PYUPDATER%','wb').write(urllib.request.urlopen(r,timeout=60).read())"
-  if errorlevel 1 (
-    echo.
-    echo [FAILED] Python could not download the resilient updater.
-    echo This is a general network/TLS problem, not an ULTRON code problem.
+  echo [BOOTSTRAP] Recovering Python updater from private GitHub repo...
+  set "PYUPDATER_TMP=%PYUPDATER%.tmp"
+  del /q "%PYUPDATER_TMP%" >nul 2>nul
+
+  where git >nul 2>nul
+  if not errorlevel 1 if exist "%INSTALL_ROOT%\.git" (
+    git -C "%INSTALL_ROOT%" fetch --quiet origin main >nul 2>nul
+    if not errorlevel 1 (
+      git -C "%INSTALL_ROOT%" show FETCH_HEAD:ULTRON_GET_LATEST_PYTHON.py > "%PYUPDATER_TMP%" 2>nul
+      if not errorlevel 1 if exist "%PYUPDATER_TMP%" move /y "%PYUPDATER_TMP%" "%PYUPDATER%" >nul
+    )
+  )
+
+  if not exist "%PYUPDATER%" (
+    where gh >nul 2>nul
+    if not errorlevel 1 (
+      gh api -H "Accept: application/vnd.github.raw+json" "repos/rileyman211/AI-Agent-Farm/contents/ULTRON_GET_LATEST_PYTHON.py?ref=main" > "%PYUPDATER_TMP%" 2>nul
+      if not errorlevel 1 if exist "%PYUPDATER_TMP%" move /y "%PYUPDATER_TMP%" "%PYUPDATER%" >nul
+    )
+  )
+
+  if not exist "%PYUPDATER%" (
+    echo [FAILED] Could not recover updater from the private GitHub repo.
+    echo Sign in once with Git Credential Manager or GitHub CLI ^(gh auth login^), then rerun.
+    del /q "%PYUPDATER_TMP%" >nul 2>nul
     pause
     exit /b 2
   )
