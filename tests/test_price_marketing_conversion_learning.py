@@ -30,6 +30,12 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
             'minimum_positive_replies_for_priority_boost': 2,
             'minimum_attributed_paid_sales_for_priority_boost': 2,
             'outreach_sale_attribution_window_days': 14,
+            'exploration_share': 0.25,
+            'outcome_ranking_weights': {
+                'qualified_segment': 4,
+                'qualified_offer': 2,
+                'suppressed_segment': -4,
+            },
             'evidence_weights': {
                 'official_site_current': 4,
                 'third_party_current': 2,
@@ -80,6 +86,8 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         snap = engine.snapshot({}, {'sales': []})
         self.assertEqual(snap['next_batch']['status'], 'PAUSED_REVIEW_BACKLOG')
         self.assertEqual(snap['next_batch']['max_new_drafts'], 0)
+        self.assertEqual(snap['next_batch']['exploit_slots'], 0)
+        self.assertEqual(snap['next_batch']['exploration_slots'], 0)
         self.assertEqual(snap['priority_segments'], [])
         self.assertEqual(snap['suppressed_segments'], [])
         self.assertEqual(snap['segment_stats'][0]['learning_state'], 'INSUFFICIENT_OUTCOME_DATA')
@@ -121,6 +129,95 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertTrue(bucket['priority_eligible'])
         self.assertEqual(bucket['priority_signal_state'], 'QUALIFIED_SIGNAL')
         self.assertAlmostEqual(bucket['positive_reply_rate'], 0.4)
+
+    def test_qualified_segment_gets_bounded_rank_boost_and_exploration_reserve(self):
+        prospects = [self.prospect(i, segment='winner') for i in range(5)]
+        prospects += [
+            self.prospect(5, segment='winner'),
+            self.prospect(6, segment='untested'),
+        ]
+        handoffs = [
+            self.handoff(0, status='REPLY_OBSERVED', outcome='positive'),
+            self.handoff(1, status='REPLY_OBSERVED', outcome='question'),
+            self.handoff(2),
+            self.handoff(3),
+            self.handoff(4),
+        ]
+        engine = self.make_engine(
+            prospects,
+            max_unapproved_review_backlog=20,
+            max_new_drafts_when_below_cap=4,
+        )
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
+        winner = next(x for x in snap['review_queue'] if x['business'] == 'Business 5')
+        explore = next(x for x in snap['review_queue'] if x['business'] == 'Business 6')
+        self.assertEqual(winner['outcome_priority_adjustment'], 4)
+        self.assertEqual(winner['adaptive_priority_score'], winner['baseline_priority_score'] + 4)
+        self.assertEqual(winner['ranking_lane'], 'EXPLOIT')
+        self.assertEqual(explore['outcome_priority_adjustment'], 0)
+        self.assertEqual(explore['ranking_lane'], 'EXPLORE')
+        self.assertEqual(snap['adaptive_ranking']['exploit_slots'], 3)
+        self.assertEqual(snap['adaptive_ranking']['exploration_slots'], 1)
+        self.assertEqual(snap['next_batch']['max_new_drafts'], 4)
+
+    def test_low_sample_signal_cannot_change_rank_or_create_exploitation_slots(self):
+        prospects = [self.prospect(1), self.prospect(2), self.prospect(3)]
+        handoffs = [self.handoff(1), self.handoff(2)]
+        sales = [self.sale(1), self.sale(2)]
+        engine = self.make_engine(
+            prospects,
+            max_unapproved_review_backlog=20,
+            max_new_drafts_when_below_cap=3,
+        )
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': sales})
+        pending = next(x for x in snap['review_queue'] if x['business'] == 'Business 3')
+        self.assertEqual(snap['segment_stats'][0]['priority_signal_state'], 'LOW_SAMPLE_SIGNAL')
+        self.assertEqual(pending['outcome_priority_adjustment'], 0)
+        self.assertEqual(pending['adaptive_priority_score'], pending['baseline_priority_score'])
+        self.assertEqual(pending['ranking_lane'], 'EXPLORE')
+        self.assertEqual(snap['adaptive_ranking']['exploit_slots'], 0)
+        self.assertEqual(snap['adaptive_ranking']['exploration_slots'], 3)
+
+    def test_qualified_offer_can_boost_without_any_qualified_segment(self):
+        prospects = [
+            self.prospect(i, segment=f'segment_{i}', offer='same_day_promo_pack_49')
+            for i in range(5)
+        ]
+        prospects.append(self.prospect(5, segment='new_segment', offer='same_day_promo_pack_49'))
+        handoffs = [
+            self.handoff(0, status='REPLY_OBSERVED', outcome='positive'),
+            self.handoff(1, status='REPLY_OBSERVED', outcome='question'),
+            self.handoff(2),
+            self.handoff(3),
+            self.handoff(4),
+        ]
+        engine = self.make_engine(prospects, max_unapproved_review_backlog=20)
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
+        pending = next(x for x in snap['review_queue'] if x['business'] == 'Business 5')
+        self.assertIn('same_day_promo_pack_49', snap['priority_offers'])
+        self.assertEqual(snap['priority_segments'], [])
+        self.assertEqual(pending['outcome_priority_adjustment'], 2)
+        self.assertEqual(pending['ranking_lane'], 'EXPLOIT')
+        offer = snap['offer_stats'][0]
+        self.assertTrue(offer['priority_eligible'])
+        self.assertEqual(offer['priority_signal_state'], 'QUALIFIED_SIGNAL')
+
+    def test_suppressed_segment_is_deprioritized_not_deleted(self):
+        prospects = [self.prospect(i, segment='weak') for i in range(10)]
+        prospects += [
+            self.prospect(10, segment='weak'),
+            self.prospect(11, segment='fresh'),
+        ]
+        handoffs = [self.handoff(i) for i in range(10)]
+        engine = self.make_engine(prospects, max_unapproved_review_backlog=20)
+        snap = engine.snapshot({'handoffs': handoffs}, {'sales': []})
+        weak = next(x for x in snap['review_queue'] if x['business'] == 'Business 10')
+        fresh = next(x for x in snap['review_queue'] if x['business'] == 'Business 11')
+        self.assertIn('weak', snap['suppressed_segments'])
+        self.assertEqual(weak['outcome_priority_adjustment'], -4)
+        self.assertEqual(weak['ranking_lane'], 'SUPPRESSED')
+        self.assertEqual(fresh['ranking_lane'], 'EXPLORE')
+        self.assertIn(weak, snap['review_queue'])
 
     def test_sale_attribution_requires_exact_email_offer_and_causal_window(self):
         prospects = [self.prospect(1)]
