@@ -63,6 +63,13 @@ class OutreachApprovalDeskUITests(unittest.TestCase):
         self.assertIn('REUSABLE STRONG LEADS', app)
         self.assertIn('OPEN SCOUTS', app)
         self.assertIn('LIVE RESEARCH', app)
+        self.assertIn('REVIEW QUEUE COMPRESSION', app)
+        self.assertIn('ACTIVE_REVIEW', app)
+        self.assertIn('DEFERRED_REVIEW', app)
+        self.assertIn('HOLD_VERIFY', app)
+        self.assertIn('APPROVE ACTIVE EXACT DRAFTS', app)
+        self.assertIn('/api/outreach-bridge/approve-batch', app)
+        self.assertIn('This approval does NOT send any email.', app)
 
 
 if __name__ == '__main__':
