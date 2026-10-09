@@ -63,6 +63,27 @@ class ScoutPolicyTests(unittest.TestCase):
         self.assertEqual(self.policy.normalize_candidate(self.candidate(chain_or_franchise=True))['classification'],'Skip')
         self.assertEqual(self.policy.normalize_candidate(self.candidate(polished_full_package=True))['classification'],'Skip')
 
+    def test_supported_conversion_pair_requires_fit_evidence(self):
+        n=self.policy.normalize_candidate(self.candidate(
+            conversion_segment='restaurant_catering',
+            conversion_offer_id='same_day_promo_pack_49',
+            conversion_fit_evidence='Official site shows catering but no clear inquiry CTA.',
+        ))
+        self.assertEqual(n['conversion_learning_status'],'SUPPORTED')
+        self.assertEqual(n['conversion_segment'],'restaurant_catering')
+        self.assertEqual(n['conversion_offer_id'],'same_day_promo_pack_49')
+
+    def test_invalid_conversion_pair_is_forced_to_exploration(self):
+        n=self.policy.normalize_candidate(self.candidate(
+            conversion_segment='restaurant_catering',
+            conversion_offer_id='quick_marketing_audit_35',
+            conversion_fit_evidence='Claimed mismatch.',
+        ))
+        self.assertEqual(n['conversion_learning_status'],'INVALID_PAIR_EXPLORATION_ONLY')
+        self.assertEqual(n['conversion_segment'],'')
+        self.assertEqual(n['conversion_offer_id'],'')
+        self.assertTrue(any('exploration only' in x for x in n['host_notes']))
+
     def test_shortlist_reclassifies_agent_bucket(self):
         bad=self.candidate(business_name='Polished Place',polished_full_package=True)
         good=self.candidate(business_name='Good Gap')
@@ -108,6 +129,73 @@ class ScoutRevenueImportTests(unittest.TestCase):
         prospects={p['business_name']:p for p in self.rev.list()}
         self.assertIsNotNone(prospects['High Need Auto Shop']['automation_job_id'])
         self.assertIsNone(prospects['Lower Need Auto Shop']['automation_job_id'])
+
+    def test_full_conversion_review_backlog_blocks_new_scout(self):
+        self.rev.set_conversion_learning_provider(lambda: {
+            'next_batch': {'status':'PAUSED_REVIEW_BACKLOG','max_new_drafts':0},
+            'adaptive_ranking': {'exploration_share':0.25},
+        })
+        with self.assertRaisesRegex(Exception,'review backlog is full'):
+            self.rev.start_scout('Pinellas Park, FL',12,'restaurants',3)
+
+    def test_import_full_backlog_creates_no_auto_prep_or_asset_request(self):
+        self.rev.set_conversion_learning_provider(lambda: {
+            'next_batch': {'status':'PAUSED_REVIEW_BACKLOG','max_new_drafts':0},
+            'priority_segments': [],
+            'priority_offers': [],
+            'suppressed_segments': [],
+            'adaptive_ranking': {'exploration_share':0.25},
+        })
+        mid='scout-backlog'; out=self.base/'runs'/mid/'workspace'/'output'; out.mkdir(parents=True)
+        cand=self.fixture_candidate('Blocked By Review Backlog')
+        cand.update({
+            'conversion_segment':'local_presence_cleanup',
+            'conversion_offer_id':'quick_marketing_audit_35',
+            'conversion_fit_evidence':'Sourced Google/local-presence gap.',
+        })
+        (out/'prospect_shortlist.json').write_text(json.dumps({'strong_leads':[cand],'possibilities':[],'skips':[],'route_groups':[]}))
+        with self.rev._connect() as con:
+            con.execute("INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at) VALUES('sback','jback','St. Petersburg, FL',10,3,'WAITING_HUMAN','x','x')")
+        r=self.rev.import_scout_mission({'id':'sback','auto_prepare_count':3},mid)
+        self.assertEqual(r['prepared_job_ids'],[])
+        self.assertEqual(r['selection_plan']['effective_auto_prepare_count'],0)
+        self.assertEqual(r['asset_handoff']['status'],'PAUSED_BY_CONVERSION_BACKLOG')
+        self.assertFalse((self.base/'data'/'price_asset_handoff'/'requests').exists())
+
+    def test_conversion_selector_reserves_exploration_slot(self):
+        self.rev.set_conversion_learning_provider(lambda: {
+            'next_batch': {'status':'ROOM_FOR_BOUNDED_TOP_UP','max_new_drafts':4},
+            'priority_segments': ['local_presence_cleanup'],
+            'priority_offers': ['quick_marketing_audit_35'],
+            'suppressed_segments': [],
+            'adaptive_ranking': {
+                'exploration_share':0.25,
+                'qualified_segment_bonus':4,
+                'qualified_offer_bonus':2,
+                'suppressed_segment_penalty':4,
+            },
+        })
+        mid='scout-mix'; out=self.base/'runs'/mid/'workspace'/'output'; out.mkdir(parents=True)
+        rows=[]
+        for i in range(3):
+            c=self.fixture_candidate(f'Exploit {i}')
+            c.update({
+                'conversion_segment':'local_presence_cleanup',
+                'conversion_offer_id':'quick_marketing_audit_35',
+                'conversion_fit_evidence':'Sourced local-presence cleanup gap.',
+            })
+            rows.append(c)
+        rows.append(self.fixture_candidate('Explore Control'))
+        (out/'prospect_shortlist.json').write_text(json.dumps({'strong_leads':rows,'possibilities':[],'skips':[],'route_groups':[]}))
+        with self.rev._connect() as con:
+            con.execute("INSERT INTO scout_runs(id,job_id,area,requested_count,auto_prepare_count,state,created_at,updated_at) VALUES('smix','jmix','St. Petersburg, FL',10,4,'WAITING_HUMAN','x','x')")
+        r=self.rev.import_scout_mission({'id':'smix','auto_prepare_count':4},mid)
+        plan=r['selection_plan']
+        self.assertEqual(plan['mode'],'OUTCOME_INFORMED_WITH_EXPLORATION')
+        self.assertEqual(plan['exploit_slots'],3)
+        self.assertEqual(plan['exploration_slots'],1)
+        self.assertEqual(len(r['prepared_job_ids']),4)
+        self.assertEqual(len(r['asset_handoff']['staged']),4)
 
     def test_live_scout_enqueues_correct_pack(self):
         row=self.rev.start_scout('Pinellas Park, FL',12,'auto repair',0)
