@@ -14,18 +14,24 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertNotIn('-InstallRoot "%INSTALL_ROOT%"', text)
         self.assertIn(r'F:\Documents\Ultron\Ultron v v0.4\src', text)
 
-    def test_bootstrap_uses_python_native_network_path(self):
+    def test_bootstrap_recovers_private_repo_updater_with_existing_credentials(self):
         text = (ROOT / 'ULTRON_GET_LATEST_WINDOWS.bat').read_text(encoding='utf-8')
         self.assertIn('ULTRON_GET_LATEST_PYTHON.py', text)
-        self.assertIn('urllib.request', text)
-        self.assertIn('raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py', text)
+        self.assertIn('git -C "%INSTALL_ROOT%" fetch --quiet origin main', text)
+        self.assertIn('show FETCH_HEAD:ULTRON_GET_LATEST_PYTHON.py', text)
+        self.assertIn('gh api -H "Accept: application/vnd.github.raw+json"', text)
+        self.assertNotIn('raw.githubusercontent.com/rileyman211/AI-Agent-Farm/main/ULTRON_GET_LATEST_PYTHON.py', text)
         self.assertNotIn('curl.exe', text)
         self.assertNotIn('Invoke-WebRequest', text)
 
-    def test_python_updater_has_retries_archive_fallback_and_safe_recovery(self):
+    def test_python_updater_uses_private_repo_credentials_and_safe_recovery(self):
         text = (ROOT / 'ULTRON_GET_LATEST_PYTHON.py').read_text(encoding='utf-8')
         self.assertIn('attempts: int = 5', text)
-        self.assertIn('/archive/{head}.zip', text)
+        self.assertIn('GIT_TERMINAL_PROMPT', text)
+        self.assertIn('GCM_INTERACTIVE', text)
+        self.assertIn('fetch", "--quiet", "origin", "main"', text)
+        self.assertIn('git", "clone"', text)
+        self.assertIn('discover_github_token', text)
         self.assertIn('/zipball/{head}', text)
         self.assertIn('requeue_latest_commander_safe_failures.py', text)
         self.assertIn('Commander default prompt verified: NON-PRICE / NON-ETSY.', text)
