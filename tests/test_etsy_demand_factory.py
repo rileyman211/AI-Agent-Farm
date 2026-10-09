@@ -189,6 +189,31 @@ class EtsyDemandFactoryTests(unittest.TestCase):
         jobs = [x for x in self.q.snapshot()['jobs'] if x['pack_id'] == 'etsy_product_factory']
         self.assertEqual(len(jobs), 2)
 
+    def test_runtime_arms_monitor_and_exposes_status_endpoint(self):
+        runtime = (ROOT / 'runtime.py').read_text(encoding='utf-8')
+        self.assertIn('_ensure_etsy_demand_lane()', runtime)
+        self.assertIn("'Etsy Demand Scout — continuous'", runtime)
+        self.assertIn("idempotency_key='etsy-demand-bootstrap:v1'", runtime)
+        self.assertIn("'/api/etsy-demand-monitor'", runtime)
+        self.assertIn("'etsy_continuous_demand_factory': True", runtime)
+
+    def test_dashboard_exposes_monitor_and_factory_boundaries(self):
+        app = (ROOT / 'frontend' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('ETSY DEMAND + PRODUCTION FACTORY', app)
+        self.assertIn('DEMAND MONITOR:', app)
+        self.assertIn('AUTO-BUILD PER SCOUT: 1', app)
+        self.assertIn('MAX OPEN PREPARING: 2', app)
+        self.assertIn('PUBLISH / FEES: HUMAN ONLY', app)
+
+    def test_swarm_routes_etsy_lane_as_passive_products(self):
+        swarm = json.loads((ROOT / 'config' / 'swarm.json').read_text(encoding='utf-8'))
+        passive = next(x for x in swarm['money_lanes'] if x['id'] == 'passive_products')
+        self.assertIn('etsy_demand_monitor', passive['pack_ids'])
+        self.assertIn('etsy_product_factory', passive['pack_ids'])
+        lanes = {x['id']: x for x in swarm['lanes']}
+        self.assertIn('etsy_demand_monitor', lanes['passive_research']['workflow_ids'])
+        self.assertIn('etsy_production', lanes['passive_build']['workflow_ids'])
+
     def test_workflow_policy_requires_public_evidence_and_no_auto_publish(self):
         workflow = json.loads((ROOT / 'config' / 'workflows' / 'etsy_demand_monitor.json').read_text(encoding='utf-8'))
         self.assertFalse(workflow['require_approval'])
