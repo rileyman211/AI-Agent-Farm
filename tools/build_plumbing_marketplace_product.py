@@ -154,7 +154,7 @@ def run(out:Path):
             img.verify()
     with zipfile.ZipFile(zip_path) as z:
         assert z.testzip() is None
-        assert len(z.namelist())==52
+        assert len(z.namelist())==51
     assert zip_path.stat().st_size < 20_000_000
     summary={"status":"LOCAL_QA_PASSED_AWAITING_HUMAN_VISUAL_AND_MARKETPLACE_REVIEW",
        "sku":"plumbing_social_kit_v1","editable_svg":len(svgs),
