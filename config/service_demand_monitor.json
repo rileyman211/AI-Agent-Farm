@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "status": "ACTIVE_CONTINUOUS_SERVICE_DEMAND",
+  "checked_date": "2026-10-08",
+  "objective": "Continuously monitor public demand, competition, pricing, differentiation and fulfillment economics for five customer-facing service offers. Automatically prepare the strongest evidence-backed offer improvement locally while keeping publication, outreach, price changes, account changes and spend human-gated.",
+  "monitor": {
+    "enabled": true,
+    "interval_minutes": 720,
+    "bootstrap_immediately": true,
+    "overlap_policy": "SKIP_IF_OPEN",
+    "priority": 76,
+    "max_offer_builds_preparing": 2,
+    "max_auto_builds_per_monitor_run": 1,
+    "minimum_build_score": 68,
+    "minimum_distinct_public_sources": 2,
+    "reoptimize_score_delta": 10
+  },
+  "scoring": {
+    "demand_signal_weight": 25,
+    "competition_opportunity_weight": 15,
+    "fulfillment_fit_weight": 20,
+    "margin_speed_weight": 20,
+    "differentiation_weight": 10,
+    "proof_readiness_weight": 10
+  },
+  "services": [
+    {
+      "id": "local_seo_gbp_audit",
+      "name": "Local SEO + Google Business Profile Audit",
+      "channels": [
+        "Fiverr",
+        "direct/Price Marketing",
+        "Upwork Project Catalog after approval"
+      ],
+      "current_public_price_usd": 100,
+      "premium_custom_price_usd": 299,
+      "fulfillment_pack": "active_cash_microservice",
+      "demand_signal": 5,
+      "competition_opportunity": 2,
+      "fulfillment_fit": 5,
+      "margin_speed": 5,
+      "differentiation": 4,
+      "proof_readiness": 5,
+      "baseline_score": 86,
+      "state": "OPTIMIZE_NOW",
+      "positioning": "Narrow to one-location evidence-backed GBP + homepage audit with up to five prioritized actions; premium adds owner-approved profile edits only.",
+      "sources": [
+        "https://www.fiverr.com/categories/online-marketing/local-seo-services",
+        "https://www.fiverr.com/categories/online-marketing/local-seo-services/google-my-business"
+      ],
+      "hard_limits": [
+        "no ranking guarantees",
+        "no passwords",
+        "no website edits in the $100/$299 Fiverr scope",
+        "no citations/backlink promises",
+        "no claiming seller demand from category result count alone"
+      ]
+    },
+    {
+      "id": "local_promo_copy",
+      "name": "Local Business Promo Copy",
+      "channels": [
+        "Fiverr",
+        "direct/Price Marketing",
+        "Upwork Project Catalog after approval"
+      ],
+      "current_public_price_usd": 49,
+      "premium_custom_price_usd": 129,
+      "fulfillment_pack": "active_cash_microservice",
+      "demand_signal": 4,
+      "competition_opportunity": 3,
+      "fulfillment_fit": 5,
+      "margin_speed": 5,
+      "differentiation": 4,
+      "proof_readiness": 5,
+      "baseline_score": 84,
+      "state": "OPTIMIZE_NOW",
+      "positioning": "Writing-only local offer copy: short social captions, Google Business post draft and CTAs; premium expands to a one-week copy sequence.",
+      "sources": [
+        "https://www.fiverr.com/categories/writing-translation/social-media-copywriting",
+        "https://www.fiverr.com/categories/writing-translation/social-media-copywriting/posts-and-captions"
+      ],
+      "hard_limits": [
+        "no graphics",
+        "no posting",
+        "no fake urgency, reviews or discounts",
+        "no engagement/revenue guarantees"
+      ]
+    },
+    {
+      "id": "quick_marketing_audit",
+      "name": "Quick Marketing Audit",
+      "channels": [
+        "direct Stripe/Price Marketing",
+        "Fiverr future test only if differentiated"
+      ],
+      "current_public_price_usd": 35,
+      "premium_custom_price_usd": null,
+      "fulfillment_pack": "active_cash_microservice",
+      "demand_signal": 4,
+      "competition_opportunity": 2,
+      "fulfillment_fit": 5,
+      "margin_speed": 5,
+      "differentiation": 3,
+      "proof_readiness": 5,
+      "baseline_score": 79,
+      "state": "OPTIMIZE_NEXT",
+      "positioning": "Fast evidence-backed review of one small business's public marketing presence with a prioritized action list; keep it clearly smaller than the $100 Local SEO/GBP audit.",
+      "sources": [
+        "https://www.fiverr.com/gigs/marketing-audit",
+        "https://www.fiverr.com/categories/online-marketing/local-seo-services"
+      ],
+      "hard_limits": [
+        "must not duplicate the full $100 Local SEO audit",
+        "no invented traffic or conversion data",
+        "no guaranteed ROI",
+        "observed public facts only"
+      ]
+    },
+    {
+      "id": "same_day_promo_pack",
+      "name": "Same-Day Promo Pack",
+      "channels": [
+        "direct Stripe/Price Marketing",
+        "future Fiverr design Gig only after proof"
+      ],
+      "current_public_price_usd": 49,
+      "premium_custom_price_usd": null,
+      "fulfillment_pack": "active_cash_microservice",
+      "demand_signal": 5,
+      "competition_opportunity": 1,
+      "fulfillment_fit": 5,
+      "margin_speed": 4,
+      "differentiation": 4,
+      "proof_readiness": 4,
+      "baseline_score": 78,
+      "state": "OPTIMIZE_NEXT",
+      "positioning": "One flyer + one square social post + verified QR/CTA graphic + one revision, positioned around same-day local-business usefulness rather than commodity generic flyer design.",
+      "sources": [
+        "https://www.fiverr.com/categories/graphics-design/flyer-design",
+        "https://www.fiverr.com/categories/graphics-design/social-media-design/social-posts-banners"
+      ],
+      "hard_limits": [
+        "no stock/photo rights ambiguity",
+        "no Canva-editable claim without real Canva deliverable",
+        "no print fulfillment",
+        "no fake before/after business results",
+        "verified QR destination required"
+      ]
+    },
+    {
+      "id": "ai_workflow_audit_microservice",
+      "name": "AI Workflow Audit / Microservice",
+      "channels": [
+        "Fiverr when demand proof justifies third Gig",
+        "direct/Price Marketing",
+        "Upwork Project Catalog after approval"
+      ],
+      "current_public_price_usd": 150,
+      "premium_custom_price_usd": 350,
+      "fulfillment_pack": "active_cash_microservice",
+      "demand_signal": 5,
+      "competition_opportunity": 1,
+      "fulfillment_fit": 4,
+      "margin_speed": 4,
+      "differentiation": 5,
+      "proof_readiness": 4,
+      "baseline_score": 80,
+      "state": "RESEARCH_AND_PREP",
+      "positioning": "Sell diagnosis/specification first: evidence-backed workflow opportunities, effort/risk matrix, diagrams and implementation-ready specs. Do not promise a full automation build inside an audit price.",
+      "sources": [
+        "https://www.fiverr.com/gigs/business-automation",
+        "https://www.fiverr.com/gigs/workflow-automation"
+      ],
+      "hard_limits": [
+        "no guaranteed savings or labor reduction",
+        "no claiming integrations work until tested",
+        "no credential collection in chat",
+        "no full implementation hidden inside audit pricing"
+      ]
+    }
+  ],
+  "production_rules": [
+    "Research current public market/category and comparable-service evidence each run.",
+    "Result counts, reviews and badges are demand/supply signals only, not sales counts or conversion rates.",
+    "Keep each service's deliverable boundary distinct to avoid internal cannibalization.",
+    "Auto-prepare at most one service improvement per monitor run and at most two open service builds total.",
+    "A service can be re-optimized after it has already been prepared only when its current score changes by at least the configured reoptimize_score_delta or its decision materially changes.",
+    "Prepared output may include listing copy, sales-page copy, sample deliverable, FAQ, buyer requirements, pricing test recommendation, proof checklist and fulfillment acceptance criteria.",
+    "Never publish, send outreach, accept an order, alter a live price, buy ads/Connects, accept terms, or perform account/KYC/payout actions automatically."
+  ]
+}
