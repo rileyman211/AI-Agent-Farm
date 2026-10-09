@@ -45,9 +45,9 @@
       "fiverr": "ACTIVE_DRAFT",
       "etsy": "PROHIBITED_AS_STANDALONE_SERVICE",
       "upwork": "PROJECT_CATALOG_DRAFT",
-      "public_price_usd": 99,
+      "public_price_usd": 100,
       "upgraded_price_usd": 299,
-      "public_delivery_days": 3,
+      "public_delivery_days": 2,
       "upgraded_delivery_days": 7,
       "public_revisions": 1,
       "upgraded_revisions": 1,
@@ -119,5 +119,11 @@
     "https://help.fiverr.com/hc/en-us/articles/360010559138-Creating-and-managing-Gig-packages",
     "https://support.upwork.com/hc/en-us/articles/360057397533-How-to-create-a-project-in-Project-Catalog",
     "https://www.etsy.com/legal/policy/services/242665313101"
-  ]
+  ],
+  "live_fiverr_seo_listing_observed": {
+    "public_basic_usd": 100,
+    "delivery_days": 2,
+    "source": "owner-provided Fiverr Gig page screenshot",
+    "status": "PUBLIC_PAGE_SCREENSHOT_OBSERVED_NOT_INDEPENDENTLY_VERIFIED"
+  }
 }
