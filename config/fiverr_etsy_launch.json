@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "status": "CAPITAL_FLEXIBLE_LAUNCH_REVIEW",
   "account_email": "pricemarketing727@gmail.com",
   "objective": "Get one source-backed service Gig live and one truly finished instant-download digital product listed, then pursue a small set of evidence-verified Upwork proposals. Startup fees eligible for approval, but no automatic payment.",
@@ -15,11 +15,12 @@
         "id": "local_promo_copy_pack",
         "name": "Fast Local Business Promotional Copy Pack",
         "packages_usd": [
-          45,
-          95,
-          165
+          59,
+          149
         ],
-        "category": "writing and marketing content only"
+        "category": "Ready-to-use local promotion copy; one public Basic package plus higher-scope Premium as custom offer",
+        "launch_priority": 2,
+        "launch_status": "REVIEW_SECOND"
       },
       {
         "id": "google_posts_review_copy",
@@ -29,17 +30,20 @@
           75,
           145
         ],
-        "category": "writing only, not SEO implementation"
+        "category": "writing only, not SEO implementation",
+        "launch_status": "DEFERRED_NOT_TO_PUBLISH_NOW",
+        "launch_priority": null
       },
       {
         "id": "contractor_local_seo",
         "name": "Roofing and Plumbing Local SEO",
         "packages_usd": [
           125,
-          350,
-          750
+          350
         ],
-        "category": "audit / authorized GBP implementation / authorized bounded on-page SEO"
+        "category": "Read-only location-specific audit at $125; owner-authorized one-location GBP implementation at $350 ONLY via custom offer. No included website changes.",
+        "launch_priority": 1,
+        "launch_status": "REVIEW_FIRST"
       },
       {
         "id": "ai_workflow_audit",
@@ -49,7 +53,9 @@
           350,
           750
         ],
-        "category": "planning deliverables, no production integration"
+        "category": "planning deliverables, no production integration",
+        "launch_status": "DEFERRED_NOT_TO_PUBLISH_NOW",
+        "launch_priority": null
       }
     ],
     "human_gates": [
@@ -61,12 +67,25 @@
     "public_profile_url": "https://www.fiverr.com/pricemarketing",
     "portfolio_url": "https://github.com/rileyman211/AI-Automation-Portfolio",
     "launch_sequence": [
-      "review/correct existing Gig copy and truthful tier scopes",
-      "confirm Fiverr account, seller verification and payout",
-      "produce proof samples from original assets",
-      "request approval for final Gig publication",
-      "observe public live Gig URL before counting launched"
-    ]
+      "Verify seller account, required tax/KYC and payout setup through the actual provider.",
+      "Review actual source-owned SEO audit example and image, no invented client results.",
+      "Create ONE Local SEO Gig: use a single public Basic $125 read-only audit; Premium $350 implementation only via custom offer after confirming manager access and scope.",
+      "Create ONE local promo copy Gig: single public Basic $59; Premium $149 only via custom offer after reviewing client facts.",
+      "Observe and retain each public Gig URL after human publication; never claim live from Markdown drafts.",
+      "Measure actual impressions, messages, orders, revisions, hours and payouts before adding other Gigs."
+    ],
+    "launch_status": "TWO_GIG_PHASE_ONE__NO_PUBLIC_GIG_VERIFIED",
+    "phase_one_gigs": [
+      "contractor_local_seo",
+      "local_promo_copy_pack"
+    ],
+    "phase_two_gigs_on_hold": [
+      "google_posts_review_copy",
+      "ai_workflow_audit"
+    ],
+    "package_display_policy": "The Fiverr multi-package switch presents three columns. Phase one uses a single public Basic offer on each Gig; Premium is an optional EXACT-SCOPE custom offer. Do not imply two native Basic/Premium package columns.",
+    "pricing_source": "config/fiverr_profile_operator.json (v2). Do not copy legacy 3-tier pricing from old AI mission Markdown.",
+    "research_integrity": "Oct 8 independent price spot-check of active Fiverr result pages, official 20% platform seller deduction; no statistically validated demand/conversion rates. Rejected old ULTRON '15% seller fee' and fiverr.com/123456 competitor placeholder evidence."
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
