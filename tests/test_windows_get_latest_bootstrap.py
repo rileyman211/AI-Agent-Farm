@@ -32,6 +32,7 @@ class WindowsGetLatestBootstrapTests(unittest.TestCase):
         self.assertIn('fetch", "--quiet", "origin", "main"', text)
         self.assertIn('git", "clone"', text)
         self.assertIn('discover_github_token', text)
+        self.assertIn('--prefix=AI-Agent-Farm-{head}/', text)
         self.assertIn('/zipball/{head}', text)
         self.assertIn('requeue_latest_commander_safe_failures.py', text)
         self.assertIn('Commander default prompt verified: NON-PRICE / NON-ETSY.', text)
