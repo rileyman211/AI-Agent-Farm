@@ -362,9 +362,11 @@ def start_ultron(root: Path):
     handle = log.open("a", encoding="utf-8")
     flags = 0
     if os.name == "nt":
+        # CREATE_NO_WINDOW keeps the restart invisible without DETACHED_PROCESS.
+        # DETACHED_PROCESS proved unreliable for the PowerShell -> Python runtime
+        # handoff on Riley's Windows host and could leave port 8765 down.
         flags = (
-            getattr(subprocess, "DETACHED_PROCESS", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             | getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
     try:
