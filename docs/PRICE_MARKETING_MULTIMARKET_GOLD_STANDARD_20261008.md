@@ -37,3 +37,6 @@ Etsy creative https://www.etsy.com/legal/creativity/
 
 ## GALLERY PDF OVERRIDE - 2026-10-08
 For all new Fiverr Gigs, REQUIRED: read `docs/PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md`. Public PDF #1 = a clearly fictional sample deliverable; public PDF #2 = customer-facing process/scope proof. Internal intake forms are NOT gallery samples. Verify both PDFs render, have <=3 preview pages, agree with live Gig pricing/scope, and have no false results before marking QA_PASSED.
+
+## FINAL SEO BASIC TERMS - 2026-10-08
+Price Marketing Fiverr Local Visibility Audit, Basic public offer: **$100, 2-day delivery, 3 same-scope revisions**, one Google Business Profile + one website homepage reviewed, and a two-page report with up to five prioritized recommendations. This specific live Basic offer supersedes archived 1-revision / 3-day / $99 wording. Premium Custom Offer is separately priced and scoped. Align gallery images and buyer-facing PDFs to these terms before QA approval; user controls platform edits and publication.
