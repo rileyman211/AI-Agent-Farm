@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "status": "ACTIVE_CONTINUOUS_DEMAND_BUILD",
+  "checked_date": "2026-10-08",
+  "objective": "Continuously refresh public Etsy demand evidence, rank buildable original digital products, and automatically prepare the strongest unbuilt candidate for owner review. Never infer sales from review counts and never publish or spend automatically.",
+  "monitor": {
+    "enabled": true,
+    "interval_minutes": 720,
+    "bootstrap_immediately": true,
+    "overlap_policy": "SKIP_IF_OPEN",
+    "priority": 72,
+    "max_products_preparing": 2,
+    "max_auto_builds_per_monitor_run": 1,
+    "minimum_build_score": 70,
+    "minimum_distinct_public_sources": 2
+  },
+  "scoring": {
+    "demand_signal_weight": 30,
+    "competition_opportunity_weight": 20,
+    "ultron_buildability_weight": 25,
+    "differentiation_weight": 15,
+    "rights_policy_safety_weight": 10,
+    "notes": [
+      "Review counts, bestseller labels, search-result counts, visible pricing and item-specific reviews are demand signals only; none are sales counts.",
+      "Prefer narrower niches with visible buyer activity over saturated generic categories when ULTRON can make a useful differentiated product.",
+      "A high-demand niche can still be deferred when competition is extreme, price compression is severe, or required deliverables cannot be produced truthfully."
+    ]
+  },
+  "build_capabilities": {
+    "allowed": [
+      "original SVG layouts",
+      "rendered PNG previews",
+      "PDF guides/checklists",
+      "CSV caption/content libraries",
+      "simple XLSX/CSV trackers when deterministically generated",
+      "ZIP instant-download bundles"
+    ],
+    "conditional": [
+      "DOCX when generated and QA'd",
+      "spreadsheets only with formula/file validation"
+    ],
+    "blocked_without_external_authoring": [
+      "Canva template links",
+      "licensed stock-photo bundles",
+      "copied competitor layouts",
+      "PLR/MRR resale packs",
+      "legal contracts",
+      "medical claims"
+    ],
+    "rule": "Do not advertise a file/editing format that the physical buyer ZIP does not actually contain."
+  },
+  "candidate_families": [
+    {
+      "id": "pool_service_social_kit",
+      "niche": "pool service / pool cleaning",
+      "product": "Pool Service Social Content + Seasonal Promo Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 5,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 96,
+      "state": "BUILD_NOW",
+      "rationale": "Very narrow public category with visible high-review comparable social kits; strong fit for service reminders, seasonal maintenance, before/after placeholders, CTA cards and caption library.",
+      "sources": [
+        "https://www.etsy.com/market/pool_service_social_media_templates",
+        "https://www.etsy.com/market/pool_service_templates"
+      ]
+    },
+    {
+      "id": "hvac_seasonal_social_kit",
+      "niche": "HVAC / heating and cooling",
+      "product": "HVAC Seasonal Service Social Media + Maintenance Reminder Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 4,
+      "buildability": 5,
+      "differentiation": 5,
+      "rights_policy_safety": 5,
+      "baseline_score": 92,
+      "state": "BUILD_NOW",
+      "rationale": "Public HVAC template pages show repeated high-review comparables while result counts remain far below broad restaurant/realtor/salon categories. Seasonal maintenance angles create differentiation.",
+      "sources": [
+        "https://www.etsy.com/market/hvac_social_media",
+        "https://www.etsy.com/market/hvac_social_media_post_templates"
+      ]
+    },
+    {
+      "id": "pet_service_social_kit",
+      "niche": "pet sitter / dog boarding / grooming",
+      "product": "Pet Service Booking + Trust-Building Social Media Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 5,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 95,
+      "state": "BUILD_NOW",
+      "rationale": "Specific pet-sitting social category is narrow while visible comparable products have substantial review counts. ULTRON can differentiate around booking, meet-and-greet, safety, updates and service explanations.",
+      "sources": [
+        "https://www.etsy.com/market/pet_sitting_business_social_media_posts",
+        "https://www.etsy.com/market/pet_sitting_business_social_media_posts"
+      ]
+    },
+    {
+      "id": "lawn_care_social_kit",
+      "niche": "lawn care / landscaping",
+      "product": "Lawn Care Seasonal Service + Estimate Social Media Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 4,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 89,
+      "state": "BUILD_NEXT",
+      "rationale": "Visible 1k+ review comparables with moderate category breadth. Good fit for seasonal scheduling, mowing, cleanup, landscaping, estimate CTA and before/after placeholders.",
+      "sources": [
+        "https://www.etsy.com/market/lawn_care_social_media",
+        "https://www.etsy.com/market/lawn_care_social_media"
+      ]
+    },
+    {
+      "id": "auto_detailing_social_kit",
+      "niche": "auto detailing / car wash",
+      "product": "Auto Detailing Service Menu + Booking Social Media Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 4,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 89,
+      "state": "BUILD_NEXT",
+      "rationale": "Visible 1k+ review social-kit comparables and narrower search counts than broad small-business categories. Can differentiate by package explanations, ceramic-coating education, booking CTA and service-menu layouts.",
+      "sources": [
+        "https://www.etsy.com/market/social_media_templates_car_detailing",
+        "https://www.etsy.com/market/auto_detailing_social_media"
+      ]
+    },
+    {
+      "id": "cleaning_social_kit",
+      "niche": "residential/commercial cleaning",
+      "product": "Cleaning Business Booking + Recurring Service Social Media Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 14.99,
+      "demand_signal": 5,
+      "competition_opportunity": 3,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 85,
+      "state": "BUILD_NEXT",
+      "rationale": "Strong visible review signals but more crowded than pool/HVAC/pet. Differentiate around recurring service, move-in/out, office cleaning, quote requests and policy-safe checklists.",
+      "sources": [
+        "https://www.etsy.com/market/social_media_templates_cleaning_company",
+        "https://www.etsy.com/market/cleaning_business_content_templates"
+      ]
+    },
+    {
+      "id": "realtor_listing_social_kit",
+      "niche": "real estate agents",
+      "product": "Realtor Listing Lifecycle Social Media Kit",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 17.99,
+      "demand_signal": 5,
+      "competition_opportunity": 1,
+      "buildability": 5,
+      "differentiation": 3,
+      "rights_policy_safety": 5,
+      "baseline_score": 72,
+      "state": "RESEARCH_ONLY",
+      "rationale": "Huge demand evidence but 5,000+ competing items and aggressive discounting. Build only after narrower angle validation such as listing lifecycle or open-house micro-kit.",
+      "sources": [
+        "https://www.etsy.com/market/social_media_templates_for_realtors",
+        "https://www.etsy.com/market/social_media_templates_realtor"
+      ]
+    },
+    {
+      "id": "wedding_planner_spreadsheet",
+      "niche": "wedding planning",
+      "product": "Wedding Budget + Guest + Vendor Planning Spreadsheet",
+      "build_formats": [
+        "XLSX",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 11.99,
+      "demand_signal": 5,
+      "competition_opportunity": 1,
+      "buildability": 3,
+      "differentiation": 3,
+      "rights_policy_safety": 5,
+      "baseline_score": 62,
+      "state": "RESEARCH_ONLY",
+      "rationale": "Very strong buyer signals but severe 5,000+ competition and mature products with 10k+ reviews. Only pursue if ULTRON can build a materially differentiated, formula-validated spreadsheet.",
+      "sources": [
+        "https://www.etsy.com/market/digital_wedding_planner",
+        "https://www.etsy.com/market/digital_wedding_planner"
+      ]
+    },
+    {
+      "id": "restaurant_social_refresh",
+      "niche": "restaurants",
+      "product": "Restaurant Direct-Order + Catering Social Content Refresh",
+      "build_formats": [
+        "SVG",
+        "PNG",
+        "CSV",
+        "PDF",
+        "ZIP"
+      ],
+      "target_price_usd": 12.99,
+      "demand_signal": 4,
+      "competition_opportunity": 2,
+      "buildability": 5,
+      "differentiation": 4,
+      "rights_policy_safety": 5,
+      "baseline_score": 75,
+      "state": "BUILD_AFTER_HOME_SERVICES",
+      "rationale": "Demand is established but public category is 2,000+ items. Existing Price Marketing restaurant assets reduce build cost; prioritize only after narrower home-service opportunities.",
+      "sources": [
+        "https://www.etsy.com/market/social_media_templates_for_restaurants",
+        "https://www.etsy.com/market/restaurant_social_media_marketing_templates"
+      ]
+    }
+  ],
+  "production_rules": [
+    "Research current public Etsy pages every monitor run; baseline scores are seeds, not permanent truth.",
+    "A candidate may move to BUILD_NOW only with at least two current public evidence URLs or one Etsy market page plus one item-specific buyer/review signal.",
+    "Never copy competitor wording, graphics, template files, photos or brand assets.",
+    "At most one new candidate is auto-queued per monitor run.",
+    "Never auto-publish, accept Etsy terms, create a shop, authorize listing/setup fees, connect payout details or claim a sale.",
+    "Existing finished product candidates should be skipped so the monitor advances to the next unbuilt opportunity.",
+    "If current evidence weakens materially, downgrade or defer instead of forcing a build."
+  ]
+}
