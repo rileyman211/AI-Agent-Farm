@@ -25,7 +25,7 @@ class FiverrIntroOfferTests(unittest.TestCase):
     def test_intro_price_scope_definitions(self):
         profile = load("config/fiverr_profile_operator.json")
         gigs = {g["id"]: g for g in profile["gigs"]}
-        self.assertEqual([v["price_usd"] for v in gigs["contractor_local_seo"]["packages"]],[99,299])
+        self.assertEqual([v["price_usd"] for v in gigs["contractor_local_seo"]["packages"]],[100,299])
         self.assertEqual([v["price_usd"] for v in gigs["local_promo_copy_pack"]["packages"]],[49,129])
         seo = gigs["contractor_local_seo"]["packages"]
         self.assertIn("Read-only",seo[0]["scope"])
@@ -39,7 +39,7 @@ class FiverrIntroOfferTests(unittest.TestCase):
         f = load("config/fiverr_etsy_launch.json")
         g = {x["id"]:x for x in f["fiverr"]["proposed_gigs"]}
         self.assertEqual(len(g),2)
-        self.assertEqual((g["contractor_local_seo"]["public_basic_usd"],g["contractor_local_seo"]["custom_offer_premium_usd"]),(99,299))
+        self.assertEqual((g["contractor_local_seo"]["public_basic_usd"],g["contractor_local_seo"]["custom_offer_premium_usd"]),(100,299))
         self.assertEqual((g["local_promo_copy_pack"]["public_basic_usd"],g["local_promo_copy_pack"]["custom_offer_premium_usd"]),(49,129))
         self.assertTrue(f["capital_policy"]["paid_actions_require_explicit_user_approval"])
         self.assertTrue(f["capital_policy"]["payments_or_fees_not_yet_authorized"])
@@ -49,7 +49,7 @@ class FiverrIntroOfferTests(unittest.TestCase):
         for id in ("fiverr_profile_quick_services","fiverr_etsy_launch"):
             p=next(x for x in packs if x["id"]==id)
             self.assertIn("PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md",p["brief_template"])
-            self.assertIn("$99",p["brief_template"])
+            self.assertIn("$100",p["brief_template"])
             self.assertIn("$299",p["brief_template"])
             self.assertIn("$49",p["brief_template"])
             self.assertIn("$129",p["brief_template"])
