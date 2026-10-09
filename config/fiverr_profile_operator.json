@@ -107,7 +107,7 @@
           "listing_visibility": "PUBLIC_BASIC_ONLY",
           "price_usd": 100,
           "days": 2,
-          "revisions": 1,
+          "revisions": 3,
           "target_hours_cap": 1,
           "expected_seller_earnings_usd": 80,
           "scope": "Read-only 1-location Google Business Profile and 1 website homepage; one 2-page PDF with up to FIVE specific issues and recommended fixes. No owner login or account edits."
