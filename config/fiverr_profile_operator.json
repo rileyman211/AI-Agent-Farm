@@ -38,27 +38,39 @@
     "priority_order": [
       "contractor_local_seo",
       "local_promo_copy_pack"
+    ],
+    "platform_package_constraint": "One public fixed package OR Fiverr three-package toggle, not a supported two-column Basic/Premium configuration. For launch: public Basic and Premium as manually negotiated Custom Offer with exact scope; do not claim two native Fiverr columns.",
+    "launch_only_two_gigs": true,
+    "hold_until_demand": [
+      "google_posts_review_copy",
+      "ai_workflow_audit"
     ]
   },
   "gigs": [
     {
       "id": "local_promo_copy_pack",
       "proposed_title": "I will write a local business promo campaign with ready to use copy",
-      "positioning": "QUICK COPY SERVICE: original promotional copy only; no posting or account access",
+      "positioning": "LOCAL PROMOTIONAL COPY ONLY. No graphics, publishing, SEO implementation, account access, fabricated specials or guaranteed performance.",
       "packages": [
         {
           "tier": "Basic",
           "price_usd": 59,
-          "scope": "Original local promotional copy based on buyer-provided verified facts; no publishing",
           "days": 2,
-          "revisions": 1
+          "revisions": 1,
+          "listing_visibility": "PUBLIC_BASIC_ONLY",
+          "scope": "One verified business offer, 3 localized social captions, 1 GBP post draft, 2 CTA variations, text-only .docx/.txt; one revision to the same angle.",
+          "target_hours_cap": 0.75,
+          "expected_seller_earnings_usd": 47.2
         },
         {
           "tier": "PremiumCustomOffer",
           "price_usd": 149,
-          "scope": "Expanded original promotional copy campaign by buyer-reviewed custom offer; no publishing",
           "days": 4,
-          "revisions": 2
+          "revisions": 2,
+          "listing_visibility": "CUSTOM_OFFER_ON_REQUEST_ONLY",
+          "scope": "Up to 2 verified offer angles, 8 unique social captions, 3 GBP post drafts, 1 concise promotional email, 7-day suggested publishing plan, text-only .docx/.txt; up to two same-scope revisions.",
+          "target_hours_cap": 1.5,
+          "expected_seller_earnings_usd": 119.2
         }
       ],
       "required_inputs": [
@@ -72,43 +84,68 @@
         "guaranteed reach, revenue or leads",
         "fake discounts/urgency",
         "fake social proof"
+      ],
+      "platform_package_mode": "SINGLE_PUBLIC_BASIC_WITH_PREMIUM_CUSTOM_OFFER",
+      "launch_status": "PRIORITY_2_REVIEW_THEN_PUBLIC_BASIC",
+      "excluded": [
+        "posting",
+        "graphic design",
+        "email sending",
+        "social account management",
+        "SEO ranking optimization",
+        "fabricated discounts or reviews"
       ]
     },
     {
       "id": "contractor_local_seo",
-      "proposed_title": "I will audit and optimize local SEO for roofing and plumbing businesses",
-      "positioning": "One-location read-only local SEO/Google Business Profile audit; no site edits. Premium only by buyer-reviewed Fiverr Custom Offer with approved GBP fields.",
+      "proposed_title": "I will audit your local SEO and optimize your Google Business Profile",
+      "positioning": "ONE LOCATION ONLY. Basic is read-only; Premium changes only owner-approved, editable GBP fields. Neither includes verification, reinstatement, guaranteed rankings or website page edits.",
       "packages": [
         {
           "tier": "Basic",
           "price_usd": 125,
-          "scope": "One-location read-only GBP and public local website audit; prioritized evidence-backed recommendations; no site edits or GBP edits",
-          "target_hours": 1.25,
           "days": 3,
-          "revisions": 1
+          "revisions": 1,
+          "listing_visibility": "PUBLIC_BASIC_ONLY",
+          "scope": "Read-only one-location GBP + website homepage review; up to 5 source-checked issues, prioritized quick fixes and a concise 2-page PDF; no live edits, competitor database, citations or site page changes.",
+          "target_hours_cap": 1.25,
+          "expected_seller_earnings_usd": 100
         },
         {
           "tier": "PremiumCustomOffer",
           "price_usd": 350,
-          "scope": "Only buyer-approved GBP fields with authorized manager access; no website edits",
-          "max_hours": 3.5,
           "days": 7,
-          "revisions": 1
+          "revisions": 1,
+          "listing_visibility": "CUSTOM_OFFER_ON_REQUEST_ONLY",
+          "scope": "Basic deliverable PLUS up to 3.5 hours total: legitimate manager-approved one-location GBP updates to applicable business description, primary/secondary categories and up to 5 service descriptions, subject to Google interface/policies; dated before/after change log and 30-day self-maintenance checklist. No website implementation, ranking guarantees or ongoing management.",
+          "target_hours_cap": 3.5,
+          "expected_seller_earnings_usd": 280
         }
       ],
       "required_inputs": [
-        "business/profile and website URLs",
-        "local service area",
-        "approved manager access for live changes (Standard/Premium)",
-        "approved site editor access for Premium",
-        "verified business/service details"
+        "exact public business website and Google Business Profile URLs",
+        "verified city/service area and primary services",
+        "one top customer/search concern",
+        "for custom Premium only: legitimate GBP manager-role access, without passwords",
+        "list of specific editable GBP fields owner authorizes"
       ],
       "prohibited_claims": [
         "first page ranking",
         "guaranteed traffic/leads",
         "ongoing monthly work included in one-time package",
         "platform ownership bypass"
-      ]
+      ],
+      "platform_package_mode": "SINGLE_PUBLIC_BASIC_WITH_PREMIUM_CUSTOM_OFFER",
+      "launch_status": "PRIORITY_1_REVIEW_THEN_PUBLIC_BASIC",
+      "excluded": [
+        "website edits",
+        "citations/link building",
+        "verification or suspension/reinstatement",
+        "review solicitations",
+        "monthly maintenance",
+        "rank/traffic/lead guarantee"
+      ],
+      "overage_rule": "Quote complex website SEO or more than one location separately; client approvals/access may delay timeline. If >3.5 h expected, give a custom scope/price BEFORE order, not unpaid overrun."
     }
   ],
   "qa_law": [
@@ -155,5 +192,30 @@
     "ai_workflow_audit"
   ],
   "fiverr_earnings_share": 0.8,
-  "package_mode": "One flat public Basic per Gig; Premium via buyer-reviewed Custom Offer; do not represent as two native columns"
+  "package_mode": "One flat public Basic per Gig; Premium via buyer-reviewed Custom Offer; do not represent as two native columns",
+  "research_integrity": {
+    "prior_farm_research": "REJECTED_INVALID_SUPPORT: documented 15% seller fee was wrong; sample Fiverr competitor URLs were placeholders; invented universal seller setup/subscription fees should not be cited.",
+    "seller_earnings_rate": 0.8,
+    "evidence": [
+      "https://help.fiverr.com/hc/en-us/articles/9234443621137-Your-earnings-page",
+      "https://help.fiverr.com/hc/en-us/articles/360010559138-Creating-and-managing-Gig-packages",
+      "https://www.fiverr.com/gigs/local-seo-audit",
+      "https://www.fiverr.com/gigs/social-media-caption"
+    ],
+    "demand_claim_limit": "Listing and displayed entry price comparisons indicate market supply/price positioning; NOT ranking, conversion or what sells most.",
+    "review_method": "Track real impressions, buyer messages, paid orders and labor time after publication; revise pricing only from evidence."
+  },
+  "pricing_strategy": {
+    "first_two_gigs": [
+      "contractor_local_seo",
+      "local_promo_copy_pack"
+    ],
+    "tiers_per_gig_for_sell_sheet": 2,
+    "public_package_count": 1,
+    "premium_sales_route": "Fiverr custom offer after buyer consultation",
+    "seller_fee_rate": 0.2,
+    "net_rate_target": "For local SEO, Basic $125/1.25 hr and Premium $350/3.5 hr target ≈ $80/hour after Fiverr seller commission, before taxes and overhead; if work needs longer, rescope/reprice.",
+    "launch_test_period": "Evaluate after 14-30 days of observed Gig impressions/inquiries, not synthetic forecasts.",
+    "premium_website_implementation": "Not in $350. Offer separately with signed scope, estimated work hours and pricing that considers 20% Fiverr fee; no automatic $750 three-page deliverable."
+  }
 }
