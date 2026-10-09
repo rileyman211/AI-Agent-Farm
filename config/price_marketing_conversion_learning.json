@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "mode": "OBSERVED_OUTCOME_LEARNING_ONLY",
   "max_unapproved_review_backlog": 7,
   "max_new_drafts_when_below_cap": 3,
@@ -18,7 +18,9 @@
   "segment_rules": {
     "no_outcome_data": "Use only evidence quality + offer fit. Do not infer conversion.",
     "low_sample": "Keep exploring; do not suppress or crown a winner.",
-    "enough_sample": "Use observed reply quality and exact attributed verified sales."
+    "enough_sample": "Use observed reply quality and exact attributed verified sales.",
+    "qualified_outcome_ranking": "Qualified segment/offer signals may improve ranking only after the minimum observed-send floor.",
+    "exploration_reserve": "Reserve the configured exploration share whenever qualified exploitation exists; low-sample signals remain exploration only."
   },
   "hard_rules": [
     "Draft is not approval.",
@@ -32,9 +34,17 @@
     "Never auto-send cold email.",
     "A verified sale trains outreach only when the tracked outreach has an observed send timestamp and the Stripe provider event occurs after that send within the configured attribution window.",
     "A Stripe Checkout Session created timestamp is a conservative attribution lower bound, not a payout or settlement timestamp.",
-    "Do not crown a segment from a tiny sample; priority boost requires the configured minimum observed sends plus a qualifying reply/sale signal."
+    "Do not crown a segment from a tiny sample; priority boost requires the configured minimum observed sends plus a qualifying reply/sale signal.",
+    "Outcome-informed ranking must use only minimum-sample qualified signals; LOW_SAMPLE_SIGNAL cannot change priority score.",
+    "When qualified outcome signals exist and drafting capacity is available, reserve the configured exploration share for non-suppressed unproven opportunities.",
+    "Suppressed segments are deprioritized, not deleted from history; suppression never rewrites observed outcomes."
   ],
   "suppression_positive_reply_rate_below": 0.05,
   "outreach_sale_attribution_window_days": 14,
-  "minimum_observed_sends_for_priority_boost": 5
+  "minimum_observed_sends_for_priority_boost": 5,
+  "outcome_ranking_weights": {
+    "qualified_segment": 4,
+    "qualified_offer": 2,
+    "suppressed_segment": -4
+  }
 }
