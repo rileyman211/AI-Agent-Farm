@@ -48,7 +48,18 @@
       "ai_workflow_audit"
     ],
     "seller_earnings_share": 0.8,
-    "package_mode": "One flat Basic public package per Gig; Premium by buyer-reviewed Custom Offer"
+    "package_mode": "One flat Basic public package per Gig; Premium by buyer-reviewed Custom Offer",
+    "research_integrity": "Competitive snapshots are NOT actual sales research. Prior farm fee claim (15%), three fake exemplar Fiverr URLs and universal seller setup fee are unsupported. Fiverr seller earns 80% of completed order; source https://help.fiverr.com/hc/en-us/articles/9234443621137-Your-earnings-page.",
+    "phase_one_gigs": [
+      "contractor_local_seo",
+      "local_promo_copy_pack"
+    ],
+    "phase_two_gigs_on_hold": [
+      "google_posts_review_copy",
+      "ai_workflow_audit"
+    ],
+    "package_display_policy": "Public single Basic package on each Gig + optional Premium Custom Offer. Fiverr documented pricing switch is one or three packages; do NOT claim native two-tier columns.",
+    "pricing_source": "config/fiverr_profile_operator.json and docs/PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md"
   },
   "etsy": {
     "account_state": "EXISTING ETSY REGISTRATION IN PRICE MARKETING EMAIL; PAYOUT/BILLING/SHOP PUBLICATION NOT CONFIRMED COMPLETE",
