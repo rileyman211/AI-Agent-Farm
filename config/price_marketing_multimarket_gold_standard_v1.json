@@ -125,5 +125,23 @@
     "delivery_days": 2,
     "source": "owner-provided Fiverr Gig page screenshot",
     "status": "PUBLIC_PAGE_SCREENSHOT_OBSERVED_NOT_INDEPENDENTLY_VERIFIED"
+  },
+  "gallery_export_policy": {
+    "version": "2026-10-08",
+    "standard": "docs/PRICE_MARKETING_MARKETPLACE_INDIVIDUAL_UPLOAD_STANDARD_20261008.md",
+    "require_individual_direct_downloads": true,
+    "always_produce_three_image_pngs_and_two_buyer_facing_pdfs": true,
+    "provide_three_optional_individual_image_pdf_copies": true,
+    "combined_pdf_or_zip_optional_only": true,
+    "named_files_upload_order": true,
+    "fiverr_images_extension": ".png",
+    "fiverr_documents_extension": ".pdf",
+    "current_seo_gig": {
+      "basic_price_usd": 100,
+      "delivery_days": 2,
+      "revisions": 3,
+      "report_pages": 2,
+      "prioritized_fixes_max": 5
+    }
   }
 }
