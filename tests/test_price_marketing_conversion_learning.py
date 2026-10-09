@@ -131,10 +131,13 @@ class PriceMarketingConversionLearningTests(unittest.TestCase):
         self.assertAlmostEqual(bucket['positive_reply_rate'], 0.4)
 
     def test_qualified_segment_gets_bounded_rank_boost_and_exploration_reserve(self):
-        prospects = [self.prospect(i, segment='winner') for i in range(5)]
+        prospects = [
+            self.prospect(i, segment='winner', offer=f'offer_{i}')
+            for i in range(5)
+        ]
         prospects += [
-            self.prospect(5, segment='winner'),
-            self.prospect(6, segment='untested'),
+            self.prospect(5, segment='winner', offer='offer_pending'),
+            self.prospect(6, segment='untested', offer='offer_explore'),
         ]
         handoffs = [
             self.handoff(0, status='REPLY_OBSERVED', outcome='positive'),
