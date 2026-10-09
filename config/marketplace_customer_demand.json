@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "checked_at": "2026-10-08",
+  "status": "PUBLIC_MARKET_SIGNAL_VERIFIED_NOT_PLATFORM_PRIVATE_SALES_DATA",
+  "classification_rules": {
+    "A": "Visible current order queue or directly observed current transaction evidence (still not payment verified)",
+    "B": "Review explicitly attached to exact listing/Gig; indicates actual customer usage/purchase, not total sales",
+    "C": "Shop-level sales/reviews only; cannot be attributed to a particular listing",
+    "D": "Price/listing/competition only; no customer purchase proof"
+  },
+  "required_fields": [
+    "platform",
+    "exact_url",
+    "checked_at",
+    "customer_action_signal",
+    "evidence_grade",
+    "limitations"
+  ],
+  "examples": [
+    {
+      "platform": "Etsy",
+      "category": "plumbing templates",
+      "exact_url": "https://www.etsy.com/listing/1191142308/plumbing-social-media-posts-for-facebook",
+      "observed_listing": "20 plumber social-media template posts",
+      "observed_price_usd": 5.99,
+      "evidence_grade": "D",
+      "customer_action_signal": "Listing sells instant download; the retrieved page did not expose attributable item-specific sales count",
+      "limitations": "Shop-level reviews cannot prove exact SKU demand."
+    },
+    {
+      "platform": "Etsy",
+      "category": "plumbing templates",
+      "exact_url": "https://www.etsy.com/listing/1611306137/plumbing-business-instagram-post",
+      "observed_listing": "Plumber marketing social posts",
+      "evidence_grade": "B",
+      "customer_action_signal": "2 displayed reviews for this item; source shows 2025/2023 dated customer reviews",
+      "limitations": "Seller's 2.7k shop sales are across shop, not this product."
+    },
+    {
+      "platform": "Etsy",
+      "category": "plumbing templates",
+      "exact_url": "https://www.etsy.com/listing/1419828912/instagram-post-for-plumbing-service",
+      "observed_listing": "25 editable plumber Instagram/Facebook templates",
+      "observed_price_usd": 8.25,
+      "evidence_grade": "D",
+      "customer_action_signal": "Seller Star Seller badge and listing offer; exact item sales not visible from result",
+      "limitations": "Star Seller measures seller experience, not SKU revenue."
+    },
+    {
+      "platform": "Etsy",
+      "category": "plumbing templates",
+      "exact_url": "https://www.etsy.com/listing/1611306137/plumbing-business-instagram-post",
+      "observed_listing": "Plumber social template",
+      "evidence_grade": "B",
+      "customer_action_signal": "Verified item reviews; a buyer reviewed purchase",
+      "limitations": "Not a count of monthly buyers."
+    },
+    {
+      "platform": "Etsy",
+      "category": "roofing templates",
+      "exact_url": "https://www.etsy.com/listing/1876524360/roofing-social-media-templates-100-canva",
+      "observed_listing": "100 roofing social media editable templates",
+      "evidence_grade": "B",
+      "customer_action_signal": "5 listing-specific buyer reviews, including Mar 2026",
+      "limitations": "Shop 226 sales cannot be treated as SKU sales; Canva competitors differ from our SVG deliverables."
+    },
+    {
+      "platform": "Etsy",
+      "category": "roofing templates",
+      "exact_url": "https://www.etsy.com/listing/1714989070/70-social-media-templates-for-roofing",
+      "observed_listing": "70 roofing social templates",
+      "evidence_grade": "B",
+      "customer_action_signal": "2 listing-specific reviews attached to roofing pack",
+      "limitations": "Shop total 81 sales not listing sales."
+    },
+    {
+      "platform": "Fiverr",
+      "category": "local SEO plumbing/HVAC",
+      "exact_url": "https://www.fiverr.com/sumonb147/do-local-seo-and-google-maps-ranking-for-your-plumbing-or-hvac-business",
+      "observed_listing": "One-location plumbing/HVAC local SEO with $75 basic tier",
+      "observed_price_usd": 75,
+      "evidence_grade": "A",
+      "customer_action_signal": "Listing publicly states 1 order in queue at check",
+      "limitations": "Open order not evidence of paid/completed order; cannot assert price or outcome of queued order."
+    },
+    {
+      "platform": "Fiverr",
+      "category": "plumbing local SEO",
+      "exact_url": "https://www.fiverr.com/moriaim_digimkt/optimize-website-seo-on-wordpress-shopify-wix-squarespace",
+      "observed_listing": "Plumbing local SEO audit/keyword suggestions",
+      "observed_price_usd": 35,
+      "evidence_grade": "B",
+      "customer_action_signal": "4 reviews attached to service",
+      "limitations": "Low-priced narrow audit, not equivalent to full implementation."
+    },
+    {
+      "platform": "Fiverr",
+      "category": "writing services",
+      "exact_url": "https://www.fiverr.com/mongiardo/write-engaging-social-media-captions-and-posts",
+      "observed_listing": "10 captions $100",
+      "observed_price_usd": 100,
+      "evidence_grade": "B",
+      "customer_action_signal": "56 Gig reviews; seller has 5,500 orders across their seller activity",
+      "limitations": "Seller is Vetted Pro; new seller cannot assume the same conversion rates."
+    }
+  ],
+  "decisions": [
+    {
+      "rank": 1,
+      "offer": "Original plumbing social-media marketing kit",
+      "channel": "Etsy",
+      "why": "Exact-item reviews on comparable plumber templates, existing purchase-linked reviews and clear deliverable architecture",
+      "suggested_price_usd": 14.99,
+      "gate": "Must produce original useful 12+ graphics plus matching copy; do not claim Canva without actual Canva files"
+    },
+    {
+      "rank": 2,
+      "offer": "Plumbing/hvac Google Business Profile audit",
+      "channel": "Fiverr",
+      "why": "Current public order-in-queue signal for vertical, but buyer-demand not attributable to new sellers",
+      "suggested_price_usd": 125,
+      "gate": "Only a true audit, live implementations require authorized access + higher tier"
+    },
+    {
+      "rank": 3,
+      "offer": "Roofer social-media marketing kit",
+      "channel": "Etsy",
+      "why": "5 reviews attached to direct roofing template listing",
+      "suggested_price_usd": 14.99,
+      "gate": "Need real editable deliverables and truthful product listing"
+    },
+    {
+      "rank": 4,
+      "offer": "10 custom business captions/copy",
+      "channel": "Fiverr",
+      "why": "Specific comparable Gig has 56 reviews at $100 entry price (established Pro seller)",
+      "suggested_price_usd": 45,
+      "gate": "No bogus references or invented paid clients"
+    }
+  ],
+  "optimization": {
+    "live_validation": "Refresh URLs, public evidence, pricing, buyer review dates and availability before recommendation or publication.",
+    "seller_only_validation": "Once Etsy seller is fully onboarded, user should open Shop Manager > Stats > Marketplace Insights; 15 keyword searches/week are free. Capture last-30-day search counts and competing listings, then rank by search/listing ratio; no guessed volumes.",
+    "insight_queries": [
+      "plumber social media templates",
+      "plumbing business templates",
+      "roofing social media templates",
+      "roofing contractor templates",
+      "plumbing instagram templates"
+    ],
+    "sources": [
+      "https://help.etsy.com/hc/en-us/articles/35122361353239-How-Do-I-Use-Etsy-s-Marketplace-Insights-Tool"
+    ],
+    "stop_if": "No verified direct buyer signal or actual product assets; write NOT VERIFIED instead of guessing."
+  }
+}
