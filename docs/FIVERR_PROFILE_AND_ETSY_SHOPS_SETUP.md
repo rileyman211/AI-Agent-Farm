@@ -1,3 +1,5 @@
+> **CURRENT FIVERR SELLER OVERRIDE (Oct 8 V3):** Start TWO Gigs only, one public Basic per Gig + scoped Premium Custom Offer: GBP/SEO $99/$299; local promotional COPY $49/$129. For exact buyer deliverables and source evidence read [PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md](PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md). The historical four-Gig and three-package lists below are examples only. No published order, gallery proof, customer result or rights should be inferred.
+
 # Price Marketing Fiverr + Etsy Operating Guide — 2026-10-08
 
 ## Verified user-provided Fiverr identity and portfolio
