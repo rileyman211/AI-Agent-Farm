@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "status": "CAPITAL_FLEXIBLE_LAUNCH_REVIEW",
   "account_email": "pricemarketing727@gmail.com",
   "objective": "Get one source-backed service Gig live and one truly finished instant-download digital product listed, then pursue a small set of evidence-verified Upwork proposals. Startup fees eligible for approval, but no automatic payment.",
@@ -140,5 +140,8 @@
       "contract acceptance",
       "tax/KYC and payout"
     ]
-  }
+  },
+  "gold_standard_operator": "docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md",
+  "gold_standard_config": "config/price_marketing_multimarket_gold_standard_v1.json",
+  "upwork_project_catalog_scope": "Two reviewed fixed-scope Project Catalog drafts; owner approval before submission, including possible automatic activation after review"
 }
