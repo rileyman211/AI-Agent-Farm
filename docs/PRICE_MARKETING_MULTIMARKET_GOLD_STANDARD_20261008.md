@@ -38,5 +38,11 @@ Etsy creative https://www.etsy.com/legal/creativity/
 ## GALLERY PDF OVERRIDE - 2026-10-08
 For all new Fiverr Gigs, REQUIRED: read `docs/PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md`. Public PDF #1 = a clearly fictional sample deliverable; public PDF #2 = customer-facing process/scope proof. Internal intake forms are NOT gallery samples. Verify both PDFs render, have <=3 preview pages, agree with live Gig pricing/scope, and have no false results before marking QA_PASSED.
 
-## FINAL SEO BASIC TERMS - 2026-10-08
-Price Marketing Fiverr Local Visibility Audit, Basic public offer: **$100, 2-day delivery, 3 same-scope revisions**, one Google Business Profile + one website homepage reviewed, and a two-page report with up to five prioritized recommendations. This specific live Basic offer supersedes archived 1-revision / 3-day / $99 wording. Premium Custom Offer is separately priced and scoped. Align gallery images and buyer-facing PDFs to these terms before QA approval; user controls platform edits and publication.
+## ACTUAL FIRST FIVERR SEO GIG — OWNER SELECTED 2026-10-08
+For `contractor_local_seo` PUBLIC BASIC on Fiverr use $100 and **2-day delivery**, screenshot-observed on the Gig public-facing page. The earlier $99/3-day draft is retired for this live Gig only; do not change the $299 custom-offer scope or other platforms' delivery settings without separate evidence/approval. Gallery art must state 2-Day Delivery and 5 prioritized improvements. Owner-facing uploads must be the corrected, QA-passed versions. Details: `docs/PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md`.
+
+## 2026-10-08 FINAL LIVE BASIC GIG OFFER OVERRIDE
+For Price Marketing Local Visibility Audit Basic on Fiverr, the user explicitly confirmed **2-day delivery, 3 included same-scope revisions, $100 price**, one profile + one homepage, two-page PDF with up to five prioritized recommendations. Any archived section describing 1 revision or 3-day turnaround for this **Basic** gig is superseded. Premium Custom Offer terms remain separately scoped. The buyer-facing gallery images/PDFs and handoff must match these exact terms. Do not change live Fiverr settings, charge, or publish without a permitted user action.
+
+## INDIVIDUAL UPLOAD FILE OVERRIDE (2026-10-08)
+MANDATORY: Follow `docs/PRICE_MARKETING_MARKETPLACE_INDIVIDUAL_UPLOAD_STANDARD_20261008.md`. Deliver three individually named PNGs + two individually named buyer-facing PDFs, with direct download links; optionally include separate PDF copies of each PNG for user review. ZIP or combined review PDF never substitutes for individually downloadable upload files. Current SEO Basic price $100, 2 days, 3 revisions, five prioritized fixes.
