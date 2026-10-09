@@ -15,8 +15,9 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = "rileyman211/AI-Agent-Farm"
+REMOTE_URL = f"https://github.com/{REPO}.git"
 BRANCH_API = f"https://api.github.com/repos/{REPO}/branches/main"
-USER_AGENT = "ULTRON-Python-Updater/1.0"
+USER_AGENT = "ULTRON-Python-Updater/1.1"
 
 EXCLUDED_DIRS = {
     ".git", "data", "runs", "outbox", "inbox", "_update_backups",
@@ -25,19 +26,20 @@ EXCLUDED_DIRS = {
 EXCLUDED_NAMES = {".env"}
 EXCLUDED_SUFFIXES = {".sqlite3", ".db", ".log"}
 
-def request_bytes(url: str, attempts: int = 5) -> bytes:
+def request_bytes(url: str, attempts: int = 5, token: str | None = None) -> bytes:
     last = None
     for attempt in range(1, attempts + 1):
         try:
-            req = urllib.request.Request(
-                url,
-                headers={
-                    "User-Agent": USER_AGENT,
-                    "Cache-Control": "no-cache",
-                    "Pragma": "no-cache",
-                    "Accept": "application/vnd.github+json",
-                },
-            )
+            headers = {
+                "User-Agent": USER_AGENT,
+                "Cache-Control": "no-cache",
+                "Pragma": "no-cache",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            }
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = resp.read()
             if not data:
@@ -49,8 +51,122 @@ def request_bytes(url: str, attempts: int = 5) -> bytes:
                 time.sleep(min(attempt * 2, 8))
     raise RuntimeError(f"download failed after {attempts} attempts: {url}: {last}")
 
-def request_json(url: str):
-    return json.loads(request_bytes(url).decode("utf-8"))
+def request_json(url: str, token: str | None = None):
+    return json.loads(request_bytes(url, token=token).decode("utf-8"))
+
+def _git_env():
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GCM_INTERACTIVE"] = "Never"
+    return env
+
+def _quiet_command(cmd, *, cwd: Path | None = None, timeout: int = 120) -> str:
+    proc = subprocess.run(
+        [str(x) for x in cmd],
+        cwd=str(cwd) if cwd else None,
+        env=_git_env(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"command failed with exit code {proc.returncode}: {Path(str(cmd[0])).name}")
+    return (proc.stdout or "").strip()
+
+def discover_github_token() -> str | None:
+    for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+        value = str(os.environ.get(name) or "").strip()
+        if value:
+            return value
+    gh = shutil.which("gh")
+    if gh:
+        try:
+            value = _quiet_command([gh, "auth", "token"], timeout=20).strip()
+            if value:
+                return value
+        except Exception:
+            pass
+    return None
+
+def create_private_repo_archive(root: Path, work: Path, zip_path: Path) -> tuple[str, str]:
+    git = shutil.which("git")
+    git_errors = []
+    if git and (root / ".git").exists():
+        try:
+            _quiet_command([git, "-C", str(root), "fetch", "--quiet", "origin", "main"], timeout=180)
+            head = _quiet_command([git, "-C", str(root), "rev-parse", "FETCH_HEAD"], timeout=30)
+            if len(head) < 7:
+                raise RuntimeError("git fetch returned no valid head")
+            subprocess.run(
+                [git, "-C", str(root), "archive", "--format=zip", f"--output={zip_path}", head],
+                env=_git_env(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=120,
+                check=True,
+            )
+            if not zip_path.is_file() or zip_path.stat().st_size <= 0:
+                raise RuntimeError("git archive was empty")
+            return head, "authenticated local git origin"
+        except Exception as exc:
+            git_errors.append(f"local git origin: {exc}")
+
+    if git:
+        clone = work / "private-clone"
+        try:
+            subprocess.run(
+                [git, "clone", "--quiet", "--depth", "1", "--single-branch", "--branch", "main", REMOTE_URL, str(clone)],
+                env=_git_env(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=240,
+                check=True,
+            )
+            head = _quiet_command([git, "-C", str(clone), "rev-parse", "HEAD"], timeout=30)
+            subprocess.run(
+                [git, "-C", str(clone), "archive", "--format=zip", f"--output={zip_path}", head],
+                env=_git_env(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=120,
+                check=True,
+            )
+            if not zip_path.is_file() or zip_path.stat().st_size <= 0:
+                raise RuntimeError("git clone archive was empty")
+            return head, "authenticated Git credential clone"
+        except Exception as exc:
+            git_errors.append(f"Git credential clone: {exc}")
+
+    token = discover_github_token()
+    try:
+        branch = request_json(BRANCH_API, token=token)
+        head = str(((branch or {}).get("commit") or {}).get("sha") or "").strip()
+        if len(head) < 7:
+            raise RuntimeError("GitHub branch response contained no valid head SHA")
+        archive = request_bytes(
+            f"https://api.github.com/repos/{REPO}/zipball/{head}",
+            token=token,
+        )
+        zip_path.write_bytes(archive)
+        if zip_path.stat().st_size <= 0:
+            raise RuntimeError("GitHub archive was empty")
+        auth_label = "authenticated GitHub API" if token else "GitHub API"
+        return head, auth_label
+    except Exception as exc:
+        detail = " | ".join(git_errors + [f"GitHub API: {exc}"])
+        raise RuntimeError(
+            "could not read private GitHub main. "
+            "ULTRON needs the existing Git/GitHub login on this PC; no files were changed. "
+            + detail
+        ) from exc
 
 def safe_root(candidate: str | None) -> Path | None:
     if not candidate:
@@ -280,35 +396,17 @@ def main():
     connector = root / "config" / "connectors.json"
     connector_bytes = connector.read_bytes() if connector.is_file() else None
 
-    print("[1/7] Resolving current GitHub main with Python TLS...")
-    branch = request_json(BRANCH_API)
-    head = str(((branch or {}).get("commit") or {}).get("sha") or "").strip()
-    if len(head) < 7:
-        raise RuntimeError("GitHub branch response contained no valid head SHA")
-    print("      GitHub main:", head)
-
-    print("[2/7] Downloading exact repository archive with Python TLS...")
-    archive_urls = [
-        f"https://github.com/{REPO}/archive/{head}.zip",
-        f"https://api.github.com/repos/{REPO}/zipball/{head}",
-    ]
-    archive = None
-    errors = []
-    for url in archive_urls:
-        try:
-            archive = request_bytes(url)
-            print("      Archive source:", url)
-            break
-        except Exception as exc:
-            errors.append(str(exc))
-    if not archive:
-        raise RuntimeError("repository archive download failed: " + " | ".join(errors))
-
+    print("[1/7] Resolving private GitHub main through local Git/GitHub credentials...")
     with tempfile.TemporaryDirectory(prefix="ultron-python-update-") as td:
         temp = Path(td)
         zip_path = temp / "main.zip"
         extract = temp / "extract"
-        zip_path.write_bytes(archive)
+
+        head, source_label = create_private_repo_archive(root, temp, zip_path)
+        print("      GitHub main:", head)
+        print("      Auth path:", source_label)
+
+        print("[2/7] Preparing exact repository archive...")
         extract.mkdir()
         with zipfile.ZipFile(zip_path) as zf:
             zf.extractall(extract)
@@ -347,7 +445,7 @@ def main():
     safe_requeue(root)
 
     print("[7/7] Update validated.")
-    print("      Python network path bypassed Windows curl/Invoke-WebRequest Schannel.")
+    print("      Private-repo auth used local Git/GitHub credentials without exposing secrets.")
     print("      Rollback backup:", backup)
 
     if not args.no_start:
