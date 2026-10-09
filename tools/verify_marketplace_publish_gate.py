@@ -33,7 +33,7 @@ def run(mission_dir:Path,base_dir:Path):
         issues.append("Etsy listing omits actual SVG/PNG counts and verified image dimensions")
     if et and re.search(r'600\s*[x×]\s*(?:600|1200)',et,re.I):
         issues.append("Etsy listing invents image dimensions 600px; real assets are 1080px")
-    if et and re.search(r'(?:editable\s+in\s+Canva|Canva\s+templates|Canva\s+link\s+included)',et,re.I):
+    if et and re.search(r'(?:editable\s+in\s+Canva|(?<!not )Canva\s+templates|Canva\s+link\s+included)',et,re.I):
         issues.append("Etsy falsely promises Canva-editable files")
     if (ft+et) and re.search(r'(?:guaranteed\s+(?:sales|ranking|leads)|(?:already\s+)?(?:sold|published)\s+(?:today|on\s+Etsy))',ft+et,re.I):
         issues.append("unsupported sales/results/publication claim")
