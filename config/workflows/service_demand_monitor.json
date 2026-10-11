@@ -21,7 +21,8 @@
       "id": "qa",
       "agent_id": "watchdog",
       "label": "SERVICE DEMAND EVIDENCE QA",
-      "instructions": "Verify intelligence/service_demand_research.md, plans/service_demand_strategy.md and output/service_demand_rankings.json. FAIL/REVISE if an OPTIMIZE_NOW service lacks 2 distinct public URLs, reviews/result counts are turned into sales, prices are silently changed, offer boundaries are blurred, fulfillment promises exceed ULTRON capability, copied competitor text appears, or any automatic publication/outreach/spend/account action is proposed. Validate JSON shape, score range 0-100, all five service IDs present, and at most one recommendation.top_service_id. On pass write qa/service_demand_monitor_report.md. This read-only workflow may complete locally without human approval."
+      "instructions": "Verify intelligence/service_demand_research.md, plans/service_demand_strategy.md and output/service_demand_rankings.json. FAIL/REVISE if an OPTIMIZE_NOW service lacks 2 distinct public URLs, reviews/result counts are turned into sales, prices are silently changed, offer boundaries are blurred, fulfillment promises exceed ULTRON capability, copied competitor text appears, or any automatic publication/outreach/spend/account action is proposed. Validate JSON shape, score range 0-100, all five service IDs present, and at most one recommendation.top_service_id. On pass write qa/service_demand_monitor_report.md. This read-only workflow may complete locally without human approval.",
+      "on_revise": "research"
     }
   ]
 }
