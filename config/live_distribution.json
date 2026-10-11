@@ -18,21 +18,32 @@
   },
   "fulfillment": {
     "mode": "post_payment_redirect",
-    "url": "https://github.com/rileyman211/AI-Agent-Farm/tree/main/digital_products/corporate_lunch_listing/BUYER_DOWNLOAD",
-    "security_note": "Temporary public-repository delivery path. It is functional but not access-controlled; replace with private/signed fulfillment before scaling."
+    "url": "https://b1ab8a16-6a3b-41fd-9ce9-c171b3657eb4.usrfiles.com/archives/df2f28_329805165f06427dbf19d7c9bb2815c8.zip",
+    "security_note": "Public Wix ZIP is not access controlled or buyer-authenticated.",
+    "verified_public_download": true,
+    "readiness_state": "PUBLIC_FILE_AND_LIVE_STRIPE_REDIRECT_VERIFIED"
   },
   "external_truth": {
     "published_sales_page_observed": true,
     "live_checkout_created": true,
     "sale_observed": false,
     "payout_observed": false,
-    "bank_arrival_observed": false
+    "bank_arrival_observed": false,
+    "public_file_sha256_verified": true,
+    "stripe_after_completion_redirect_verified": true,
+    "buyer_delivery_verified": false
   },
   "constraints": [
-    "Do not use Etsy.",
+    "This Wix/Stripe product destination does not disable independently approved Etsy and Fiverr seller channels.",
     "Do not use Price Marketing as the public storefront brand.",
     "Treat this Wix + Stripe route as an already-observed live direct-sales destination.",
     "New products/listings still require exact external publish authorization unless separately pre-authorized.",
     "Never infer a sale, settlement, payout, or bank arrival from a live checkout link."
-  ]
+  ],
+  "first_sale_gate": {
+    "current": "READY_FOR_FIRST_SALE_UNPAID",
+    "stripe_payment_link_id": "plink_1UN3zBIVP6IwaaNgfWQYXXA1",
+    "buyer_fulfillment": "PUBLIC_LINK_NOT_BUYER_AUTHENTICATED",
+    "end_to_end_paid_delivery_verified": false
+  }
 }
