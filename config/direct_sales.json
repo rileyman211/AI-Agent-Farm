@@ -35,6 +35,18 @@
       "scope": "Digital Starter buyer package. Stripe redirects successful buyers to the public Price Marketing buyer-delivery folder containing five editable SVG templates, buyer instructions, and license.",
       "external_delivery_configured": true,
       "delivery_url": "https://github.com/rileyman211/AI-Automation-Portfolio/tree/main/buyer-delivery/restaurant-starter-29"
+    },
+    {
+      "offer_id": "corporate_lunch_catering_19",
+      "label": "Corporate Lunch & Catering Marketing Kit",
+      "stripe_payment_link_id": "plink_1UN3zBIVP6IwaaNgfWQYXXA1",
+      "expected_amount_cents": 1900,
+      "fulfillment_pack_id": "",
+      "required_intake_keys": [],
+      "scope": "Instant downloadable catering kit with five original editable SVG designs, PNG previews, PDF samples, and PDF instructions/license. Placeholder restaurant information, prices, photos and QR codes must be replaced and tested by buyer.",
+      "external_delivery_configured": true,
+      "delivery_url": "https://b1ab8a16-6a3b-41fd-9ce9-c171b3657eb4.usrfiles.com/archives/df2f28_329805165f06427dbf19d7c9bb2815c8.zip",
+      "delivery_caveat": "Public URL is not buyer-authenticated; first real paid buyer delivery untested."
     }
   ],
   "truth_boundary": "A direct-sale receipt may be recorded only from an observed successful LIVE Stripe payment with an exact known Payment Link ID and exact expected amount. Checkout readiness or redirect configuration does not prove a sale, payout, bank arrival, or customer acceptance."
