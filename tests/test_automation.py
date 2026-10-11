@@ -114,6 +114,29 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(jobs2[0]['idempotency_key'], idem)
         q2.stop()
 
+    def test_repeated_failed_scheduled_missions_trip_circuit_breaker(self):
+        sched = self.q.add_schedule(
+            'failing interval', 'verified_production',
+            {'subject': 'Repeated', 'instructions': 'Test failure circuit.'},
+            kind='interval', interval_minutes=1,
+        )
+        for i in range(3):
+            job = self.q.enqueue('verified_production',
+                                 {'subject': 'Repeated', 'instructions': 'Test failure circuit.'},
+                                 schedule_id=sched['id'])
+            with self.q._connect() as con:
+                con.execute("UPDATE jobs SET state='FAILED',error='same repeated failure' WHERE id=?", (job['id'],))
+        with self.q._connect() as con:
+            con.execute('UPDATE schedules SET next_run_at=? WHERE id=?',
+                        ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(), sched['id']))
+        self.q._fire_due_schedules()
+        self.assertFalse(self.q.get_schedule(sched['id'])['enabled'])
+        with self.q._connect() as con:
+            count = con.execute('SELECT COUNT(*) FROM jobs WHERE schedule_id=?', (sched['id'],)).fetchone()[0]
+            events = con.execute("SELECT COUNT(*) FROM scheduler_events WHERE schedule_id=? AND kind='CIRCUIT_OPEN'", (sched['id'],)).fetchone()[0]
+        self.assertEqual(count, 3)
+        self.assertEqual(events, 1)
+
     def test_scheduled_fire_preserves_priority(self):
         sched=self.q.add_schedule(
             'priority interval','verified_production',

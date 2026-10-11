@@ -94,6 +94,15 @@ class AutomationQueue:
             return {}
         if not isinstance(raw, dict) or not raw.get('enabled'):
             return {}
+        # A published checkout is NOT a verified delivery route. Never give
+        # distribution agents a buyer CTA for an unverified post-payment file.
+        fulfillment = raw.get('fulfillment') or {}
+        if fulfillment.get('mode') == 'post_payment_redirect':
+            target = str(fulfillment.get('url') or '').lower()
+            if (not fulfillment.get('verified_public_download')
+                    or not target.startswith('https://')
+                    or 'github.com/rileyman211/ai-agent-farm/' in target):
+                return {}
         return raw
 
     def _init_db(self):
@@ -479,6 +488,26 @@ class AutomationQueue:
                 if row['max_runs'] and int(row['runs_count']) >= int(row['max_runs']):
                     con.execute('UPDATE schedules SET enabled=0, updated_at=? WHERE id=?', (utcnow(), row['id']))
                     continue
+                # Stop recurring mission loops after three consecutive failed fires.
+                # Successful or human-gated work resets the streak; an operator must
+                # deliberately re-enable a tripped schedule after repairing its cause.
+                recent = con.execute(
+                    "SELECT state FROM jobs WHERE schedule_id=? ORDER BY created_at DESC, rowid DESC LIMIT 3",
+                    (row['id'],),
+                ).fetchall()
+                if row['kind'] == 'interval' and len(recent) == 3 and all(
+                    item['state'] == 'FAILED' for item in recent
+                ):
+                    con.execute(
+                        'UPDATE schedules SET enabled=0, updated_at=? WHERE id=?',
+                        (utcnow(), row['id']),
+                    )
+                    self._sched_event(
+                        'CIRCUIT_OPEN', row['id'], None,
+                        'paused after three consecutive failed jobs; repair and manually resume',
+                        con=con,
+                    )
+                    continue
                 open_count = con.execute("SELECT COUNT(*) n FROM jobs WHERE schedule_id=? AND state IN ('QUEUED','STARTING','RUNNING','WAITING_HUMAN','PAUSED')", (row['id'],)).fetchone()['n']
                 scheduled_for = _iso(due)
                 if row['overlap_policy'] == 'SKIP_IF_OPEN' and open_count:
@@ -688,8 +717,16 @@ class AutomationQueue:
     def _reconcile_row(self, con, row):
         mission = self._mission(row['mission_id'])
         if not mission:
-            if row['state'] in {'RUNNING','WAITING_HUMAN','PAUSED'}:
-                con.execute("UPDATE jobs SET state='PAUSED', error='Mission record unavailable after restart', updated_at=? WHERE id=?", (utcnow(), row['id']))
+            # A missing persisted mission cannot be resumed or reviewed. Mark its
+            # queue record terminal so SKIP_IF_OPEN schedules do not stall forever.
+            # Legitimate PAUSED/WAITING_HUMAN missions are preserved above when
+            # their mission record still exists.
+            if row['state'] in {'STARTING', 'RUNNING', 'WAITING_HUMAN', 'PAUSED'}:
+                con.execute(
+                    "UPDATE jobs SET state='FAILED', finished_at=COALESCE(finished_at, ?), "
+                    "error='Mission record unavailable after restart', updated_at=? WHERE id=?",
+                    (utcnow(), utcnow(), row['id']),
+                )
             return
         ms = mission.get('status')
         if ms in HUMAN_MISSION_STATES:
