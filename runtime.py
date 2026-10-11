@@ -1292,7 +1292,7 @@ class Handler(SimpleHTTPRequestHandler):
                             'requires_force': True,
                             'pack_id': job.get('pack_id'),
                         }, 409)
-                    return self.json_response(automation.cancel_job(ident, force=bool(data.get('force'))))
+                    return self.json_response(automation.cancel_job(ident))
                 if action == 'enable':
                     return self.json_response(automation.set_schedule_enabled(ident, True))
                 if action == 'pause':
@@ -1313,7 +1313,6 @@ class Handler(SimpleHTTPRequestHandler):
                         automation.set_schedule_enabled(
                             ident,
                             False,
-                            force=bool(data.get('force')),
                         )
                     )
             except Exception as exc:
