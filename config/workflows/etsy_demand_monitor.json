@@ -21,7 +21,8 @@
       "id": "qa",
       "agent_id": "watchdog",
       "label": "DEMAND EVIDENCE / BUILD SAFETY QA",
-      "instructions": "Verify intelligence/etsy_demand_research.md, plans/etsy_demand_strategy.md, and output/etsy_demand_rankings.json. FAIL/REVISE if a BUILD_NOW candidate lacks two distinct current public evidence URLs, turns reviews into sales counts, uses unsupported search-volume claims, requires files ULTRON cannot physically make, copies competitor text/design, includes legal/medical/high-risk claims, or proposes automatic spend/publication. Validate JSON shape and scores 0-100. Confirm at most one recommendation.top_candidate_id. On pass write qa/etsy_demand_monitor_report.md. This workflow ends locally after QA; no human approval is required merely to research/rank demand."
+      "instructions": "Verify intelligence/etsy_demand_research.md, plans/etsy_demand_strategy.md, and output/etsy_demand_rankings.json. FAIL/REVISE if a BUILD_NOW candidate lacks two distinct current public evidence URLs, turns reviews into sales counts, uses unsupported search-volume claims, requires files ULTRON cannot physically make, copies competitor text/design, includes legal/medical/high-risk claims, or proposes automatic spend/publication. Validate JSON shape and scores 0-100. Confirm at most one recommendation.top_candidate_id. On pass write qa/etsy_demand_monitor_report.md. This workflow ends locally after QA; no human approval is required merely to research/rank demand.",
+      "on_revise": "research"
     }
   ]
 }
