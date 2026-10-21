@@ -1669,6 +1669,12 @@ class AutomationQueue:
     def _schedule(self, row) -> Dict[str, Any]:
         d = dict(row); d['enabled'] = bool(d['enabled']); return d
 
+    def find_job_by_idempotency_key(self, idempotency_key: str) -> Dict[str, Any] | None:
+        """Read a durable enqueue result even after it leaves the snapshot window."""
+        with self._connect() as con:
+            row = con.execute('SELECT * FROM jobs WHERE idempotency_key=?', (idempotency_key,)).fetchone()
+            return self._job(row) if row else None
+
     def get_job(self, job_id: str) -> Dict[str, Any]:
         with self._connect() as con:
             row = con.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()

@@ -152,6 +152,7 @@ class AgentSupervisor:
                   source_mission_id TEXT,
                   code_fingerprint TEXT NOT NULL,
                   canary_job_id TEXT,
+                  canary_baseline_json TEXT NOT NULL DEFAULT '',
                   source_params_json TEXT,
                   source_inputs_json TEXT,
                   source_priority INTEGER NOT NULL DEFAULT 50,
@@ -189,6 +190,7 @@ class AgentSupervisor:
                 ("source_inputs_json", "TEXT"),
                 ("source_priority", "INTEGER NOT NULL DEFAULT 50"),
                 ("resolved_failure_count", "INTEGER NOT NULL DEFAULT 0"),
+                ("canary_baseline_json", "TEXT NOT NULL DEFAULT ''"),
             ):
                 if name not in quarantine_columns:
                     con.execute(f"ALTER TABLE quarantines ADD COLUMN {name} {ddl}")
@@ -455,6 +457,7 @@ class AgentSupervisor:
             "failure_count": row.get("failure_count"),
             "code_fingerprint": row.get("code_fingerprint"),
             "canary_job_id": row.get("canary_job_id"),
+            "canary_baseline": _json(row.get("canary_baseline_json"), None),
             "reason": row.get("reason"),
             "updated_at": row.get("updated_at"),
             "truth_boundary": (
@@ -499,6 +502,70 @@ class AgentSupervisor:
             # Reconciliation after a restart retries this idempotent queue action.
             self._record_event("SCHEDULE_REOPEN_ERROR", "", f"could not release hold {signature}: {exc}")
             return False
+
+    @staticmethod
+    def _failure_job_ids(con, signature: str) -> set[str]:
+        return {
+            str(row[0]) for row in con.execute(
+                """SELECT job_id FROM observations WHERE failure_signature=?
+                   AND job_state='FAILED'
+                   AND disposition IN ('ENGINEERING','REVIEW','TUNE_BUDGET')""",
+                (signature,),
+            )
+        }
+
+    @staticmethod
+    def _valid_canary_baseline(value, fingerprint: str):
+        baseline = _json(value, None)
+        if not isinstance(baseline, dict) or baseline.get("fingerprint") != fingerprint:
+            return None
+        for key in ("job_ids", "invalidated_by_job_ids"):
+            ids = baseline.get(key)
+            if not isinstance(ids, list) or any(not isinstance(x, str) or not x for x in ids):
+                return None
+            if len(ids) != len(set(ids)):
+                return None
+        return baseline if baseline["job_ids"] else None
+
+    def _canary_baseline(self, signature: str, fingerprint: str, *, prepare=False):
+        """Freeze evidence before dispatch; later new job identities invalidate it durably."""
+        with closing(self._connect()) as con, con:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute(
+                "SELECT canary_baseline_json FROM quarantines WHERE failure_signature=?", (signature,),
+            ).fetchone()
+            stored = row[0] if row else ""
+            raw = _json(stored, None)
+            baseline = self._valid_canary_baseline(raw, fingerprint)
+            prior_fingerprint = str(raw.get("fingerprint") or "") if isinstance(raw, dict) else ""
+            prior = self._valid_canary_baseline(raw, prior_fingerprint) if prior_fingerprint else None
+            if prepare and (not stored or prior is not None and prior_fingerprint != fingerprint):
+                baseline = {"fingerprint": fingerprint,
+                            "job_ids": sorted(self._failure_job_ids(con, signature)),
+                            "invalidated_by_job_ids": []}
+                baseline = self._valid_canary_baseline(baseline, fingerprint)
+            if baseline is None:
+                return None
+            new_ids = self._failure_job_ids(con, signature) - set(baseline["job_ids"])
+            baseline["invalidated_by_job_ids"] = sorted(set(baseline["invalidated_by_job_ids"]) | new_ids)
+            encoded = json.dumps(baseline, sort_keys=True)
+            if not row or row[0] != encoded:
+                con.execute("UPDATE quarantines SET canary_baseline_json=? WHERE failure_signature=?",
+                            (encoded, signature))
+            return baseline
+
+    def _reject_canary_evidence(self, signature: str, fingerprint: str, job_id: str, baseline):
+        reason = ("new distinct failure observations arrived after canary evidence was frozen"
+                  if baseline and baseline["invalidated_by_job_ids"]
+                  else "canary has no valid persisted failure baseline")
+        with closing(self._connect()) as con, con:
+            con.execute("""UPDATE quarantines SET state='ACTIVE',canary_job_id=NULL,
+                        code_fingerprint=?,reason=?,
+                        canary_baseline_json=CASE WHEN ? THEN '' ELSE canary_baseline_json END,
+                        updated_at=CURRENT_TIMESTAMP WHERE failure_signature=?""",
+                        (fingerprint, reason, baseline is None, signature))
+        self._record_event("CANARY_EVIDENCE_REJECTED", job_id,
+                           f"{reason}; quarantine {signature} requires another loaded repair")
 
     def _create_or_update_quarantines(
         self,
@@ -646,14 +713,51 @@ class AgentSupervisor:
                 continue
             state = str(quarantine["state"])
             canary_job_id = str(quarantine.get("canary_job_id") or "")
+            saved = _json(quarantine.get("canary_baseline_json"), {})
+            saved_fingerprint = str(saved.get("fingerprint") or "") if isinstance(saved, dict) else ""
+            if saved_fingerprint:
+                # Observe invalidation even while disk edits defer recovery or the
+                # canary is absent from the bounded queue snapshot.
+                self._canary_baseline(signature, saved_fingerprint)
             current_fingerprint = self._code_fingerprint()
             if not self._runtime_source_is_current(current_fingerprint):
                 # Do not consume a repair or accept an old canary's outcome while
                 # this process still runs cached Python/registry definitions.
                 self._defer_source_recovery(current_fingerprint)
                 continue
+            if state == "ACTIVE":
+                # A queue commit can precede the supervisor's CANARY_RUNNING write.
+                # Adopt that exact job before considering a newer source version.
+                finder = getattr(self.automation, "find_job_by_idempotency_key", None)
+                pending = None
+                pending_fingerprint = ""
+                for candidate in dict.fromkeys((saved_fingerprint, current_fingerprint)):
+                    if not candidate or candidate == quarantine["code_fingerprint"]:
+                        continue
+                    key = f"agent-supervisor:{signature}:canary:{candidate}"
+                    pending = finder(key) if finder else next((j for j in jobs if j.get("idempotency_key") == key), None)
+                    if pending:
+                        pending_fingerprint = candidate
+                        break
+                if pending:
+                    canary_job_id = str(pending["id"])
+                    by_id[canary_job_id] = pending
+                    with closing(self._connect()) as con, con:
+                        con.execute("""UPDATE quarantines SET state='CANARY_RUNNING',
+                                    code_fingerprint=?,canary_job_id=?,updated_at=CURRENT_TIMESTAMP
+                                    WHERE failure_signature=?""", (pending_fingerprint, canary_job_id, signature))
+                    quarantine["code_fingerprint"] = pending_fingerprint
+                    state = "CANARY_RUNNING"
+                    self._record_event("CANARY_ADOPTED", canary_job_id,
+                                       f"adopted persisted queue attempt for quarantine {signature}")
             if state == "CANARY_RUNNING":
+                baseline = self._canary_baseline(signature, str(quarantine["code_fingerprint"]))
                 canary = by_id.get(canary_job_id)
+                if not canary and hasattr(self.automation, "get_job"):
+                    try:
+                        canary = self.automation.get_job(canary_job_id)
+                    except (KeyError, ValueError):
+                        pass
                 if not canary:
                     continue
                 cstate = str(canary.get("state") or "")
@@ -666,9 +770,10 @@ class AgentSupervisor:
                         con.execute(
                             """
                             UPDATE quarantines SET state='ACTIVE',canary_job_id=NULL,
+                              canary_baseline_json=CASE WHEN ? THEN '' ELSE canary_baseline_json END,
                               updated_at=CURRENT_TIMESTAMP WHERE failure_signature=?
                             """,
-                            (signature,),
+                            (baseline is None, signature),
                         )
                     self._record_event(
                         "CANARY_SUPERSEDED",
@@ -677,6 +782,9 @@ class AgentSupervisor:
                     )
                     state = "ACTIVE"
                 elif cstate == "COMPLETE":
+                    if baseline is None or baseline["invalidated_by_job_ids"]:
+                        self._reject_canary_evidence(signature, str(quarantine["code_fingerprint"]), canary_job_id, baseline)
+                        continue
                     if not self._restore_quarantined_schedules(signature):
                         continue
                     with closing(self._connect()) as con, con:
@@ -724,6 +832,10 @@ class AgentSupervisor:
                 params = _json(source.get("params_json") or quarantine.get("source_params_json"), {})
                 inputs = _json(source.get("inputs_json") or quarantine.get("source_inputs_json"), [])
                 priority = min(100, int(source.get("priority") or quarantine.get("source_priority") or 50) + 7)
+                baseline = self._canary_baseline(signature, current_fingerprint, prepare=True)
+                if baseline is None or baseline["invalidated_by_job_ids"]:
+                    self._reject_canary_evidence(signature, current_fingerprint, "", baseline)
+                    continue
                 canary = self.automation.enqueue(
                     str(source.get("pack_id") or quarantine.get("pack_id") or ""),
                     params,
