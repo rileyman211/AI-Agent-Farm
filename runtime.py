@@ -1036,6 +1036,9 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == '/api/connector-work/complete':
             try:return self.json_response(connector_work.complete(data),200)
             except (ConnectorWorkError,OutreachBridgeError,CashCloserError,ActiveCashError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
+        if parsed.path == '/api/connector-work/reconcile':
+            try:return self.json_response(connector_work.reconcile_receipt(data),200)
+            except (ConnectorWorkError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/connector-work/fail':
             try:return self.json_response(connector_work.fail(data),200)
             except (ConnectorWorkError,ValueError) as exc:return self.json_response({'error':str(exc)},400)
