@@ -10,9 +10,9 @@ See [connector and settlement contracts](docs/CONNECTOR_SETTLEMENT_CONTRACTS.md)
 
 ## Upgrading an existing Windows install
 
-If you are already running an older ULTRON folder, do not overwrite it manually. Extract this release separately and run `ULTRON_UPGRADE_WINDOWS.bat`; it creates a full rollback ZIP, preserves mutable state/config, removes the legacy Python `operator.py` collision, validates the upgraded install, and rolls back automatically on failure.
+Read [local launcher and maintenance safety](docs/LOCAL_LAUNCHER_SAFETY.md) before changing an existing installation. `ULTRON_UPGRADE_WINDOWS.bat` is a startup compatibility alias. The separate installation updater still needs active-job and local-configuration preservation repairs under ENG-021; its backup does not establish safe maintenance.
 
 
 ## Windows one-click setup
 
-Double-click `ULTRON_ONE_CLICK_WINDOWS.bat`. v0.50 auto-detects/upgrades the existing install or creates a fresh canonical install without asking for folder paths or confirmation phrases.
+For an explicitly intended live start from a prepared source folder, `ULTRON_ONE_CLICK_WINDOWS.bat` checks required files, creates `data` when needed, and hands off to the direct local Ollama starter. See [current source behavior and prerequisites](START_HERE_V050.md). Windows execution and installed copies remain separate acceptance from cloud tests.

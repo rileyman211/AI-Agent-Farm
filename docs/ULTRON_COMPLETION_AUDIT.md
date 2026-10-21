@@ -42,9 +42,12 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-017 | Unknown connector outcomes must not replay, and receipts must survive bridge/queue crashes | `engine/connector_work.py`, hash-bound `OutreachConnectorBridge`, runtime reconcile endpoint, `tests/test_connector_work.py` | Fixed: uncertainty fencing, immutable receipt journal/completion, explicit no-action retry evidence, legacy retry fencing and transactional handoff/lease claims. 23 new SQLite regressions and 53 focused tests pass; 750 broad tests pass |
 | ENG-018 | Payment-link and settlement replay must repair every local projection before fulfillment | `engine/payment_connector.py`, `engine/payment_router.py`, `tests/test_payment_connector.py` | Repaired identical-link replay, cash payment/status projection, legacy APPLIED repair and idempotent queue recovery; reject conflicting or reused payment evidence, nonfinite amounts and non-boolean live flags. Real provider/account validation remains separate |
 | ENG-019 | Canary completion must not absorb newer distinct failure evidence or duplicate interrupted launches | `engine/agent_supervisor.py` freezes fingerprint/job-ID evidence before enqueue; `engine/queueing.py` provides durable idempotency lookup; `tests/test_supervisor_canary_evidence.py` | Reproduced false recovery with real SQLite; new evidence invalidates the attempt durably, holds stay owned, legacy evidence fails closed, and an interrupted queue commit is adopted before a newer attempt |
-| ENG-020 | Repair launchers must honor the active production model policy | `config/swarm.json:model_policy` pins 8b; `ULTRON_COMPLETE_ENGINE_SYNC_AND_RUN.bat:134`, `ULTRON_SYNC_CONFIG_AND_RESUME.bat:111`, `ULTRON_FIX_LOCAL_CASH_QUEUE.bat:23` still select/require 1.7b | Verified source drift; next audit invocation paths and legacy guards before repair. No launcher or model pull executed; installed behavior remains unverified |
+| ENG-020 | Repair launchers must honor the active production model and maintenance policy | Ten retired legacy BATs; `tools/configure_starnet_ollama_farm.py` CLI; `tests/test_retired_local_launchers.py`; [path guide](LOCAL_LAUNCHER_SAFETY.md) | Fixed in source: literal notices/exit2, no automatic handoff, migration refuses before discovery/writes. 26 focused tests and isolated simulation smoke pass; installed copies/native Windows unverified |
+| ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:overlay`, `main`, `stop_local_runtime`, `safe_requeue`; source tracing | Verified gap: overlay precedes shutdown, only connector config preserved, no idle guard, force-stop/recovery occur even with --no-start. Next reproduce with isolated fixtures and repair maintenance/preservation before live use |
 
 ## Verification evidence
+
+- Legacy launcher retirement milestone: **26 focused tests passed in 0.121 seconds**, including five new test methods protecting ten complete literal BAT command contracts and actual Python CLI refusal. Previous source produces **14 subtest failures across five tests**, with no errors. Fixture workspaces/home are isolated, Python children are bounded/reaped, and user files remain byte-identical with no backup artifacts. The simulation smoke passed in **3.370 seconds** with cleanup. Runtime engine/canonical starter code did not change; the previous 798-test broad baseline was retained rather than rerun. Native Windows remains unverified.
 
 - Canary evidence milestone: **798 broad tests passed in 35.704 seconds**; **64 focused tests passed in 4.050 seconds**, including 15 new real-SQLite acceptance cases. A disposable copy of previous source `d44b1d8` reproduces seven failures across eight selected cases with no errors. The simulated HTTP/runtime smoke passed in **3.356 seconds**, with child reaping and temporary-state removal. Dashboard/checkpoint bytes were preserved during testing.
 
@@ -67,9 +70,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the canary-evidence continuation in 3.356 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the launcher-retirement continuation in 3.370 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 798 passing tests in 35.704 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/canary-evidence-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The retained broad regression baseline is 798 passing tests in 35.704 seconds from ENG-019; the later entrypoint-only repair passed 26 focused tests; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/retired-launchers-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -184,7 +187,7 @@ or live-provider performance.
 | Document | Mapping / remaining acceptance |
 | --- | --- |
 | [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
-| [START_HERE_V050.md](../START_HERE_V050.md) | Windows installer behavior remains device-specific acceptance; Linux source/test success does not prove migration or safe live-runtime interruption |
+| [START_HERE_V050.md](../START_HERE_V050.md) | Stale automatic installer/migration claims replaced with inspected startup behavior; update safety remains ENG-021 and installed Windows acceptance remains ENG-007 |
 | [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Draft recovery accepted under ENG-017 and settlement recovery under ENG-018; external-worker/account acceptance remains ENG-014 |
 
 ## Recovery/QA saved milestone
@@ -285,3 +288,31 @@ The checkpoint now also fingerprints 190 tracked execution/configuration and han
 | Cloud acceptance, guarded migrations and engineering tools | 23 | Inventoried; requirement and invocation mapping pending |
 
 Canonical source chain inspected: `ULTRON_ONE_CLICK_WINDOWS.bat` → `ULTRON_LIVE_WINDOWS.bat` → `launch_local_ollama_farm_windows.ps1`; updater `ULTRON_GET_LATEST_WINDOWS.bat` → `ULTRON_GET_LATEST_PYTHON.py`. `ULTRON_UPGRADE_WINDOWS.bat` identifies itself as a compatibility alias. ENG-020 records the verified 1.7b/8b drift in other repair scripts. Invocation reachability and installed changes require separate evidence. Historical opportunity documents and paused revenue/job/marketing lanes remain inactive.
+
+
+## Canary recovery saved milestone
+
+[PR #47](https://github.com/rileyman211/AI-Agent-Farm/pull/47) merged as `402a8b0b0228eddd9e0c8bfa7712e09296209004`. Its tree matches reviewed/tested head `0d1e0532625a52f52c964003ca763869035a72f2` exactly. All 798 broad tests, 64 focused checks and the bounded simulation smoke pass. The next local branch is `codex/ultron-launch-policy-audit-20261021` for ENG-020 legacy repair-launcher reachability/guards and production model-policy drift. Post-merge branch/checkpoint bookkeeping stays local until the next meaningful code backup.
+
+
+## Legacy launcher retirement acceptance
+
+ENG-020 traced all ten root BATs selecting/requiring `qwen3:1.7b`, including the
+three initial repair scripts and their force/route/resume/fast-brain variants.
+The canonical one-click/live/direct-Ollama chain does not call them. Several old
+paths killed listeners, pulled/warmed models, replaced application/config files,
+or invoked the StarNet migration helper without checking active jobs.
+
+All ten now permit only literal notice commands and fixed exit code 2, with no
+automatic replacement handoff. The helper CLI refuses before workspace discovery,
+backup or writes. Its historical pure transformation APIs remain for compatibility.
+The [launcher safety guide](LOCAL_LAUNCHER_SAFETY.md) maps current entrypoints;
+README and START_HERE now describe actual source behavior instead of claiming an
+absent automatic migration/rollback installer.
+
+Acceptance combines complete static command grammar checks with real Python CLI
+runs against synthetic user workspaces/home. This establishes source refusal and
+fixture preservation, not native CMD/PowerShell behavior or changed installed copies.
+The current updater has independent ENG-021 mutation/idle/preservation gaps; its
+filename or backups do not establish safe maintenance. No retired command invokes
+it. No updater, Windows script, model pull, or provider action ran in this session.
