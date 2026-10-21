@@ -211,6 +211,7 @@ class AgentSupervisor:
                     candidates.extend(folder.glob(pattern))
         for rel in (
             "runtime.py",
+            "config/agents.json",
             "config/workflow_packs.json",
             "config/buyer_scout.json",
             "config/active_cash_offers.json",

@@ -26,3 +26,9 @@ data/readiness.json
 data/client_cases/
 
 backups/
+
+# Rebuilt from tracked sources before local/CI tests; never commit the buyer ZIP.
+digital_product_launch/BUYER_DOWNLOAD.zip
+digital_product_launch/.buyer_build/
+digital_product_sample/*.pdf
+digital_product_sample/*.png

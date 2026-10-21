@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "priority": "Complete ULTRON engineering and validate every agent, handoff and plan",
+  "task_title": "ULTRON Engineering Operator",
+  "engineering_interval_hours": 1,
+  "context_check_min_interval_hours": 24,
+  "engineering_branch": "codex/ultron-engineering-20261021",
+  "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
+  "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
+  "last_engineering_run_at_utc": "2026-10-21T07:44:48.467624+00:00",
+  "last_context_check_attempt_at_utc": null,
+  "last_context_check_completed_at_utc": null,
+  "context_sources": {
+    "gmail": {
+      "access_preflight": "verified",
+      "last_check_at_utc": null,
+      "last_check_status": "not_run"
+    },
+    "calendar": {
+      "access_preflight": "verified",
+      "last_check_at_utc": null,
+      "last_check_status": "not_run"
+    },
+    "drive": {
+      "access_preflight": "verified",
+      "last_check_at_utc": null,
+      "last_check_status": "not_run"
+    },
+    "notion": {
+      "access_preflight": "verified",
+      "last_check_at_utc": null,
+      "last_check_status": "not_run"
+    },
+    "slack": {
+      "access_preflight": "verified",
+      "last_check_at_utc": null,
+      "last_check_status": "not_run"
+    }
+  },
+  "runtime_verification": {
+    "windows_device_id": "f381c7c3-3bd1-4990-976c-5d6dd6f7d001",
+    "device_status": "offline_at_setup",
+    "installed_version_verified": false
+  },
+  "completed": [
+    {
+      "id": "ENG-001",
+      "change": "Include agent definitions in supervisor recovery fingerprint",
+      "verification": "16 supervisor/wiring/yield tests passed; includes real fingerprint, one-canary and checkpoint-isolation coverage"
+    },
+    {
+      "id": "ENG-002",
+      "change": "Build and validate generated buyer package before both local test launchers",
+      "verification": "Prepared full suite: 681 tests passed in 34.826 seconds; buyer ZIP structural validation passed"
+    }
+  ],
+  "current_item": "Reviewable first engineering milestone completed; continue acceptance-led implementation",
+  "next_actions": [
+    "Audit workflow registry graph and agent-contract validation against all 23 workflows",
+    "Reconcile README release references with missing settlement and connector handoff documents",
+    "Review WATCHDOG inspected-path normalization against semantic QA evidence requirements",
+    "Verify Windows runtime and bridge when device reconnects; do not claim deployment before readback"
+  ],
+  "pending_remote_calls": [],
+  "plan_inventory": [
+    {
+      "path": "docs/ACTIVE_CASH_NOW_PROMPT.md",
+      "sha256": "7af0f27a00a52487376c1fe90729fbb6c517137218403213817f892374ee5602",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/AGENT_SUPERVISOR.md",
+      "sha256": "0bea0aa95a8f1a30304bf9dfdf07f5f2b14718a0de09e8cc846bd7f0ba8ba896",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/APPLICATION_CONVERSION.md",
+      "sha256": "783626785adee2686139abfc6d3b97134f42d424ce9ac17f000d1a5871e9c7c1",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/APPLICATION_FOLLOWTHROUGH.md",
+      "sha256": "225284c4796c05e594dad5b9af66918f2125793cfc8b154c466f49c4cc18b021",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "d3e59becd6209e1da2dbe5fd7c1c41a0b32ca6ea1f49977ba715a42bba6563e0",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/CROSS_CHAT_SYNC_PROTOCOL.md",
+      "sha256": "d46129867c2ab09df4af42bcf44fd72d6aa28ddc0974ef16fb404d5c3170eb10",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/DIGITAL_PRODUCT_FACTORY_PROMPT.md",
+      "sha256": "129d2bb1a4fafc813818210fec87e6e1f56d109c9c9712c6a20f96aad491eca9",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ETSY_FIRST_LISTING_EXACT_PUBLISH_PACKET.md",
+      "sha256": "992661650ff984688a2801ca0e1272978e779a2799a4032a587e2aa5b2fae052",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ETSY_LAUNCH_SYSTEM.md",
+      "sha256": "607f862e70d28fe8b512a2e20616c7785386b424d18718036064b98555e63fcc",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ETSY_LISTING_DRAFTS.md",
+      "sha256": "7be13db174f058d9eaaad3ffbd1413624ddcd085563d834aba29cef0658e4a1f",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ETSY_SHOP_PROFILE.md",
+      "sha256": "b587646c624115beb08f04bc3e80a57124321d90ad56a3227eca931a5085bd36",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIRST_CASH_BRIDGE_PROMPT.md",
+      "sha256": "9a9e359d4bd1d54f4ea560920a64205706ee795ba7d8a5d1f367cf967856317e",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIRST_DOLLAR_OPERATIONS.md",
+      "sha256": "1fe07d646efc16dcf18ebc23ccc2a1824cf4c957f7f8fb988ca2f3a09425cf98",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIVERR_ETSY_LAUNCH_TODAY.md",
+      "sha256": "18fc61dc6349ac5e0377ce37e1122126d74dbc31ff19c66104b74ca9a7b841b9",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIVERR_FIRST_GIG_EXACT_PUBLISH_PACKET.md",
+      "sha256": "abdd67604b77613c1f84cae8a15688dad14a35c152b6759125133a946cf51b8b",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md",
+      "sha256": "4c88f7fc6a8e4ed5840fe21e53a302bc31c9a1773e096dd3fc0db478899556d1",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/FIVERR_PROMO_COPY_CATEGORY_FIELD_MAP_20261008.md",
+      "sha256": "22caf61205ed5a1eb947b85f55e60c57d2376d5630449f7323bf895d5d641562",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/MARKETPLACE_NICHE_ATTACK_RESEARCH_2026-10-08.md",
+      "sha256": "6909807fe77e5dc9476af6e186341899b2a32885d424f48b17a4e7a79ea3c3b8",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/MONETIZATION_MODE_PROMPT.md",
+      "sha256": "bcce96907fa3a08e1aacf693dcea059a0ef4a6771ddcf63d1d1f6096da7c4164",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/OVERNIGHT_BUILD_MODE.md",
+      "sha256": "e8633a70f4720fd26db5372886cf6f4c950be57e99433bf4c277a17666225733",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PASSIVE_INCOME_COMMANDER_PROMPT.md",
+      "sha256": "e95c02765289d9d2368e541b32458dd4b6ac7f80a82605bdd1ab412fadef13aa",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PASSIVE_INCOME_RUNBOOK.md",
+      "sha256": "2670214878bfe11d29fc37135af2efa988ac76f979cb5ccecd11606a6e1c68e3",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PASSIVE_TRAFFIC_FLYWHEEL_PROMPT.md",
+      "sha256": "10cd09bc860579076412c7074deb149601e12e72d66d7578141069dbb0fcd781",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md",
+      "sha256": "30e06b3e6161326e204e31de3e855ce585152cd5916431604153f32fc6648285",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md",
+      "sha256": "15d2c460d973d93b6e652c3341abedfd89cf1c25883553943dbd73357b58b229",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md",
+      "sha256": "2f73698adc7911a9a5cdca8fef59f2720076d07dc549d7f58c7d03c30cb8cd98",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md",
+      "sha256": "158cc517ff036dcaaa6bc86af97c7a80e422f1521d6d7250ece21cd6bc1914c7",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md",
+      "sha256": "83a8cd24dfb4a49d71a970cd529cece2202f8581fd7590dd38bdbf85c6519e92",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_MARKETPLACE_INDIVIDUAL_UPLOAD_STANDARD_20261008.md",
+      "sha256": "ed1d2b1a770c4a338b25884a1deb6ba6cbc4973af584294a663562425b9ee4be",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md",
+      "sha256": "3d1f338dd12b760c90b1d54135aa10b5a678fc865c3be7db3c9218bba049e15b",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_ONLINE_OUTREACH.md",
+      "sha256": "75b054eb2226fdc1590c47af356e78dfea16434822a3cb564ed4932ae2ff9210",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_SCOUT_PDF_HANDOFF.md",
+      "sha256": "9c0acf221b6d2cf9dcbdde376682af9472d2696e1e620131637023be398cd996",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/PRICE_MARKETING_WIX_PASSIVE_FUNNEL.md",
+      "sha256": "34b31a282c4abd6fbcb80f9710b43391a0ba2110d4b3f9392662e72fc2ba0aef",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/QUICK_CASH_MODE.md",
+      "sha256": "f0b48fde38ad01caddf6aa44cd13817c896b92ec87387dad928f0e1766c1ed1e",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/SHORT_VIDEO_MEDIA_FARM_PROMPT.md",
+      "sha256": "a1203e0642239990c9f6e815cada7cc94c53009b39e05a99a835361a2668992c",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/SHORT_VIDEO_PUBLISH_FEEDBACK.md",
+      "sha256": "d45439b3111c8836f1f9782daffa853b62f82a4bb3c2cb27af58e02a97adbb4f",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/SHORT_VIDEO_RENDERER_SETUP_WINDOWS.md",
+      "sha256": "f2740d4114fc88384e8dac9a354a319b71fcf3599766ae03a6eea9f1e6fc9449",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/SHORT_VIDEO_SOCIAL_CONNECTORS.md",
+      "sha256": "c4a6f197264295aeae291cca77867f66e2b8bf593ca00d056564037594a63e04",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ULTRON_CANONICAL_CASH_MACHINE_PROMPT.md",
+      "sha256": "d752a1671877a38ef40d030a49e088437467594a9984ab3eb7375ddc8d382eb8",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ULTRON_CAPITAL_FLEXIBLE_LAUNCH_SPRINT.md",
+      "sha256": "d85822422ea14c1e61fe59ec698ff43ed03f416d9d85bffae076a26fe5947877",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ULTRON_FIRST_DOLLAR_MARKETPLACE_MISSION.md",
+      "sha256": "3184c074a34098d2fc95f0102685d91656c558a8b2aa8b67f282c4169d9d24b5",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md",
+      "sha256": "c54685f3829fd8da44368d55ffbcf72aa65cb66e426dc7cbf232986d44801831",
+      "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/USER_ACTION_QUEUE.md",
+      "sha256": "c25510acdabcc2d641bca1095e40532431035e2117191f02a684d2f8512b21c7",
+      "review_status": "inventoried_not_fully_audited"
+    }
+  ],
+  "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
+  "verification": {
+    "command": "sh run_tests_mac_linux.sh",
+    "tests_run": 681,
+    "result": "PASS",
+    "duration_seconds": 34.826,
+    "network_enabled_for_loopback_tests": true,
+    "windows_batch_execution": "not_verified_on_linux"
+  }
+}
