@@ -25,12 +25,19 @@ must verify active jobs and recovery before any restart.
 ## Existing installation maintenance
 
 The separate `ULTRON_GET_LATEST_WINDOWS.bat` / `ULTRON_GET_LATEST_PYTHON.py` update
-path still has active-job and local-configuration preservation gaps tracked as
-ENG-021. Routine cloud engineering does not invoke it. Older claims of automatic
-installation discovery, full rollback ZIP migration and verified config
-preservation do not describe the current one-click script.
+path now acquires the runtime lock and requires stopped, idle durable state. It
+preserves local configuration/checkpoints, validates application changes, and
+leaves the runtime stopped. An interrupted update blocks startup until recovery
+finishes. It never stops processes, requeues work or starts a runtime.
 
-Ten obsolete model/repair scripts and the StarNet roster-migration CLI now refuse
+Updates require a compatible maintenance protocol, verified source baseline and
+local Git revision history. Older installations without these prerequisites are
+blocked pending a verified offline migration. Config defaults and maintenance
+control files need separate reconciliation; they are preserved during ordinary
+application updates. See the [maintenance guide](docs/LOCAL_LAUNCHER_SAFETY.md).
+These changes have cloud fixture acceptance, not installed Windows verification.
+
+Obsolete model/repair scripts, the parallel PowerShell updater and the StarNet roster-migration CLI now refuse
 without changes. Their notices link the [current path map](docs/LOCAL_LAUNCHER_SAFETY.md).
 
 ## Acceptance boundary

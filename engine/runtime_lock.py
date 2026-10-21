@@ -8,9 +8,11 @@ import atexit
 import os
 from pathlib import Path
 
+UPDATE_MARKER_NAME = "update_transaction.json"
+
 
 class RuntimeSingletonLock:
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, *, allow_update_marker=False):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = self.path.open("a+b")
@@ -30,6 +32,9 @@ class RuntimeSingletonLock:
         except OSError as exc:
             self._file.close()
             raise RuntimeError("ULTRON singleton lock unavailable: " + str(self.path)) from exc
+        if not allow_update_marker and (self.path.parent / UPDATE_MARKER_NAME).exists():
+            self.release()
+            raise RuntimeError("ULTRON has an unfinished update; recover maintenance before startup")
         atexit.register(self.release)
 
     def release(self):

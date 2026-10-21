@@ -10,7 +10,7 @@ task and mission-driven agent roles do not establish continuously running hostin
 | --- | --- | --- |
 | Explicit Windows live start | [ULTRON_ONE_CLICK_WINDOWS.bat](../ULTRON_ONE_CLICK_WINDOWS.bat) → [ULTRON_LIVE_WINDOWS.bat](../ULTRON_LIVE_WINDOWS.bat) → [launch_local_ollama_farm_windows.ps1](../launch_local_ollama_farm_windows.ps1) | The direct launcher selects local `qwen3:8b`, consistent with [swarm policy](../config/swarm.json). It normally preserves an existing listener. No Windows execution or installed shortcuts have been verified by cloud tests. |
 | Simulation start | [ULTRON_START_WINDOWS.bat](../ULTRON_START_WINDOWS.bat) | Simulation does not prove live-provider quality or hosting. |
-| Installation update | [ULTRON_GET_LATEST_WINDOWS.bat](../ULTRON_GET_LATEST_WINDOWS.bat) → [ULTRON_GET_LATEST_PYTHON.py](../ULTRON_GET_LATEST_PYTHON.py) | Requires further maintenance-safety repair before use against a live or locally customized installation; see below. |
+| Installation update | [ULTRON_GET_LATEST_WINDOWS.bat](../ULTRON_GET_LATEST_WINDOWS.bat) → [ULTRON_GET_LATEST_PYTHON.py](../ULTRON_GET_LATEST_PYTHON.py) | Offline only, shared runtime lock, verified source baseline and revision ancestry required. Local policy/checkpoints remain unchanged. Legacy protocol migration and installed Windows acceptance remain open. |
 | Cloud runtime acceptance | [cloud_runtime_smoke.py](../tools/cloud_runtime_smoke.py) | Bounded simulation, isolated state and local HTTP only; child processes and temporary state are removed. |
 
 These are source references, not automatic handoffs. No retired entrypoint runs a
@@ -34,8 +34,9 @@ or launch commands. Environment overrides cannot reactivate their former behavio
 - [ULTRON_DIRECT_LOCAL_OLLAMA_REPAIR_AND_RUN.bat](../ULTRON_DIRECT_LOCAL_OLLAMA_REPAIR_AND_RUN.bat)
 - [ULTRON_RESUME_DIRECT_LOCAL_OLLAMA.bat](../ULTRON_RESUME_DIRECT_LOCAL_OLLAMA.bat)
 - [ULTRON_RESUME_AFTER_FONT_FIX.bat](../ULTRON_RESUME_AFTER_FONT_FIX.bat)
+- [ULTRON_REPAIR_AND_RUN_WINDOWS.bat](../ULTRON_REPAIR_AND_RUN_WINDOWS.bat)
 
-Their old paths selected or required `qwen3:1.7b`; several also killed listeners,
+The first ten paths selected or required `qwen3:1.7b`; several also killed listeners,
 pulled/warmed models, rewrote a StarNet roster, or overlaid downloaded code/config.
 That behavior conflicts with the current model policy and maintenance requirements.
 Changing only the model string would retain the unsafe repair behavior.
@@ -45,17 +46,56 @@ is also retired. It refuses before workspace discovery, backup, or writes. Its
 historical transformation helpers remain available for compatibility and isolated
 fixture tests; they are not part of the current direct-Ollama startup chain.
 
-## Open maintenance bridge
+The parallel [PowerShell updater](../ULTRON_GET_LATEST_WINDOWS.ps1) also refuses
+with exit code 2. It cannot bypass the Python maintenance checks. The canonical
+BAT does not download a missing updater; its explicit protocol argument makes an
+older Python updater refuse before performing work.
 
-The Python updater currently overlays application/config files before stopping the
-runtime, preserves only `connectors.json` explicitly, force-stops the runtime
-without an idle check, and invokes recovery even with `--no-start`. Its archive
-backup does not make these operations safe for active jobs or newer local policy
-and engineering checkpoints. A maintenance protocol, preservation/reconciliation
-rules and restart acceptance remain **ENG-021** in the [completion audit](ULTRON_COMPLETION_AUDIT.md).
-Do not infer safety from the updater's filename or older installation instructions.
+## Offline application maintenance
+
+Both normal invocation and `--no-start` leave the runtime stopped. The updater
+shares `data/runtime.singleton.lock` with startup, checks listeners and durable
+mission/queue activity, and refuses unreadable state. It never stops processes,
+requeues jobs or launches a runtime. Startup acquires the same lock before source
+capture and execution imports. A durable `data/update_transaction.json` marker
+keeps startup blocked after a worker crash releases its OS lock.
+
+The complete `config` directory, engineering checkpoint, `.env`, installation
+marker, and mutable artifact/state directories are excluded from the application
+overlay. Python updater, canonical updater BAT and runtime-lock/import-control
+files are also preserved so a partially applied update cannot replace its own
+recovery protocol. Upgrading that protocol requires a separately verified offline
+migration. Preserving config does not install or reconcile incoming config defaults.
+
+Application changes require exact commit identity and local Git proof that the
+incoming revision descends from the recorded baseline. The first baseline can be
+a clean Git checkout; subsequent updates verify `data/application_source_manifest.json`.
+Local edits, deleted managed files, unknown collisions, symlinks and uncertain
+ancestry block the update. Legacy ZIP installs or runtimes without early lock and
+marker support refuse until a verified offline migration establishes those facts.
+No such migration has been executed on the user's installation.
+
+The write-ahead transaction stages source and verified backups before replacing
+application files. Validation failure restores the prior owned file set and
+manifest, removes introduced files, and invalidates affected Python bytecode.
+Verified upstream removals are part of the same transaction. Rerunning the updater
+after an interrupted update performs recovery first and exits without downloading
+or applying another revision. Corrupt backups, conflicting edits or storage
+failures retain the marker and block startup for explicit reconciliation; deleting
+the marker alone does not constitute recovery. These checks cover cooperative
+process maintenance and tested worker crashes, not arbitrary concurrent editors
+or power-loss durability.
+
+Review preserved configuration against the new source requirements before an
+explicit start. Existing launch approval and business-action gates still apply.
+The source/fixture acceptance and remaining boundaries are recorded under
+**ENG-021** in the [completion audit](ULTRON_COMPLETION_AUDIT.md).
 
 Cloud regression coverage checks the complete literal command grammar of the
 retired BAT files and executes the retired Python CLI against synthetic workspaces.
 It verifies source refusal and fixture preservation. Native CMD/PowerShell behavior,
 installed copies, live provider access and deployment remain separate acceptance.
+Updater acceptance additionally uses actual SQLite files, OS locks, local Git
+history, hard-exit child processes and fresh Python imports after rollback. No
+Windows update, network archive download, model/provider call or live restart is
+part of those fixtures.

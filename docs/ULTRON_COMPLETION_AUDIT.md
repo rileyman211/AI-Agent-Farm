@@ -43,9 +43,11 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-018 | Payment-link and settlement replay must repair every local projection before fulfillment | `engine/payment_connector.py`, `engine/payment_router.py`, `tests/test_payment_connector.py` | Repaired identical-link replay, cash payment/status projection, legacy APPLIED repair and idempotent queue recovery; reject conflicting or reused payment evidence, nonfinite amounts and non-boolean live flags. Real provider/account validation remains separate |
 | ENG-019 | Canary completion must not absorb newer distinct failure evidence or duplicate interrupted launches | `engine/agent_supervisor.py` freezes fingerprint/job-ID evidence before enqueue; `engine/queueing.py` provides durable idempotency lookup; `tests/test_supervisor_canary_evidence.py` | Reproduced false recovery with real SQLite; new evidence invalidates the attempt durably, holds stay owned, legacy evidence fails closed, and an interrupted queue commit is adopted before a newer attempt |
 | ENG-020 | Repair launchers must honor the active production model and maintenance policy | Ten retired legacy BATs; `tools/configure_starnet_ollama_farm.py` CLI; `tests/test_retired_local_launchers.py`; [path guide](LOCAL_LAUNCHER_SAFETY.md) | Fixed in source: literal notices/exit2, no automatic handoff, migration refuses before discovery/writes. 26 focused tests and isolated simulation smoke pass; installed copies/native Windows unverified |
-| ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:overlay`, `main`, `stop_local_runtime`, `safe_requeue`; source tracing | Verified gap: overlay precedes shutdown, only connector config preserved, no idle guard, force-stop/recovery occur even with --no-start. Next reproduce with isolated fixtures and repair maintenance/preservation before live use |
+| ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:maintenance`, `apply_update`, `recover_interrupted_update`; early `RuntimeSingletonLock` in `runtime.py`; `tests/test_updater_maintenance.py`; [maintenance guide](LOCAL_LAUNCHER_SAFETY.md) | Offline maintenance repair verified in cloud fixtures: active-job refusal, local-state exclusions, source/ancestry checks, transactional owned-file rollback and startup fencing after a crash. Legacy installation/protocol bootstrap, config-default reconciliation and native Windows acceptance remain open |
 
 ## Verification evidence
+
+- Offline updater milestone: **841 broad tests passed in 36.076 seconds**; **56 focused tests passed in 2.192 seconds**, including 38 new acceptance cases. Independent maintenance acceptance passed all 38 cases in 0.989 seconds. Baseline fixtures reproduce configuration/checkpoint overwrite, introduced-file rollback leakage and stop/requeue despite `--no-start` with durable active work. Real local Git, SQLite, OS locks, hard-exit recovery and fresh imports verify the repair. The bounded simulation smoke passed in **3.415 seconds** with reaping/cleanup. Checkpoint/dashboard bytes were unchanged during the final suite. No installed Windows update or network/provider download was performed.
 
 - Legacy launcher retirement milestone: **26 focused tests passed in 0.121 seconds**, including five new test methods protecting ten complete literal BAT command contracts and actual Python CLI refusal. Previous source produces **14 subtest failures across five tests**, with no errors. Fixture workspaces/home are isolated, Python children are bounded/reaped, and user files remain byte-identical with no backup artifacts. The simulation smoke passed in **3.370 seconds** with cleanup. Runtime engine/canonical starter code did not change; the previous 798-test broad baseline was retained rather than rerun. Native Windows remains unverified.
 
@@ -70,9 +72,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the launcher-retirement continuation in 3.370 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the offline-updater continuation in 3.415 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The retained broad regression baseline is 798 passing tests in 35.704 seconds from ENG-019; the later entrypoint-only repair passed 26 focused tests; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/retired-launchers-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The current broad regression baseline is 841 passing tests in 36.076 seconds; the updater repair passed 56 focused tests. These cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/updater-maintenance-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -187,7 +189,7 @@ or live-provider performance.
 | Document | Mapping / remaining acceptance |
 | --- | --- |
 | [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
-| [START_HERE_V050.md](../START_HERE_V050.md) | Stale automatic installer/migration claims replaced with inspected startup behavior; update safety remains ENG-021 and installed Windows acceptance remains ENG-007 |
+| [START_HERE_V050.md](../START_HERE_V050.md) | Startup and offline-update behavior reconciled with current source; ENG-021 legacy protocol/bootstrap/config reconciliation and ENG-007 installed Windows acceptance remain open |
 | [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Draft recovery accepted under ENG-017 and settlement recovery under ENG-018; external-worker/account acceptance remains ENG-014 |
 
 ## Recovery/QA saved milestone
@@ -313,6 +315,48 @@ absent automatic migration/rollback installer.
 Acceptance combines complete static command grammar checks with real Python CLI
 runs against synthetic user workspaces/home. This establishes source refusal and
 fixture preservation, not native CMD/PowerShell behavior or changed installed copies.
-The current updater has independent ENG-021 mutation/idle/preservation gaps; its
-filename or backups do not establish safe maintenance. No retired command invokes
-it. No updater, Windows script, model pull, or provider action ran in this session.
+At the ENG-020 milestone, the updater still had independent ENG-021 mutation/idle/
+preservation gaps. The later offline-maintenance acceptance below repairs those
+source paths; legacy installation migration remains separate. No retired command
+invokes the updater. No installed update, Windows script, model pull, or provider
+action ran during the ENG-020 milestone.
+
+
+## Legacy launcher saved milestone
+
+[PR #48](https://github.com/rileyman211/AI-Agent-Farm/pull/48) merged as `8575841e2aa8e822863d366c0bb9f4d5e0c0dba3`. Its tree exactly matches reviewed/tested head `46c0e63813ee54cab58b6e905eb3277b833165d6`. All 26 focused checks and the bounded simulation smoke pass; the prior 798-test broad baseline remains separately identified. The next local branch is `codex/ultron-updater-maintenance-20261021` for ENG-021 active-job and local-config/checkpoint preservation. Post-merge bookkeeping stays local until the next meaningful code backup.
+
+
+## Offline updater acceptance
+
+The baseline probe against `8575841e2aa8e822863d366c0bb9f4d5e0c0dba3` demonstrates
+that the former updater overwrote local config/checkpoints, left introduced modules
+after rollback, and stopped/requeued active durable work even with `--no-start`.
+The local report is `/workspace/ultron-test-results/updater-maintenance-baseline-probe.json`.
+Its process/network/runtime actions are mocked in disposable fixtures; it did not
+run an installed updater.
+
+| Requirement and acceptance | Implementation bridge | Verified evidence and remaining boundary |
+| --- | --- | --- |
+| No maintenance may disrupt active work | `maintenance` shares `RuntimeSingletonLock`; idle checks read mission JSON, queue SQLite and listeners before archive access | Actual OS-lock contention and STARTING/RUNNING queue fixtures refuse without source mutation; unreadable state fails closed; no stop/requeue/start path remains |
+| Startup must never import partially updated execution code | `runtime.py` acquires the singleton before source identity and execution imports; durable transaction marker survives OS-owner crash | A real runtime child refuses the marker before source/provider/state imports; a hard-exit update child releases its lock but leaves startup fenced |
+| Preserve current local policy, checkpoint and artifacts | `excluded_relative` excludes complete config/state/artifact trees and local environment/install metadata | Success, rollback and refusal fixtures compare preserved bytes and ensure incoming-only config is not installed; new defaults require deliberate reconciliation |
+| Preserve source edits and reject uncertain/downgraded input | Exact commit identity; clean Git or recorded source manifest; ancestor proof; snapshot, backup and per-target drift checks | Real Git fixtures cover clean ancestor, dirty work, manifest-newer downgrade and clean-check race; deletion, collision, symlink and overlay interleaving cases preserve user edits |
+| Restore exactly the managed source set after validation failure/crash | Staged files, verified old backups, write-ahead journal, upstream deletion tombstones, previous manifest restoration | Introduced files removed; removed-upstream files restored; storage-failure recovery resumes; corrupt backups or unexpected edits/deletions retain the startup blocker |
+| Restored source must execute restored code | Targeted managed-module bytecode invalidation before overlay and before recovery marker clearance | Equal-length/equal-mtime old/new module test compiles incoming code, rejects validation, then imports the old value in a fresh Python child |
+| Alternate entrypoints must not bypass maintenance | Canonical BAT requires protocol 1 and never downloads a missing updater; old PS1 updater and repair BAT refuse | Source command contracts verify no stop/download/alternate handoff. Native CMD/PowerShell and installed copies remain unverified |
+| Recovery must remain executable if an overlay crashes | Ordinary updates preserve Python updater, canonical updater BAT, runtime-lock module and package import control | Control-file preservation fixtures pass; installed/incoming early-fence protocols are checked before ordinary updates. Updating the maintenance protocol itself needs separate verified migration |
+
+All **38 new acceptance tests**, **56 focused checks** and **841 broad tests** pass.
+The simulation-only HTTP/queue/supervisor/role smoke passes and reaps its child.
+Review found and repaired both snapshot races and the stale-bytecode rollback gap.
+Logs remain local. No GitHub workflow, live model, business lane or installed
+runtime was started by these checks.
+
+ENG-021 is repaired for the compatible offline application-update path. Legacy
+protocol/source-baseline bootstrap, missing local revision history, config-default
+reconciliation and installed Windows acceptance remain explicit gates. Unknown
+state is refused, not adopted automatically. Arbitrary concurrent-editor and
+power-loss durability are outside the verified cooperative-process/crash scope.
+The next source work audits effective role/stage/pack/swarm contracts across the
+configured lanes; historical revenue/job/marketing plans remain inactive.

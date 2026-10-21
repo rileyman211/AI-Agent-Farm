@@ -11,6 +11,12 @@ from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from engine.runtime_lock import RuntimeSingletonLock
+
+# Fence maintenance before source capture or execution-module imports. The lock
+# also rejects an interrupted update whose OS owner has already exited.
+RUNTIME_SINGLETON = RuntimeSingletonLock(Path(__file__).resolve().parent / 'data' / 'runtime.singleton.lock')
+
 from engine.source_identity import source_fingerprint, require_source_identity
 
 # Pin Python source before importing the execution modules. Later file hashes
@@ -72,7 +78,6 @@ from engine.watcher import InboxWatcher
 from engine.workflows import WorkflowRegistry
 from engine.workspace import WorkspaceManager
 from engine.swarm import SwarmRegistry
-from engine.runtime_lock import RuntimeSingletonLock
 from engine.passive_launch import PassiveLaunchDesk
 from engine.passive_publication import PassivePublicationLedger, PassivePublicationError
 from engine.cancel_policy import protected_cancel_requires_force, protected_schedule_pause_requires_force
@@ -92,11 +97,6 @@ _configured_api_token = os.environ.get('ULTRON_API_TOKEN', '').strip()
 if _configured_api_token and len(_configured_api_token) < 16:
     raise RuntimeError('ULTRON_API_TOKEN must be at least 16 characters when explicitly configured')
 API_TOKEN = _configured_api_token or secrets.token_urlsafe(32)
-
-# Acquire the singleton before provider/state/queue construction. A port bind at the
-# bottom of this module is too late: a duplicate runtime can otherwise mutate live
-# durable state before failing to listen on 8765.
-RUNTIME_SINGLETON = RuntimeSingletonLock(DATA / 'runtime.singleton.lock')
 
 def default_state():
     return {
