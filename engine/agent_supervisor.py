@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable
 
 from engine.agent_yield import summarize_yield
+from engine.source_identity import source_fingerprint
 
 
 OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
@@ -78,6 +79,7 @@ class AgentSupervisor:
         job_limit: int = 250,
         quarantine_threshold: int = 2,
         permissions=None,
+        loaded_source_fingerprint: str | None = None,
     ):
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -85,7 +87,12 @@ class AgentSupervisor:
         self.automation = automation
         self.store = store
         self.permissions = permissions
-        self._deferred_policy_fingerprints: set[str] = set()
+        self._loaded_source_fingerprint = (
+            str(loaded_source_fingerprint)
+            if loaded_source_fingerprint is not None
+            else self._code_fingerprint()
+        )
+        self._deferred_source_fingerprints: set[str] = set()
         self.tick_seconds = max(5.0, float(tick_seconds))
         self.job_limit = max(50, min(1000, int(job_limit)))
         self.quarantine_threshold = max(2, min(10, int(quarantine_threshold)))
@@ -204,38 +211,28 @@ class AgentSupervisor:
 
     def _code_fingerprint(self) -> str:
         """Fingerprint workflow-affecting code/config, excluding mutable runtime data."""
-        candidates = []
-        for folder, patterns in (
-            (self.root / "engine", ("*.py",)),
-            (self.root / "config" / "workflows", ("*.json",)),
-        ):
-            if folder.is_dir():
-                for pattern in patterns:
-                    candidates.extend(folder.glob(pattern))
-        for rel in (
-            "runtime.py",
-            "config/agents.json",
-            "config/workflow_packs.json",
-            "config/buyer_scout.json",
-            "config/active_cash_offers.json",
-            "config/swarm.json",
-        ):
-            p = self.root / rel
-            if p.is_file():
-                candidates.append(p)
+        try:
+            return source_fingerprint(self.root)
+        except (OSError, ValueError):
+            # Never certify a partial/unreadable source tree as a loaded repair.
+            return ""
 
-        digest = hashlib.sha256()
-        for path in sorted({p.resolve() for p in candidates}, key=lambda p: str(p).lower()):
-            try:
-                rel = path.relative_to(self.root.resolve()).as_posix()
-                data = path.read_bytes()
-            except Exception:
-                continue
-            digest.update(rel.encode("utf-8"))
-            digest.update(b"\0")
-            digest.update(hashlib.sha256(data).digest())
-            digest.update(b"\0")
-        return digest.hexdigest()[:24]
+    def _runtime_source_is_current(self, current_fingerprint: str) -> bool:
+        return bool(
+            self._loaded_source_fingerprint
+            and current_fingerprint == self._loaded_source_fingerprint
+            and (self.permissions is None or self.permissions.source_is_current())
+        )
+
+    def _defer_source_recovery(self, current_fingerprint: str) -> None:
+        if current_fingerprint not in self._deferred_source_fingerprints:
+            self._record_event(
+                "CANARY_RESTART_REQUIRED",
+                "",
+                "source/config on disk differs from the loaded runtime; wait for active work to finish, "
+                "then safely restart the process before canary recovery",
+            )
+            self._deferred_source_fingerprints.add(current_fingerprint)
 
     @staticmethod
     def _classify(job: Dict[str, Any], mission: Dict[str, Any] | None, normal_retry_limit: int) -> Dict[str, Any]:
@@ -606,7 +603,7 @@ class AgentSupervisor:
                             str(latest["stage_id"] or ""),
                             str(latest["job_id"] or ""),
                             str(latest["mission_id"] or ""),
-                            current_fingerprint,
+                            self._loaded_source_fingerprint,
                             str(source_params_json or "{}"),
                             str(source_inputs_json or "[]"),
                             source_priority,
@@ -655,7 +652,7 @@ class AgentSupervisor:
                             1 if reactivate else 0,
                             1 if reactivate else 0,
                             1 if reactivate else 0,
-                            current_fingerprint,
+                            self._loaded_source_fingerprint,
                             signature,
                         ),
                     )
@@ -677,12 +674,37 @@ class AgentSupervisor:
             signature = str(quarantine["failure_signature"])
             state = str(quarantine["state"])
             canary_job_id = str(quarantine.get("canary_job_id") or "")
+            current_fingerprint = self._code_fingerprint()
+            if not self._runtime_source_is_current(current_fingerprint):
+                # Do not consume a repair or accept an old canary's outcome while
+                # this process still runs cached Python/registry definitions.
+                self._defer_source_recovery(current_fingerprint)
+                continue
             if state == "CANARY_RUNNING":
                 canary = by_id.get(canary_job_id)
                 if not canary:
                     continue
                 cstate = str(canary.get("state") or "")
-                if cstate == "COMPLETE":
+                if str(quarantine.get("code_fingerprint") or "") != self._loaded_source_fingerprint:
+                    if cstate not in TERMINAL_STATES:
+                        continue
+                    # A restart adopted newer code/config than this canary
+                    # attempted. Its terminal outcome cannot validate that repair.
+                    with closing(self._connect()) as con, con:
+                        con.execute(
+                            """
+                            UPDATE quarantines SET state='ACTIVE',canary_job_id=NULL,
+                              updated_at=CURRENT_TIMESTAMP WHERE failure_signature=?
+                            """,
+                            (signature,),
+                        )
+                    self._record_event(
+                        "CANARY_SUPERSEDED",
+                        canary_job_id,
+                        f"old canary cannot validate the loaded repair for quarantine {signature}",
+                    )
+                    state = "ACTIVE"
+                elif cstate == "COMPLETE":
                     with closing(self._connect()) as con, con:
                         con.execute(
                             """
@@ -698,37 +720,27 @@ class AgentSupervisor:
                         canary_job_id,
                         f"canary passed; resolved quarantine {signature} and reopened affected schedules",
                     )
+                    continue
                 elif cstate in {"FAILED", "CANCELLED", "SKIPPED"}:
                     with closing(self._connect()) as con, con:
                         con.execute(
                             """
-                            UPDATE quarantines SET state='ACTIVE',code_fingerprint=?,
-                              canary_job_id=NULL,updated_at=CURRENT_TIMESTAMP
+                            UPDATE quarantines SET state='ACTIVE',canary_job_id=NULL,
+                              updated_at=CURRENT_TIMESTAMP
                             WHERE failure_signature=?
                             """,
-                            (current_fingerprint, signature),
+                            (signature,),
                         )
                     self._record_event(
                         "CANARY_FAIL",
                         canary_job_id,
                         f"canary did not complete; quarantine {signature} remains active until another code/config change",
                     )
-                continue
+                    continue
+                else:
+                    continue
 
             if str(quarantine.get("code_fingerprint") or "") == current_fingerprint:
-                continue
-
-            # Registry policies are loaded at runtime startup. A disk edit is not
-            # proof that this process can execute the repaired policy. Do not burn
-            # the new fingerprint on a canary that still uses cached permissions.
-            if self.permissions is not None and not self.permissions.source_is_current():
-                if current_fingerprint not in self._deferred_policy_fingerprints:
-                    self._record_event(
-                        "CANARY_RESTART_REQUIRED",
-                        "",
-                        "agent policy changed on disk; safely reload/restart the idle runtime before canary recovery",
-                    )
-                    self._deferred_policy_fingerprints.add(current_fingerprint)
                 continue
 
             source_job_id = str(quarantine.get("source_job_id") or "")
@@ -1012,13 +1024,15 @@ class AgentSupervisor:
                 "instruction": "No active engineering blocker is observed; queue the next revenue-focused mission.",
             }
 
+        current_fingerprint = self._code_fingerprint()
+        runtime_source_current = self._runtime_source_is_current(current_fingerprint)
         agent_policy_current = self.permissions.source_is_current() if self.permissions is not None else None
-        if agent_policy_current is False and active_quarantines:
+        if not runtime_source_current and active_quarantines:
             next_action = {
                 "class": "RUNTIME_RELOAD",
                 "instruction": (
-                    "Agent policy on disk differs from the loaded registry. Wait for active work to finish, "
-                    "then safely reload/restart the runtime before canary recovery."
+                    "Source/config on disk differs from the loaded runtime. Wait for active work to finish, "
+                    "then safely restart the process before canary recovery."
                 ),
             }
 
@@ -1027,7 +1041,9 @@ class AgentSupervisor:
             "active": bool(self.thread and self.thread.is_alive()),
             "tick_seconds": self.tick_seconds,
             "quarantine_threshold": self.quarantine_threshold,
-            "code_fingerprint": self._code_fingerprint(),
+            "code_fingerprint": current_fingerprint,
+            "loaded_source_fingerprint": self._loaded_source_fingerprint,
+            "runtime_source_current": runtime_source_current,
             "agent_policy_current": agent_policy_current,
             "queue_counts": snap.get("counts") or {},
             "agent_health": self._agent_health(missions),

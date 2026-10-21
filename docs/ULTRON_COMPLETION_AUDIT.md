@@ -6,7 +6,7 @@ Initial audit: 2026-10-21T07:44:48.467624+00:00. Baseline GitHub main: `3ec6657a
 
 ULTRON engineering runs hourly. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
 
-The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` on `codex/ultron-engineering-20261021`. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
+The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` in the active local checkout; it records the continuation branch and the preceding merged milestone. Routine checkpoint updates stay local until a meaningful verified code backup. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
 
 ## Cloud testing and GitHub usage policy
 
@@ -27,16 +27,22 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-002 | Fresh local test runs need the same generated buyer-package prerequisite as CI | `run_tests_mac_linux.sh`, `run_tests_windows.bat`, existing `digital_product_launch/build_buyer_download.py` and structural validator | Launchers repaired; generation now runs in isolated temporary staging and atomically replaces the ZIP; 17 builder/downstream tests pass; generated buyer ZIP remains untracked |
 | ENG-003 | Every workflow stage must resolve to an agent and every pack to a workflow | 23 workflow files, 28 packs, five configured roles; static cross-reference inspection found no missing workflow pack target | Fixed invalid-stage latch and transactional reload; all 23 shipped workflows validate; 12 new regressions cover repair-and-retry with real artifacts and invalid QA routes |
 | ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | Static scope inventory complete; live model quality and each specialized lane remain unverified |
-| ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py` currently normalizes inspected paths for scout/application workflows | Investigate whether normalization can mask an incomplete semantic review; do not weaken QA to make tests pass |
-| ENG-006 | Release/setup plans must link to real implementation and handoff documents | README references missing `V0.46_RELEASE_NOTES.md` and five settlement/connector handoff documents | Confirm actual settlement/payment/connector behavior, then restore accurate documents or correct stale references |
+| ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py`, `tests/test_watchdog_review_coverage.py` | Removed host-fabricated coverage in buyer scout and application QA; 11 real-engine regressions preserve raw/step/lineage evidence, reject empty/partial coverage and retain valid empty-result handling; 50 focused tests pass |
+| ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and untested journal recovery remain ENG-014 |
 | ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
 | ENG-008 | Every plan must map to implemented, tested acceptance criteria | Plan manifest below and checkpoint hashes | Inventory is complete for current docs directory; individual semantic reviews remain pending unless explicitly evidenced |
 | ENG-009 | Evidence-to-artifact-to-approval-to-packaging must work end to end | Existing core engine, connectors, provenance, approval, artifact and supervisor suites | Establish prepared full-suite baseline and preserve truth gates; real external outcomes require separate evidence |
 | ENG-010 | A rejected service-offer draft must return to production | `config/workflows/service_offer_factory.json`, real-engine regression in `tests/test_workflow_contracts.py` | Fixed `on_revise: build`; rejection no longer routes toward SHIPPING or an impossible approval state |
-| ENG-011 | Recovery must execute repaired source, not merely observe new bytes | Agent-policy source matching now guards canaries; Python/workflow in-memory refresh remains to be audited | Investigate loaded-code versus disk fingerprint semantics before claiming hot self-healing |
+| ENG-011 | Recovery must execute repaired source, not merely observe new bytes | `engine/source_identity.py`, `runtime.py`, `engine/agent_supervisor.py` pin loaded source and compare canary versions | Fixed: stale Python/workflow/pack caches defer canaries; old COMPLETE/FAILED outcomes cannot validate a newer repair. 18 focused tests include actual startup subprocesses for boot normalization and source-edit races; 715 integrated tests pass |
 | ENG-012 | Python/runtime tests must work without Windows or routine GitHub runners | `tools/cloud_runtime_smoke.py`, `tests/test_cloud_runtime_smoke.py`, manual-only workflow triggers | Cloud HTTP smoke passes through all five simulated roles and local outbox; child reaped and state removed; three safety regressions pass; nine workflow job definitions preserved |
+| ENG-013 | A schedule must remain paused until every quarantine holding its pack is clear | `_pause_matching_schedules` / `_restore_quarantined_schedules` in `engine/agent_supervisor.py` | Reproduced with isolated SQLite and queue fixtures: two distinct same-pack quarantines, two canaries, one COMPLETE and one CANARY_RUNNING nevertheless reopen the schedule; next repair must share and release holds without reviving a later user pause |
+| ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | No in-repository draft-lease consumer found; no dedicated queue/journal recovery suite found. Add isolated failure/restart tests and reconcile uncertain external outcomes before any retry; live worker/account acceptance remains separate |
+| ENG-015 | Routine tests must preserve the working dashboard | `tests/test_active_cash_apply_queue.py`, `tests/test_application_proof_samples.py` | Integration run exposed writes to tracked `active_cash/APPLY_NOW.html`; restored known generated output, patched both tests to temporary destinations, and verified unchanged dashboard SHA-256 across all five focused tests |
 
 ## Verification evidence
+
+- Recovery/QA milestone: `sh run_tests_mac_linux.sh` passed **715 tests in 33.638 seconds**. The 18 focused supervisor/startup tests and 50 focused QA/engine tests passed. After the broad run exposed a pre-existing dashboard-output side effect, a test-only isolation repair passed five focused tests with the actual tracked dashboard byte hash unchanged; production source was unchanged after the broad validation.
+- The direct-employer preparation fixture now mocks its synthetic ATS probe and asserts the exact URL handoff, removing an external-network dependency without changing production verification.
 
 - Initial unprepared restricted run: 674 tests, two failures and 25 errors. This included unavailable loopback sockets and a missing generated buyer package; it is not evidence of 27 product defects.
 - Network-enabled unprepared run: 681 tests, one failure and 13 errors, all remaining reported failures/errors tied to the missing generated buyer package and its dependent SQLite-hygiene subprocess.
@@ -48,9 +54,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed in 3.602 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the recovery/QA continuation in 3.348 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline remains 695 passing tests; these additional cloud checks do not claim real-model quality or permanent hosting. Routine result JSON stays at `/workspace/ultron-test-results/cloud-runtime-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 715 passing tests in 33.638 seconds; these cloud checks do not claim real-model quality or permanent hosting. Routine result JSON stays at `/workspace/ultron-test-results/cloud-runtime-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -99,10 +105,10 @@ Inventory proves files were found and fingerprinted. It does not claim that all 
 | Plan | Review status |
 | --- | --- |
 | [ACTIVE_CASH_NOW_PROMPT.md](ACTIVE_CASH_NOW_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
-| [AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) | Inventoried; requirement-by-requirement audit pending |
+| [AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) | Requirements traced below; overlapping schedule hold remains ENG-013 |
 | [APPLICATION_CONVERSION.md](APPLICATION_CONVERSION.md) | Inventoried; requirement-by-requirement audit pending |
 | [APPLICATION_FOLLOWTHROUGH.md](APPLICATION_FOLLOWTHROUGH.md) | Inventoried; requirement-by-requirement audit pending |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Inventoried; requirement-by-requirement audit pending |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Historical v0.16 execution/authority spine inspected; full feature audit pending |
 | [CROSS_CHAT_SYNC_PROTOCOL.md](CROSS_CHAT_SYNC_PROTOCOL.md) | Inventoried; requirement-by-requirement audit pending |
 | [DIGITAL_PRODUCT_FACTORY_PROMPT.md](DIGITAL_PRODUCT_FACTORY_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
 | [ETSY_FIRST_LISTING_EXACT_PUBLISH_PACKET.md](ETSY_FIRST_LISTING_EXACT_PUBLISH_PACKET.md) | Inventoried; requirement-by-requirement audit pending |
@@ -141,3 +147,28 @@ Inventory proves files were found and fingerprinted. It does not claim that all 
 | [ULTRON_FIRST_DOLLAR_MARKETPLACE_MISSION.md](ULTRON_FIRST_DOLLAR_MARKETPLACE_MISSION.md) | Inventoried; requirement-by-requirement audit pending |
 | [ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md](ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md) | Inventoried; requirement-by-requirement audit pending |
 | [USER_ACTION_QUEUE.md](USER_ACTION_QUEUE.md) | Inventoried; requirement-by-requirement audit pending |
+
+## Supervision plan trace
+
+[AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) is mapped here at requirement level.
+Source/test evidence establishes local behavior; no row establishes installed uptime
+or live-provider performance.
+
+| Planned requirement | Implementation / acceptance evidence | Status / next action |
+| --- | --- | --- |
+| Observe durable jobs, stable failure signatures and role/pack health | `AgentSupervisor.reconcile`, `_failure_signature`, `_agent_health`, `_pack_health`; `tests/test_agent_supervisor.py` | Existing focused coverage; bounded snapshots remain engineering signals |
+| One bounded second chance, deduplicated against equivalent work | `_queue_second_chance`, `_equivalent_success_or_open`; supervisor retry/dedup regressions | Covered locally; queue retries still precede supervisor recovery |
+| Two distinct failures quarantine only the affected scheduled pack | `_create_or_update_quarantines`, `_pause_matching_schedules`; repeated-failure and unrelated-schedule regressions | Per-signature behavior covered; shared schedule holds fail ENG-013 |
+| Persist remediation/source payload when the queue window expires | SQLite quarantine payloads and remediation JSON; aged-out-source regression | Covered locally; files and queue state provide evidence rather than agent claims |
+| Execute a repair before treating canary completion as recovery proof | Startup/loaded fingerprints and version-aware lifecycle, ENG-011 | Full idle restart required; 18 focused tests and the 715-test integration suite pass |
+| Reopen a resolved quarantine only for a new distinct failed job | `resolved_failure_count` and distinct-failure regression | Covered locally; historical scans must not reactivate it |
+| Keep auth, external actions, approval and payment gates authoritative | `_classify` / human-gate regression, unchanged host QA and approval tests | Local recovery cannot authorize external work |
+| Report yield without claiming submissions or revenue | `engine/agent_yield.py`, `tests/test_agent_yield.py` | Queue/artifact readiness only; external outcomes remain unknown |
+
+## Additional inspected entrypoints
+
+| Document | Mapping / remaining acceptance |
+| --- | --- |
+| [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
+| [START_HERE_V050.md](../START_HERE_V050.md) | Windows installer behavior remains device-specific acceptance; Linux source/test success does not prove migration or safe live-runtime interruption |
+| [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Current connector/payment source contracts mapped; dedicated recovery and external-worker acceptance remain ENG-014 |

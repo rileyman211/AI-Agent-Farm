@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from engine.buyer_scout import BuyerScoutOS
 
@@ -94,7 +95,18 @@ class DirectEmployerPreparationTests(unittest.TestCase):
         self.assertEqual(candidate["classification"], "Qualified")
         fp = self.os._upsert_candidate("scout-test", candidate)
 
-        job_id = self.os._prepare_candidate(fp)
+        application_url = "https://job-boards.greenhouse.io/example/jobs/123"
+        # This test proves the verified-role handoff, not the availability of an
+        # external example ATS page. Production URL verification stays enabled.
+        with patch("engine.buyer_scout._probe_application_url", return_value={
+            "ok": True,
+            "reason": "synthetic_test_fixture",
+            "status": 200,
+            "final_url": application_url,
+        }) as probe:
+            job_id = self.os._prepare_candidate(fp)
+
+        probe.assert_called_once_with(application_url)
 
         self.assertEqual(job_id, "application-job-1")
         self.assertEqual(self.automation.calls[0]["pack_id"], "direct_employer_application_pack")

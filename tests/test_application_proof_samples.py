@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from pypdf import PdfReader
 
@@ -24,8 +25,12 @@ class ApplicationProofSampleTests(unittest.TestCase):
             self.assertIn("DEMONSTRATION SAMPLE", text)
 
     def test_apply_now_dashboard_contains_copy_and_sample_actions(self):
-        path = build_dashboard()
-        text = path.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "APPLY_NOW.html"
+            with patch("tools.build_apply_now_dashboard.OUT", out):
+                path = build_dashboard()
+            self.assertEqual(path, out)
+            text = path.read_text(encoding="utf-8")
         self.assertIn("Tonight Cash", text)
         self.assertIn("Truth boundary", text)
         self.assertNotIn("Open Upwork Job", text)

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from engine.agent_supervisor import AgentSupervisor
 from engine.permissions import CapabilityRegistry
+from engine.packs import WorkflowPackRegistry
+from engine.workflows import WorkflowRegistry
 
 
 class FakeStore:
@@ -64,7 +66,25 @@ class FakeAutomation:
         raise KeyError(schedule_id)
 
 
+class CompilingAutomation(FakeAutomation):
+    def __init__(self, jobs, packs, schedules):
+        super().__init__(jobs, schedules=schedules)
+        self.packs = packs
+
+    def enqueue(self, pack_id, params, inputs, **kwargs):
+        compiled = self.packs.compile(pack_id, params)
+        row = super().enqueue(pack_id, params, inputs, **kwargs)
+        row["compiled_title"] = compiled["title"]
+        return row
+
+
 class AgentSupervisorTests(unittest.TestCase):
+    @staticmethod
+    def mock_runtime(db, automation, store, fingerprint):
+        supervisor = AgentSupervisor(db, automation, store, loaded_source_fingerprint=fingerprint[0])
+        supervisor._code_fingerprint = lambda: fingerprint[0]
+        return supervisor
+
     def failed_job(
         self,
         *,
@@ -210,8 +230,7 @@ class AgentSupervisorTests(unittest.TestCase):
         automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
         store = FakeStore(missions)
         with tempfile.TemporaryDirectory() as td:
-            supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
-            supervisor._code_fingerprint = lambda: "fingerprint-a"
+            supervisor = self.mock_runtime(Path(td) / "supervisor.sqlite3", automation, store, ["fingerprint-a"])
             supervisor.reconcile()
             snap = supervisor.snapshot()
 
@@ -234,14 +253,17 @@ class AgentSupervisorTests(unittest.TestCase):
         fingerprint = ["fingerprint-a"]
 
         with tempfile.TemporaryDirectory() as td:
-            supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
-            supervisor._code_fingerprint = lambda: fingerprint[0]
+            db = Path(td) / "supervisor.sqlite3"
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
 
             supervisor.reconcile()
             self.assertEqual(len(automation.enqueued), 0)
             self.assertIn(("sched-life", False), automation.schedule_changes)
 
             fingerprint[0] = "fingerprint-b"
+            supervisor.reconcile()
+            self.assertEqual(automation.enqueued, [])
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
             supervisor.reconcile()
             self.assertEqual(len(automation.enqueued), 1)
             canary = automation.enqueued[0]
@@ -269,13 +291,16 @@ class AgentSupervisorTests(unittest.TestCase):
         fingerprint = ["fingerprint-a"]
 
         with tempfile.TemporaryDirectory() as td:
-            supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
-            supervisor._code_fingerprint = lambda: fingerprint[0]
+            db = Path(td) / "supervisor.sqlite3"
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
             supervisor.reconcile()
 
             # Simulate the failed source jobs falling out of the queue snapshot.
             automation.jobs = []
             fingerprint[0] = "fingerprint-b"
+            supervisor.reconcile()
+            self.assertEqual(automation.enqueued, [])
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
             supervisor.reconcile()
 
             self.assertEqual(len(automation.enqueued), 1)
@@ -348,6 +373,157 @@ class AgentSupervisorTests(unittest.TestCase):
             self.assertEqual(automation.enqueued, [])
             self.assertEqual(supervisor.snapshot()["active_quarantines"][0]["state"], "ACTIVE")
 
+    def test_python_workflow_and_pack_repairs_wait_for_fresh_runtime_caches(self):
+        for changed_component in ("python", "workflow", "pack"):
+            with self.subTest(component=changed_component), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                code = root / "engine" / "worker.py"
+                code.parent.mkdir()
+                code.write_text("VERSION = 'original'\n", encoding="utf-8")
+                workflow = root / "config" / "workflows" / "sample.json"
+                workflow.parent.mkdir(parents=True)
+                workflow.write_text(json.dumps({
+                    "id": "sample", "name": "original",
+                    "stages": [{"id": "qa", "agent_id": "watchdog", "label": "QA"}],
+                }), encoding="utf-8")
+                pack = root / "config" / "workflow_packs.json"
+                pack.write_text(json.dumps({"packs": [{
+                    "id": "active_cash_buyer_scout", "enabled": True,
+                    "workflow_id": "sample", "title_template": "original",
+                    "parameters": [{"name": "query"}],
+                }]}), encoding="utf-8")
+                namespace = {}
+                exec(code.read_text(encoding="utf-8"), namespace)
+                loaded_workflows = WorkflowRegistry(workflow.parent)
+                loaded_packs = WorkflowPackRegistry(pack)
+                jobs, missions, schedules = self.repeated_qa_fixture()
+                automation = CompilingAutomation(jobs, loaded_packs, schedules)
+                store = FakeStore(missions)
+                db = root / "data" / "supervisor.sqlite3"
+                supervisor = AgentSupervisor(db, automation, store)
+                supervisor.reconcile()
+                original_fingerprint = supervisor.snapshot()["loaded_source_fingerprint"]
+
+                changed = {"python": code, "workflow": workflow, "pack": pack}[changed_component]
+                changed.write_text(changed.read_text(encoding="utf-8").replace("original", "repaired"), encoding="utf-8")
+                # Disk edits have not changed executable Python or registry caches.
+                self.assertEqual(namespace["VERSION"], "original")
+                self.assertEqual(loaded_workflows.get("sample")["name"], "original")
+                self.assertEqual(loaded_packs.compile("active_cash_buyer_scout", {"query": "x"})["title"], "original")
+                supervisor.reconcile()
+                supervisor.reconcile()
+                self.assertEqual(automation.enqueued, [])
+                deferred = supervisor.snapshot()
+                self.assertFalse(deferred["runtime_source_current"])
+                self.assertEqual(deferred["active_quarantines"][0]["code_fingerprint"], original_fingerprint)
+                self.assertEqual(sum(e["kind"] == "CANARY_RESTART_REQUIRED" for e in deferred["events"]), 1)
+
+                # Model a clean process restart: reload each execution cache before
+                # constructing the supervisor with the newly loaded source identity.
+                namespace = {}
+                exec(code.read_text(encoding="utf-8"), namespace)
+                loaded_workflows = WorkflowRegistry(workflow.parent)
+                automation.packs = WorkflowPackRegistry(pack)
+                supervisor = AgentSupervisor(db, automation, store)
+                supervisor.reconcile()
+                supervisor.reconcile()
+                self.assertEqual(len(automation.enqueued), 1)
+                self.assertTrue(supervisor.snapshot()["runtime_source_current"])
+                if changed_component == "python":
+                    self.assertEqual(namespace["VERSION"], "repaired")
+                elif changed_component == "workflow":
+                    self.assertEqual(loaded_workflows.get("sample")["name"], "repaired")
+                else:
+                    self.assertEqual(automation.enqueued[0]["compiled_title"], "repaired")
+
+    def test_source_edit_before_quarantine_does_not_consume_unloaded_repair(self):
+        jobs, missions, schedules = self.repeated_qa_fixture()
+        automation = FakeAutomation(jobs, schedules=schedules)
+        store = FakeStore(missions)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            code = root / "runtime.py"
+            code.write_text("# loaded version A\n", encoding="utf-8")
+            db = root / "data" / "supervisor.sqlite3"
+            supervisor = AgentSupervisor(db, automation, store)
+            loaded = supervisor.snapshot()["loaded_source_fingerprint"]
+            code.write_text("# pending repair B\n", encoding="utf-8")
+
+            supervisor.reconcile()
+            snapshot = supervisor.snapshot()
+            self.assertEqual(snapshot["active_quarantines"][0]["code_fingerprint"], loaded)
+            self.assertNotEqual(snapshot["code_fingerprint"], loaded)
+            self.assertEqual(automation.enqueued, [])
+
+            supervisor = AgentSupervisor(db, automation, store)
+            supervisor.reconcile()
+            self.assertEqual(len(automation.enqueued), 1)
+
+    def test_old_canary_outcomes_cannot_validate_a_newer_source_repair(self):
+        for outcome in ("COMPLETE", "FAILED"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                code = root / "runtime.py"
+                code.write_text("# version A\n", encoding="utf-8")
+                db = root / "data" / "supervisor.sqlite3"
+                jobs, missions, schedules = self.repeated_qa_fixture()
+                automation = FakeAutomation(jobs, schedules=schedules)
+                store = FakeStore(missions)
+                supervisor = AgentSupervisor(db, automation, store)
+                supervisor.reconcile()
+
+                code.write_text("# repair B\n", encoding="utf-8")
+                supervisor = AgentSupervisor(db, automation, store)
+                supervisor.reconcile()
+                canary = automation.enqueued[0]
+                attempted = supervisor.snapshot()["loaded_source_fingerprint"]
+
+                code.write_text("# newer untested repair C\n", encoding="utf-8")
+                canary["state"] = outcome
+                supervisor.reconcile()
+                deferred = supervisor.snapshot()
+                self.assertEqual(deferred["active_quarantines"][0]["state"], "CANARY_RUNNING")
+                self.assertEqual(deferred["active_quarantines"][0]["code_fingerprint"], attempted)
+                self.assertEqual(len(automation.enqueued), 1)
+                self.assertNotIn(("sched-life", True), automation.schedule_changes)
+
+                supervisor = AgentSupervisor(db, automation, store)
+                supervisor.reconcile()
+                supervisor.reconcile()
+                self.assertEqual(len(automation.enqueued), 2)
+                self.assertEqual(sum(e["kind"] == "CANARY_SUPERSEDED" for e in supervisor.snapshot()["events"]), 1)
+                self.assertNotIn(("sched-life", True), automation.schedule_changes)
+                automation.enqueued[1]["state"] = "COMPLETE"
+                supervisor.reconcile()
+                self.assertEqual(supervisor.snapshot()["quarantines"][0]["state"], "RESOLVED")
+                self.assertIn(("sched-life", True), automation.schedule_changes)
+
+    def test_failed_current_canary_waits_for_another_loaded_repair(self):
+        jobs, missions, schedules = self.repeated_qa_fixture()
+        automation = FakeAutomation(jobs, schedules=schedules)
+        store = FakeStore(missions)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            code = root / "runtime.py"
+            code.write_text("# version A\n", encoding="utf-8")
+            db = root / "data" / "supervisor.sqlite3"
+            AgentSupervisor(db, automation, store).reconcile()
+            code.write_text("# repair B\n", encoding="utf-8")
+            supervisor = AgentSupervisor(db, automation, store)
+            supervisor.reconcile()
+            attempted = supervisor.snapshot()["loaded_source_fingerprint"]
+            automation.enqueued[0]["state"] = "FAILED"
+            supervisor.reconcile()
+            supervisor.reconcile()
+            self.assertEqual(supervisor.snapshot()["active_quarantines"][0]["code_fingerprint"], attempted)
+            self.assertEqual(len(automation.enqueued), 1)
+
+            code.write_text("# repair C\n", encoding="utf-8")
+            supervisor.reconcile()
+            self.assertEqual(len(automation.enqueued), 1)
+            AgentSupervisor(db, automation, store).reconcile()
+            self.assertEqual(len(automation.enqueued), 2)
+
     def test_new_distinct_failure_reopens_resolved_quarantine(self):
         jobs, missions, schedules = self.repeated_qa_fixture()
         automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
@@ -355,11 +531,12 @@ class AgentSupervisorTests(unittest.TestCase):
         fingerprint = ["fingerprint-a"]
 
         with tempfile.TemporaryDirectory() as td:
-            supervisor = AgentSupervisor(Path(td) / "supervisor.sqlite3", automation, store)
-            supervisor._code_fingerprint = lambda: fingerprint[0]
+            db = Path(td) / "supervisor.sqlite3"
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
             supervisor.reconcile()
 
             fingerprint[0] = "fingerprint-b"
+            supervisor = self.mock_runtime(db, automation, store, fingerprint)
             supervisor.reconcile()
             canary = automation.enqueued[0]
             canary["state"] = "COMPLETE"

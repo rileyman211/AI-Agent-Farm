@@ -3101,20 +3101,6 @@ class WorkflowEngine:
             )
             if qa_gate:
                 if stage_id == 'qa' and mission.get('workflow_id') == 'active_cash_buyer_scout':
-                    required_scout_paths = [
-                        'intelligence/buyer_discovery.json',
-                        'plans/buyer_qualification.json',
-                        'intelligence/buyer_verification.json',
-                        'output/buyer_shortlist.json',
-                    ]
-                    existing_inspected = [
-                        str(x) for x in (payload.get('inspected_paths') or [])
-                        if str(x).strip()
-                    ]
-                    for rel in required_scout_paths:
-                        if (self.workspace.root(mission_id) / rel).is_file() and rel not in existing_inspected:
-                            existing_inspected.append(rel)
-                    payload['inspected_paths'] = existing_inspected
                     try:
                         shortlist_path = self.workspace.root(mission_id) / 'output' / 'buyer_shortlist.json'
                         if shortlist_path.is_file():
@@ -3135,25 +3121,9 @@ class WorkflowEngine:
                                 payload['instructions'] = ''
                     except Exception:
                         pass
-                if stage_id == 'qa' and mission.get('workflow_id') == 'direct_employer_application':
-                    required_application_paths = [
-                        'intelligence/role_evidence.json',
-                        'plans/application_fit.md',
-                        'plans/human_inputs.json',
-                        'output/application_brief.md',
-                        'output/resume_tailoring.md',
-                        'output/cover_letter_draft.md',
-                        'output/proof_project.md',
-                        'output/application_checklist.md',
-                    ]
-                    existing_inspected = [
-                        str(x) for x in (payload.get('inspected_paths') or [])
-                        if str(x).strip()
-                    ]
-                    for rel in required_application_paths:
-                        if (self.workspace.root(mission_id) / rel).is_file() and rel not in existing_inspected:
-                            existing_inspected.append(rel)
-                    payload['inspected_paths'] = existing_inspected
+                # File existence is host evidence, not a WATCHDOG review attestation.
+                # Preserve reported coverage so QualityGate can reject an incomplete
+                # review even when a deterministic empty-result override applies.
                 semantic_decision = self._parse_qa_payload(payload)
                 if stage_id == 'qa':
                     host_quality = self.quality.evaluate(mission, semantic_decision)
