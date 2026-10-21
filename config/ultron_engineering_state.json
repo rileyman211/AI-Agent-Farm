@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-connector-recovery-20261021",
+  "engineering_branch": "codex/ultron-settlement-recovery-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T15:33:01.900595+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T16:25:57.064308+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -112,14 +112,19 @@
       "id": "ENG-017",
       "change": "Fence uncertain connector attempts, journal immutable receipts before bridge writes, recover locally after restart, and bind hash/CAS transitions transactionally",
       "verification": "23 new actual-SQLite tests; 53 focused tests pass; 750 broad tests pass; prior-source replay and bridge race failures reproduced; bounded cloud smoke passes with cleanup"
+    },
+    {
+      "id": "ENG-018",
+      "change": "Repair every payment-link/settlement projection after split writes; validate exact finite payment evidence and one-case binding before paid fulfillment",
+      "verification": "33 new payment acceptance tests; 54 focused tests pass in 0.240s; broad suite 782 tests passes (32 new cases included), followed by one added real cash/queue full-reconstruction test; 5 baseline failures reproduced against prior source; simulation smoke passes and cleans up"
     }
   ],
-  "current_item": "Verified connector receipt/uncertainty recovery milestone ready for one batched code backup",
+  "current_item": "Verified ENG-018 payment-link and settlement recovery ready for one batched code backup",
   "next_actions": [
-    "ENG-014: add isolated payment-link receipt/router split-write failure tests and settlement journal restart/reconciliation acceptance",
-    "Trace an authorized external connector lease consumer, provider/account identity and real receipt validation without executing business actions",
+    "Audit supervisor failures arriving during a successful canary; reproduce any case where new distinct failures are incorrectly resolved, then repair and verify recovery",
+    "ENG-014: trace an authorized external connector lease consumer, provider/account identity and real receipt validation without executing business actions",
     "Expand plan inventory beyond docs and map each requirement to implementation and end-to-end acceptance",
-    "Audit failure observations arriving during a successful canary so new failures cannot be counted as already resolved",
+    "Audit payment handoff request-hash/account binding and legacy direct reconciliation before expanding live acceptance",
     "Verify Windows-only installation/bridge when needed and reachable; cloud work remains independent"
   ],
   "pending_remote_calls": [],
@@ -341,8 +346,8 @@
     },
     {
       "path": "docs/CONNECTOR_SETTLEMENT_CONTRACTS.md",
-      "sha256": "3fc21bbecdb84f25a0e0360982c45def07a1a162acdde85deb8be4c252bcb16f",
-      "review_status": "draft_queue_recovery_verified_settlement_and_external_worker_acceptance_pending"
+      "sha256": "aaa523c671fbd07597fd4ec088f0144fc4f29c1c0514809f25c3d656dfe2058a",
+      "review_status": "draft_and_payment_recovery_locally_verified_external_worker_account_receipts_unverified"
     },
     {
       "path": "README.md",
@@ -358,18 +363,18 @@
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
     "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 750,
+    "tests_run": 782,
     "result": "PASS",
-    "duration_seconds": 34.642,
+    "duration_seconds": 36.46,
     "network_enabled_for_loopback_tests": true,
     "windows_batch_execution": "not_verified_on_linux",
     "syntax_checks": "Changed Python modules compile; git diff --check passes",
-    "local_log_path": "/workspace/ultron-test-results/connector-recovery-suite.log",
-    "post_suite_test_only_fix": null
+    "local_log_path": "/workspace/ultron-test-results/settlement-recovery-suite.log",
+    "post_suite_test_only_fix": "Added one real ActiveCash/AutomationQueue reconstruction acceptance case after broad suite; final 54-test focused run includes it; production bytes unchanged"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "85b613dbfccc93bc1f82374c6fb7bc5e919843d7",
+  "last_verified_engineering_commit": "a687fe5930de50c737f0631166c4f9b346320d47",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -380,7 +385,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "local_engineering",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-schedule-holds-20261021",
+  "last_engineering_branch": "codex/ultron-connector-recovery-20261021",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -414,30 +419,30 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.654,
+    "duration_seconds": 3.396,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
-    "local_report_path": "/workspace/ultron-test-results/connector-recovery-smoke.json",
+    "local_report_path": "/workspace/ultron-test-results/settlement-recovery-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/44",
-    "pull_request_number": 44,
-    "head_sha": "db0d9c7c9f7fd35de70f8bbb6b34a96bae71e592",
-    "merged_commit_sha": "85b613dbfccc93bc1f82374c6fb7bc5e919843d7",
-    "engineering_branch": "codex/ultron-schedule-holds-20261021",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/45",
+    "pull_request_number": 45,
+    "head_sha": "51e3490ad56a64dc19f1a9f824cf312abe86af76",
+    "merged_commit_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
+    "engineering_branch": "codex/ultron-connector-recovery-20261021",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "85b613dbfccc93bc1f82374c6fb7bc5e919843d7",
+  "branch_base_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
   "open_blockers": [
     {
       "id": "ENG-014",
-      "status": "partially_repaired_local_connector_acceptance",
-      "evidence": "ConnectorWorkQueue now has 23 verified SQLite regressions under ENG-017; first-party lease consumer and dedicated payment-link/settlement restart acceptance remain unverified",
-      "next_action": "ENG-014: add isolated payment-link receipt/router split-write failure tests and settlement journal restart/reconciliation acceptance"
+      "status": "local_connector_and_payment_recovery_verified_external_acceptance_pending",
+      "evidence": "ENG-017 draft recovery and ENG-018 payment recovery have isolated SQLite acceptance; no first-party lease consumer found, account binding and independent real-provider receipt verification remain external acceptance",
+      "next_action": "ENG-014: trace an authorized external connector lease consumer, provider/account identity and real receipt validation without executing business actions"
     },
     {
       "id": "ENG-007",
@@ -477,6 +482,20 @@
       "seconds": 0.23,
       "previous_source_reproduction": "expired-lease replay, completed downgrade and proof-free requeue; both bridge races",
       "baseline_report": "/workspace/ultron-test-results/connector-recovery-baseline.json"
+    },
+    "settlement_recovery": {
+      "tests": 54,
+      "new_payment_regressions": 33,
+      "result": "PASS",
+      "seconds": 0.24,
+      "broad_suite_included_new_tests": 32,
+      "post_broad_real_store_acceptance_tests": 1,
+      "baseline_failed_tests": 5,
+      "baseline_errors": 0,
+      "baseline_ref": "a687fe5930de50c737f0631166c4f9b346320d47",
+      "baseline_report": "/workspace/ultron-test-results/eng014-payment-baseline.json",
+      "local_log_path": "/workspace/ultron-test-results/settlement-recovery-focused.log",
+      "real_store_reconstruction": "ActiveCashEngine, WorkflowPackRegistry, AutomationQueue, StateStore, PaymentCloseRouter, PaymentConnectorBridge; no workers or provider actions"
     }
   },
   "verified_source_sha256": {
@@ -486,18 +505,25 @@
     "engine/queueing.py": "d19302b47678fa4a3155f13137830d99e0d4eae90900d5004620204495ea1b17",
     "engine/agent_supervisor.py": "163fba78d7e8e03b072a384e6b6c03831c3260755011f76cfac53099bcf2d1ea",
     "engine/runner.py": "79b0db6be1b8dadd94af63e5346cffadc01ffd01b6327200ade28a6d59d6d069",
-    "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841"
+    "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
+    "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
+    "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
+    "tests/test_payment_connector.py": "b3e96ffc15c44dfc5de031fdf8c9c624775f1e2ea8d0c14eccf985c04f49476e"
   },
   "remote_revision_check": {
-    "main_sha": "85b613dbfccc93bc1f82374c6fb7bc5e919843d7",
+    "main_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
     "method": "single git ls-remote before batched backup",
     "continuation_branch_existed": false
   },
   "review_evidence": {
-    "mode": "Independent connector test/production diff review plus root inspection; no blocking findings",
-    "focused_tests": 53,
+    "mode": "Independent payment acceptance and production diff review plus root inspection; no blocking findings",
+    "focused_tests": 54,
     "github_actions_dispatches": 0,
-    "auxiliary_review_available": true
+    "auxiliary_review_available": true,
+    "limitations": [
+      "Legacy direct reconcile helper duplicate-reference defense remains for later audit; runtime connector reconciliation uses guarded record_payment_observed",
+      "Provider/account identity and actual receipts not independently verified"
+    ]
   },
-  "last_merged_commit_sha": "85b613dbfccc93bc1f82374c6fb7bc5e919843d7"
+  "last_merged_commit_sha": "a687fe5930de50c737f0631166c4f9b346320d47"
 }

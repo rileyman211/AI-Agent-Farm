@@ -11,7 +11,7 @@ connector, a sent message, a payment, or delivery. The active project priority i
 | --- | --- | --- |
 | Local draft handoff → Gmail worker | [OutreachConnectorBridge](../engine/outreach_bridge.py) produces a content-hashed request; [ConnectorWorkQueue](../engine/connector_work.py) supports `create_draft` only | [23 SQLite regressions](../tests/test_connector_work.py) cover leases, receipt journaling, restart, uncertainty, stale content and concurrent instances. No first-party lease-consuming worker was found; an authorized external worker and its account/tool access remain unverified. |
 | Recorded draft → authorized send observation | [OutreachConnectorBridge](../engine/outreach_bridge.py) binds send approval to the exact current request hash and draft ID | [Approval regressions](../tests/test_outreach_send_approval_gate.py) cover missing/wrong approval, changed drafts, revocation and exact batches. A draft receipt does not establish a send. No sending is performed by the connector work queue. |
-| Payment request → observed settlement → fulfillment | [PaymentCloseRouter](../engine/payment_router.py) and [PaymentConnectorBridge](../engine/payment_connector.py) maintain local request/receipt state | Source inspection confirms the journal/reconciliation flow below. Dedicated settlement-journal regression coverage remains missing; draft queue, generic connector and direct-sale tests do not establish this separate payment path. |
+| Payment request → observed settlement → fulfillment | [PaymentCloseRouter](../engine/payment_router.py) and [PaymentConnectorBridge](../engine/payment_connector.py) maintain local request/receipt state | [Payment acceptance regressions](../tests/test_payment_connector.py) cover split writes, restart, duplicate/conflicting receipts, exact amount/currency, test mode and payout separation. Synthetic receipts establish local recovery behavior; provider/account verification remains external acceptance. |
 | Observed direct sale → fulfillment queue | [DirectSaleIntakeRouter](../engine/direct_sales.py) validates a supplied sale receipt and queues eligible fulfillment | [Direct-sale regressions](../tests/test_direct_sales.py) cover this separate intake path. They do not validate a real provider receipt or bank arrival. |
 
 ## Runtime handoffs
@@ -66,14 +66,26 @@ real provider receipts and reconcile uncertainty without blind retries.
 `record_settlement_observed` requires explicit observed-receipt confirmation, a previously
 recorded live payment link, matching amount/currency, and a nonempty payment reference.
 It journals the receipt before advancing the payment router. A provider payment reference
-cannot be bound to two handoffs. `reconcile_settlement` reuses the journal after a partial
-failure, stops on conflicting payment evidence and delegates fulfillment recovery to
-the payment router. These are local validation rules; the caller remains responsible
-for supplying verified provider evidence.
+cannot be bound to two handoffs or two router cases for the same provider. A reusable
+payment-link/request reference alone never establishes payment. Monetary inputs must
+be finite; live-mode flags must be native booleans rather than truthy strings.
 
-Acceptance still requires isolated tests of receipt persistence before failure,
-restart/reconciliation, duplicate and conflicting references, exact-once fulfillment,
-test-mode rejection and payout separation. None requires paid services or real money.
-Any live acceptance requires separately authorized provider access and actual receipts.
+After an interrupted link write, replay the identical `link-created` receipt to repair
+the router and Active Cash request projection. Changed provider evidence rejects;
+the recorded link amount/currency must still match the router's current request.
+Replaying a link after payment preserves the later paid/fulfillment state.
+
+`reconcile_settlement` reuses the journal after a partial failure, including a legacy
+`APPLIED` receipt whose downstream cash projection is missing. It stops on conflicting
+payment evidence. The router repairs matching cash payment evidence before fulfillment
+can be queued, reuses its stable queue idempotency key, and repairs the final cash
+status after a saved job. Later fulfilled/held/closed records are not reopened by a
+replay. A held/closed record with missing evidence requires review.
+
+The isolated regression suite injects failures and process-like interruption before
+and after queue persistence, reconstructs the SQLite components, and verifies recovery
+without a second provider action. These are local validation rules; the caller remains
+responsible for supplying verified provider evidence. Any live acceptance requires
+separately authorized provider access and actual receipts.
 Local settlement state does not prove payout availability, bank arrival, buyer acceptance
 or successful delivery.

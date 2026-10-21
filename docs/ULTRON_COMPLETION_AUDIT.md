@@ -28,7 +28,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-003 | Every workflow stage must resolve to an agent and every pack to a workflow | 23 workflow files, 28 packs, five configured roles; static cross-reference inspection found no missing workflow pack target | Fixed invalid-stage latch and transactional reload; all 23 shipped workflows validate; 12 new regressions cover repair-and-retry with real artifacts and invalid QA routes |
 | ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | Static scope inventory complete; live model quality and each specialized lane remain unverified |
 | ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py`, `tests/test_watchdog_review_coverage.py` | Removed host-fabricated coverage in buyer scout and application QA; 11 real-engine regressions preserve raw/step/lineage evidence, reject empty/partial coverage and retain valid empty-result handling; 50 focused tests pass |
-| ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and untested journal recovery remain ENG-014 |
+| ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and live provider/account acceptance remain ENG-014 |
 | ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
 | ENG-008 | Every plan must map to implemented, tested acceptance criteria | Plan manifest below and checkpoint hashes | Inventory is complete for current docs directory; individual semantic reviews remain pending unless explicitly evidenced |
 | ENG-009 | Evidence-to-artifact-to-approval-to-packaging must work end to end | Existing core engine, connectors, provenance, approval, artifact and supervisor suites | Establish prepared full-suite baseline and preserve truth gates; real external outcomes require separate evidence |
@@ -36,12 +36,15 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-011 | Recovery must execute repaired source, not merely observe new bytes | `engine/source_identity.py`, `runtime.py`, `engine/agent_supervisor.py` pin loaded source and compare canary versions | Fixed: stale Python/workflow/pack caches defer canaries; old COMPLETE/FAILED outcomes cannot validate a newer repair. 18 focused tests include actual startup subprocesses for boot normalization and source-edit races; 715 integrated tests pass |
 | ENG-012 | Python/runtime tests must work without Windows or routine GitHub runners | `tools/cloud_runtime_smoke.py`, `tests/test_cloud_runtime_smoke.py`, manual-only workflow triggers | Cloud HTTP smoke passes through all five simulated roles and local outbox; child reaped and state removed; three safety regressions pass; nine workflow job definitions preserved |
 | ENG-013 | A schedule must remain paused until every quarantine holding its pack is clear | `engine/queueing.py` durable pack/signature holds; `engine/agent_supervisor.py` acquires all owners before releasing any; `tests/test_schedule_quarantine_holds.py` | Fixed with atomic shared ownership, explicit-pause preservation, restart/retry recovery, blocked premature enable and conservative legacy migration. Twelve real SQLite regressions and 49 focused tests pass; 727 broad tests pass |
-| ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | Draft queue recovery is now tested and repaired under ENG-017. No in-repository lease consumer was found; dedicated payment-link/settlement journal restart coverage and live worker/account acceptance remain outstanding |
+| ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | Draft recovery is verified under ENG-017; payment-link/settlement recovery is verified under ENG-018. No in-repository lease consumer was found; authorized worker, account identity and real provider-receipt acceptance remain outstanding |
 | ENG-015 | Routine tests must preserve the working dashboard | `tests/test_active_cash_apply_queue.py`, `tests/test_application_proof_samples.py` | Integration run exposed writes to tracked `active_cash/APPLY_NOW.html`; restored known generated output, patched both tests to temporary destinations, and verified unchanged dashboard SHA-256 across all five focused tests |
 | ENG-016 | Startup must preserve existing paused demand schedules and their bootstrap boundary | `_ensure_etsy_demand_lane` / `_ensure_service_demand_lane` in `runtime.py`; real queue + extracted startup-function regressions | Fixed: disabled stored schedules remain disabled and produce no bootstrap job; this also avoids bypassing or failing on active quarantine holds |
 | ENG-017 | Unknown connector outcomes must not replay, and receipts must survive bridge/queue crashes | `engine/connector_work.py`, hash-bound `OutreachConnectorBridge`, runtime reconcile endpoint, `tests/test_connector_work.py` | Fixed: uncertainty fencing, immutable receipt journal/completion, explicit no-action retry evidence, legacy retry fencing and transactional handoff/lease claims. 23 new SQLite regressions and 53 focused tests pass; 750 broad tests pass |
+| ENG-018 | Payment-link and settlement replay must repair every local projection before fulfillment | `engine/payment_connector.py`, `engine/payment_router.py`, `tests/test_payment_connector.py` | Repaired identical-link replay, cash payment/status projection, legacy APPLIED repair and idempotent queue recovery; reject conflicting or reused payment evidence, nonfinite amounts and non-boolean live flags. Real provider/account validation remains separate |
 
 ## Verification evidence
+
+- Payment recovery milestone: **782 broad tests passed in 36.460 seconds**; the production modules stayed unchanged while one final real-store reconstruction test was added. The final focused run passed **54 tests in 0.240 seconds**, including all **33 new payment regressions**. Five projection failures reproduce against prior source `a687fe5` in a disposable copy. The real-store case rebuilds cash, queue, state, registry, router and bridge, then reconciles twice while retaining one durable QUEUED job. Checkpoint/dashboard bytes were preserved across the broad suite.
 
 - Connector receipt/recovery milestone: **750 tests passed in 34.642 seconds** via `sh run_tests_mac_linux.sh`; 53 focused connector/outreach tests passed in 0.230 seconds, including 23 new actual-SQLite regressions. Previous connector source reproduced expired-lease replay, invalid-token downgrade of COMPLETED, and requeue without reconciliation. Independent prior-source checks also reproduced both bridge transaction races. No external draft/provider call was made. Broad checks preserved dashboard and checkpoint bytes.
 
@@ -60,9 +63,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the connector-recovery continuation in 3.654 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the settlement-recovery continuation in 3.396 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 750 passing tests in 34.642 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/connector-recovery-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 782 passing tests in 36.460 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/settlement-recovery-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -177,7 +180,7 @@ or live-provider performance.
 | --- | --- |
 | [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
 | [START_HERE_V050.md](../START_HERE_V050.md) | Windows installer behavior remains device-specific acceptance; Linux source/test success does not prove migration or safe live-runtime interruption |
-| [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Draft queue recovery accepted locally under ENG-017; settlement and external-worker acceptance remain ENG-014 |
+| [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Draft recovery accepted under ENG-017 and settlement recovery under ENG-018; external-worker/account acceptance remains ENG-014 |
 
 ## Recovery/QA saved milestone
 
@@ -189,7 +192,7 @@ The queue now owns pack/signature holds and each schedule's restoration intent i
 
 Evidence: `tests/test_schedule_quarantine_holds.py` uses actual queue/supervisor SQLite databases without starting workers or executing a model. The bounded HTTP smoke separately verifies the running simulation queue, supervisor, role handoff, approval and packaging. These checks do not verify Windows installation, live-provider quality or continuous hosting.
 
-## Latest saved milestone
+## Shared-hold saved milestone
 
 [PR #44](https://github.com/rileyman211/AI-Agent-Farm/pull/44) merged as `85b613dbfccc93bc1f82374c6fb7bc5e919843d7`. Its tree matches the 727-test engineering head exactly. The next local branch is `codex/ultron-connector-recovery-20261021` for ENG-014 connector/settlement failure and restart acceptance. Post-merge bookkeeping remains local until the next meaningful code backup.
 
@@ -208,3 +211,29 @@ The HTTP runtime exposes `/api/connector-work/reconcile` for stored receipts. Th
 existing bridge and approval suites remain green; no email/draft was created or sent
 through a provider during these tests. The external lease consumer, account binding
 and settlement/payment acceptance still require their own evidence.
+
+## Connector recovery saved milestone
+
+[PR #45](https://github.com/rileyman211/AI-Agent-Farm/pull/45) merged as `a687fe5930de50c737f0631166c4f9b346320d47`. Its tree matches the 750-test engineering head exactly. The next local branch is `codex/ultron-settlement-recovery-20261021` for payment-link/router split-write and settlement journal acceptance under ENG-014. Post-merge bookkeeping remains local until the next meaningful code backup.
+
+
+## Payment-link and settlement recovery acceptance
+
+| Requirement / handoff | Implementation and acceptance evidence | Remaining boundary |
+| --- | --- | --- |
+| Bridge link commit → payment router → cash request must survive split writes | Identical `record_link_created` replay traverses the chain; router request replay repairs its cash projection; changed evidence or request amount/currency rejects | Caller must verify the original provider outcome before recording a receipt; replay only applies local state |
+| Router payment → cash payment must precede fulfillment | Matching payment projection is repaired and reread before enqueue; conflicts stop reconciliation | Direct manual cash edits remain separately authorized reports |
+| Queue persistence → router job → cash fulfillment must recover | Stable queue key preserves one job; replay repairs the final cash status after the router job commit | A queued job is not successful fulfillment, delivery or buyer acceptance |
+| Legacy APPLIED receipt must not hide missing cash evidence | Reconciliation revalidates and repairs the complete chain instead of returning early | Held/closed records with missing evidence require review; later fulfilled states remain intact |
+| A payment observation must match one case | Exact finite amount/currency, immutable reference, same-provider cross-case guard under `BEGIN IMMEDIATE`; concurrent-instance regression | Payment Link/request references may be reused; they never prove payment |
+| Test mode and payout must remain distinct from settlement | Strict boolean mode, test-link rejection and independent payout observations tested | No synthetic observation proves live settlement, payout availability or bank arrival |
+
+The broad suite passed **782 tests in 36.460 seconds**. The isolated HTTP smoke passed
+in **3.396 seconds**, with all five simulated roles, QA revision, approval, local ZIP,
+process reaping and temporary-state removal. Logs remain local. No provider or real
+payment action was executed. All 33 new payment cases pass in the final 54-test focused run. Five baseline
+projection failures reproduce against previous source. One real-store reconstruction
+case was added after the broad suite; production code did not change. Details and
+local report paths are recorded in the checkpoint. Legacy duplicate observations
+through the direct reconciliation helper remain a later audit item; connector
+reconciliation uses the guarded payment observation path.

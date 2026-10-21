@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sqlite3
 import threading
 from contextlib import closing
@@ -119,7 +120,9 @@ class PaymentConnectorBridge:
             raise PaymentConnectorError('this connector bridge only handles provider=stripe')
         requested_mode=_text(data.get('mode') or 'test',10).lower()
         if requested_mode not in {'test','live'}: raise PaymentConnectorError('mode must be test or live')
-        amount_cents=int(round(float(case.get('requested_amount') or 0)*100))
+        requested=float(case.get('requested_amount') or 0)
+        if not math.isfinite(requested): raise PaymentConnectorError('finite amount is required')
+        amount_cents=int(round(requested*100))
         if amount_cents<=0: raise PaymentConnectorError('positive amount is required')
         offer=_text(case.get('offer_label') or case.get('offer_id') or 'ULTRON Service',120)
         buyer=_text(case.get('buyer') or f'Opportunity {case.get("opportunity_id")}',120)
@@ -138,6 +141,7 @@ class PaymentConnectorBridge:
         sha=_sha(payload); payload['request_sha256']=sha
         now=utcnow()
         with self.lock,closing(self.db()) as c,c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT * FROM payment_connector_handoffs WHERE payment_case_id=?',(cid,)).fetchone()
             if row and row['status'] in {'STRIPE_LINK_CREATED','STRIPE_SETTLEMENT_PENDING','STRIPE_SETTLEMENT_RECORDED'}: return self._public(dict(row))
             if row:
@@ -154,22 +158,27 @@ class PaymentConnectorBridge:
             raise PaymentConnectorError('recording requires confirm="RECORD STRIPE PAYMENT LINK CREATED"')
         hid=int(data.get('id') or 0)
         context=_text(data.get('stripe_context'),300); product=_text(data.get('product_id'),300); price=_text(data.get('price_id'),300); link=_text(data.get('payment_link_id'),300); url=_https(data.get('payment_url') or '')
-        livemode=bool(data.get('livemode'))
+        livemode=data.get('livemode',False)
+        if type(livemode) is not bool: raise PaymentConnectorError('livemode must be a boolean')
         if not all([context,product,price,link]): raise PaymentConnectorError('stripe_context, product_id, price_id, and payment_link_id are required')
         with self.lock,closing(self.db()) as c,c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT * FROM payment_connector_handoffs WHERE id=?',(hid,)).fetchone()
             if not row: raise PaymentConnectorError('handoff not found')
-            if row['status'] not in {'HANDOFF_READY','STRIPE_LINK_CREATED'}: raise PaymentConnectorError('handoff is not awaiting link creation')
             if row['requested_mode']=='live' and not livemode: raise PaymentConnectorError('cannot satisfy a live handoff with a testmode Stripe link')
-            if row['status']=='STRIPE_LINK_CREATED':
+            if row['status'] in {'STRIPE_LINK_CREATED','STRIPE_SETTLEMENT_PENDING','STRIPE_SETTLEMENT_RECORDED'}:
                 same=(row['stripe_context']==context and row['stripe_product_id']==product and row['stripe_price_id']==price and row['stripe_payment_link_id']==link and row['stripe_payment_link_url']==url and bool(row['stripe_livemode'])==livemode)
-                if same: return self._public(dict(row))
-                raise PaymentConnectorError('Stripe Payment Link already recorded with different provider evidence')
-            c.execute("""UPDATE payment_connector_handoffs SET status='STRIPE_LINK_CREATED',stripe_context=?,stripe_livemode=?,stripe_product_id=?,stripe_price_id=?,stripe_payment_link_id=?,stripe_payment_link_url=?,updated_at=? WHERE id=?""",(context,1 if livemode else 0,product,price,link,url,utcnow(),hid))
-            self._event(c,hid,'STRIPE_LINK_CREATED',f'livemode={livemode}; product={product}; price={price}; link={link}')
+                if not same: raise PaymentConnectorError('Stripe Payment Link already recorded with different provider evidence')
+            elif row['status']=='HANDOFF_READY':
+                c.execute("""UPDATE payment_connector_handoffs SET status='STRIPE_LINK_CREATED',stripe_context=?,stripe_livemode=?,stripe_product_id=?,stripe_price_id=?,stripe_payment_link_id=?,stripe_payment_link_url=?,updated_at=? WHERE id=?""",(context,1 if livemode else 0,product,price,link,url,utcnow(),hid))
+                self._event(c,hid,'STRIPE_LINK_CREATED',f'livemode={livemode}; product={product}; price={price}; link={link}')
+            else:
+                raise PaymentConnectorError('handoff is not awaiting link creation')
             payment_case_id=int(row['payment_case_id'])
+            expected_amount=float(row['amount_cents'])/100.0
+            expected_currency=str(row['currency'])
         if livemode:
-            self.payment_router.record_request_created({'id':payment_case_id,'provider_reference':f'stripe-payment-link:{link}','payment_url':url,'confirm':'RECORD EXTERNAL PAYMENT REQUEST'})
+            self.payment_router.record_request_created({'id':payment_case_id,'provider_reference':f'stripe-payment-link:{link}','payment_url':url,'expected_amount':expected_amount,'expected_currency':expected_currency,'confirm':'RECORD EXTERNAL PAYMENT REQUEST'})
         return self.get(hid)
 
     def _validate_settlement(self,hid:int,amount:float,payment_ref:str,currency:str,livemode:bool):
@@ -214,12 +223,14 @@ class PaymentConnectorBridge:
         payment_ref=_text(data.get('payment_reference'),1000)
         amount=float(data.get('payment_amount') or 0)
         currency=_text(data.get('currency'),10).lower()
-        livemode=bool(data.get('livemode'))
-        if not payment_ref or amount<=0:
+        livemode=data.get('livemode',False)
+        if type(livemode) is not bool: raise PaymentConnectorError('livemode must be a boolean')
+        if not payment_ref or not math.isfinite(amount) or amount<=0:
             raise PaymentConnectorError('positive payment_amount and payment_reference are required')
         handoff=self._validate_settlement(hid,amount,payment_ref,currency,livemode)
         now=utcnow()
         with self.lock,closing(self.db()) as c,c:
+            c.execute('BEGIN IMMEDIATE')
             existing=c.execute('SELECT * FROM stripe_settlement_receipts WHERE handoff_id=?',(hid,)).fetchone()
             if existing:
                 if existing['payment_reference']!=payment_ref or abs(float(existing['payment_amount'])-amount)>0.0001 or existing['currency']!=currency or not bool(existing['livemode']):
@@ -240,26 +251,17 @@ class PaymentConnectorBridge:
         if hid<=0: raise PaymentConnectorError('handoff id is required')
         receipt=self._receipt(hid)
         if not receipt: raise PaymentConnectorError('no journaled Stripe settlement receipt exists for this handoff')
-        if receipt['status']=='APPLIED':
-            out=self.get(hid); out['settlement_receipt']=receipt; out['payment_router_result']=self.payment_router.get(int(receipt['payment_case_id'])); return out
         case=self.payment_router.get(int(receipt['payment_case_id']))
         existing_ref=str(case.get('payment_observed_reference') or '')
         existing_amount=float(case.get('payment_observed_amount') or 0)
-        if existing_ref:
-            if existing_ref!=receipt['payment_reference'] or abs(existing_amount-float(receipt['payment_amount']))>0.0001:
-                self._mark_receipt(hid,'CONFLICT',error='payment router contains different verified payment evidence')
-                raise PaymentConnectorError('payment router contains different verified payment evidence; reconciliation stopped')
-            try:
-                result=self.payment_router.reconcile_paid_fulfillment(int(receipt['payment_case_id']))
-            except Exception as exc:
-                self._mark_receipt(hid,'ROUTER_APPLY_FAILED',error=str(exc))
-                raise
-        else:
-            try:
-                result=self.payment_router.record_payment_observed({'id':int(receipt['payment_case_id']),'payment_amount':float(receipt['payment_amount']),'payment_reference':receipt['payment_reference'],'confirm':'RECORD VERIFIED PAYMENT'})
-            except Exception as exc:
-                self._mark_receipt(hid,'ROUTER_APPLY_FAILED',error=str(exc))
-                raise
+        if existing_ref and (existing_ref!=receipt['payment_reference'] or not math.isfinite(existing_amount) or abs(existing_amount-float(receipt['payment_amount']))>0.0001):
+            self._mark_receipt(hid,'CONFLICT',error='payment router contains different verified payment evidence')
+            raise PaymentConnectorError('payment router contains different verified payment evidence; reconciliation stopped')
+        try:
+            result=self.payment_router.record_payment_observed({'id':int(receipt['payment_case_id']),'payment_amount':float(receipt['payment_amount']),'payment_reference':receipt['payment_reference'],'currency':receipt['currency'],'confirm':'RECORD VERIFIED PAYMENT'})
+        except Exception as exc:
+            self._mark_receipt(hid,'ROUTER_APPLY_FAILED',error=str(exc))
+            raise
         receipt=self._mark_receipt(hid,'APPLIED',router_result=result)
         out=self.get(hid); out['settlement_receipt']=receipt; out['payment_router_result']=result; return out
 
@@ -275,7 +277,7 @@ class PaymentConnectorBridge:
         currency=_text(data.get('currency'),10).lower()
         amount=float(data.get('amount') or 0)
         if status not in {'PAID','IN_TRANSIT'}: raise PaymentConnectorError('status must be PAID or IN_TRANSIT as observed in Stripe')
-        if not payout_ref or not settlement_ref or not external_ref or amount<=0 or not currency:
+        if not payout_ref or not settlement_ref or not external_ref or not math.isfinite(amount) or amount<=0 or not currency:
             raise PaymentConnectorError('payout_reference, settlement_payment_reference, external_reference, positive amount, and currency are required')
         with self.lock,closing(self.db()) as c,c:
             receipt=c.execute("SELECT * FROM stripe_settlement_receipts WHERE payment_reference=? AND status='APPLIED'",(settlement_ref,)).fetchone()
