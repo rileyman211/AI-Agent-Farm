@@ -11,6 +11,12 @@ from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from engine.source_identity import source_fingerprint, require_source_identity
+
+# Pin Python source before importing the execution modules. Later file hashes
+# must not certify old imported code as a freshly loaded repair.
+_RUNTIME_IMPORT_SOURCE = source_fingerprint(Path(__file__).resolve().parent, code_only=True)
+
 from engine.artifacts import ArtifactStore
 from engine.permissions import CapabilityRegistry
 from engine.providers import build_provider
@@ -108,15 +114,6 @@ provider = build_provider(MODE)
 LOCAL_WEB_RESEARCH = str(os.environ.get('ULTRON_LOCAL_WEB_RESEARCH', '')).strip().lower() in {'1','true','yes','on'}
 LIVE_RESEARCH = (provider.name == 'starnet') or (provider.name == 'ollama' and LOCAL_WEB_RESEARCH)
 store = StateStore(DATA / 'state.json', default_state)
-permissions = CapabilityRegistry(CONFIG / 'agents.json')
-workflows = WorkflowRegistry(CONFIG / 'workflows')
-artifacts = ArtifactStore(RUNS, OUTBOX)
-workspace = WorkspaceManager(RUNS, permissions)
-memory = MemoryStore(DATA / 'memory.sqlite3')
-evidence = EvidenceLedger(workspace)
-power = PowerBroker(DATA / 'power_grants.json')
-host_tools = HostToolBroker(ROOT, RUNS, power)
-action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
 
 def _enforce_cash_machine_focus_config():
     """Normalize only durable cash-machine invariants; never reset strategy at boot."""
@@ -211,11 +208,26 @@ def _enforce_cash_machine_focus_config():
         raise RuntimeError(f'could not enforce canonical cash-machine focus: {exc}') from exc
 
 _enforce_cash_machine_focus_config()
+# Intentional boot normalization is complete; pin configuration before any
+# execution registry caches it, and verify early imports still match their source.
+require_source_identity(ROOT, _RUNTIME_IMPORT_SOURCE, code_only=True)
+RUNTIME_LOADED_SOURCE = source_fingerprint(ROOT)
+permissions = CapabilityRegistry(CONFIG / 'agents.json')
+workflows = WorkflowRegistry(CONFIG / 'workflows')
+artifacts = ArtifactStore(RUNS, OUTBOX)
+workspace = WorkspaceManager(RUNS, permissions)
+memory = MemoryStore(DATA / 'memory.sqlite3')
+evidence = EvidenceLedger(workspace)
+power = PowerBroker(DATA / 'power_grants.json')
+host_tools = HostToolBroker(ROOT, RUNS, power)
+action_recipes = ActionRecipeRegistry(CONFIG / 'action_recipes.json')
 workflow_packs = WorkflowPackRegistry(CONFIG / 'workflow_packs.json')
 swarm = SwarmRegistry(CONFIG / 'swarm.json')
 external_actions = ExternalActionBroker(CONFIG / 'connectors.json', DATA / 'external_action_ledger.json', workspace_root_provider=workspace.root)
 engine = WorkflowEngine(store, workflows, permissions, artifacts, workspace, provider, MODE, memory=memory, evidence=evidence, power=power, host_tools=host_tools, external_actions=external_actions, action_recipes=action_recipes, swarm=swarm)
 watcher = InboxWatcher(INBOX, engine, workspace, store)
+require_source_identity(ROOT, _RUNTIME_IMPORT_SOURCE, code_only=True)
+require_source_identity(ROOT, RUNTIME_LOADED_SOURCE)
 watcher.start()
 automation = AutomationQueue(DATA / 'automation.sqlite3', workflow_packs, engine, store, max_concurrency=int(os.environ.get('ULTRON_AUTOMATION_CONCURRENCY', str(swarm.physical_concurrency)) or swarm.physical_concurrency))
 review_resources = ReviewResources(ROOT, DATA / 'resource_reviews.sqlite3')
@@ -224,6 +236,8 @@ revision_acceptance = RevisionAcceptanceDesk(review_resources, DATA)
 fulfillment = FulfillmentService(automation)
 client_projects = ClientProjects(automation, fulfillment, store, workspace)
 client_delivery = ClientDeliveryPackets(client_projects, DATA / 'client_delivery')
+require_source_identity(ROOT, _RUNTIME_IMPORT_SOURCE, code_only=True)
+require_source_identity(ROOT, RUNTIME_LOADED_SOURCE)
 automation.start()
 
 def _ensure_etsy_demand_lane():
@@ -410,7 +424,7 @@ def _etsy_demand_status():
         ),
     }
 
-agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20), permissions=permissions)
+agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20), permissions=permissions, loaded_source_fingerprint=RUNTIME_LOADED_SOURCE)
 agent_supervisor.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)

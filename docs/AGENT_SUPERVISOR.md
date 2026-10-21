@@ -22,8 +22,8 @@ When that happens ULTRON:
 2. leaves unrelated schedules and workflows running;
 3. writes a remediation record under `data/agent_remediation/<signature>.json`;
 4. fingerprints workflow-affecting source/config files;
-5. waits for that fingerprint to change;
-6. launches exactly one canary job using the persisted source payload;
+5. waits for a changed fingerprint to be loaded by a safely restarted runtime;
+6. launches exactly one canary job for that loaded version using the persisted source payload;
 7. keeps the lane quarantined if the canary fails/cancels/skips;
 8. resolves the quarantine and re-enables only the schedules it paused when the canary completes.
 
@@ -31,12 +31,22 @@ The original failed job does not have to remain in the recent queue window becau
 
 A resolved quarantine reopens only after a **new distinct failed job** with the same signature appears. Re-scanning old historical failures cannot reopen it.
 
-Agent definitions in `config/agents.json` participate in the code fingerprint. If the
-file changes while the runtime is running, recovery waits for a safe reload/restart
-that loads the repaired policy. Status reports `agent_policy_current=false` and
-`RUNTIME_RELOAD`; the changed fingerprint is not consumed by a stale-policy canary.
-Once the registry matches the file, one canary must pass before affected schedules reopen.
+Python source, workflows, agent definitions, workflow packs and the other fingerprinted
+configuration participate in recovery identity. Startup pins the source/configuration
+version before workers begin. Editing disk files does not update imported Python or
+cached registries: recovery requires a full process restart after active work is safely
+finished. There is no coordinated hot-reload procedure.
+
+Status exposes loaded and current source fingerprints and reports `RUNTIME_RELOAD`
+during active quarantine when they differ. Changed bytes are not consumed by a stale-runtime canary. A canary
+completion for an older version cannot reopen schedules after another source edit;
+a failed canary retains its attempted fingerprint so a newer repair remains eligible
+after restart. `agent_policy_current` separately reports whether permissions match disk.
 The engineering operator's checkpoint is excluded: updating progress must not trigger recovery jobs.
+
+Remaining limitation: multiple active failure signatures can quarantine the same pack.
+Schedule restoration still needs a shared hold across those signatures (ENG-013 in the
+completion audit); one signature's successful canary is not proof the whole pack is clear.
 
 ## Automatic behavior
 
@@ -114,14 +124,14 @@ Focused tests:
 
 `python -m unittest tests.test_agent_supervisor tests.test_agent_supervisor_wiring -q`
 
-The broader direct-employer yield CI also includes the Supervisor tests in:
+The manually dispatched direct-employer yield workflow also includes Supervisor tests in:
 
 `.github/workflows/direct-employer-yield.yml`
 
 
 ## Milestone 3 — yield observability
 
-Supervisor v3 adds a conservative yield funnel in `engine/agent_yield.py`, available through
+The conservative yield funnel in `engine/agent_yield.py` is available through
 `GET /api/agent-supervisor` under `yield` and in the regular Chat Control status.
 
 For the current direct-employer/life-science packs it reports:

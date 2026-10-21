@@ -1,6 +1,8 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlsplit
 from tools.build_apply_now_dashboard import build
 
@@ -25,7 +27,12 @@ class ActiveCashApplyQueueTests(unittest.TestCase):
             self.assertTrue((ROOT/str(row.get("proposal_file") or "")).is_file())
 
     def test_dashboard_rebuild_never_exposes_upwork(self):
-        html = build().read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "APPLY_NOW.html"
+            with patch("tools.build_apply_now_dashboard.OUT", out):
+                path = build()
+            self.assertEqual(path, out)
+            html = path.read_text(encoding="utf-8")
         self.assertIn("Tonight Cash", html)
         self.assertNotIn("Open Upwork Job", html)
 

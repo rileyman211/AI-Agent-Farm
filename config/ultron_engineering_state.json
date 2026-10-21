@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/cloud-testing-20261021",
+  "engineering_branch": "codex/ultron-recovery-qa-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T09:28:35.381133+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T10:29:32.540580+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -77,15 +77,35 @@
       "id": "ENG-012",
       "change": "Add isolated cloud runtime smoke and make GitHub Actions manual-only",
       "verification": "All five simulated roles, QA/approval, local ZIP, cleanup and three safety regressions passed; nine workflow definitions validate with job steps preserved"
+    },
+    {
+      "id": "ENG-005",
+      "change": "Preserve WATCHDOG reported review coverage instead of fabricating it from file existence",
+      "verification": "11 new real-engine regressions; 50 focused QA/engine tests pass, including honest-empty handling and raw/step/lineage equality"
+    },
+    {
+      "id": "ENG-006",
+      "change": "Replace six missing README references with inspected connector/settlement source contracts and current engineering priority",
+      "verification": "Relative links resolve; guide independently reviewed against modules and endpoints; external worker and settlement recovery acceptance remain ENG-014"
+    },
+    {
+      "id": "ENG-011",
+      "change": "Pin loaded Python/config identity before workers and require matching versions for quarantine recovery",
+      "verification": "18 supervisor/startup tests pass, including actual subprocess normalization and mid-startup edit probes; stale/superseded canaries remain blocked"
+    },
+    {
+      "id": "ENG-015",
+      "change": "Isolate dashboard test output so routine checks preserve tracked working artifacts",
+      "verification": "Five focused tests pass; real dashboard SHA-256 unchanged before/after; known broad-test-generated output restored and retained outside checkout"
     }
   ],
-  "current_item": "Cloud-first testing and manual-only Actions milestone verified; continue engineering locally",
+  "current_item": "Verified recovery/QA/test-isolation milestone ready for one batched code backup",
   "next_actions": [
-    "Verify changed Python/workflow code is actually loaded before source-fingerprint canaries (agent-policy guard now exists)",
-    "Review WATCHDOG inspected-path normalization against semantic QA evidence requirements",
-    "Reconcile README release references with missing settlement and connector handoff documents",
+    "ENG-013: reproduce two same-pack quarantines and implement shared schedule holds; only final release may restore a host-paused schedule, without reviving a later user pause",
+    "ENG-014: add isolated connector-work/settlement journal failure and restart acceptance; inventory an authorized lease consumer without executing external work",
     "Expand plan inventory beyond docs and map each requirement to implementation and end-to-end acceptance",
-    "Verify Windows runtime and bridge when device reconnects; do not claim deployment before readback"
+    "Audit startup paths that re-enable existing disabled business schedules; preserve explicit user pauses",
+    "Verify Windows-only installation and bridge acceptance when needed and reachable; cloud source tests remain independent"
   ],
   "pending_remote_calls": [],
   "plan_inventory": [
@@ -96,8 +116,8 @@
     },
     {
       "path": "docs/AGENT_SUPERVISOR.md",
-      "sha256": "b78b7376d60fdb5507e3a35bc8c2209b312371472b7f36352c90aa5bc56e2f89",
-      "review_status": "inventoried_not_fully_audited"
+      "sha256": "11f5da6c18a048814b7fb1402c2fbba54046ae94efc9ec98900d7a8b0557674f",
+      "review_status": "requirements_traced_shared_schedule_hold_pending"
     },
     {
       "path": "docs/APPLICATION_CONVERSION.md",
@@ -112,7 +132,7 @@
     {
       "path": "docs/ARCHITECTURE.md",
       "sha256": "d3e59becd6209e1da2dbe5fd7c1c41a0b32ca6ea1f49977ba715a42bba6563e0",
-      "review_status": "inventoried_not_fully_audited"
+      "review_status": "historical_execution_authority_spine_inspected_full_audit_pending"
     },
     {
       "path": "docs/CROSS_CHAT_SYNC_PROTOCOL.md",
@@ -303,20 +323,37 @@
       "path": "docs/USER_ACTION_QUEUE.md",
       "sha256": "c25510acdabcc2d641bca1095e40532431035e2117191f02a684d2f8512b21c7",
       "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/CONNECTOR_SETTLEMENT_CONTRACTS.md",
+      "sha256": "4ca14db918af431d20c20c088763df99ed36088ebf83fe07e9436048487439fd",
+      "review_status": "source_contracts_mapped_external_and_recovery_acceptance_pending"
+    },
+    {
+      "path": "README.md",
+      "sha256": "786f489e5d1be13c70e3c712d7ea1a81cd333d126511eb9db0a9f54a627f3f92",
+      "review_status": "entrypoint_priority_and_references_reconciled"
+    },
+    {
+      "path": "START_HERE_V050.md",
+      "sha256": "46693c9ceafac3ce60fe0a741eee6db3068b794442c8449b270c18ed0e9928fe",
+      "review_status": "inspected_windows_acceptance_unverified"
     }
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
     "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 695,
+    "tests_run": 715,
     "result": "PASS",
-    "duration_seconds": 33.828,
+    "duration_seconds": 33.638,
     "network_enabled_for_loopback_tests": true,
     "windows_batch_execution": "not_verified_on_linux",
-    "syntax_checks": "Python compile and frontend JavaScript syntax pass"
+    "syntax_checks": "Changed Python modules compile; git diff --check passes",
+    "local_log_path": "/workspace/ultron-test-results/recovery-qa-suite.log",
+    "post_suite_test_only_fix": "Five focused tests passed after isolating dashboard outputs; production sources unchanged"
   },
-  "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/41",
-  "pull_request_number": 41,
+  "pull_request_url": null,
+  "pull_request_number": null,
   "last_verified_engineering_commit": "688c30bb6e0c867cfbbf13d4961a213c84600941",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
@@ -326,9 +363,9 @@
     "preserve_repository_rules_and_user_work": true
   },
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
-  "pull_request_state": "merged",
-  "merged_commit_sha": "6be357efa391e2912e56806787025afe9e94aabe",
-  "last_engineering_branch": "codex/ultron-engineering-20261021",
+  "pull_request_state": "local_engineering",
+  "merged_commit_sha": null,
+  "last_engineering_branch": "codex/cloud-testing-20261021",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -362,12 +399,68 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.602,
+    "duration_seconds": 3.348,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
     "local_report_path": "/workspace/ultron-test-results/cloud-runtime-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
+  },
+  "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
+  "previous_milestone": {
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/42",
+    "pull_request_number": 42,
+    "merged_commit_sha": "a4bdbb90dadbfa65d2163fe544e94610907371aa",
+    "last_engineering_branch": "codex/cloud-testing-20261021"
+  },
+  "branch_base_sha": "a4bdbb90dadbfa65d2163fe544e94610907371aa",
+  "open_blockers": [
+    {
+      "id": "ENG-013",
+      "status": "reproduced_local",
+      "evidence": "Real supervisor + isolated SQLite/queue fixture: one canary COMPLETE, another same-pack CANARY_RUNNING, schedule nevertheless enabled",
+      "next_action": "ENG-013: reproduce two same-pack quarantines and implement shared schedule holds; only final release may restore a host-paused schedule, without reviving a later user pause"
+    },
+    {
+      "id": "ENG-014",
+      "status": "source_acceptance_incomplete",
+      "evidence": "No first-party lease consumer or direct ConnectorWorkQueue/PaymentConnectorBridge regression suite found",
+      "next_action": "ENG-014: add isolated connector-work/settlement journal failure and restart acceptance; inventory an authorized lease consumer without executing external work"
+    },
+    {
+      "id": "ENG-007",
+      "status": "device_specific_acceptance_unverified",
+      "evidence": "Installed Windows runtime/bridge not inspected during cloud-only work; no deployment claim"
+    }
+  ],
+  "focused_verification": {
+    "supervisor_and_startup": {
+      "tests": 18,
+      "result": "PASS",
+      "seconds": 1.346
+    },
+    "qa_and_engine": {
+      "tests": 50,
+      "result": "PASS",
+      "seconds": 5.449
+    },
+    "dashboard_isolation": {
+      "tests": 5,
+      "result": "PASS",
+      "seconds": 0.042,
+      "tracked_dashboard_sha256": "7ab9a9c1a05cb7044b0c9d67a94e322793cc36eab5674d22bf9c950f6a07f178"
+    }
+  },
+  "verified_source_sha256": {
+    "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
+    "engine/agent_supervisor.py": "e3288fcfffd4a9e93871cef436ae61754c1b42555542f2e63d70dd6d6a53f0c4",
+    "engine/runner.py": "79b0db6be1b8dadd94af63e5346cffadc01ffd01b6327200ade28a6d59d6d069",
+    "runtime.py": "adbe0a90f50b81571c42773e01b09072105fcd2953de131383ea875c62e88ae8"
+  },
+  "remote_revision_check": {
+    "main_sha": "a4bdbb90dadbfa65d2163fe544e94610907371aa",
+    "method": "single git ls-remote before batched backup",
+    "continuation_branch_existed": false
   }
 }
