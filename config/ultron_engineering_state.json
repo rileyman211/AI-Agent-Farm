@@ -312,5 +312,13 @@
   },
   "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/41",
   "pull_request_number": 41,
-  "last_verified_engineering_commit": "688c30bb6e0c867cfbbf13d4961a213c84600941"
+  "last_verified_engineering_commit": "688c30bb6e0c867cfbbf13d4961a213c84600941",
+  "standing_engineering_authorization": {
+    "routine_code_and_config_changes": true,
+    "github_setup_branches_commits_pushes_and_prs": true,
+    "merge_reviewed_verified_ultron_changes": true,
+    "ask_user_to_create_github_resources": false,
+    "preserve_repository_rules_and_user_work": true
+  },
+  "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge."
 }
