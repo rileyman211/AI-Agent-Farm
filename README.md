@@ -10,7 +10,7 @@ See [connector and settlement contracts](docs/CONNECTOR_SETTLEMENT_CONTRACTS.md)
 
 ## Upgrading an existing Windows install
 
-Read [local launcher and maintenance safety](docs/LOCAL_LAUNCHER_SAFETY.md) before changing an existing installation. `ULTRON_UPGRADE_WINDOWS.bat` is a startup compatibility alias. The separate installation updater still needs active-job and local-configuration preservation repairs under ENG-021; its backup does not establish safe maintenance.
+Read [local launcher and maintenance safety](docs/LOCAL_LAUNCHER_SAFETY.md) before changing an existing installation. `ULTRON_UPGRADE_WINDOWS.bat` is a startup compatibility alias. The separate updater now requires offline maintenance, preserves local configuration/checkpoints and leaves the runtime stopped. Legacy installations require a verified maintenance-protocol/source-baseline migration before this updater can operate; installed Windows acceptance remains unverified.
 
 
 ## Windows one-click setup

@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import re
+import stat
+import uuid
+from contextlib import closing, contextmanager
+from engine.runtime_lock import RuntimeSingletonLock
 import json
 import os
 import shutil
@@ -21,11 +27,12 @@ BRANCH_API = f"https://api.github.com/repos/{REPO}/branches/main"
 USER_AGENT = "ULTRON-Python-Updater/1.1"
 
 EXCLUDED_DIRS = {
-    ".git", "data", "runs", "outbox", "inbox", "_update_backups",
+    ".git", "config", "active_cash", "research", "publication_drafts", "data", "runs", "outbox", "inbox", "_update_backups",
     "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
 }
-EXCLUDED_NAMES = {".env"}
+EXCLUDED_NAMES = {".env", ".ultron_install.json"}
 EXCLUDED_SUFFIXES = {".sqlite3", ".db", ".log"}
+PROTOCOL_SOURCES = {"ULTRON_GET_LATEST_PYTHON.py", "ULTRON_GET_LATEST_WINDOWS.bat", "engine/runtime_lock.py", "engine/__init__.py"}
 
 def request_bytes(url: str, attempts: int = 5, token: str | None = None) -> bytes:
     last = None
@@ -211,6 +218,8 @@ def resolve_root(requested: str | None) -> Path:
     raise RuntimeError("Could not resolve a safe ULTRON install root. No files were changed.")
 
 def excluded_relative(rel: Path) -> bool:
+    if rel.as_posix() in PROTOCOL_SOURCES:
+        return True
     parts = rel.parts
     if any(part in EXCLUDED_DIRS for part in parts):
         return True
@@ -219,46 +228,6 @@ def excluded_relative(rel: Path) -> bool:
     if rel.suffix.lower() in EXCLUDED_SUFFIXES:
         return True
     return False
-
-def backup_existing(source: Path, root: Path, backup: Path) -> int:
-    count = 0
-    for src in source.rglob("*"):
-        if not src.is_file():
-            continue
-        rel = src.relative_to(source)
-        if excluded_relative(rel):
-            continue
-        current = root / rel
-        if current.is_file():
-            dest = backup / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(current, dest)
-            count += 1
-    return count
-
-def overlay(source: Path, root: Path) -> int:
-    count = 0
-    for src in source.rglob("*"):
-        if not src.is_file():
-            continue
-        rel = src.relative_to(source)
-        if excluded_relative(rel):
-            continue
-        dest = root / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
-        count += 1
-    return count
-
-def restore_backup(backup: Path, root: Path):
-    if not backup.is_dir():
-        return
-    for src in backup.rglob("*"):
-        if src.is_file():
-            rel = src.relative_to(backup)
-            dest = root / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest)
 
 def run(cmd, cwd: Path, *, check=True):
     print("      RUN:", " ".join(str(x) for x in cmd))
@@ -270,25 +239,6 @@ def _port_open(host: str = "127.0.0.1", port: int = 8765, timeout: float = 0.25)
             return True
     except OSError:
         return False
-
-def stop_local_runtime():
-    if os.name != "nt":
-        return
-    ps = (
-        "$rows=Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue;"
-        "foreach($row in $rows){$procId=[int]$row.OwningProcess;"
-        "$p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$procId) -ErrorAction SilentlyContinue;"
-        "if($p -and $p.CommandLine -match 'runtime\\.py'){Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue}}"
-    )
-    subprocess.run(
-        ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-    )
-    deadline = time.time() + 10
-    while time.time() < deadline and _port_open():
-        time.sleep(0.25)
-    if _port_open():
-        raise RuntimeError("stale ULTRON runtime did not release port 8765 after shutdown")
 
 def verify_frontend(root: Path):
     app = root / "frontend" / "app.js"
@@ -302,21 +252,6 @@ def verify_frontend(root: Path):
     if stale in text:
         raise RuntimeError("stale Price Marketing Commander default is still present after update")
     print("      Commander default prompt verified: NON-PRICE / NON-ETSY.")
-
-def safe_requeue(root: Path):
-    helper = root / "tools" / "requeue_latest_commander_safe_failures.py"
-    if not helper.is_file():
-        print("      [WARN] Safe Commander recovery helper is not present.")
-        return
-    env = os.environ.copy()
-    env["ULTRON_REQUEUE_ROOT"] = str(root)
-    proc = subprocess.run([sys.executable, str(helper)], cwd=str(root), env=env)
-    if proc.returncode == 0:
-        print("      Safe Commander recovery requeued one or more eligible local jobs.")
-    elif proc.returncode == 5:
-        print("      No eligible safe Commander failures needed requeue.")
-    else:
-        print(f"      [WARN] Safe Commander recovery exited with code {proc.returncode}. Update remains valid.")
 
 def validate(root: Path):
     run(
@@ -350,155 +285,350 @@ def validate(root: Path):
     if node:
         run([node, "--check", "frontend/app.js"], root)
 
-def start_ultron(root: Path):
-    ps1 = root / "launch_local_ollama_farm_windows.ps1"
-    bat = root / "ULTRON_LIVE_WINDOWS.bat"
-    fallback = root / "ULTRON_START_WINDOWS.bat"
-    if not ps1.is_file() and not bat.is_file() and not fallback.is_file():
-        raise RuntimeError("no ULTRON launcher found after update")
+# Offline maintenance helpers. No provider, recovery-job, stop or launch action.
+_ACTIVE_MAINTENANCE = set()
+SOURCE_MANIFEST = 'application_source_manifest.json'
 
-    log = root / "data" / "updater_runtime_start.log"
-    log.parent.mkdir(parents=True, exist_ok=True)
-    handle = log.open("a", encoding="utf-8")
-    flags = 0
-    if os.name == "nt":
-        # CREATE_NO_WINDOW keeps the restart invisible without DETACHED_PROCESS.
-        # DETACHED_PROCESS proved unreliable for the PowerShell -> Python runtime
-        # handoff on Riley's Windows host and could leave port 8765 down.
-        flags = (
-            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        )
+
+def _digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _invalidate_python_bytecode(root, paths):
+    # Timestamp/size-based .pyc files can still load incoming code after a
+    # byte-identical source rollback. Remove only caches of managed Python files.
+    for rel in paths:
+        source = _target(root, rel)
+        if source.suffix != '.py':
+            continue
+        caches = [source.with_suffix('.pyc'), source.with_suffix('.pyo')]
+        cache_dir = source.parent / '__pycache__'
+        _target(root, cache_dir.relative_to(root).as_posix())
+        if cache_dir.exists():
+            caches.extend(path for path in cache_dir.iterdir()
+                          if path.name.startswith(source.stem + '.') and path.suffix in {'.pyc', '.pyo'})
+        for cache in caches:
+            _target(root, cache.relative_to(root).as_posix()).unlink(missing_ok=True)
+
+
+def _read_object(path):
     try:
-        if ps1.is_file():
-            cmd = [
-                "powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", str(ps1),
-            ]
-        elif bat.is_file():
-            cmd = ["cmd.exe", "/d", "/c", str(bat)]
-        else:
-            cmd = ["cmd.exe", "/d", "/c", str(fallback)]
-        env = os.environ.copy()
-        env["ULTRON_FORCE_RESTART"] = "1"
-        subprocess.Popen(
-            cmd,
-            cwd=str(root),
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=handle,
-            stderr=subprocess.STDOUT,
-            creationflags=flags,
-            close_fds=True,
-        )
-    finally:
-        handle.close()
+        value = json.loads(Path(path).read_text(encoding='utf-8'))
+        if not isinstance(value, dict):
+            raise ValueError('expected object')
+        return value
+    except (OSError, ValueError) as exc:
+        raise RuntimeError('unreadable maintenance metadata: ' + Path(path).name) from exc
 
-def wait_for_runtime(timeout_seconds: int = 45):
-    deadline = time.time() + max(5, int(timeout_seconds))
-    last = None
-    while time.time() < deadline:
-        try:
-            req = urllib.request.Request(
-                "http://127.0.0.1:8765/api/health",
-                headers={"User-Agent": USER_AGENT, "Cache-Control": "no-cache"},
-            )
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            if bool(payload.get("ok")):
-                print(
-                    "      Runtime health verified:",
-                    payload.get("mode"),
-                    "/",
-                    payload.get("model"),
-                )
-                return payload
-            last = f"health response not OK: {payload}"
-        except Exception as exc:
-            last = str(exc)
-        time.sleep(0.5)
-    raise RuntimeError(
-        "updated ULTRON did not become healthy on port 8765 after restart; "
-        f"last probe: {last or 'no response'}"
-    )
+
+def _relative(value):
+    rel = Path(value)
+    if not value or rel == Path('.') or '\\' in value or ':' in value or rel.is_absolute() or '..' in rel.parts or any(ord(c) < 32 for c in value):
+        raise RuntimeError('unsafe update path')
+    return rel
+
+
+def _target(root, relative):
+    rel = _relative(relative)
+    path = Path(root)
+    for part in rel.parts:
+        path = path / part
+        if path.is_symlink():
+            raise RuntimeError('symlink in update path: ' + relative)
+    return path
+
+
+def _atomic_json(path, value):
+    path = Path(path)
+    tmp = path.with_name(path.name + '.tmp')
+    if path.is_symlink() or tmp.is_symlink():
+        raise RuntimeError('symlink in maintenance metadata')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tmp.open('w', encoding='utf-8') as stream:
+        json.dump(value, stream, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
+def _assert_idle_state(root):
+    ports = {8765, int(os.environ.get('ULTRON_PORT', '8765'))}
+    if any(_port_open(port=port) for port in ports):
+        raise RuntimeError('update requires a stopped runtime; listener is present')
+    state = root / 'data/state.json'
+    if state.exists():
+        data = json.loads(state.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or not isinstance(data.get('missions', []), list):
+            raise RuntimeError('invalid runtime state; maintenance cannot establish idle')
+        for mission in data.get('missions', []):
+            if not isinstance(mission, dict):
+                raise RuntimeError('invalid mission state')
+            if (mission.get('status') == 'RUNNING' or mission.get('step_in_progress') or mission.get('active_agent')
+                    or any(step.get('status') == 'RUNNING' for step in mission.get('steps', []) if isinstance(step, dict))):
+                raise RuntimeError('active mission blocks maintenance')
+    db = root / 'data/automation.sqlite3'
+    if db.exists():
+        with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=1)) as con:
+            if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='jobs'").fetchone():
+                raise RuntimeError('unrecognized automation database; maintenance cannot establish idle')
+            if con.execute("SELECT 1 FROM jobs WHERE state IN ('STARTING','RUNNING') LIMIT 1").fetchone():
+                raise RuntimeError('active automation job blocks maintenance')
+
+
+def _assert_idle(root):
+    try:
+        _assert_idle_state(root)
+    except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
+        raise RuntimeError('maintenance cannot establish idle from local state: ' + type(exc).__name__) from exc
+
+
+@contextmanager
+def maintenance(root):
+    root = Path(root).resolve()
+    _target(root, 'data/runtime.singleton.lock')
+    lock = RuntimeSingletonLock(root / 'data/runtime.singleton.lock', allow_update_marker=True)
+    try:
+        _assert_idle(root)
+        _ACTIVE_MAINTENANCE.add(root)
+        yield
+    finally:
+        _ACTIVE_MAINTENANCE.discard(root)
+        lock.release()
+
+
+def _require_maintenance(root):
+    if Path(root).resolve() not in _ACTIVE_MAINTENANCE:
+        raise RuntimeError('application mutation requires the maintenance lock')
+
+
+def _application_files(source):
+    result = []
+    for path in sorted(Path(source).rglob('*')):
+        if path.is_symlink():
+            raise RuntimeError('update source contains a symlink')
+        if path.is_file():
+            rel = path.relative_to(source)
+            if not excluded_relative(rel):
+                result.append(rel.as_posix())
+    return result
+
+
+def _verify_application_baseline(root, files):
+    manifest = _target(root, 'data/' + SOURCE_MANIFEST)
+    if manifest.exists():
+        data = _read_object(manifest)
+        known = data.get('files')
+        if not isinstance(known, dict):
+            raise RuntimeError('invalid application source manifest')
+        known = {rel: sha for rel, sha in known.items() if not excluded_relative(_relative(rel))}
+        for rel in set(files) | set(known):
+            current = _target(root, rel)
+            if (rel in known and not current.exists()) or current.exists() and (not current.is_file() or known.get(rel) != _digest(current)):
+                raise RuntimeError('local application differs from verified baseline: ' + rel)
+        return known
+    if (root / '.git').exists():
+        baseline_head = _quiet_command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+        changed = _quiet_command(['git', '-C', str(root), 'diff', '--name-only', '-z', 'HEAD']).split('\0')
+        untracked = _quiet_command(['git', '-C', str(root), 'ls-files', '--others', '--exclude-standard', '-z']).split('\0')
+        tracked = _quiet_command(['git', '-C', str(root), 'ls-files', '-z']).split('\0')
+        managed = {rel for rel in tracked if rel and not excluded_relative(_relative(rel))}
+        conflicts = (set(files) | managed) & (set(changed) | set(untracked))
+        if conflicts:
+            raise RuntimeError('local application work blocks update: ' + sorted(conflicts)[0])
+        known = {rel: _digest(_target(root, rel)) for rel in managed}
+        # Hash capture must not promote an edit made after the clean-tree check
+        # into the verified baseline. A later edit is fenced by apply_update.
+        changed = _quiet_command(['git', '-C', str(root), 'diff', '--name-only', '-z', 'HEAD']).split('\0')
+        untracked = _quiet_command(['git', '-C', str(root), 'ls-files', '--others', '--exclude-standard', '-z']).split('\0')
+        conflicts = (set(files) | managed) & (set(changed) | set(untracked))
+        if conflicts or _quiet_command(['git', '-C', str(root), 'rev-parse', 'HEAD']) != baseline_head:
+            raise RuntimeError('local application work changed during baseline capture')
+        return known
+    if any(_target(root, rel).exists() for rel in files):
+        raise RuntimeError('installed application has no verified source baseline; offline migration is required')
+    return {}
+
+
+def _assert_revision_order(root, revision):
+    manifest = _target(root, 'data/' + SOURCE_MANIFEST)
+    base = _read_object(manifest).get('revision') if manifest.exists() else None
+    if base == revision:
+        return
+    if not (root / '.git').exists():
+        raise RuntimeError('revision ancestry cannot be verified without a local Git history; offline migration is required')
+    base = base or _quiet_command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+    _quiet_command(['git', '-C', str(root), 'merge-base', '--is-ancestor', base, revision])
+
+
+def recover_interrupted_update(root):
+    root = Path(root).resolve()
+    _require_maintenance(root)
+    marker = _target(root, 'data/update_transaction.json')
+    if not marker.exists():
+        return False
+    journal = _read_object(marker)
+    backup_rel = journal.get('backup')
+    if not isinstance(backup_rel, str) or not backup_rel.startswith('_update_backups/'):
+        raise RuntimeError('invalid update recovery journal')
+    backup = _target(root, backup_rel)
+    entries = journal.get('files')
+    if not isinstance(entries, list):
+        raise RuntimeError('invalid update recovery file list')
+    # Validate every recovery input and current file before changing anything.
+    for entry in entries:
+        rel = entry['path']
+        if excluded_relative(_relative(rel)):
+            raise RuntimeError('recovery journal targets preserved local state')
+        dest = _target(root, rel)
+        old = entry['old_sha256']
+        if old is not None and _digest(_target(backup, 'old/' + rel)) != old:
+            raise RuntimeError('rollback backup verification failed: ' + rel)
+        if not dest.exists() and old is not None and entry['new_sha256'] is not None:
+            raise RuntimeError('application deleted after interrupted update: ' + rel)
+        if dest.exists() and (not dest.is_file() or _digest(dest) not in {old, entry['new_sha256']}):
+            raise RuntimeError('application changed after interrupted update: ' + rel)
+    manifest = _target(root, 'data/' + SOURCE_MANIFEST)
+    previous = journal.get('previous_manifest_sha256')
+    if previous is not None and _digest(_target(backup, 'previous_manifest.json')) != previous:
+        raise RuntimeError('source manifest backup verification failed')
+    if manifest.exists() and _digest(manifest) not in {previous, journal.get('new_manifest_sha256')}:
+        raise RuntimeError('source manifest changed after interrupted update')
+    if previous is not None and not manifest.exists():
+        raise RuntimeError('source manifest deleted after interrupted update')
+    for entry in entries:
+        rel = entry['path']; dest = _target(root, rel)
+        if entry['old_sha256'] is None:
+            dest.unlink(missing_ok=True)
+        else:
+            staged = _target(backup, 'restore/' + rel)
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(_target(backup, 'old/' + rel), staged)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staged, dest)
+    if previous is None:
+        manifest.unlink(missing_ok=True)
+    else:
+        staged = _target(backup, 'restore_manifest.json')
+        shutil.copy2(_target(backup, 'previous_manifest.json'), staged)
+        os.replace(staged, manifest)
+    _invalidate_python_bytecode(root, [entry['path'] for entry in entries])
+    marker.unlink()
+    return True
+
+
+def apply_update(source, root, *, revision, validator=None):
+    source = Path(source).resolve(); root = Path(root).resolve()
+    _require_maintenance(root)
+    marker = _target(root, 'data/update_transaction.json')
+    if marker.exists():
+        raise RuntimeError('recover interrupted maintenance before another update')
+    if not re.fullmatch(r'[a-fA-F0-9]{40}|[a-fA-F0-9]{64}', revision):
+        raise RuntimeError('update requires an exact commit revision')
+    files = _application_files(source)
+    manifest = _target(root, 'data/' + SOURCE_MANIFEST)
+    baseline_manifest_sha = _digest(manifest) if manifest.exists() else None
+    known = _verify_application_baseline(root, files)
+    _assert_revision_order(root, revision)
+    backup = _target(root, '_update_backups/' + uuid.uuid4().hex)
+    backup.mkdir(parents=True)
+    entries = []
+    for rel in sorted(set(files) | set(known)):
+        dest = _target(root, rel)
+        old = known.get(rel)
+        if (_digest(dest) if dest.exists() else None) != old:
+            raise RuntimeError('application changed after baseline verification: ' + rel)
+        if old is not None:
+            saved = _target(backup, 'old/' + rel); saved.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dest, saved)
+            if _digest(saved) != old:
+                raise RuntimeError('application changed while backing up: ' + rel)
+        new_sha = None
+        if rel in files:
+            incoming = _target(backup, 'new/' + rel); incoming.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / rel, incoming)
+            new_sha = _digest(incoming)
+        entries.append({'path': rel, 'old_sha256': old, 'new_sha256': new_sha})
+    previous = _digest(manifest) if manifest.exists() else None
+    if previous != baseline_manifest_sha:
+        raise RuntimeError('source manifest changed during maintenance')
+    if previous is not None:
+        shutil.copy2(manifest, backup / 'previous_manifest.json')
+        if _digest(backup / 'previous_manifest.json') != previous:
+            raise RuntimeError('source manifest changed while backing up')
+    next_manifest = {'revision': revision, 'files': {e['path']: e['new_sha256'] for e in entries if e['new_sha256'] is not None}}
+    next_sha = hashlib.sha256(json.dumps(next_manifest, indent=2).encode('utf-8')).hexdigest()
+    journal = {'version': 1, 'revision': revision, 'backup': backup.relative_to(root).as_posix(),
+               'previous_manifest_sha256': previous, 'new_manifest_sha256': next_sha, 'files': entries}
+    # The runtime rejects this marker even if a crash releases the OS lock.
+    _atomic_json(marker, journal)
+    try:
+        _invalidate_python_bytecode(root, [entry['path'] for entry in entries])
+        for entry in entries:
+            current = _target(root, entry['path'])
+            if (_digest(current) if current.exists() else None) != entry['old_sha256']:
+                raise RuntimeError('application changed during maintenance: ' + entry['path'])
+        for entry in entries:
+            dest = _target(root, entry['path']); dest.parent.mkdir(parents=True, exist_ok=True)
+            if (_digest(dest) if dest.exists() else None) != entry['old_sha256']:
+                raise RuntimeError('application changed during maintenance: ' + entry['path'])
+            if entry['new_sha256'] is None:
+                dest.unlink()
+            else:
+                os.replace(_target(backup, 'new/' + entry['path']), dest)
+        (validator or validate)(root)
+        _atomic_json(manifest, next_manifest)
+        marker.unlink()
+    except Exception:
+        recover_interrupted_update(root)
+        raise
+    return {'revision': revision, 'files_updated': len(entries), 'backup': str(backup)}
+
+
+def _assert_runtime_protocol(root):
+    lock = root / 'engine/runtime_lock.py'
+    runtime = (root / 'runtime.py').read_text(encoding='utf-8')
+    if not lock.is_file() or 'UPDATE_MARKER_NAME' not in lock.read_text(encoding='utf-8'):
+        raise RuntimeError('legacy runtime lacks interrupted-update fencing; verified offline migration is required')
+    pin = runtime.find('RUNTIME_SINGLETON = RuntimeSingletonLock')
+    imports = runtime.find('from engine.artifacts')
+    if pin < 0 or imports < 0 or pin > imports:
+        raise RuntimeError('legacy runtime must acquire maintenance fencing before imports')
+
+
+def extract_archive(zip_path, extract):
+    with zipfile.ZipFile(zip_path) as archive:
+        for entry in archive.infolist():
+            _relative(entry.filename.rstrip('/'))
+            if stat.S_ISLNK(entry.external_attr >> 16):
+                raise RuntimeError('archive contains a symlink')
+        archive.extractall(extract)
+    dirs = [p for p in extract.iterdir() if p.is_dir()]
+    if len(dirs) != 1 or not (dirs[0] / 'runtime.py').is_file() or not (dirs[0] / 'engine/commander.py').is_file():
+        raise RuntimeError('archive lacks one complete application source tree')
+    return dirs[0]
+
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=None)
-    ap.add_argument("--no-start", action="store_true")
+    ap.add_argument('--root', default=None)
+    ap.add_argument('--no-start', action='store_true', help='updates are always offline; retained for compatibility')
+    ap.add_argument('--maintenance-protocol', choices=['1'], default='1')
     args = ap.parse_args()
-
     root = resolve_root(args.root)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup = root / "_update_backups" / stamp
-    backup.mkdir(parents=True, exist_ok=True)
-
-    print("=" * 60)
-    print("ULTRON - PYTHON GET LATEST + VALIDATE + RECOVER")
-    print("=" * 60)
-    print("INSTALL ROOT:", root)
-    print()
-
-    connector = root / "config" / "connectors.json"
-    connector_bytes = connector.read_bytes() if connector.is_file() else None
-
-    print("[1/7] Resolving private GitHub main through local Git/GitHub credentials...")
-    with tempfile.TemporaryDirectory(prefix="ultron-python-update-") as td:
-        temp = Path(td)
-        zip_path = temp / "main.zip"
-        extract = temp / "extract"
-
-        head, source_label = create_private_repo_archive(root, temp, zip_path)
-        print("      GitHub main:", head)
-        print("      Auth path:", source_label)
-
-        print("[2/7] Preparing exact repository archive...")
-        extract.mkdir()
-        with zipfile.ZipFile(zip_path) as zf:
-            zf.extractall(extract)
-        dirs = [p for p in extract.iterdir() if p.is_dir()]
-        if not dirs:
-            raise RuntimeError("downloaded repository archive contained no source directory")
-        source = dirs[0]
-        if not (source / "runtime.py").is_file() or not (source / "engine" / "commander.py").is_file():
-            raise RuntimeError("downloaded repository archive is missing required ULTRON files")
-
-        print("[3/7] Creating targeted rollback backup...")
-        backed = backup_existing(source, root, backup)
-        print(f"      Backed up {backed} application file(s).")
-
-        try:
-            print("[4/7] Overlaying latest application code while preserving local state...")
-            copied = overlay(source, root)
-            print(f"      Installed {copied} application file(s).")
-            if connector_bytes is not None:
-                connector.parent.mkdir(parents=True, exist_ok=True)
-                connector.write_bytes(connector_bytes)
-
-            print("[5/7] Validating updated Commander/runtime/frontend...")
-            validate(root)
-        except Exception:
-            print()
-            print("[ROLLBACK] Validation failed. Restoring previous application files...")
-            restore_backup(backup, root)
-            if connector_bytes is not None:
-                connector.parent.mkdir(parents=True, exist_ok=True)
-                connector.write_bytes(connector_bytes)
-            raise
-
-    print("[6/7] Stopping stale local ULTRON runtime and recovering safe failed Commander jobs...")
-    stop_local_runtime()
-    safe_requeue(root)
-
-    print("[7/7] Update validated.")
-    print("      Private-repo auth used local Git/GitHub credentials without exposing secrets.")
-    print("      Rollback backup:", backup)
-
-    if not args.no_start:
-        print()
-        print("Starting ULTRON...")
-        start_ultron(root)
-        wait_for_runtime()
+    print('ULTRON - PYTHON GET LATEST / OFFLINE MAINTENANCE')
+    with maintenance(root):
+        if recover_interrupted_update(root):
+            print('Interrupted update rolled back; inspect the preserved backup before retrying.')
+            return
+        _assert_runtime_protocol(root)
+        with tempfile.TemporaryDirectory(prefix='ultron-python-update-') as td:
+            temp = Path(td); archive = temp / 'main.zip'; extract = temp / 'extract'; extract.mkdir()
+            revision, _ = create_private_repo_archive(root, temp, archive)
+            source = extract_archive(archive, extract)
+            _assert_runtime_protocol(source)
+            result = apply_update(source, root, revision=revision)
+        print('Offline update validated:', result['revision'])
+    print('Runtime remains stopped. Review preserved local config and source compatibility before an explicit start.')
 
 if __name__ == "__main__":
     try:

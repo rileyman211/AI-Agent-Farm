@@ -6,8 +6,9 @@ echo ============================================================
 echo ULTRON - GET LATEST FROM GITHUB
 echo ============================================================
 echo One canonical updater. No new version folder is required.
-echo This preserves local state, validates Commander/LIVE MONEY,
-echo rolls application files back if validation fails, and restarts ULTRON.
+echo Offline maintenance only: the runtime must already be stopped.
+echo Local configuration and checkpoints stay unchanged.
+echo Application updates require a verified source baseline and revision history.
 echo.
 
 rem Resolve the real ULTRON install. Prefer the canonical ULTRON_CURRENT
@@ -57,45 +58,13 @@ if not defined PYTHON_CMD (
 set "PYUPDATER=%INSTALL_ROOT%\ULTRON_GET_LATEST_PYTHON.py"
 
 if not exist "%PYUPDATER%" (
-  echo [BOOTSTRAP] Recovering Python updater from private GitHub repo...
-  set "PYUPDATER_TMP=%PYUPDATER%.tmp"
-  del /q "%PYUPDATER_TMP%" >nul 2>nul
-
-  where git >nul 2>nul
-  if not errorlevel 1 if exist "%INSTALL_ROOT%\.git" (
-    git -C "%INSTALL_ROOT%" fetch --quiet origin main >nul 2>nul
-    if not errorlevel 1 (
-      git -C "%INSTALL_ROOT%" show FETCH_HEAD:ULTRON_GET_LATEST_PYTHON.py > "%PYUPDATER_TMP%" 2>nul
-      if not errorlevel 1 if exist "%PYUPDATER_TMP%" move /y "%PYUPDATER_TMP%" "%PYUPDATER%" >nul
-    )
-  )
-
-  if not exist "%PYUPDATER%" (
-    where gh >nul 2>nul
-    if not errorlevel 1 (
-      gh api -H "Accept: application/vnd.github.raw+json" "repos/rileyman211/AI-Agent-Farm/contents/ULTRON_GET_LATEST_PYTHON.py?ref=main" > "%PYUPDATER_TMP%" 2>nul
-      if not errorlevel 1 if exist "%PYUPDATER_TMP%" move /y "%PYUPDATER_TMP%" "%PYUPDATER%" >nul
-    )
-  )
-
-  if not exist "%PYUPDATER%" (
-    echo [FAILED] Could not recover updater from the private GitHub repo.
-    echo Sign in once with Git Credential Manager or GitHub CLI ^(gh auth login^), then rerun.
-    del /q "%PYUPDATER_TMP%" >nul 2>nul
-    pause
-    exit /b 2
-  )
-)
-
-findstr /C:"PYTHON GET LATEST" "%PYUPDATER%" >nul
-if errorlevel 1 (
-  echo [FAILED] Python updater failed sanity check.
-  pause
-  exit /b 3
+  echo [BLOCKED] The local maintenance updater is missing.
+  echo Read docs\LOCAL_LAUNCHER_SAFETY.md for verified offline migration.
+  exit /b 2
 )
 
 set "ULTRON_INSTALL_ROOT=%INSTALL_ROOT%"
-%PYTHON_CMD% "%PYUPDATER%" --root "%INSTALL_ROOT%"
+%PYTHON_CMD% "%PYUPDATER%" --root "%INSTALL_ROOT%" --maintenance-protocol 1 --no-start
 set "EXITCODE=%ERRORLEVEL%"
 
 if not "%EXITCODE%"=="0" (
@@ -107,6 +76,6 @@ if not "%EXITCODE%"=="0" (
 )
 
 echo.
-echo [SUCCESS] Latest ULTRON validated and restart requested.
+echo [SUCCESS] Offline maintenance completed. The runtime remains stopped.
 timeout /t 2 /nobreak >nul
 exit /b 0
