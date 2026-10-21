@@ -30,7 +30,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py`, `tests/test_watchdog_review_coverage.py` | Removed host-fabricated coverage in buyer scout and application QA; 11 real-engine regressions preserve raw/step/lineage evidence, reject empty/partial coverage and retain valid empty-result handling; 50 focused tests pass |
 | ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and live provider/account acceptance remain ENG-014 |
 | ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
-| ENG-008 | Every plan must map to implemented, tested acceptance criteria | Plan manifest below and checkpoint hashes | Inventory is complete for current docs directory; individual semantic reviews remain pending unless explicitly evidenced |
+| ENG-008 | Every plan must map to implemented, tested acceptance criteria | Plan manifest below and checkpoint hashes | Docs, execution configuration, root entrypoints and engineering tools are now fingerprinted in the checkpoint; individual semantic reviews remain pending unless explicitly evidenced |
 | ENG-009 | Evidence-to-artifact-to-approval-to-packaging must work end to end | Existing core engine, connectors, provenance, approval, artifact and supervisor suites | Establish prepared full-suite baseline and preserve truth gates; real external outcomes require separate evidence |
 | ENG-010 | A rejected service-offer draft must return to production | `config/workflows/service_offer_factory.json`, real-engine regression in `tests/test_workflow_contracts.py` | Fixed `on_revise: build`; rejection no longer routes toward SHIPPING or an impossible approval state |
 | ENG-011 | Recovery must execute repaired source, not merely observe new bytes | `engine/source_identity.py`, `runtime.py`, `engine/agent_supervisor.py` pin loaded source and compare canary versions | Fixed: stale Python/workflow/pack caches defer canaries; old COMPLETE/FAILED outcomes cannot validate a newer repair. 18 focused tests include actual startup subprocesses for boot normalization and source-edit races; 715 integrated tests pass |
@@ -41,8 +41,12 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-016 | Startup must preserve existing paused demand schedules and their bootstrap boundary | `_ensure_etsy_demand_lane` / `_ensure_service_demand_lane` in `runtime.py`; real queue + extracted startup-function regressions | Fixed: disabled stored schedules remain disabled and produce no bootstrap job; this also avoids bypassing or failing on active quarantine holds |
 | ENG-017 | Unknown connector outcomes must not replay, and receipts must survive bridge/queue crashes | `engine/connector_work.py`, hash-bound `OutreachConnectorBridge`, runtime reconcile endpoint, `tests/test_connector_work.py` | Fixed: uncertainty fencing, immutable receipt journal/completion, explicit no-action retry evidence, legacy retry fencing and transactional handoff/lease claims. 23 new SQLite regressions and 53 focused tests pass; 750 broad tests pass |
 | ENG-018 | Payment-link and settlement replay must repair every local projection before fulfillment | `engine/payment_connector.py`, `engine/payment_router.py`, `tests/test_payment_connector.py` | Repaired identical-link replay, cash payment/status projection, legacy APPLIED repair and idempotent queue recovery; reject conflicting or reused payment evidence, nonfinite amounts and non-boolean live flags. Real provider/account validation remains separate |
+| ENG-019 | Canary completion must not absorb newer distinct failure evidence or duplicate interrupted launches | `engine/agent_supervisor.py` freezes fingerprint/job-ID evidence before enqueue; `engine/queueing.py` provides durable idempotency lookup; `tests/test_supervisor_canary_evidence.py` | Reproduced false recovery with real SQLite; new evidence invalidates the attempt durably, holds stay owned, legacy evidence fails closed, and an interrupted queue commit is adopted before a newer attempt |
+| ENG-020 | Repair launchers must honor the active production model policy | `config/swarm.json:model_policy` pins 8b; `ULTRON_COMPLETE_ENGINE_SYNC_AND_RUN.bat:134`, `ULTRON_SYNC_CONFIG_AND_RESUME.bat:111`, `ULTRON_FIX_LOCAL_CASH_QUEUE.bat:23` still select/require 1.7b | Verified source drift; next audit invocation paths and legacy guards before repair. No launcher or model pull executed; installed behavior remains unverified |
 
 ## Verification evidence
+
+- Canary evidence milestone: **798 broad tests passed in 35.704 seconds**; **64 focused tests passed in 4.050 seconds**, including 15 new real-SQLite acceptance cases. A disposable copy of previous source `d44b1d8` reproduces seven failures across eight selected cases with no errors. The simulated HTTP/runtime smoke passed in **3.356 seconds**, with child reaping and temporary-state removal. Dashboard/checkpoint bytes were preserved during testing.
 
 - Payment recovery milestone: **782 broad tests passed in 36.460 seconds**; the production modules stayed unchanged while one final real-store reconstruction test was added. The final focused run passed **54 tests in 0.240 seconds**, including all **33 new payment regressions**. Five projection failures reproduce against prior source `a687fe5` in a disposable copy. The real-store case rebuilds cash, queue, state, registry, router and bridge, then reconciles twice while retaining one durable QUEUED job. Checkpoint/dashboard bytes were preserved across the broad suite.
 
@@ -63,9 +67,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the settlement-recovery continuation in 3.396 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the canary-evidence continuation in 3.356 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 782 passing tests in 36.460 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/settlement-recovery-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 798 passing tests in 35.704 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/canary-evidence-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -171,6 +175,7 @@ or live-provider performance.
 | Persist remediation/source payload when the queue window expires | SQLite quarantine payloads and remediation JSON; aged-out-source regression | Covered locally; files and queue state provide evidence rather than agent claims |
 | Execute a repair before treating canary completion as recovery proof | Startup/loaded fingerprints and version-aware lifecycle, ENG-011 | Full idle restart required; 18 focused tests and the 715-test integration suite pass |
 | Reopen a resolved quarantine only for a new distinct failed job | `resolved_failure_count` and distinct-failure regression | Covered locally; historical scans must not reactivate it |
+| A canary may validate only failure identities known before dispatch | Durable `canary_baseline_json`, sticky new-ID invalidation and queue idempotency lookup; `tests/test_supervisor_canary_evidence.py` | ENG-019 covers restart, same-cycle completion, equal counts, reclassification, legacy migration and interrupted launches; schedule holds cannot be transiently released on rejection |
 | Keep auth, external actions, approval and payment gates authoritative | `_classify` / human-gate regression, unchanged host QA and approval tests | Local recovery cannot authorize external work |
 | Report yield without claiming submissions or revenue | `engine/agent_yield.py`, `tests/test_agent_yield.py` | Queue/artifact readiness only; external outcomes remain unknown |
 
@@ -237,3 +242,46 @@ case was added after the broad suite; production code did not change. Details an
 local report paths are recorded in the checkpoint. Legacy duplicate observations
 through the direct reconciliation helper remain a later audit item; connector
 reconciliation uses the guarded payment observation path.
+
+
+## Payment recovery saved milestone
+
+[PR #46](https://github.com/rileyman211/AI-Agent-Farm/pull/46) merged as `d44b1d833953de73451a013c3e022d30d1d6e90c`. Its tree matches reviewed head `506b00f6822dbef101d2dffc495d97d80d857086` exactly. The broad suite passed 782 tests; the final focused run also verifies the additional real-store reconstruction case. The next local branch is `codex/ultron-canary-failure-audit-20261021`, beginning with distinct failure observations arriving during a successful canary. Post-merge branch/checkpoint bookkeeping stays local until the next meaningful code backup.
+
+
+## Canary failure-evidence acceptance
+
+The prior supervisor refreshed `failure_count` before accepting a COMPLETE canary,
+then copied that total into `resolved_failure_count`. A distinct new failure during
+the attempt could therefore be treated as repaired, releasing its schedule hold.
+
+The supervisor now freezes the eligible failed-job identities and loaded fingerprint
+before enqueue. Later IDs invalidate that baseline durably, including equal-count
+replacement and jobs reclassified into the signature. Reclassifying a newer failure
+away cannot erase the invalidation. The attempt stays tracked while its job is open;
+terminal rejection preserves the hold and consumes its attempted version until a
+newer repair is loaded. Legacy or malformed baselines cannot authorize release.
+
+A queue commit before the supervisor launch-state write is recovered by its exact
+versioned idempotency key. The supervisor adopts that job before dispatching another
+version, and reads a known canary directly if it leaves the bounded snapshot window.
+The tests use isolated real queue/supervisor SQLite stores, inert engines and no
+workers, models or external actions. A due scheduler is probed inside the release
+window to verify that invalidated attempts never briefly resume the lane.
+
+
+## Execution-source inventory beyond documentation
+
+The checkpoint now also fingerprints 190 tracked execution/configuration and handoff sources in `execution_spec_inventory`. Inventory is not semantic acceptance or authorization to run a historical strategy.
+
+| Source category | Count / purpose | Next acceptance |
+| --- | --- | --- |
+| Manual GitHub workflow definitions | 9 | Inventoried; requirement and invocation mapping pending |
+| Root Windows/Python/PowerShell launch, update, mode and compatibility entrypoints | 85 | Inventoried; requirement and invocation mapping pending |
+| Research inbox, historical targets and launch checklist | 3 | Inventoried; requirement and invocation mapping pending |
+| Configuration, model/permission policies, pack briefs and operational ledgers | 45 | Inventoried; requirement and invocation mapping pending |
+| Executable agent-stage workflows | 23 | Inventoried; requirement and invocation mapping pending |
+| Runner role prompts and commander instructions | 2 | Inventoried; requirement and invocation mapping pending |
+| Cloud acceptance, guarded migrations and engineering tools | 23 | Inventoried; requirement and invocation mapping pending |
+
+Canonical source chain inspected: `ULTRON_ONE_CLICK_WINDOWS.bat` → `ULTRON_LIVE_WINDOWS.bat` → `launch_local_ollama_farm_windows.ps1`; updater `ULTRON_GET_LATEST_WINDOWS.bat` → `ULTRON_GET_LATEST_PYTHON.py`. `ULTRON_UPGRADE_WINDOWS.bat` identifies itself as a compatibility alias. ENG-020 records the verified 1.7b/8b drift in other repair scripts. Invocation reachability and installed changes require separate evidence. Historical opportunity documents and paused revenue/job/marketing lanes remain inactive.

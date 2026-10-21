@@ -23,13 +23,30 @@ When that happens ULTRON:
 3. writes a remediation record under `data/agent_remediation/<signature>.json`;
 4. fingerprints workflow-affecting source/config files;
 5. waits for a changed fingerprint to be loaded by a safely restarted runtime;
-6. launches exactly one canary job for that loaded version using the persisted source payload;
+6. freezes the observed failure job identities for that version, then launches exactly one canary using the persisted source payload;
 7. keeps the lane quarantined if the canary fails/cancels/skips;
-8. releases that signature's hold when its canary completes; schedules resume only after every hold clears and no later operator pause revoked restoration.
+8. releases that signature's hold when its canary completes without newer failure evidence; schedules resume only after every hold clears and no later operator pause revoked restoration.
 
 The original failed job does not have to remain in the recent queue window because the supervisor persists the source params, inputs, priority, agent/stage and failure signature in `data/agent_supervisor.sqlite3`.
 
 A resolved quarantine reopens only after a **new distinct failed job** with the same signature appears. Re-scanning old historical failures cannot reopen it.
+
+Canary success covers only the distinct failure job IDs known before enqueue. The
+supervisor persists this baseline before touching the queue. A new eligible job ID
+for the same signature invalidates that attempt, even if the total failure count
+stays the same or the job later changes classification. Invalidation survives
+restart. The open canary remains tracked until terminal; its completion cannot
+release the hold or certify those newer failures. Another loaded source/config
+repair is required before a fresh canary can validate recovery.
+
+If a crash interrupts the supervisor after the queue commits, it adopts the same
+durable job by its versioned idempotency key before considering another attempt.
+An older open job must finish before a newer loaded repair can be canaried. A
+recorded canary remains inspectable after it leaves the bounded queue snapshot.
+Legacy running canaries without a persisted baseline, or with malformed evidence,
+cannot reopen schedules. Terminal rejection consumes that attempted version; a
+newer loaded repair can establish fresh evidence. Remediation packets and
+`CANARY_EVIDENCE_REJECTED` / `CANARY_ADOPTED` events expose these decisions.
 
 Python source, workflows, agent definitions, workflow packs and the other fingerprinted
 configuration participate in recovery identity. Startup pins the source/configuration
@@ -140,6 +157,10 @@ Real SQLite queue/supervisor integration, including shared holds, operator inten
 concurrent pause, restart, release failure, migration and startup behavior:
 
 `python -m unittest tests.test_schedule_quarantine_holds tests.test_automation -q`
+
+Canary evidence, restart, interrupted launch, migration and snapshot-window acceptance:
+
+`python -m unittest tests.test_supervisor_canary_evidence -q`
 
 The manually dispatched direct-employer yield workflow also includes Supervisor tests in:
 

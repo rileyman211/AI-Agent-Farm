@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-settlement-recovery-20261021",
+  "engineering_branch": "codex/ultron-canary-failure-audit-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T16:25:57.064308+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T17:22:03.027069+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -117,15 +117,21 @@
       "id": "ENG-018",
       "change": "Repair every payment-link/settlement projection after split writes; validate exact finite payment evidence and one-case binding before paid fulfillment",
       "verification": "33 new payment acceptance tests; 54 focused tests pass in 0.240s; broad suite 782 tests passes (32 new cases included), followed by one added real cash/queue full-reconstruction test; 5 baseline failures reproduced against prior source; simulation smoke passes and cleans up"
+    },
+    {
+      "id": "ENG-019",
+      "change": "Bind each canary to pre-enqueue failure identities, persist sticky invalidation, preserve holds on rejected/legacy evidence, and adopt interrupted queue commits before another version dispatches",
+      "verification": "15 new real-SQLite acceptance tests; 64 focused tests pass in 4.050s; all 798 broad tests pass in 35.704s; 7 failures reproduce against previous source; bounded simulation smoke passes with reaping/cleanup"
     }
   ],
-  "current_item": "Verified ENG-018 payment-link and settlement recovery ready for one batched code backup",
+  "current_item": "Verified ENG-019 canary failure-evidence milestone ready for one batched code backup",
   "next_actions": [
-    "Audit supervisor failures arriving during a successful canary; reproduce any case where new distinct failures are incorrectly resolved, then repair and verify recovery",
-    "ENG-014: trace an authorized external connector lease consumer, provider/account identity and real receipt validation without executing business actions",
-    "Expand plan inventory beyond docs and map each requirement to implementation and end-to-end acceptance",
+    "ENG-020: trace legacy repair-launcher reachability/guards against the qwen3:8b production policy; reproduce stale 1.7b model selection and repair without running Windows or pulling models",
+    "Audit effective role prompt, stage instructions, pack brief and specialized worker assignment/model/permissions across configured lanes",
+    "ENG-014: trace authorized external connector lease consumer, account identity and real receipt validation without executing business actions",
     "Audit payment handoff request-hash/account binding and legacy direct reconciliation before expanding live acceptance",
-    "Verify Windows-only installation/bridge when needed and reachable; cloud work remains independent"
+    "Trace canonical updater preservation rules into loaded runtime identity; keep Windows installation acceptance separate from cloud source/testing",
+    "Map inventoried document/config/entrypoint requirements to implementation and end-to-end acceptance; do not reactivate historical business strategies"
   ],
   "pending_remote_calls": [],
   "plan_inventory": [
@@ -136,8 +142,8 @@
     },
     {
       "path": "docs/AGENT_SUPERVISOR.md",
-      "sha256": "47adc925daf796cc348308ff53580d5895a0f0bf1b30ca842f87e25f99c3b666",
-      "review_status": "local_supervision_requirements_traced_shared_holds_verified_live_runtime_unverified"
+      "sha256": "91b4a27b7ae8d2b628eee812e3733cb38e642db45de921742fc04a57a0d586dd",
+      "review_status": "local_supervision_shared_holds_and_canary_evidence_verified_live_runtime_unverified"
     },
     {
       "path": "docs/APPLICATION_CONVERSION.md",
@@ -363,18 +369,18 @@
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
     "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 782,
+    "tests_run": 798,
     "result": "PASS",
-    "duration_seconds": 36.46,
+    "duration_seconds": 35.704,
     "network_enabled_for_loopback_tests": true,
     "windows_batch_execution": "not_verified_on_linux",
     "syntax_checks": "Changed Python modules compile; git diff --check passes",
-    "local_log_path": "/workspace/ultron-test-results/settlement-recovery-suite.log",
-    "post_suite_test_only_fix": "Added one real ActiveCash/AutomationQueue reconstruction acceptance case after broad suite; final 54-test focused run includes it; production bytes unchanged"
+    "local_log_path": "/workspace/ultron-test-results/canary-evidence-suite.log",
+    "post_suite_test_only_fix": null
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "a687fe5930de50c737f0631166c4f9b346320d47",
+  "last_verified_engineering_commit": "d44b1d833953de73451a013c3e022d30d1d6e90c",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -385,7 +391,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "local_engineering",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-connector-recovery-20261021",
+  "last_engineering_branch": "codex/ultron-settlement-recovery-20261021",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -419,24 +425,24 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.396,
+    "duration_seconds": 3.356,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
-    "local_report_path": "/workspace/ultron-test-results/settlement-recovery-smoke.json",
+    "local_report_path": "/workspace/ultron-test-results/canary-evidence-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/45",
-    "pull_request_number": 45,
-    "head_sha": "51e3490ad56a64dc19f1a9f824cf312abe86af76",
-    "merged_commit_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
-    "engineering_branch": "codex/ultron-connector-recovery-20261021",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/46",
+    "pull_request_number": 46,
+    "head_sha": "506b00f6822dbef101d2dffc495d97d80d857086",
+    "merged_commit_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+    "engineering_branch": "codex/ultron-settlement-recovery-20261021",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
+  "branch_base_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -448,6 +454,12 @@
       "id": "ENG-007",
       "status": "device_specific_acceptance_unverified",
       "evidence": "Installed Windows runtime/bridge not inspected during cloud-only work; no deployment claim"
+    },
+    {
+      "id": "ENG-020",
+      "status": "verified_source_model_policy_drift_invocation_audit_pending",
+      "evidence": "config/swarm.json pins qwen3:8b and rejects 1.7b eviction/swap; legacy COMPLETE_ENGINE_SYNC_AND_RUN, SYNC_CONFIG_AND_RESUME and FIX_LOCAL_CASH_QUEUE BAT files still select/require qwen3:1.7b",
+      "next_action": "ENG-020: trace legacy repair-launcher reachability/guards against the qwen3:8b production policy; reproduce stale 1.7b model selection and repair without running Windows or pulling models"
     }
   ],
   "focused_verification": {
@@ -496,34 +508,1192 @@
       "baseline_report": "/workspace/ultron-test-results/eng014-payment-baseline.json",
       "local_log_path": "/workspace/ultron-test-results/settlement-recovery-focused.log",
       "real_store_reconstruction": "ActiveCashEngine, WorkflowPackRegistry, AutomationQueue, StateStore, PaymentCloseRouter, PaymentConnectorBridge; no workers or provider actions"
+    },
+    "canary_evidence": {
+      "tests": 64,
+      "new_sqlite_regressions": 15,
+      "result": "PASS",
+      "seconds": 4.05,
+      "baseline_tests": 8,
+      "baseline_failures": 7,
+      "baseline_errors": 0,
+      "baseline_ref": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+      "baseline_report": "/workspace/ultron-test-results/supervisor-canary-evidence-baseline.json",
+      "local_log_path": "/workspace/ultron-test-results/canary-evidence-focused.log",
+      "real_store_acceptance": "Actual supervisor/queue/state/registry SQLite fixtures; inert engine, no workers or provider actions; scheduler release-window probe"
     }
   },
   "verified_source_sha256": {
     "engine/connector_work.py": "ae291acb7f2ab526d2a8fe1231a08c269a64fcc5fcc2756eee4bf638e3335f5d",
     "engine/outreach_bridge.py": "f5189aa25e076fe6e61a4f794c7fb736ca7ae631631e6524ffe88191792cf1d3",
     "runtime.py": "7f69937d8eea100846575a3ac6c0d93dd8a74c2d5f618ed988ad98a989ab8fae",
-    "engine/queueing.py": "d19302b47678fa4a3155f13137830d99e0d4eae90900d5004620204495ea1b17",
-    "engine/agent_supervisor.py": "163fba78d7e8e03b072a384e6b6c03831c3260755011f76cfac53099bcf2d1ea",
+    "engine/queueing.py": "8c374d8a61a0844d91ccf37cac3eb87ee93b00bd9c2df2e36e93e1f50fdf873b",
+    "engine/agent_supervisor.py": "8c3522ea4f3c31be5cbbd06bdca242c0fc9e84b9eebbb1b1ddbb849dd55d9559",
     "engine/runner.py": "79b0db6be1b8dadd94af63e5346cffadc01ffd01b6327200ade28a6d59d6d069",
     "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
     "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
     "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
-    "tests/test_payment_connector.py": "b3e96ffc15c44dfc5de031fdf8c9c624775f1e2ea8d0c14eccf985c04f49476e"
+    "tests/test_payment_connector.py": "b3e96ffc15c44dfc5de031fdf8c9c624775f1e2ea8d0c14eccf985c04f49476e",
+    "tests/test_supervisor_canary_evidence.py": "fa5f686ce0b5f4f8da63d13279b8e9e3df4b0169ccaaeca549adc19ba2195282"
   },
   "remote_revision_check": {
-    "main_sha": "a687fe5930de50c737f0631166c4f9b346320d47",
+    "main_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
     "method": "single git ls-remote before batched backup",
     "continuation_branch_existed": false
   },
   "review_evidence": {
-    "mode": "Independent payment acceptance and production diff review plus root inspection; no blocking findings",
-    "focused_tests": 54,
+    "mode": "Independent real-SQLite canary acceptance and production diff review plus root inspection; no blocking finding in intended single-supervisor lifecycle",
+    "focused_tests": 64,
     "github_actions_dispatches": 0,
     "auxiliary_review_available": true,
     "limitations": [
-      "Legacy direct reconcile helper duplicate-reference defense remains for later audit; runtime connector reconciliation uses guarded record_payment_observed",
-      "Provider/account identity and actual receipts not independently verified"
+      "No live Windows deployment or model-provider performance verified",
+      "Quarantine evidence is observed local job state, not business outcomes"
     ]
   },
-  "last_merged_commit_sha": "a687fe5930de50c737f0631166c4f9b346320d47"
+  "last_merged_commit_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+  "execution_spec_inventory": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "89717f0f52ea1fc8845b48cae9d6153ec93904aaf579fd85c46375b440e6afb4",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/conversion_reconciliation_ci.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "6bc8def65501699c8d248804dbe58db3041e05846d8bc59a964385f0086d4bbc",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/direct-employer-yield.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "eddf17639718d627aaa1fc42cab5723a763b928aa32224b93b18313764fcbab8",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/export_snapshot.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "105345c5d098cc949e0303600b21a23f6e4a066610aad6e0f44f274f4fdb562d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/first-cash-bridge-ci.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "11c795d2a6b80940b6586a2c484b249a15df2b154057143c1ffc04bab5d6cda7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/offline_hotfix.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "676a8231538329c5f6d7e3cfdeb05d31fa6c4dcfa6b032c5cb90b90c9ee75387",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/publish_buyer_zip.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "b8c9c09db6f373beb767600d13b6f43a3c2d0f878b6226f850653a7fdee29b83",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/short-video-media-ci.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "0605e02be2c66efba338eb70f7f71fcdf8a021249c8806a9950ba3241d20b6f5",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": ".github/workflows/swarm_v1.yml",
+      "kind": "manual_github_workflow",
+      "sha256": "86f6cda6a31a8b323554563d6d36ff8cb91f67a44ab1ce420cd9ad0a90fdd54b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_APPLICATIONS_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "34c7202fcc60ab8e1e8a13b419d630ee1351dc5ea2bac9cf3f52524d1734a4ba",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_APPLY_NOW_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "e7460863719920554fdc686921c6875f3b95909e68473382547534979b6ac47a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_CHAT_CONTROL_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "72f2a4d3144362aa91f3cee3aa5f2a1aff1e12a95e3c04ef111f008aaa63f17b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_CHAT_CONTROL_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7fd185a2c04cd59f01932e2a4ec6ae9bf60aa53c19f555b54f06faf8199402d7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_CLEAN_BRIDGE_RESET_V2.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "1446466578c0d6dd62df604baa697141c5a58d93cb823a90f7f9cdacb14fbff8",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_CLEAN_OLD_BUILDS_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "e6f18d2e275152a397a7cf319b3c7d4d806cad1fb211ec4970c28cb61eac029c",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_CLEAN_OLD_BUILDS_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "5fbea8f6dfa2997419cc4f0890b9f8d64bebf27c6fefcc9100912bf22bd1fd27",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_COMPLETE_ENGINE_SYNC_AND_RUN.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "65688b2061fab5fa103c2afa5ddd7977b394e86848228e1038333f6a9b7fcb5d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_DIRECT_LOCAL_OLLAMA_REPAIR_AND_RUN.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "6f00f3aae1ef355362b4d79ab3c52cb5c9fa5d743e17b82d87b3e6ade6b896bc",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FAST_LOCAL_BRAIN_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "5e601acdf431d214142d9ea7d7d3fa4498094f888f76a015e9822316e321dc08",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FAST_LOCAL_BRAIN_WINDOWS_V2.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "0e267c7bf2b4e00225b7a1c7a1e52452a411a708c2caf93623af997fe7bb43c3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "2edca5c63f953f2b7ddda137776c42d564ced0cc63598143915788a1539b9381",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "c8e9bf5acd708b73770c72a264517584cd469c7ee5f2aefebd168d94b6ce74b9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIX_COMMANDER_OLLAMA_ROUTE.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "21f497fcc2d7950b42b6f6f25708cd5186fdf9e9e6a94008fdd87dcdc957c494",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIX_LOCAL_CASH_QUEUE.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "349152d7a456bcc94b2158ddf61775fcd470ed9b3bf84b0db3500c1373ff2419",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIX_STARNET_401_AND_RUN.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "94c196d29194f4fafa560e8d2d1fdbce9735b9528ffde6fee2189c5c37a47946",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIX_TWILIO_TRIAL_NUMBER_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "784e69b332dc7665e34ae5d9d3cc12177f644fd233ab608830548bc2326cd2a9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FIX_TWILIO_TRIAL_NUMBER_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "6e14cac3082c0d7101b27906de9e0a72983a289c0b3ada25ceda9b0503b4c18b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FORCE_LOCAL_OLLAMA_FARM.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "cdcec08d1cf008f28f12c20d03680f580b3af180a14754400912dba46eb8e345",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_FREE_LOCAL_BRAIN_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "645456ef670c45d1110e01d781adc88ac09447f37d8751a85f7d13838169063a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GET_LATEST_PYTHON.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "b8945d0a3a00225f378dc2800fa67b51dde0fca0b75af03b87d83535aa425ad0",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GET_LATEST_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "d13748cc571b8034e19ce6e4964f26caab80bd318c623f8427cc78bf638aac90",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GET_LATEST_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "5b775d2d99e1560e1bfab1e5847f9306607f6c167aa550bc4f22b4b8b71a843f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GITHUB_REMOTE_CONTROL_INSTALL_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "e8b00439796cf278c6828d35984c7306475e18f33ab866ec121d46d9b2d84159",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GITHUB_REMOTE_CONTROL_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "fabd68106efa15aebceadc312f45d7b0317d6433628cc29e428bc7f15fd73796",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_GITHUB_REMOTE_CONTROL_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7c361d329c09f68d226d7d5a053e0dbc6e6dbe8ecf3ce6b162ee92c3ee8ed017",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_LIVE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "d2477c8804cd2800260c09e90c1e5a8385231aefa86ffed1f48ad29b971e7606",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_MONETIZATION_MODE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7b1b3c602c8045fc823a872ce5bd466500e7d892a18710f3980fbac9340c04b3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_MONETIZATION_MODE_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "95dfd7774df11e00b05ba453cac5b3812efe1e4ab7673ca488f47342eeda4dd4",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_ONE_CLICK_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "3a142a6a7a08e7dfa0c8d8841fe4622026da33db979a8fae3036dbac133f75e0",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_OPERATOR_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "b975852c899ec668642839f32a1c4736b02f0885031ce1758d0a6bdc1a6248c4",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_OVERNIGHT_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "9294127b5444f82c7df3dea1ac3cb752ff7eb0be9a26b9fb16d12fa782ae8043",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PASSIVE_INCOME_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "b176ba8877a34488dcb1307c7382e8dbfb1d5e3c7ebd26c46782464e90f46626",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PASSIVE_INCOME_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "c3f7855bb3945738757a06c6e6ebd4d93e28cf9fc3135d2e2fe05f281383fc2b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PRICE_MARKETING_ASSET_WORKER_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "5bdf441eab8f27a00e88c639846d731d4dc671414625249035c4f69ce7a6d9f6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PRICE_MARKETING_GMAIL_OBSERVER_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "80f89b7c367213e5112e5c4b80349756568f14f3edf8662af750daa88f9bd79d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PRICE_MARKETING_ONLINE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "93ed8572e4c32fe2126d082b611a1f47a36c35262a539210ed610c6c3d39e5a3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PRICE_MARKETING_ONLINE_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "96d172428ff3dad4da1fc3c909e1a89a940706ebc2630860b489e8f473cba7ac",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PROJECT_STATUS_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "02b5bb58a7217e4b1e8a3519de4ea7754da74248625ca342688bd6aa69b142b5",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PROJECT_STATUS_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "3ed6f1d06a0b625c03a569b25bf2bd25c1f9d31e17a012f4c978d4b2f39803ca",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_PYTHON_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "042c1bd39f3e10880f0c0a529cbd52c4fd29c4dad9d41580a4309dc1c3dd663d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_RECOVER_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "fcfc6accbfa96d2baf88ced95b595bb432361373b2bd34c22617da9d144727f8",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_REMOTE_BRIDGE_WATCHDOG_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "257192c7e79ab765a46e0aaebe96b1062c72f8d089409ecb3b172d197c073cb3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_REPAIR_AND_RUN_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "68979d717a8bef1cbd8d7e24ed9179327b1c3289960db38c6ecc2a2a6c9e11a6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_REQUEUE_LATEST_SAFE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "64720d4600de8c08db4217060a5b2e4558347c357c7e5cf048de7ca7734ba798",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_RESUME_AFTER_FONT_FIX.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "f6bf3cc20136e001b13b416309b9eabd960cb875953142d5ce7af65d2102d016",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_RESUME_DIRECT_LOCAL_OLLAMA.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "85bdb2a0eb4afcd8e09ac05d85148552037321c0d66249bea4866947040cd5a0",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SETUP_STRIPE_DIRECT_SALES_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "26a2d048e9a54bfd43a895fc2092b826c8f924e9843864bf8fca4a637522bded",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SETUP_STRIPE_DIRECT_SALES_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "09bb9b748e0e5472c6ebc7a901acfe1b994d2a7fc4cb64eea51cb65c1ea972fe",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SETUP_TWILIO_SMS_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "f8d5c3de5fb6c5b5b559f80430a5dfe1b4a46b9b790116bef9ab931d1177a203",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SETUP_TWILIO_SMS_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "fe4e1786c67be02cad2eea41eea8776d8ed044d1dd903bcba676624c9ec5649b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_FIRST_BATCH_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "a24b419de6a126590597e7099f55d729f858479d23c88241a31eb0bb88634f4a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_OAUTH_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "d252d202ac6eeb3a75688bfc6d9d5d82a05cfbe0cbca237ebf30f06178dcea7f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_PUBLISH_DESK_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "70e84fc931b1ececf4a0cda5f7aac16e375d83e4ad7cbed57afa79eb0c99cb82",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_RENDER_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "bc058b30c851a4db5d09f75e92b578608011f7506cd7ecd3fdebed25605bb05f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_SOCIAL_SETUP_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "975fae9cf20fac430026246037b3f18e6455cc97e282203068884857a7bd7f54",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SHORT_VIDEO_SOCIAL_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "056c4a213dd2e65790326e23a59a44074446f070db1202e883923c79769b5e7d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SMS_WATCHER_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "37ec1958f7140e1ab5406dbd5ca6398a3505ecff086b880e71a6079c1acff90a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_START_PRICE_MARKETING_GMAIL_OBSERVER_WINDOWS.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7643cc32a8da41ba2d515b5f6d6d29ad92199f36999bf0d255ee5cfe5030327d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_START_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "cc36894289fc8000a1b63044bc7813a88c94ebdf254c8cf03e70355b9b508eba",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_STOP_MISSION_LOOPS_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "e1ccd07818fbcd2f396d8843a6a710130b322bec6123ce9d9f75c4a319bf34c0",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_STRIPE_DIRECT_SALES_WATCHER_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "013d58df93494cffe97470f42eabb945c5443c33b33d29d4f9b61f7489b7c509",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_SYNC_CONFIG_AND_RESUME.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "46e55c2daf2e310e7d586c462b77e1aa9de6d287e33d302acfbb38cafed34812",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_TONIGHT_CASH_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7c1972cd8316ddb4842869754dc81022bff05dc0e30d116a4dd886efc41fb2e1",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_TONIGHT_CASH_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "c1fd5a1fdbb0e3e7d2cad5d5652e68f95e221fd9f48378f8f2eeabc01da49923",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_UPGRADE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "6b92ec80826aa9bc533ab02073c791c438d5ee8d825fee2011a7a7c1844fc4df",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_CASH_OPERATOR_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "f77c700f34b488c4f611b1b48190ca24c76a5ec5ce2c9887337004fccaf57928",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_FINALIZE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "463d24f1c5da48d2695b3d400daffc8da87a45ea12b6234e599c1bbead5b78be",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_MODE_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "8758495ca49a29a41f2d65ac50aa2605e1080527859d926d8461ba57b09c7ab9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_MODE_WINDOWS.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "62f115817f68c350049e659a5d67511edb1f5c2dbadacc9bfaa0bac55042df3f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_STATUS_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "c8a9a1c1c6f40aa7cd4dd73719ed10193118cfb1a2aadc03880dafedcb36e1b2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_STOP_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "d54c9bcac2577cad621fe336b92c7ae5a59b767d8b6c311fad56bdb53ed40c33",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ULTRON_VACATION_WATCHDOG_WINDOWS.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "fe2cd505372e95647d2c1152db447a43493c5cfb74c5348778b7fd64cafb187f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "active_cash/CURRENT_TARGETS.md",
+      "kind": "research_or_historical_handoff",
+      "sha256": "8318ca48202f0f44135b017e232f3a15817e52685144f7c995df3227efda07ea",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "bootstrap_starnet_windows.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "6f7c377f63c5746a5448793fae508395203b116f87ddf5ae10b859f74c5fc430",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/action_recipes.json",
+      "kind": "configuration",
+      "sha256": "1aa02c4dcebbf6381992c38472cda064a25a69385f702af6b546f6d845ffff4f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/active_cash_apply_queue.json",
+      "kind": "configuration",
+      "sha256": "f9b0b44173ee1b72a98d21d4c8415b592c2bddae1df7733a75045cfdcb9ba2f9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/active_cash_offers.json",
+      "kind": "configuration",
+      "sha256": "0d15cd10a8dfb7ae76d7e8e979bb7223ca275b33421f3f19a308d5d23ccad9a0",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/agents.json",
+      "kind": "configuration",
+      "sha256": "3fc57d7323b0f64cfc10c261bfb4b967a4e2434f252c34cc36b75f680ac13809",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/application_pipeline.json",
+      "kind": "configuration",
+      "sha256": "4fd63277531fa9f450b0826dd74dc959dddca52f2a6686ad0b02e4669a3a6859",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/buyer_scout.json",
+      "kind": "configuration",
+      "sha256": "41ddba788491494ff8fdbe2852709ab2b0de8819e3026029517285079772eae5",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/connectors.json",
+      "kind": "configuration",
+      "sha256": "0c431dd74e9817e48a54521abf58942f2df23c2d6c70d72fc74dd3b85467a2fe",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/deferred_local_followups.json",
+      "kind": "configuration",
+      "sha256": "7da0ceaf9f8970ab16d86c5f35cfdeaab9acf48ff8916c1ef6da793027ff828b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/direct_sales.json",
+      "kind": "configuration",
+      "sha256": "44f040469bcf970e47cf979f3672e340102d033e62a9243fcd2c818970e3c712",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/etsy_demand_monitor.json",
+      "kind": "configuration",
+      "sha256": "7caaafbebaa048a9b9aa09880391d5cfd2d5f059b184f3f71d23e1df7a654d92",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/etsy_product_registry.json",
+      "kind": "configuration",
+      "sha256": "d4f93caf5af52d04d9be5753b7f5370b01b9ef1f247ea904eae02e32dcd34d12",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/external_gate_status.json",
+      "kind": "configuration",
+      "sha256": "86bb300bcbd45045be23d2d4474cd9a85647982d80cb35128d1a2f0a708688d8",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/first_cash_bridge.json",
+      "kind": "configuration",
+      "sha256": "3e44e3023638938f40f6e61d28452c28a092f2214ca63dcc3da0b410aa62cd31",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/first_dollar_focus.json",
+      "kind": "configuration",
+      "sha256": "505e1f2c5bd58d12b98e6e62ff09c41292fa7f7cdf3f8ba8a3ace5a8a55d7796",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/fiverr_etsy_launch.json",
+      "kind": "configuration",
+      "sha256": "49a5e734b9a242feb3843f626bd21b72fef9cb82faa90c11d120c33f3f84763a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/fiverr_profile_operator.json",
+      "kind": "configuration",
+      "sha256": "c6de1b47bbbb3d2a06b9abb05b39172b7e7cd6a711d16a2778a7007ca08a1fbb",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/life_science_ats_sources.json",
+      "kind": "configuration",
+      "sha256": "db37279288b870fe06abe1d0153c949262dc2218fc887cde51160f8bde2354f5",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/life_science_prospecting.json",
+      "kind": "configuration",
+      "sha256": "4102343cba29e9dca567fd2ea0da0c14ca816fc7b0885c9a269638128e35057b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/live_distribution.json",
+      "kind": "configuration",
+      "sha256": "9af365eb9a93014541f53794cbde6ca0bfab184ded7913ca54e96817f2d51ae6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/live_money_channels.json",
+      "kind": "configuration",
+      "sha256": "e63e5053974b2413327d8722275a80ee6d65ee72112fff20856ee26ff29ab3be",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/marketplace_customer_demand.json",
+      "kind": "configuration",
+      "sha256": "198a04f50d77bef2b8bebea607435d9613c59eb878a1fb29e125d50c4f0b25e7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/marketplace_niche_attack.json",
+      "kind": "configuration",
+      "sha256": "7e0de7bfc6256ee7d0d57cf481d96dd8b20ee9c6dc9ba1a13a876dcb8bca12ea",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/morning_launch_queue.json",
+      "kind": "configuration",
+      "sha256": "091f176948156321f1460584d84c1d8da101ce8398c24cfbbd7a65d6172d7ed6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/outbound_time_policy.json",
+      "kind": "configuration",
+      "sha256": "3a42ca462cd1c21a46aa6684d86dd2d39c5431da55966b1f44d5ffe9ef6183c9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/payment_router.json",
+      "kind": "configuration",
+      "sha256": "068d883e05526d3f3cf791e98313fd38cbb7d2bb797394774265bfa4f0574e28",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing.json",
+      "kind": "configuration",
+      "sha256": "5e20e8430fe1dc7e6c0f8fa282dc81bee6b63569e2158703a747e50f8329a802",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_cash_acquisition.json",
+      "kind": "configuration",
+      "sha256": "5dedbdfb5aa4b2821b0df0f1b1c34d0149b30893835121bc4a70d22aa8979325",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_conversion_learning.json",
+      "kind": "configuration",
+      "sha256": "eaee245997fa8799c068be7fb67797a8a1e8f5405abef9b83386d52bc84b9321",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_custom_launch.json",
+      "kind": "configuration",
+      "sha256": "f37c00a2a2b4bd45abb0d15eddc7c41cff2ef6d9a6921e0af6c646e3a57fc109",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_entry_ladder.json",
+      "kind": "configuration",
+      "sha256": "4b9dc61e1d0869d9a0ba96846f73daf06f228244f11f393d4ce4189235d3f20f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_multimarket_gold_standard_v1.json",
+      "kind": "configuration",
+      "sha256": "1bd6998bf313c45a94fd690eb14b88c7bddb4db5e3be04a4ec2990bcc4519c38",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_online_outreach.json",
+      "kind": "configuration",
+      "sha256": "92ca8ec6c9d50845d9403ee7fadfcff0d1f7a88584db4af2730d433b70f22868",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/price_marketing_outreach.json",
+      "kind": "configuration",
+      "sha256": "fb5316ba6f3539992e4e9d790293face6a3bf26ee7b7962e8dd543c624a67117",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/prospect_finder.json",
+      "kind": "configuration",
+      "sha256": "a3dac0a023fde79b65ed68fe29a1185f1e392a0a8c539ec618106d1564d103b1",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/quick_cash_offer.json",
+      "kind": "configuration",
+      "sha256": "1154d190f86ad2a181390c0191226710dc3ba3c7b3814ae955e720bc82af4026",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/remote_command.json",
+      "kind": "configuration",
+      "sha256": "d2f801a9d049c975fd7001b55ed0ef03d98b25a3151589e4080b9518cada94eb",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/service_demand_monitor.json",
+      "kind": "configuration",
+      "sha256": "3672f9263ad188af8ce13d7a522507d8c9fb38fee01de0f6f3ec9e33d4a48587",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/short_video_media.json",
+      "kind": "configuration",
+      "sha256": "d8fb0b2ad0ad8467640ca7a503accd07c30a1bdccef96a72480333da67f78de6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/short_video_render_example.json",
+      "kind": "configuration",
+      "sha256": "a204d18a34b1613741015c4d04fe85b2647467acb109b464959faa7a7ca9e784",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/short_video_seed_topics.json",
+      "kind": "configuration",
+      "sha256": "faf78a3e94861ce6e21a3540b2edb6915fd17691d324a237238c38a8e437c421",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/social_connectors.json",
+      "kind": "configuration",
+      "sha256": "0541293feb57462842e721577c5462c502f1eeafb583434c8b8036d27b2936a3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/starnet_floor_blueprint.json",
+      "kind": "configuration",
+      "sha256": "902a1af0be59c4610d1c80f52279cc637b7635f51ecd0ddc823b0eff2b5d37b9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/swarm.json",
+      "kind": "configuration",
+      "sha256": "257b5344d1bca36fb8fa10365a04e182161abc00c35b79cc95c4293d45a1d7b8",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/ultron_fiverr_gallery_factory_v1.json",
+      "kind": "configuration",
+      "sha256": "8bbf40a7a6616cf5a8145d94405c2c5f944673394cbce019313e4317e69b5ea1",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflow_packs.json",
+      "kind": "configuration",
+      "sha256": "404f7e0f289988a045fdd5b2892a2d8e669ac91245e54759d97e0ca2476925f4",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/active_cash_buyer_scout.json",
+      "kind": "workflow",
+      "sha256": "ff9c94d0873a3ccba9ef0baf06ccf13c9455385899b26ea6996e27205a4df860",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/active_cash_fulfillment.json",
+      "kind": "workflow",
+      "sha256": "ac571c1087e420dede008e1282814f67d64c37fd5e2fed93853e7bd3b0f9c7e2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/active_cash_service.json",
+      "kind": "workflow",
+      "sha256": "2aea30b7af7c033f3200e3646e8f2e6b92cde07d5b6389db81a82c1d39aa7ff3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/autonomous_output.json",
+      "kind": "workflow",
+      "sha256": "bfa677e7bef77e744a4684aaa1e4a417db6a09a60a8aba8a6352fb0d01e8275e",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/competitor_lab.json",
+      "kind": "workflow",
+      "sha256": "b6fb14a0b4110e785d8d9a49724a6bf1d28da955e26fb38dcb456dde75cfce7c",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/content_affiliate_pilot.json",
+      "kind": "workflow",
+      "sha256": "dc65b415a8648ec4e2b607935301cdaebabeb74dd64c46eed30e73f47a78bf52",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/core_handoff.json",
+      "kind": "workflow",
+      "sha256": "c2d6edc6ba46ce1439bc973c28255afa7b17cca0acc658c5c7ebfbd662628613",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/direct_digital_product.json",
+      "kind": "workflow",
+      "sha256": "ac88975cdb93597f824ce6492156591bbba18fd062051995595276e47ed05911",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/direct_employer_application.json",
+      "kind": "workflow",
+      "sha256": "65d5b33e7d0059b398aab4edc6957abc99732074c71fc432ede1328602a47ffb",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/etsy_demand_monitor.json",
+      "kind": "workflow",
+      "sha256": "37cfe038917be075b2fa2e938a16dcc9160c1e783982eb302e4da8546581a7c5",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/etsy_production.json",
+      "kind": "workflow",
+      "sha256": "2f2f5bed3eb1aa949fa5b6bcd765a40144b6634e619540e943d5e8ecaf796b55",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/fiverr_etsy_launch.json",
+      "kind": "workflow",
+      "sha256": "8f97fc21594f4e35192d479bd1f0dbab27a677c2921a1666324a0ee56d015dbf",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/fiverr_profile_quick_services.json",
+      "kind": "workflow",
+      "sha256": "9a51ab5e690aa060ea4b20e379c2266b5d2c4933cdc28a2f6957f91725289668",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/money_opportunity_scout.json",
+      "kind": "workflow",
+      "sha256": "b290a79d0abfadb9f3838e1625fa47b67d24e6d1f0fb645f6e3877220f820786",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/passive_distribution_prep.json",
+      "kind": "workflow",
+      "sha256": "20f1beddb9b3e78911270e023a79c65a88895f1f880cf834ac0ce55c1ebebae7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/passive_income_factory.json",
+      "kind": "workflow",
+      "sha256": "f4c52e4d43ed905412a07bc6716565810e25fb68114849764f6ed20601f787b2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/price_client_acquisition.json",
+      "kind": "workflow",
+      "sha256": "0ffea29afeea63443a8d49c3d601aa946332c5770bca2c0c4f04e138ede13d39",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/price_marketing_fulfillment.json",
+      "kind": "workflow",
+      "sha256": "d0c4aa40cf8e15e2a4b4253bff45fe963a2349cf65d6c5aa584b26c8a530a867",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/price_marketing_revenue.json",
+      "kind": "workflow",
+      "sha256": "90cb7d41dfa236304e21f3f78363fba8e1f27f82bf4eea40a468debd7e16bdf1",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/price_marketing_scout.json",
+      "kind": "workflow",
+      "sha256": "14ff4da4b8e7be96e403581bc5be21a7693d0d71789868f1f7cd78a96692ebb2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/service_demand_monitor.json",
+      "kind": "workflow",
+      "sha256": "196d169f7864f5bd27388ab1b32e4a553921c4c789cf665c76fa0ccdcac07041",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/service_offer_factory.json",
+      "kind": "workflow",
+      "sha256": "74aa5f1106a6594648925f0e853c7790527b612e0f1631d090115c50d22f287c",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "config/workflows/short_video_media_farm.json",
+      "kind": "workflow",
+      "sha256": "46f3b6524d2ed4d3566cb03818dc721373f0105f744b9ac443bf0e7e73a3d234",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "digital_product_launch/LAUNCH_CHECKLIST.md",
+      "kind": "research_or_historical_handoff",
+      "sha256": "088660141b2a29f3ce902d52665d1819b5af423d75f744ff44c7492b6d8ac874",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "engine/commander.py",
+      "kind": "effective_instruction_source",
+      "sha256": "cadc6148c9ab0e4437090cfe7d8eb0d28e49a404f1eb615967bf299849f550f2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "engine/runner.py",
+      "kind": "effective_instruction_source",
+      "sha256": "79b0db6be1b8dadd94af63e5346cffadc01ffd01b6327200ade28a6d59d6d069",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "install_dependencies_windows.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "971b562aa5282838d1c53d091c73040415ada82992e517c4113f5159049cca2f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "launch_local_ollama_farm_windows.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "f49b7889bdcb1e9f568ae7b1cdb46c12132e8526b01035f44bef572ca965930f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "launch_price_marketing_farm_windows.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "d3f43d4b61fe0de94b2e679f1d8521b2d0eaf4dfd3894319e41fa3ef4da42976",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "prepare_git_repo_windows.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "63bf85ed510e3588721344d2fd929ef75bb09244c097cee751f744b3d6ce7d81",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "research/SHARED_RESEARCH_INBOX.md",
+      "kind": "research_or_historical_handoff",
+      "sha256": "e39f2ebf920762a650f6587250d97e2f660078881e03786d21e2274cd366d6d3",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "run_tests_windows.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "ff082479af70484f52992c00632c4237cf57dd0b3bcd9a8bd696ea907a231e06",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "runtime.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "7f69937d8eea100846575a3ac6c0d93dd8a74c2d5f618ed988ad98a989ab8fae",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "start_ollama_windows.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "97e956980fb2628ac3ba8eb233c4c11d36222d9c642178ff4acade349181ed75",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "start_openai_windows.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "880888ae0f5f1a3b73b1e65c2853ad650a6007df394b59d975fd4c4795afd8b7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "start_starnet_windows.ps1",
+      "kind": "root_execution_entrypoint",
+      "sha256": "dcd7ac07ca4cd42a4da543d670a88a0c86c8c8c2f228d0217bd69229e23840fe",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "start_windows.bat",
+      "kind": "root_execution_entrypoint",
+      "sha256": "1a633467f11d3ba76cacefaf3e2f07aa2d1f81eb00441e2838f95a1f0a7e49dc",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/ULTRON_VERIFIED_ATS_SOURCES_20261015.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "892c3a67e5108a3a871b712b097c9a5ca76e2eecf60234ca321e7b3d3ff9cd1a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/application_pipeline.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "21ab89bc6dbe498aab67d3f02063659bbdb6aeee849155e4195b154811c8a59d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/build_application_samples.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "4a68e4b51a27b569e17acede2ad1b8cec392e31efa3bb291e81e7c87c38c2265",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/build_apply_now_dashboard.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "4fecd03d765ab97f0c0a96b2a3f71dfc0c833786294b5f01da8cc63c8bd2eb09",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/build_plumbing_marketplace_product.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "d15ab236c190f0767c49221a0ac095c5a13ab8a6876b9a2afcf1b69b42f9cffb",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/cloud_runtime_smoke.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "9b3cd194b3e32bf9317f99608d438a0c566a8a794543a0bff7a3f7e5698f0ab1",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/configure_starnet_ollama_farm.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "8e0663e7d9005a3483a48f059bb29a7219a1502333060228bccca08521f9d40b",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/life_science_cutover.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "66eb892444590af4d35cc183026668907a6a5525090064236a299d510a8bca8e",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/life_science_queue_cleanup.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "ce0ebc34f75e8854221da97fa58348f369b08df4f3eb4751681bdc9ed6d17b56",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/price_asset_factory.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "c4076ec297df9333a22aad868c97fc949cb777f077d3c2a0235a44fb709ff44f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/price_asset_handoff.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "c851b10804a48c670441e6c88c165fe4cca8f9a00c77136711460756be67165a",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/requeue_latest_commander_safe_failures.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "a5f964aec571119bbc8e2aa0a3e21e9f776634ae7b7a390d5c99e61fb03206a2",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/reset_active_cash_focus.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "9db4def8a4d2831a163e29bb969b11d0808f82994255e0861c64d53dc5000083",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_batch_launcher.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "524a390da2da2f684ae17a4af9753a0697669272700fe217f4cf63333f425c97",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_oauth_setup.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "be91ef22f0364919a6ad3a58db37de67f5579683c8529667273ac519f14868be",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_publish_cli.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "2b90225f42620a261d5a126ee8e33f727e7a3c0c6d3d37b50efeca89cad62300",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_render.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "15ca5b60daaa63e92a7b08dc218fbfc55fc0199238fcf62ff16f4c58ed4a0bf9",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_sapi.ps1",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "822b2bba6ca0c310055d988ae072cf152cc6af143e7c79c4161ef062c8caf3e6",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_social_cli.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "c24022e9742d3de21b92cf88c9f3852531e43964c201c23f43563275a258884f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/short_video_social_setup.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "24a072bf035561cfe9b61644b63588458364ffa072b980665c3be15048e5f8ca",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/upgrade_direct_employer_yield.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "d68dfff188cda18e88e5efd2ca300a524ddbb489c796d66bcd899f914e7dfe72",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/upgrade_hourly_life_science_v2.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "372815ada4289044856b41e424290eab1b8b31b1bec24854d793f35cb8dee68d",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "tools/verify_marketplace_publish_gate.py",
+      "kind": "engineering_or_migration_tool",
+      "sha256": "209020da2762b1ffe09f98838392b48b3f8c69976bc40e10b4449e577d6f5be7",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    },
+    {
+      "path": "ultron_operator.py",
+      "kind": "root_execution_entrypoint",
+      "sha256": "6c415211ed1c5a4068e058daf8df7f217e34021e424f88f2ca24c3a9275ebf4f",
+      "review_status": "inventoried_semantic_acceptance_pending"
+    }
+  ],
+  "execution_inventory_note": "Hashes prove tracked sources were inventoried, not semantically audited or authorized for execution. Old business/mode/migration entrypoints are not new tasks. Canonical Windows chain and concrete model-policy drift inspected; live reachability/deployment unverified.",
+  "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json"
 }
