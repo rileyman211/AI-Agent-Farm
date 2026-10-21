@@ -31,6 +31,13 @@ The original failed job does not have to remain in the recent queue window becau
 
 A resolved quarantine reopens only after a **new distinct failed job** with the same signature appears. Re-scanning old historical failures cannot reopen it.
 
+Agent definitions in `config/agents.json` participate in the code fingerprint. If the
+file changes while the runtime is running, recovery waits for a safe reload/restart
+that loads the repaired policy. Status reports `agent_policy_current=false` and
+`RUNTIME_RELOAD`; the changed fingerprint is not consumed by a stale-policy canary.
+Once the registry matches the file, one canary must pass before affected schedules reopen.
+The engineering operator's checkpoint is excluded: updating progress must not trigger recovery jobs.
+
 ## Automatic behavior
 
 Normal queue retries always run before Supervisor recovery.

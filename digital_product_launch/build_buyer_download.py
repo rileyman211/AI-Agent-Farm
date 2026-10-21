@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import runpy
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -17,32 +18,40 @@ DESIGNS = ("catering_menu", "office_lunch_flyer", "order_sign", "social_post", "
 
 
 def build() -> Path:
-    runpy.run_path(str(SAMPLE / "generate_kit.py"), run_name="__main__")
     target = LAUNCH / "BUYER_DOWNLOAD.zip"
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    instructions = (SAMPLE / "buyer_instructions.md").read_text(encoding="utf-8")
-    license_text = (SAMPLE / "license.md").read_text(encoding="utf-8")
+    # The generator writes SVG/PDF/PNG files beside its script. Local test
+    # preparation must never run it over the developer's tracked source assets.
+    # A unique directory also avoids deleting or racing another build's staging.
+    with tempfile.TemporaryDirectory(prefix=".buyer-build-", dir=LAUNCH) as directory:
+        temporary = Path(directory)
+        sample = temporary / "sample"
+        shutil.copytree(SAMPLE, sample)
+        runpy.run_path(str(sample / "generate_kit.py"), run_name="__main__")
 
-    staging = LAUNCH / ".buyer_build"
-    if staging.exists():
-        shutil.rmtree(staging)
-    (staging / "editable_sources").mkdir(parents=True)
-    (staging / "pdf_samples").mkdir(parents=True)
+        staging = temporary / "buyer"
+        (staging / "editable_sources").mkdir(parents=True)
+        (staging / "pdf_samples").mkdir(parents=True)
 
-    for name in DESIGNS:
-        shutil.copy2(SAMPLE / f"{name}.svg", staging / "editable_sources" / f"{name}.svg")
-        shutil.copy2(SAMPLE / f"{name}.pdf", staging / "pdf_samples" / f"{name}.pdf")
+        for name in DESIGNS:
+            shutil.copy2(sample / f"{name}.svg", staging / "editable_sources" / f"{name}.svg")
+            shutil.copy2(sample / f"{name}.pdf", staging / "pdf_samples" / f"{name}.pdf")
 
-    (staging / "buyer_instructions.txt").write_text(instructions, encoding="utf-8")
-    (staging / "license.txt").write_text(license_text, encoding="utf-8")
+        instructions = (sample / "buyer_instructions.md").read_text(encoding="utf-8")
+        license_text = (sample / "license.md").read_text(encoding="utf-8")
+        (staging / "buyer_instructions.txt").write_text(instructions, encoding="utf-8")
+        (staging / "license.txt").write_text(license_text, encoding="utf-8")
 
-    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(staging.rglob("*")):
-            if path.is_file():
-                zf.write(path, path.relative_to(staging).as_posix())
+        archive = temporary / target.name
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for path in sorted(staging.rglob("*")):
+                if path.is_file():
+                    zf.write(path, path.relative_to(staging).as_posix())
 
-    shutil.rmtree(staging)
+        # Staging shares the destination filesystem, so replacement is atomic and
+        # a failed generation/package leaves the previous download untouched.
+        archive.replace(target)
     return target
 
 

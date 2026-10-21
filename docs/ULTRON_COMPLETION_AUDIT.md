@@ -1,0 +1,125 @@
+# ULTRON completion audit
+
+Initial audit: 2026-10-21T07:44:48.467624+00:00. Baseline GitHub main: `3ec6657a46f392e545ff02346bab046e7356e390`.
+
+## Operating contract
+
+ULTRON engineering runs hourly. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
+
+The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` on `codex/ultron-engineering-20261021`. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
+
+## Acceptance ledger
+
+| ID | Requirement or bridge | Implementation/evidence | Current status and next action |
+| --- | --- | --- | --- |
+| ENG-001 | A repaired agent policy must trigger bounded quarantine recovery | `engine/agent_supervisor.py`; `tests/test_agent_supervisor.py` exercises actual file fingerprints and one canary before schedule reopening | Fixed in engineering branch; changed policy must be loaded before canary; `RUNTIME_RELOAD` status prevents stale-policy recovery; 16 focused tests pass; Windows deployment unverified |
+| ENG-002 | Fresh local test runs need the same generated buyer-package prerequisite as CI | `run_tests_mac_linux.sh`, `run_tests_windows.bat`, existing `digital_product_launch/build_buyer_download.py` and structural validator | Launchers repaired; generation now runs in isolated temporary staging and atomically replaces the ZIP; 17 builder/downstream tests pass; generated buyer ZIP remains untracked |
+| ENG-003 | Every workflow stage must resolve to an agent and every pack to a workflow | 23 workflow files, 28 packs, five configured roles; static cross-reference inspection found no missing workflow pack target | Fixed invalid-stage latch and transactional reload; all 23 shipped workflows validate; 12 new regressions cover repair-and-retry with real artifacts and invalid QA routes |
+| ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | Static scope inventory complete; live model quality and each specialized lane remain unverified |
+| ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py` currently normalizes inspected paths for scout/application workflows | Investigate whether normalization can mask an incomplete semantic review; do not weaken QA to make tests pass |
+| ENG-006 | Release/setup plans must link to real implementation and handoff documents | README references missing `V0.46_RELEASE_NOTES.md` and five settlement/connector handoff documents | Confirm actual settlement/payment/connector behavior, then restore accurate documents or correct stale references |
+| ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
+| ENG-008 | Every plan must map to implemented, tested acceptance criteria | Plan manifest below and checkpoint hashes | Inventory is complete for current docs directory; individual semantic reviews remain pending unless explicitly evidenced |
+| ENG-009 | Evidence-to-artifact-to-approval-to-packaging must work end to end | Existing core engine, connectors, provenance, approval, artifact and supervisor suites | Establish prepared full-suite baseline and preserve truth gates; real external outcomes require separate evidence |
+| ENG-010 | A rejected service-offer draft must return to production | `config/workflows/service_offer_factory.json`, real-engine regression in `tests/test_workflow_contracts.py` | Fixed `on_revise: build`; rejection no longer routes toward SHIPPING or an impossible approval state |
+| ENG-011 | Recovery must execute repaired source, not merely observe new bytes | Agent-policy source matching now guards canaries; Python/workflow in-memory refresh remains to be audited | Investigate loaded-code versus disk fingerprint semantics before claiming hot self-healing |
+
+## Verification evidence
+
+- Initial unprepared restricted run: 674 tests, two failures and 25 errors. This included unavailable loopback sockets and a missing generated buyer package; it is not evidence of 27 product defects.
+- Network-enabled unprepared run: 681 tests, one failure and 13 errors, all remaining reported failures/errors tied to the missing generated buyer package and its dependent SQLite-hygiene subprocess.
+- Focused supervisor/wiring/yield run after review: 16 tests passed, including real-registry stale-policy deferral, reload, and one-canary recovery.
+- Workflow/engine/routing/thread run: 50 tests passed, including 12 new workflow regressions.
+- Isolated builder and downstream digital-product/marketplace/SQLite run: 17 tests passed.
+- Final integrated post-review suite via `sh run_tests_mac_linux.sh`: **695 tests passed in 33.828 seconds**. Changed Python modules compile, frontend JavaScript syntax passes, JSON parses and `git diff --check` passes.
+- Prepared full-suite run via `sh run_tests_mac_linux.sh`: **681 tests passed in 34.826 seconds**; buyer ZIP structural validation passed. Loopback/network permissions were enabled for the HTTP test servers. Windows batch execution and the installed runtime are not verified on this Linux environment.
+
+## Agent and handoff inventory
+
+| Role | Writes | Reads | Implementation and verification |
+| --- | --- | --- | --- |
+| ORACLE | intelligence | input, intelligence | `config/agents.json`, `engine/runner.py`; role tests exist, live performance pending |
+| VECTOR | plans | input, intelligence, plans | `config/agents.json`, `engine/runner.py`; role tests exist, live performance pending |
+| FORGE | output | input, intelligence, plans, output, qa | `config/agents.json`, `engine/runner.py`; role tests exist, live performance pending |
+| WATCHDOG | qa | input, intelligence, plans, output, qa | `config/agents.json`, `engine/runner.py`; role tests exist, live performance pending |
+| SHIPPING | shipping | input, intelligence, plans, output, qa, shipping | `config/agents.json`, `engine/runner.py`; role tests exist, live performance pending |
+
+The swarm declares 23 specialized pools and 152 logical slots with physical concurrency 2. Logical slots are routing identities, not proof of concurrently running agents.
+
+## Workflow inventory
+
+| Workflow | Agent handoff | Packs referencing it |
+| --- | --- | --- |
+| `active_cash_buyer_scout` | oracle:discover → vector:qualify → oracle:verify → forge:shortlist → watchdog:qa → shipper:ship | active_cash_buyer_scout |
+| `active_cash_fulfillment` | oracle:scope_lock → vector:plan → forge:production → watchdog:qa → shipper:ship | active_cash_paid_fulfillment |
+| `active_cash_service` | oracle:research → watchdog:research_qa → vector:strategy → watchdog:scope_qa → forge:production → watchdog:qa → shipper:ship | active_cash_white_label, active_cash_microservice |
+| `autonomous_output` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | No workflow pack |
+| `competitor_lab` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | No workflow pack |
+| `content_affiliate_pilot` | oracle:research → vector:strategy → forge:drafts → watchdog:qa → shipper:ship | content_affiliate_pilot |
+| `core_handoff` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | verified_production, automation_handoff_pack, resource_revision |
+| `direct_digital_product` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | digital_product_pilot |
+| `direct_employer_application` | oracle:verify_role → vector:fit_plan → forge:build → watchdog:qa → shipper:ship | direct_employer_application_pack |
+| `etsy_demand_monitor` | oracle:research → vector:rank → watchdog:qa | etsy_demand_monitor |
+| `etsy_production` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | etsy_product_factory |
+| `fiverr_etsy_launch` | oracle:research → vector:strategy → forge:build → watchdog:qa → shipper:ship | fiverr_etsy_launch |
+| `fiverr_profile_quick_services` | oracle:research → vector:strategy → forge:build → watchdog:qa → shipper:ship | fiverr_profile_quick_services |
+| `money_opportunity_scout` | oracle:research → vector:strategy → forge:production → watchdog:qa → shipper:ship | money_opportunity_scout |
+| `passive_distribution_prep` | oracle:research → watchdog:research_qa → vector:strategy → forge:build → watchdog:qa → shipper:ship | passive_distribution_prep |
+| `passive_income_factory` | oracle:research → watchdog:research_qa → vector:strategy → watchdog:scope_qa → forge:production → watchdog:qa → shipper:ship | passive_income_factory |
+| `price_client_acquisition` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | price_client_acquisition, price_marketing_online_outreach |
+| `price_marketing_fulfillment` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | pm_brand_refresh, pm_lead_generation_pro, pm_growth_engine_suite, pm_market_leader |
+| `price_marketing_revenue` | oracle:prospect_research → vector:opportunity_audit → forge:sales_pack → vector:revision_strategy → forge:conversion_revision → oracle:adversarial_critique → forge:approval_packet → watchdog:qa → shipper:ship | price_marketing_prospect |
+| `price_marketing_scout` | oracle:discover → vector:screen → oracle:second_pass → forge:shortlist → watchdog:qa → shipper:ship | price_marketing_scout |
+| `service_demand_monitor` | oracle:research → vector:rank → watchdog:qa | service_demand_monitor |
+| `service_offer_factory` | vector:route → forge:build → watchdog:qa → shipper:ship | service_offer_factory |
+| `short_video_media_farm` | oracle:research → vector:strategy → forge:production → watchdog:qa → shipper:ship | short_video_media_farm |
+
+## Plan inventory
+
+Inventory proves files were found and fingerprinted. It does not claim that all plan requirements are implemented or that all plans have been semantically audited. Current architecture documentation spans historical versions; resolve conflicts using newest user instructions and verified implementation.
+
+| Plan | Review status |
+| --- | --- |
+| [ACTIVE_CASH_NOW_PROMPT.md](ACTIVE_CASH_NOW_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) | Inventoried; requirement-by-requirement audit pending |
+| [APPLICATION_CONVERSION.md](APPLICATION_CONVERSION.md) | Inventoried; requirement-by-requirement audit pending |
+| [APPLICATION_FOLLOWTHROUGH.md](APPLICATION_FOLLOWTHROUGH.md) | Inventoried; requirement-by-requirement audit pending |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Inventoried; requirement-by-requirement audit pending |
+| [CROSS_CHAT_SYNC_PROTOCOL.md](CROSS_CHAT_SYNC_PROTOCOL.md) | Inventoried; requirement-by-requirement audit pending |
+| [DIGITAL_PRODUCT_FACTORY_PROMPT.md](DIGITAL_PRODUCT_FACTORY_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [ETSY_FIRST_LISTING_EXACT_PUBLISH_PACKET.md](ETSY_FIRST_LISTING_EXACT_PUBLISH_PACKET.md) | Inventoried; requirement-by-requirement audit pending |
+| [ETSY_LAUNCH_SYSTEM.md](ETSY_LAUNCH_SYSTEM.md) | Inventoried; requirement-by-requirement audit pending |
+| [ETSY_LISTING_DRAFTS.md](ETSY_LISTING_DRAFTS.md) | Inventoried; requirement-by-requirement audit pending |
+| [ETSY_SHOP_PROFILE.md](ETSY_SHOP_PROFILE.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIRST_CASH_BRIDGE_PROMPT.md](FIRST_CASH_BRIDGE_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIRST_DOLLAR_OPERATIONS.md](FIRST_DOLLAR_OPERATIONS.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIVERR_ETSY_LAUNCH_TODAY.md](FIVERR_ETSY_LAUNCH_TODAY.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIVERR_FIRST_GIG_EXACT_PUBLISH_PACKET.md](FIVERR_FIRST_GIG_EXACT_PUBLISH_PACKET.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md](FIVERR_PROFILE_AND_ETSY_SHOPS_SETUP.md) | Inventoried; requirement-by-requirement audit pending |
+| [FIVERR_PROMO_COPY_CATEGORY_FIELD_MAP_20261008.md](FIVERR_PROMO_COPY_CATEGORY_FIELD_MAP_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [MARKETPLACE_NICHE_ATTACK_RESEARCH_2026-10-08.md](MARKETPLACE_NICHE_ATTACK_RESEARCH_2026-10-08.md) | Inventoried; requirement-by-requirement audit pending |
+| [MONETIZATION_MODE_PROMPT.md](MONETIZATION_MODE_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [OVERNIGHT_BUILD_MODE.md](OVERNIGHT_BUILD_MODE.md) | Inventoried; requirement-by-requirement audit pending |
+| [PASSIVE_INCOME_COMMANDER_PROMPT.md](PASSIVE_INCOME_COMMANDER_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [PASSIVE_INCOME_RUNBOOK.md](PASSIVE_INCOME_RUNBOOK.md) | Inventoried; requirement-by-requirement audit pending |
+| [PASSIVE_TRAFFIC_FLYWHEEL_PROMPT.md](PASSIVE_TRAFFIC_FLYWHEEL_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md](PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_CURRENT_MASTER_STANDARD.md](PRICE_MARKETING_CURRENT_MASTER_STANDARD.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md](PRICE_MARKETING_FIVERR_2X2_LAUNCH_V3_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md](PRICE_MARKETING_FIVERR_GALLERY_PDF_PROOF_STANDARD_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md](PRICE_MARKETING_FIVERR_TWO_GIG_PRICE_PROOF_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_MARKETPLACE_INDIVIDUAL_UPLOAD_STANDARD_20261008.md](PRICE_MARKETING_MARKETPLACE_INDIVIDUAL_UPLOAD_STANDARD_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md](PRICE_MARKETING_MULTIMARKET_GOLD_STANDARD_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_ONLINE_OUTREACH.md](PRICE_MARKETING_ONLINE_OUTREACH.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_SCOUT_PDF_HANDOFF.md](PRICE_MARKETING_SCOUT_PDF_HANDOFF.md) | Inventoried; requirement-by-requirement audit pending |
+| [PRICE_MARKETING_WIX_PASSIVE_FUNNEL.md](PRICE_MARKETING_WIX_PASSIVE_FUNNEL.md) | Inventoried; requirement-by-requirement audit pending |
+| [QUICK_CASH_MODE.md](QUICK_CASH_MODE.md) | Inventoried; requirement-by-requirement audit pending |
+| [SHORT_VIDEO_MEDIA_FARM_PROMPT.md](SHORT_VIDEO_MEDIA_FARM_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [SHORT_VIDEO_PUBLISH_FEEDBACK.md](SHORT_VIDEO_PUBLISH_FEEDBACK.md) | Inventoried; requirement-by-requirement audit pending |
+| [SHORT_VIDEO_RENDERER_SETUP_WINDOWS.md](SHORT_VIDEO_RENDERER_SETUP_WINDOWS.md) | Inventoried; requirement-by-requirement audit pending |
+| [SHORT_VIDEO_SOCIAL_CONNECTORS.md](SHORT_VIDEO_SOCIAL_CONNECTORS.md) | Inventoried; requirement-by-requirement audit pending |
+| [ULTRON_CANONICAL_CASH_MACHINE_PROMPT.md](ULTRON_CANONICAL_CASH_MACHINE_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
+| [ULTRON_CAPITAL_FLEXIBLE_LAUNCH_SPRINT.md](ULTRON_CAPITAL_FLEXIBLE_LAUNCH_SPRINT.md) | Inventoried; requirement-by-requirement audit pending |
+| [ULTRON_FIRST_DOLLAR_MARKETPLACE_MISSION.md](ULTRON_FIRST_DOLLAR_MARKETPLACE_MISSION.md) | Inventoried; requirement-by-requirement audit pending |
+| [ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md](ULTRON_FIVERR_GALLERY_FACTORY_MASTER_20261008.md) | Inventoried; requirement-by-requirement audit pending |
+| [USER_ACTION_QUEUE.md](USER_ACTION_QUEUE.md) | Inventoried; requirement-by-requirement audit pending |

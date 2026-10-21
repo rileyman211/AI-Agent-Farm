@@ -1,9 +1,11 @@
+import json
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 
 from engine.agent_supervisor import AgentSupervisor
+from engine.permissions import CapabilityRegistry
 
 
 class FakeStore:
@@ -281,6 +283,70 @@ class AgentSupervisorTests(unittest.TestCase):
             self.assertEqual(canary["pack_id"], "active_cash_buyer_scout")
             self.assertEqual(canary["params_json"], {"query": "life science"})
             self.assertEqual(canary["inputs_json"], [])
+
+    def test_agent_definition_repair_launches_one_canary_before_reopening(self):
+        jobs, missions, schedules = self.repeated_qa_fixture()
+        automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
+        store = FakeStore(missions)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            agents = root / "config" / "agents.json"
+            agents.parent.mkdir()
+            agents.write_text(json.dumps({"agents": [{"id": "oracle", "read_paths": []}]}))
+            db = root / "data" / "supervisor.sqlite3"
+            permissions = CapabilityRegistry(agents)
+            supervisor = AgentSupervisor(db, automation, store, permissions=permissions)
+
+            supervisor.reconcile()
+            self.assertEqual(len(automation.enqueued), 0)
+            self.assertEqual(supervisor.snapshot()["active_quarantines"][0]["state"], "ACTIVE")
+
+            # A role-policy repair must be observed just like a Python/workflow repair.
+            agents.write_text(json.dumps({"agents": [{"id": "oracle", "read_paths": ["input"]}]}))
+            supervisor.reconcile()
+            supervisor.reconcile()
+            self.assertFalse(permissions.source_is_current())
+            self.assertEqual(automation.enqueued, [])
+            deferred = supervisor.snapshot()
+            self.assertEqual(deferred["active_quarantines"][0]["state"], "ACTIVE")
+            self.assertFalse(deferred["agent_policy_current"])
+            self.assertEqual(deferred["next_action"]["class"], "RUNTIME_RELOAD")
+            self.assertEqual(sum(e["kind"] == "CANARY_RESTART_REQUIRED" for e in deferred["events"]), 1)
+
+            # Reconstruct the runtime's registry before consuming the repair fingerprint.
+            permissions = CapabilityRegistry(agents)
+            self.assertTrue(permissions.source_is_current())
+            self.assertTrue(permissions.path_allowed("oracle", "input/evidence.md", "read"))
+            supervisor = AgentSupervisor(db, automation, store, permissions=permissions)
+            supervisor.reconcile()
+            supervisor.reconcile()
+            self.assertEqual(len(automation.enqueued), 1)
+            self.assertEqual(supervisor.snapshot()["active_quarantines"][0]["state"], "CANARY_RUNNING")
+            self.assertNotIn(("sched-life", True), automation.schedule_changes)
+            self.assertNotIn(("sched-other", False), automation.schedule_changes)
+
+            automation.enqueued[0]["state"] = "COMPLETE"
+            supervisor.reconcile()
+            self.assertEqual(supervisor.snapshot()["quarantines"][0]["state"], "RESOLVED")
+            self.assertIn(("sched-life", True), automation.schedule_changes)
+
+    def test_engineering_checkpoint_change_does_not_launch_canary(self):
+        jobs, missions, schedules = self.repeated_qa_fixture()
+        automation = FakeAutomation(jobs, transient_retries=1, schedules=schedules)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            config = root / "config"
+            config.mkdir()
+            (config / "agents.json").write_text('{"agents": []}')
+            supervisor = AgentSupervisor(root / "data" / "supervisor.sqlite3", automation, FakeStore(missions))
+            supervisor.reconcile()
+
+            (config / "ultron_engineering_state.json").write_text('{"last_run": "new"}')
+            supervisor.reconcile()
+            self.assertEqual(automation.enqueued, [])
+            self.assertEqual(supervisor.snapshot()["active_quarantines"][0]["state"], "ACTIVE")
 
     def test_new_distinct_failure_reopens_resolved_quarantine(self):
         jobs, missions, schedules = self.repeated_qa_fixture()

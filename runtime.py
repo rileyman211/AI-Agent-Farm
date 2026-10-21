@@ -410,7 +410,7 @@ def _etsy_demand_status():
         ),
     }
 
-agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20))
+agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation, store, tick_seconds=float(os.environ.get('ULTRON_AGENT_SUPERVISOR_SECONDS', '20') or 20), permissions=permissions)
 agent_supervisor.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)

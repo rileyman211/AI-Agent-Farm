@@ -77,12 +77,15 @@ class AgentSupervisor:
         tick_seconds: float = 20.0,
         job_limit: int = 250,
         quarantine_threshold: int = 2,
+        permissions=None,
     ):
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.root = self.path.parent.parent
         self.automation = automation
         self.store = store
+        self.permissions = permissions
+        self._deferred_policy_fingerprints: set[str] = set()
         self.tick_seconds = max(5.0, float(tick_seconds))
         self.job_limit = max(50, min(1000, int(job_limit)))
         self.quarantine_threshold = max(2, min(10, int(quarantine_threshold)))
@@ -211,6 +214,7 @@ class AgentSupervisor:
                     candidates.extend(folder.glob(pattern))
         for rel in (
             "runtime.py",
+            "config/agents.json",
             "config/workflow_packs.json",
             "config/buyer_scout.json",
             "config/active_cash_offers.json",
@@ -714,6 +718,19 @@ class AgentSupervisor:
             if str(quarantine.get("code_fingerprint") or "") == current_fingerprint:
                 continue
 
+            # Registry policies are loaded at runtime startup. A disk edit is not
+            # proof that this process can execute the repaired policy. Do not burn
+            # the new fingerprint on a canary that still uses cached permissions.
+            if self.permissions is not None and not self.permissions.source_is_current():
+                if current_fingerprint not in self._deferred_policy_fingerprints:
+                    self._record_event(
+                        "CANARY_RESTART_REQUIRED",
+                        "",
+                        "agent policy changed on disk; safely reload/restart the idle runtime before canary recovery",
+                    )
+                    self._deferred_policy_fingerprints.add(current_fingerprint)
+                continue
+
             source_job_id = str(quarantine.get("source_job_id") or "")
             source = by_id.get(source_job_id) or {}
             # Do not canary human/external gates. Only quarantines created from local
@@ -995,12 +1012,23 @@ class AgentSupervisor:
                 "instruction": "No active engineering blocker is observed; queue the next revenue-focused mission.",
             }
 
+        agent_policy_current = self.permissions.source_is_current() if self.permissions is not None else None
+        if agent_policy_current is False and active_quarantines:
+            next_action = {
+                "class": "RUNTIME_RELOAD",
+                "instruction": (
+                    "Agent policy on disk differs from the loaded registry. Wait for active work to finish, "
+                    "then safely reload/restart the runtime before canary recovery."
+                ),
+            }
+
         return {
             "version": 2,
             "active": bool(self.thread and self.thread.is_alive()),
             "tick_seconds": self.tick_seconds,
             "quarantine_threshold": self.quarantine_threshold,
             "code_fingerprint": self._code_fingerprint(),
+            "agent_policy_current": agent_policy_current,
             "queue_counts": snap.get("counts") or {},
             "agent_health": self._agent_health(missions),
             "pack_health": self._pack_health(jobs),
