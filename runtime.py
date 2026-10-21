@@ -260,7 +260,10 @@ def _ensure_etsy_demand_lane():
     if schedules:
         schedule = schedules[0]
         if not schedule.get('enabled'):
-            schedule = automation.set_schedule_enabled(schedule['id'], True)
+            # A stored pause (operator, circuit or quarantine) survives startup.
+            # Do not bootstrap business work around that pause either.
+            return {'enabled': False, 'schedule_id': schedule.get('id'),
+                    'schedule_enabled': False, 'reason': 'existing schedule is paused'}
     else:
         schedule = automation.add_schedule(
             'Etsy Demand Scout — continuous',
@@ -315,7 +318,10 @@ def _ensure_service_demand_lane():
     if schedules:
         schedule = schedules[0]
         if not schedule.get('enabled'):
-            schedule = automation.set_schedule_enabled(schedule['id'], True)
+            # A stored pause (operator, circuit or quarantine) survives startup.
+            # Do not bootstrap business work around that pause either.
+            return {'enabled': False, 'schedule_id': schedule.get('id'),
+                    'schedule_enabled': False, 'reason': 'existing schedule is paused'}
     else:
         schedule = automation.add_schedule(
             'Five-Service Demand Monitor — continuous',

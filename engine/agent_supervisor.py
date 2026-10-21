@@ -478,62 +478,27 @@ class AgentSupervisor:
             except Exception:
                 pass
 
-    def _pause_matching_schedules(self, signature: str, pack_id: str, schedules: list[Dict[str, Any]]):
-        setter = getattr(self.automation, "set_schedule_enabled", None)
-        if not callable(setter):
-            return
-        for schedule in schedules:
-            if str(schedule.get("pack_id") or "") != pack_id or not bool(schedule.get("enabled")):
-                continue
-            schedule_id = str(schedule.get("id") or "")
-            if not schedule_id:
-                continue
-            try:
-                setter(schedule_id, False)
-                with closing(self._connect()) as con, con:
-                    con.execute(
-                        """
-                        INSERT OR IGNORE INTO quarantine_schedules(
-                          failure_signature,schedule_id,pack_id,was_enabled
-                        ) VALUES(?,?,?,1)
-                        """,
-                        (signature, schedule_id, pack_id),
-                    )
-                self._record_event(
-                    "SCHEDULE_QUARANTINE",
-                    "",
-                    f"paused schedule {schedule_id} for {pack_id} after repeated engineering failure {signature}",
-                )
-            except Exception as exc:
-                self._record_event(
-                    "SCHEDULE_QUARANTINE_ERROR",
-                    "",
-                    f"could not pause schedule {schedule_id}: {exc}",
-                )
+    def _pause_matching_schedules(self, signature: str, pack_id: str, schedules: list[Dict[str, Any]]) -> bool:
+        try:
+            result = self.automation.hold_schedules(pack_id, signature)
+            if result.get("created"):
+                self._record_event("SCHEDULE_QUARANTINE", "", f"held schedules for {pack_id} after repeated engineering failure {signature}")
+            return True
+        except Exception as exc:
+            self._record_event("SCHEDULE_QUARANTINE_ERROR", "", f"could not hold schedules for {pack_id}: {exc}")
+            return False
 
-    def _restore_quarantined_schedules(self, signature: str):
-        setter = getattr(self.automation, "set_schedule_enabled", None)
-        if not callable(setter):
-            return
-        with closing(self._connect()) as con:
-            rows = con.execute(
-                "SELECT * FROM quarantine_schedules WHERE failure_signature=? AND was_enabled=1",
-                (signature,),
-            ).fetchall()
-        for row in rows:
-            try:
-                setter(str(row["schedule_id"]), True)
-                self._record_event(
-                    "SCHEDULE_REOPEN",
-                    "",
-                    f"re-enabled schedule {row['schedule_id']} after canary success for {signature}",
-                )
-            except Exception as exc:
-                self._record_event(
-                    "SCHEDULE_REOPEN_ERROR",
-                    "",
-                    f"could not re-enable schedule {row['schedule_id']}: {exc}",
-                )
+    def _restore_quarantined_schedules(self, signature: str) -> bool:
+        try:
+            result = self.automation.release_schedule_hold(signature)
+            for schedule_id in result.get("reopened_schedule_ids", []):
+                self._record_event("SCHEDULE_REOPEN", "", f"re-enabled schedule {schedule_id} after all recovery holds cleared")
+            return True
+        except Exception as exc:
+            # Keep the completed canary pending until its hold release succeeds.
+            # Reconciliation after a restart retries this idempotent queue action.
+            self._record_event("SCHEDULE_REOPEN_ERROR", "", f"could not release hold {signature}: {exc}")
+            return False
 
     def _create_or_update_quarantines(
         self,
@@ -611,7 +576,6 @@ class AgentSupervisor:
                             str(latest["error"] or "")[:1200],
                         ),
                     )
-                self._pause_matching_schedules(signature, pack_id, schedules)
                 self._record_event(
                     "QUARANTINE",
                     str(latest["job_id"] or ""),
@@ -657,7 +621,6 @@ class AgentSupervisor:
                         ),
                     )
                 if reactivate:
-                    self._pause_matching_schedules(signature, pack_id, schedules)
                     self._record_event(
                         "QUARANTINE_REOPEN",
                         str(latest["job_id"] or ""),
@@ -670,8 +633,17 @@ class AgentSupervisor:
                 "SELECT * FROM quarantines WHERE state IN ('ACTIVE','CANARY_RUNNING') ORDER BY updated_at ASC"
             ).fetchall()]
 
+        # Install every active owner before releasing any successful canary.
+        # The queue owns both holds and schedule state in one durable transaction.
+        blocked_packs = set()
+        for quarantine in rows:
+            if not self._pause_matching_schedules(str(quarantine["failure_signature"]), str(quarantine["pack_id"]), schedules):
+                blocked_packs.add(str(quarantine["pack_id"]))
+
         for quarantine in rows:
             signature = str(quarantine["failure_signature"])
+            if str(quarantine["pack_id"]) in blocked_packs:
+                continue
             state = str(quarantine["state"])
             canary_job_id = str(quarantine.get("canary_job_id") or "")
             current_fingerprint = self._code_fingerprint()
@@ -705,6 +677,8 @@ class AgentSupervisor:
                     )
                     state = "ACTIVE"
                 elif cstate == "COMPLETE":
+                    if not self._restore_quarantined_schedules(signature):
+                        continue
                     with closing(self._connect()) as con, con:
                         con.execute(
                             """
@@ -714,11 +688,10 @@ class AgentSupervisor:
                             """,
                             (signature,),
                         )
-                    self._restore_quarantined_schedules(signature)
                     self._record_event(
                         "CANARY_PASS",
                         canary_job_id,
-                        f"canary passed; resolved quarantine {signature} and reopened affected schedules",
+                        f"canary passed; resolved quarantine {signature}; remaining holds and operator pauses remain authoritative",
                     )
                     continue
                 elif cstate in {"FAILED", "CANCELLED", "SKIPPED"}:
@@ -788,6 +761,10 @@ class AgentSupervisor:
             self._write_remediation_packet(row)
 
     def reconcile(self) -> Dict[str, Any]:
+        with self.lock:
+            return self._reconcile()
+
+    def _reconcile(self) -> Dict[str, Any]:
         snap = self.automation.snapshot(job_limit=self.job_limit)
         jobs = list(snap.get("jobs") or [])
         schedules = list(snap.get("schedules") or [])

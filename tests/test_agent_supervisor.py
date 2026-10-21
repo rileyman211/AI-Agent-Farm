@@ -27,6 +27,8 @@ class FakeAutomation:
         self.enqueued = []
         self.schedules = [dict(x) for x in (schedules or [])]
         self.schedule_changes = []
+        self.holds = set()
+        self.restore_enabled = {}
 
     def snapshot(self, job_limit=250):
         counts = {}
@@ -60,10 +62,35 @@ class FakeAutomation:
     def set_schedule_enabled(self, schedule_id, enabled):
         for row in self.schedules:
             if str(row.get("id")) == str(schedule_id):
+                if not enabled and any(pack == row["pack_id"] for pack, _ in self.holds):
+                    self.restore_enabled[schedule_id] = False
                 row["enabled"] = bool(enabled)
                 self.schedule_changes.append((str(schedule_id), bool(enabled)))
                 return dict(row)
         raise KeyError(schedule_id)
+
+    def hold_schedules(self, pack_id, hold_id):
+        created = (pack_id, hold_id) not in self.holds
+        self.holds.add((pack_id, hold_id))
+        for row in self.schedules:
+            if row["pack_id"] == pack_id:
+                self.restore_enabled.setdefault(row["id"], row["enabled"])
+                if row["enabled"]:
+                    row["enabled"] = False
+                    self.schedule_changes.append((row["id"], False))
+        return {"created": created}
+
+    def release_schedule_hold(self, hold_id):
+        packs = {pack for pack, owner in self.holds if owner == hold_id}
+        self.holds = {(pack, owner) for pack, owner in self.holds if owner != hold_id}
+        reopened = []
+        for row in self.schedules:
+            if row["pack_id"] in packs and not any(pack == row["pack_id"] for pack, _ in self.holds):
+                if self.restore_enabled.pop(row["id"], False):
+                    row["enabled"] = True
+                    self.schedule_changes.append((row["id"], True))
+                    reopened.append(row["id"])
+        return {"reopened_schedule_ids": reopened}
 
 
 class CompilingAutomation(FakeAutomation):

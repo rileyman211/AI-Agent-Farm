@@ -35,11 +35,14 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-010 | A rejected service-offer draft must return to production | `config/workflows/service_offer_factory.json`, real-engine regression in `tests/test_workflow_contracts.py` | Fixed `on_revise: build`; rejection no longer routes toward SHIPPING or an impossible approval state |
 | ENG-011 | Recovery must execute repaired source, not merely observe new bytes | `engine/source_identity.py`, `runtime.py`, `engine/agent_supervisor.py` pin loaded source and compare canary versions | Fixed: stale Python/workflow/pack caches defer canaries; old COMPLETE/FAILED outcomes cannot validate a newer repair. 18 focused tests include actual startup subprocesses for boot normalization and source-edit races; 715 integrated tests pass |
 | ENG-012 | Python/runtime tests must work without Windows or routine GitHub runners | `tools/cloud_runtime_smoke.py`, `tests/test_cloud_runtime_smoke.py`, manual-only workflow triggers | Cloud HTTP smoke passes through all five simulated roles and local outbox; child reaped and state removed; three safety regressions pass; nine workflow job definitions preserved |
-| ENG-013 | A schedule must remain paused until every quarantine holding its pack is clear | `_pause_matching_schedules` / `_restore_quarantined_schedules` in `engine/agent_supervisor.py` | Reproduced with isolated SQLite and queue fixtures: two distinct same-pack quarantines, two canaries, one COMPLETE and one CANARY_RUNNING nevertheless reopen the schedule; next repair must share and release holds without reviving a later user pause |
+| ENG-013 | A schedule must remain paused until every quarantine holding its pack is clear | `engine/queueing.py` durable pack/signature holds; `engine/agent_supervisor.py` acquires all owners before releasing any; `tests/test_schedule_quarantine_holds.py` | Fixed with atomic shared ownership, explicit-pause preservation, restart/retry recovery, blocked premature enable and conservative legacy migration. Twelve real SQLite regressions and 49 focused tests pass; 727 broad tests pass |
 | ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | No in-repository draft-lease consumer found; no dedicated queue/journal recovery suite found. Add isolated failure/restart tests and reconcile uncertain external outcomes before any retry; live worker/account acceptance remains separate |
 | ENG-015 | Routine tests must preserve the working dashboard | `tests/test_active_cash_apply_queue.py`, `tests/test_application_proof_samples.py` | Integration run exposed writes to tracked `active_cash/APPLY_NOW.html`; restored known generated output, patched both tests to temporary destinations, and verified unchanged dashboard SHA-256 across all five focused tests |
+| ENG-016 | Startup must preserve existing paused demand schedules and their bootstrap boundary | `_ensure_etsy_demand_lane` / `_ensure_service_demand_lane` in `runtime.py`; real queue + extracted startup-function regressions | Fixed: disabled stored schedules remain disabled and produce no bootstrap job; this also avoids bypassing or failing on active quarantine holds |
 
 ## Verification evidence
+
+- Shared schedule-hold milestone: **727 tests passed in 35.217 seconds** via `sh run_tests_mac_linux.sh`; 49 focused queue/supervisor/startup tests passed in 1.931 seconds. A disposable copy of the previous source failed the overlap, later-user-pause and both startup-pause cases as expected (three test methods, four assertions). Tracked dashboard and checkpoint hashes remained unchanged during the broad run.
 
 - Recovery/QA milestone: `sh run_tests_mac_linux.sh` passed **715 tests in 33.638 seconds**. The 18 focused supervisor/startup tests and 50 focused QA/engine tests passed. After the broad run exposed a pre-existing dashboard-output side effect, a test-only isolation repair passed five focused tests with the actual tracked dashboard byte hash unchanged; production source was unchanged after the broad validation.
 - The direct-employer preparation fixture now mocks its synthetic ATS probe and asserts the exact URL handoff, removing an external-network dependency without changing production verification.
@@ -54,9 +57,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the recovery/QA continuation in 3.348 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the shared-hold continuation in 3.379 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 715 passing tests in 33.638 seconds; these cloud checks do not claim real-model quality or permanent hosting. Routine result JSON stays at `/workspace/ultron-test-results/cloud-runtime-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 727 passing tests in 35.217 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/schedule-holds-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -105,7 +108,7 @@ Inventory proves files were found and fingerprinted. It does not claim that all 
 | Plan | Review status |
 | --- | --- |
 | [ACTIVE_CASH_NOW_PROMPT.md](ACTIVE_CASH_NOW_PROMPT.md) | Inventoried; requirement-by-requirement audit pending |
-| [AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) | Requirements traced below; overlapping schedule hold remains ENG-013 |
+| [AGENT_SUPERVISOR.md](AGENT_SUPERVISOR.md) | Requirements traced below; shared schedule holds verified under ENG-013 |
 | [APPLICATION_CONVERSION.md](APPLICATION_CONVERSION.md) | Inventoried; requirement-by-requirement audit pending |
 | [APPLICATION_FOLLOWTHROUGH.md](APPLICATION_FOLLOWTHROUGH.md) | Inventoried; requirement-by-requirement audit pending |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Historical v0.16 execution/authority spine inspected; full feature audit pending |
@@ -158,7 +161,7 @@ or live-provider performance.
 | --- | --- | --- |
 | Observe durable jobs, stable failure signatures and role/pack health | `AgentSupervisor.reconcile`, `_failure_signature`, `_agent_health`, `_pack_health`; `tests/test_agent_supervisor.py` | Existing focused coverage; bounded snapshots remain engineering signals |
 | One bounded second chance, deduplicated against equivalent work | `_queue_second_chance`, `_equivalent_success_or_open`; supervisor retry/dedup regressions | Covered locally; queue retries still precede supervisor recovery |
-| Two distinct failures quarantine only the affected scheduled pack | `_create_or_update_quarantines`, `_pause_matching_schedules`; repeated-failure and unrelated-schedule regressions | Per-signature behavior covered; shared schedule holds fail ENG-013 |
+| Two distinct failures quarantine only the affected scheduled pack | `_create_or_update_quarantines`, `_pause_matching_schedules`; repeated-failure and unrelated-schedule regressions | Shared queue-owned holds, later user pauses and startup boundaries covered by ENG-013/016 |
 | Persist remediation/source payload when the queue window expires | SQLite quarantine payloads and remediation JSON; aged-out-source regression | Covered locally; files and queue state provide evidence rather than agent claims |
 | Execute a repair before treating canary completion as recovery proof | Startup/loaded fingerprints and version-aware lifecycle, ENG-011 | Full idle restart required; 18 focused tests and the 715-test integration suite pass |
 | Reopen a resolved quarantine only for a new distinct failed job | `resolved_failure_count` and distinct-failure regression | Covered locally; historical scans must not reactivate it |
@@ -172,3 +175,13 @@ or live-provider performance.
 | [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
 | [START_HERE_V050.md](../START_HERE_V050.md) | Windows installer behavior remains device-specific acceptance; Linux source/test success does not prove migration or safe live-runtime interruption |
 | [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Current connector/payment source contracts mapped; dedicated recovery and external-worker acceptance remain ENG-014 |
+
+## Latest saved milestone
+
+[PR #43](https://github.com/rileyman211/AI-Agent-Farm/pull/43) merged as `feeec907c074bbea0de4536b30cca949dd9da87c`. Its tree matches the tested engineering head exactly. The next local branch is `codex/ultron-schedule-holds-20261021`, beginning with the reproduced ENG-013 shared schedule-hold repair. Post-merge branch/checkpoint bookkeeping remains local until the next meaningful code backup.
+
+## Shared schedule-hold acceptance
+
+The queue now owns pack/signature holds and each schedule's restoration intent in the same SQLite transaction. All active signatures acquire ownership before any canary release. Final release alone can restore a host-paused schedule; explicit operator pauses, exhausted schedules and unowned legacy pauses stay disabled. Release failure rolls back and keeps the canary pending for retry after restart. New schedules in a held pack cannot bypass it. Startup respects existing disabled demand schedules and skips their bootstrap jobs.
+
+Evidence: `tests/test_schedule_quarantine_holds.py` uses actual queue/supervisor SQLite databases without starting workers or executing a model. The bounded HTTP smoke separately verifies the running simulation queue, supervisor, role handoff, approval and packaging. These checks do not verify Windows installation, live-provider quality or continuous hosting.
