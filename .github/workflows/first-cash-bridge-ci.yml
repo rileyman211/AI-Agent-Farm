@@ -5,32 +5,8 @@ concurrency:
   cancel-in-progress: true
 
 
+# Routine verification runs in the cloud workspace to conserve Actions usage.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "engine/commander.py"
-      - "engine/farm_control.py"
-      - "config/first_cash_bridge.json"
-      - "config/life_science_prospecting.json"
-      - "docs/FIRST_CASH_BRIDGE_PROMPT.md"
-      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py"
-      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat"
-      - "tests/test_commander_batch.py"
-      - "tests/test_farm_control.py"
-      - ".github/workflows/first-cash-bridge-ci.yml"
-  pull_request:
-    paths:
-      - "engine/commander.py"
-      - "engine/farm_control.py"
-      - "config/first_cash_bridge.json"
-      - "config/life_science_prospecting.json"
-      - "docs/FIRST_CASH_BRIDGE_PROMPT.md"
-      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.py"
-      - "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat"
-      - "tests/test_commander_batch.py"
-      - "tests/test_farm_control.py"
-      - ".github/workflows/first-cash-bridge-ci.yml"
   workflow_dispatch:
 
 jobs:

@@ -8,6 +8,17 @@ ULTRON engineering runs hourly. Gmail, Calendar, Drive, Notion and Slack are che
 
 The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` on `codex/ultron-engineering-20261021`. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
 
+## Cloud testing and GitHub usage policy
+
+The existing cloud workspace is the primary Python engineering/test environment. Windows access is optional for Windows-specific installation, PowerShell, local device and live-provider acceptance; it does not block Python changes or regression tests.
+
+- Run `sh run_tests_mac_linux.sh` for a justified integration baseline. Use focused tests after individual repairs; avoid repeating unchanged full suites.
+- Run `python tools/cloud_runtime_smoke.py` for a bounded, disposable, simulation-only HTTP/runtime check. The harness uses copied working code, fresh mutable state, disabled automatic business lanes and no provider credentials. It terminates the test process and does not install a permanent service.
+- Keep routine logs and checkpoints in the workspace. Batch verified milestones into GitHub backups; avoid hourly metadata commits, repeated API polling and artifact uploads.
+- All GitHub Actions workflows are manual-only under this policy. They remain available for a deliberate platform-specific check, but routine cloud tests never dispatch them.
+- The hourly engineering task is enabled. ORACLE, VECTOR, FORGE, WATCHDOG and SHIPPING are mission-driven roles; 152 logical slots do not mean 152 running models. Queue and supervisor threads remain active only while their runtime process is alive.
+- A bounded simulated test establishes orchestration behavior, not real-model quality, permanent 24/7 hosting or execution between scheduled task runs. No live cloud model/provider has been verified in this environment.
+
 ## Acceptance ledger
 
 | ID | Requirement or bridge | Implementation/evidence | Current status and next action |
@@ -23,6 +34,7 @@ The **ULTRON Engineering Operator** separates hourly implementation from checkpo
 | ENG-009 | Evidence-to-artifact-to-approval-to-packaging must work end to end | Existing core engine, connectors, provenance, approval, artifact and supervisor suites | Establish prepared full-suite baseline and preserve truth gates; real external outcomes require separate evidence |
 | ENG-010 | A rejected service-offer draft must return to production | `config/workflows/service_offer_factory.json`, real-engine regression in `tests/test_workflow_contracts.py` | Fixed `on_revise: build`; rejection no longer routes toward SHIPPING or an impossible approval state |
 | ENG-011 | Recovery must execute repaired source, not merely observe new bytes | Agent-policy source matching now guards canaries; Python/workflow in-memory refresh remains to be audited | Investigate loaded-code versus disk fingerprint semantics before claiming hot self-healing |
+| ENG-012 | Python/runtime tests must work without Windows or routine GitHub runners | `tools/cloud_runtime_smoke.py`, `tests/test_cloud_runtime_smoke.py`, manual-only workflow triggers | Cloud HTTP smoke passes through all five simulated roles and local outbox; child reaped and state removed; three safety regressions pass; nine workflow job definitions preserved |
 
 ## Verification evidence
 
@@ -33,6 +45,12 @@ The **ULTRON Engineering Operator** separates hourly implementation from checkpo
 - Isolated builder and downstream digital-product/marketplace/SQLite run: 17 tests passed.
 - Final integrated post-review suite via `sh run_tests_mac_linux.sh`: **695 tests passed in 33.828 seconds**. Changed Python modules compile, frontend JavaScript syntax passes, JSON parses and `git diff --check` passes.
 - Prepared full-suite run via `sh run_tests_mac_linux.sh`: **681 tests passed in 34.826 seconds**; buyer ZIP structural validation passed. Loopback/network permissions were enabled for the HTTP test servers. Windows batch execution and the installed runtime are not verified on this Linux environment.
+
+### Cloud runtime verification
+
+`python tools/cloud_runtime_smoke.py --timeout 45` passed in 3.602 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline remains 695 passing tests; these additional cloud checks do not claim real-model quality or permanent hosting. Routine result JSON stays at `/workspace/ultron-test-results/cloud-runtime-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 

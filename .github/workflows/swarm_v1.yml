@@ -5,11 +5,8 @@ concurrency:
   cancel-in-progress: true
 
 
+# Routine verification runs in the cloud workspace to conserve Actions usage.
 on:
-  push:
-    branches: [main, ultron-swarm-v1-current]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:

@@ -4,7 +4,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-on: [push, pull_request, workflow_dispatch]
+# Routine verification runs in the cloud workspace to conserve Actions usage.
+on:
+  workflow_dispatch:
+
 jobs:
   tests:
     runs-on: ubuntu-latest
