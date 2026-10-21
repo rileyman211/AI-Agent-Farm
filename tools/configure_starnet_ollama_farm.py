@@ -1,3 +1,4 @@
+"""Historical StarNet fixture transformations; command-line migration is retired."""
 from __future__ import annotations
 import json, os, shutil, sys, time
 from pathlib import Path
@@ -142,31 +143,9 @@ def patch_save(path: Path):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 def main():
-    workspace = None
-    for p in candidates():
-        if (p / "agent.roster.json").exists() or (p / "agent.save.json").exists():
-            workspace = p
-            break
-    if workspace is None:
-        print("BLOCKED: StarNet workspace not found.", file=sys.stderr)
-        print("Checked:", file=sys.stderr)
-        for p in candidates():
-            print("  " + str(p), file=sys.stderr)
-        return 2
-
-    roster = workspace / "agent.roster.json"
-    save = workspace / "agent.save.json"
-    b1=backup(roster)
-    b2=backup(save)
-    rows=patch_roster(roster)
-    patch_save(save)
-
-    print("STARNET_WORKSPACE=" + str(workspace))
-    print("MODEL=" + MODEL)
-    print("ROSTER=" + ", ".join(f"{r['name']}:{r['provider']}:{r['model']}" for r in rows[:5]))
-    if b1: print("ROSTER_BACKUP=" + str(b1))
-    if b2: print("SAVE_BACKUP=" + str(b2))
-    return 0
+    print("RETIRED: automatic StarNet roster migration is disabled.", file=sys.stderr)
+    print("Read docs/LOCAL_LAUNCHER_SAFETY.md for current entrypoints and maintenance limits.", file=sys.stderr)
+    return 2
 
 if __name__ == "__main__":
     raise SystemExit(main())

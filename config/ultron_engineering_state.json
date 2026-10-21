@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-canary-failure-audit-20261021",
+  "engineering_branch": "codex/ultron-launch-policy-audit-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T17:22:03.027069+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T19:26:16.848932+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -122,16 +122,21 @@
       "id": "ENG-019",
       "change": "Bind each canary to pre-enqueue failure identities, persist sticky invalidation, preserve holds on rejected/legacy evidence, and adopt interrupted queue commits before another version dispatches",
       "verification": "15 new real-SQLite acceptance tests; 64 focused tests pass in 4.050s; all 798 broad tests pass in 35.704s; 7 failures reproduce against previous source; bounded simulation smoke passes with reaping/cleanup"
+    },
+    {
+      "id": "ENG-020",
+      "change": "Retire ten unsafe legacy 1.7b repair/resume entrypoints and StarNet migration CLI; reconcile startup documentation with verified current source",
+      "verification": "26 focused tests pass in 0.121s, including 5 new refusal contracts; all10 BATs permit only literal notice commands and exit2; real bounded/reaped Python CLI fixtures preserve user files before workspace discovery; prior source5 tests reproduce14 subtest failures; simulation smoke passes with cleanup"
     }
   ],
-  "current_item": "Verified ENG-019 canary failure-evidence milestone ready for one batched code backup",
+  "current_item": "Verified ENG-020 legacy launcher retirement ready for one batched code backup",
   "next_actions": [
-    "ENG-020: trace legacy repair-launcher reachability/guards against the qwen3:8b production policy; reproduce stale 1.7b model selection and repair without running Windows or pulling models",
+    "ENG-021: reproduce canonical updater mutation with active jobs and local config/checkpoint fixtures; engineer an idle maintenance guard, preservation/reconciliation and tested recovery without Windows or network calls",
     "Audit effective role prompt, stage instructions, pack brief and specialized worker assignment/model/permissions across configured lanes",
     "ENG-014: trace authorized external connector lease consumer, account identity and real receipt validation without executing business actions",
     "Audit payment handoff request-hash/account binding and legacy direct reconciliation before expanding live acceptance",
-    "Trace canonical updater preservation rules into loaded runtime identity; keep Windows installation acceptance separate from cloud source/testing",
-    "Map inventoried document/config/entrypoint requirements to implementation and end-to-end acceptance; do not reactivate historical business strategies"
+    "Map inventoried document/config/entrypoint requirements to implementation and end-to-end acceptance; do not reactivate historical business strategies",
+    "Verify Windows-specific installed paths, shortcuts and startup only when needed/reachable; source/cloud tests remain independent"
   ],
   "pending_remote_calls": [],
   "plan_inventory": [
@@ -357,30 +362,36 @@
     },
     {
       "path": "README.md",
-      "sha256": "786f489e5d1be13c70e3c712d7ea1a81cd333d126511eb9db0a9f54a627f3f92",
-      "review_status": "entrypoint_priority_and_references_reconciled"
+      "sha256": "f5fded7b1dae31fc62c98241efeb1d1a6726ed5c2d404464a3a0dd7fbdaec298",
+      "review_status": "startup_claims_reconciled_with_current_source_maintenance_gaps_ENG021"
     },
     {
       "path": "START_HERE_V050.md",
-      "sha256": "46693c9ceafac3ce60fe0a741eee6db3068b794442c8449b270c18ed0e9928fe",
-      "review_status": "inspected_windows_acceptance_unverified"
+      "sha256": "d0251e3002c998145c56a2fb090201075880f2670503194f96cdfb34f1e7c78b",
+      "review_status": "startup_claims_reconciled_with_current_source_maintenance_gaps_ENG021"
+    },
+    {
+      "path": "docs/LOCAL_LAUNCHER_SAFETY.md",
+      "sha256": "99acf3fe86a9cf3aa26dab4af852fb2a368e621964681c935c6a21df8c2728b7",
+      "review_status": "source_entrypoints_retired_paths_and_updater_limits_traced_windows_execution_unverified"
     }
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 798,
+    "command": "python -m unittest tests.test_retired_local_launchers tests.test_starnet_ollama_farm_config tests.test_windows_get_latest_bootstrap tests.test_windows_live_launcher_bridge tests.test_one_click_launcher -q",
+    "tests_run": 26,
     "result": "PASS",
-    "duration_seconds": 35.704,
-    "network_enabled_for_loopback_tests": true,
+    "duration_seconds": 0.121,
+    "scope": "Static BAT command contracts plus actual bounded Python CLI refusal and existing related startup/helper checks",
+    "broad_suite_rerun": false,
+    "broad_suite_decision": "Runtime/engine Python and canonical launchers unchanged; focused entrypoint/CLI acceptance plus bounded runtime smoke protect this repair. Last broad baseline798 is recorded separately.",
     "windows_batch_execution": "not_verified_on_linux",
-    "syntax_checks": "Changed Python modules compile; git diff --check passes",
-    "local_log_path": "/workspace/ultron-test-results/canary-evidence-suite.log",
-    "post_suite_test_only_fix": null
+    "syntax_checks": "Changed Python CLI/test compile; literal BAT command contracts and git diff --check pass",
+    "local_log_path": "/workspace/ultron-test-results/retired-launchers-focused.log"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+  "last_verified_engineering_commit": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -391,7 +402,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "local_engineering",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-settlement-recovery-20261021",
+  "last_engineering_branch": "codex/ultron-canary-failure-audit-20261021",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -425,24 +436,24 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.356,
+    "duration_seconds": 3.37,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
-    "local_report_path": "/workspace/ultron-test-results/canary-evidence-smoke.json",
+    "local_report_path": "/workspace/ultron-test-results/retired-launchers-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/46",
-    "pull_request_number": 46,
-    "head_sha": "506b00f6822dbef101d2dffc495d97d80d857086",
-    "merged_commit_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
-    "engineering_branch": "codex/ultron-settlement-recovery-20261021",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/47",
+    "pull_request_number": 47,
+    "head_sha": "0d1e0532625a52f52c964003ca763869035a72f2",
+    "merged_commit_sha": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
+    "engineering_branch": "codex/ultron-canary-failure-audit-20261021",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+  "branch_base_sha": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -456,10 +467,10 @@
       "evidence": "Installed Windows runtime/bridge not inspected during cloud-only work; no deployment claim"
     },
     {
-      "id": "ENG-020",
-      "status": "verified_source_model_policy_drift_invocation_audit_pending",
-      "evidence": "config/swarm.json pins qwen3:8b and rejects 1.7b eviction/swap; legacy COMPLETE_ENGINE_SYNC_AND_RUN, SYNC_CONFIG_AND_RESUME and FIX_LOCAL_CASH_QUEUE BAT files still select/require qwen3:1.7b",
-      "next_action": "ENG-020: trace legacy repair-launcher reachability/guards against the qwen3:8b production policy; reproduce stale 1.7b model selection and repair without running Windows or pulling models"
+      "id": "ENG-021",
+      "status": "verified_updater_maintenance_and_preservation_gaps",
+      "evidence": "ULTRON_GET_LATEST_PYTHON.py overlays local config/checkpoint/code before stop_local_runtime, has no active-job/idle guard, force-stops runtime and runs safe_requeue even with --no-start; only connectors.json explicitly restored",
+      "next_action": "ENG-021: reproduce canonical updater mutation with active jobs and local config/checkpoint fixtures; engineer an idle maintenance guard, preservation/reconciliation and tested recovery without Windows or network calls"
     }
   ],
   "focused_verification": {
@@ -521,6 +532,20 @@
       "baseline_report": "/workspace/ultron-test-results/supervisor-canary-evidence-baseline.json",
       "local_log_path": "/workspace/ultron-test-results/canary-evidence-focused.log",
       "real_store_acceptance": "Actual supervisor/queue/state/registry SQLite fixtures; inert engine, no workers or provider actions; scheduler release-window probe"
+    },
+    "retired_launchers": {
+      "tests": 26,
+      "new_regression_methods": 5,
+      "retired_bat_contracts": 10,
+      "result": "PASS",
+      "seconds": 0.121,
+      "baseline_tests": 5,
+      "baseline_subtest_failures": 14,
+      "baseline_errors": 0,
+      "baseline_ref": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
+      "baseline_report": "/workspace/ultron-test-results/retired-local-launchers-baseline.json",
+      "local_log_path": "/workspace/ultron-test-results/retired-launchers-focused.log",
+      "execution_boundary": "No CMD/PowerShell execution. Python CLI __main__ tested in bounded/reaped child with fixture APPDATA/LOCALAPPDATA and patched fixture Path.home; user files and backup absence checked."
     }
   },
   "verified_source_sha256": {
@@ -534,24 +559,37 @@
     "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
     "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
     "tests/test_payment_connector.py": "b3e96ffc15c44dfc5de031fdf8c9c624775f1e2ea8d0c14eccf985c04f49476e",
-    "tests/test_supervisor_canary_evidence.py": "fa5f686ce0b5f4f8da63d13279b8e9e3df4b0169ccaaeca549adc19ba2195282"
+    "tests/test_supervisor_canary_evidence.py": "fa5f686ce0b5f4f8da63d13279b8e9e3df4b0169ccaaeca549adc19ba2195282",
+    "ULTRON_COMPLETE_ENGINE_SYNC_AND_RUN.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_SYNC_CONFIG_AND_RESUME.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_FIX_LOCAL_CASH_QUEUE.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_FORCE_LOCAL_OLLAMA_FARM.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_FIX_COMMANDER_OLLAMA_ROUTE.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_FAST_LOCAL_BRAIN_WINDOWS.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_FAST_LOCAL_BRAIN_WINDOWS_V2.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_DIRECT_LOCAL_OLLAMA_REPAIR_AND_RUN.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_RESUME_DIRECT_LOCAL_OLLAMA.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "ULTRON_RESUME_AFTER_FONT_FIX.bat": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+    "tools/configure_starnet_ollama_farm.py": "d1a73cd4b624faeab6e9cdcb92da42b842611417d92a012d83c7fd97e4bf9097",
+    "tests/test_retired_local_launchers.py": "7dfffc2728dad1e3fb61a49dfdb7ff31c9656f261ca59546f48723abd3338d36"
   },
   "remote_revision_check": {
-    "main_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+    "main_sha": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
     "method": "single git ls-remote before batched backup",
     "continuation_branch_existed": false
   },
   "review_evidence": {
-    "mode": "Independent real-SQLite canary acceptance and production diff review plus root inspection; no blocking finding in intended single-supervisor lifecycle",
-    "focused_tests": 64,
+    "mode": "Independent literal BAT contract and executable Python refusal review plus root source inspection; no blocking ENG020 finding",
+    "focused_tests": 26,
     "github_actions_dispatches": 0,
     "auxiliary_review_available": true,
     "limitations": [
-      "No live Windows deployment or model-provider performance verified",
-      "Quarantine evidence is observed local job state, not business outcomes"
+      "Native CMD/PowerShell and installed copies not executed",
+      "Current updater maintenance gaps remain ENG021; retirement notices do not invoke it",
+      "Historical pure StarNet transformation APIs are preserved but their CLI is retired"
     ]
   },
-  "last_merged_commit_sha": "d44b1d833953de73451a013c3e022d30d1d6e90c",
+  "last_merged_commit_sha": "402a8b0b0228eddd9e0c8bfa7712e09296209004",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -652,26 +690,26 @@
     {
       "path": "ULTRON_COMPLETE_ENGINE_SYNC_AND_RUN.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "65688b2061fab5fa103c2afa5ddd7977b394e86848228e1038333f6a9b7fcb5d",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_DIRECT_LOCAL_OLLAMA_REPAIR_AND_RUN.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "6f00f3aae1ef355362b4d79ab3c52cb5c9fa5d743e17b82d87b3e6ade6b896bc",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FAST_LOCAL_BRAIN_WINDOWS.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "5e601acdf431d214142d9ea7d7d3fa4498094f888f76a015e9822316e321dc08",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FAST_LOCAL_BRAIN_WINDOWS_V2.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "0e267c7bf2b4e00225b7a1c7a1e52452a411a708c2caf93623af997fe7bb43c3",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FIRST_CASH_BRIDGE_WINDOWS.bat",
@@ -688,14 +726,14 @@
     {
       "path": "ULTRON_FIX_COMMANDER_OLLAMA_ROUTE.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "21f497fcc2d7950b42b6f6f25708cd5186fdf9e9e6a94008fdd87dcdc957c494",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FIX_LOCAL_CASH_QUEUE.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "349152d7a456bcc94b2158ddf61775fcd470ed9b3bf84b0db3500c1373ff2419",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FIX_STARNET_401_AND_RUN.bat",
@@ -718,8 +756,8 @@
     {
       "path": "ULTRON_FORCE_LOCAL_OLLAMA_FARM.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "cdcec08d1cf008f28f12c20d03680f580b3af180a14754400912dba46eb8e345",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_FREE_LOCAL_BRAIN_WINDOWS.bat",
@@ -880,14 +918,14 @@
     {
       "path": "ULTRON_RESUME_AFTER_FONT_FIX.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "f6bf3cc20136e001b13b416309b9eabd960cb875953142d5ce7af65d2102d016",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_RESUME_DIRECT_LOCAL_OLLAMA.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "85bdb2a0eb4afcd8e09ac05d85148552037321c0d66249bea4866947040cd5a0",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_SETUP_STRIPE_DIRECT_SALES_WINDOWS.bat",
@@ -982,8 +1020,8 @@
     {
       "path": "ULTRON_SYNC_CONFIG_AND_RESUME.bat",
       "kind": "root_execution_entrypoint",
-      "sha256": "46e55c2daf2e310e7d586c462b77e1aa9de6d287e33d302acfbb38cafed34812",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "96bf9e60a58bb8d8361c83fffdaf0f244c4c7df8b5bbaa7115bc125519bcbe43",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "ULTRON_TONIGHT_CASH_WINDOWS.bat",
@@ -1588,8 +1626,8 @@
     {
       "path": "tools/configure_starnet_ollama_farm.py",
       "kind": "engineering_or_migration_tool",
-      "sha256": "8e0663e7d9005a3483a48f059bb29a7219a1502333060228bccca08521f9d40b",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "d1a73cd4b624faeab6e9cdcb92da42b842611417d92a012d83c7fd97e4bf9097",
+      "review_status": "retired_cli_refusal_verified_static_BAT_or_isolated_Python_native_Windows_unverified"
     },
     {
       "path": "tools/life_science_cutover.py",
@@ -1695,5 +1733,17 @@
     }
   ],
   "execution_inventory_note": "Hashes prove tracked sources were inventoried, not semantically audited or authorized for execution. Old business/mode/migration entrypoints are not new tasks. Canonical Windows chain and concrete model-policy drift inspected; live reachability/deployment unverified.",
-  "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json"
+  "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
+  "last_broad_verification": {
+    "command": "sh run_tests_mac_linux.sh",
+    "tests_run": 798,
+    "result": "PASS",
+    "duration_seconds": 35.704,
+    "network_enabled_for_loopback_tests": true,
+    "windows_batch_execution": "not_verified_on_linux",
+    "syntax_checks": "Changed Python modules compile; git diff --check passes",
+    "local_log_path": "/workspace/ultron-test-results/canary-evidence-suite.log",
+    "post_suite_test_only_fix": null,
+    "verified_main_sha": "402a8b0b0228eddd9e0c8bfa7712e09296209004"
+  }
 }
