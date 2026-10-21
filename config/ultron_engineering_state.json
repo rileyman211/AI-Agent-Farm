@@ -309,5 +309,8 @@
     "network_enabled_for_loopback_tests": true,
     "windows_batch_execution": "not_verified_on_linux",
     "syntax_checks": "Python compile and frontend JavaScript syntax pass"
-  }
+  },
+  "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/41",
+  "pull_request_number": 41,
+  "last_verified_engineering_commit": "688c30bb6e0c867cfbbf13d4961a213c84600941"
 }
