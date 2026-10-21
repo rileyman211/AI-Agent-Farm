@@ -1,9 +1,7 @@
 name: Export ULTRON snapshot
 
+# Routine verification runs in the cloud workspace to conserve Actions usage.
 on:
-  push:
-    paths:
-      - '.github/workflows/export_snapshot.yml'
   workflow_dispatch:
 
 jobs:

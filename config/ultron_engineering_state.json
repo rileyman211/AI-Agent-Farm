@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": null,
+  "engineering_branch": "codex/cloud-testing-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T09:08:57.477192+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T09:28:35.381133+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -72,9 +72,14 @@
       "id": "ENG-010",
       "change": "Route service_offer_factory QA rejection to build",
       "verification": "Real-engine regression confirms REVISE returns to build without approval or shipping"
+    },
+    {
+      "id": "ENG-012",
+      "change": "Add isolated cloud runtime smoke and make GitHub Actions manual-only",
+      "verification": "All five simulated roles, QA/approval, local ZIP, cleanup and three safety regressions passed; nine workflow definitions validate with job steps preserved"
     }
   ],
-  "current_item": "Continue engineering from merged main; create the next continuation branch for code changes",
+  "current_item": "Cloud-first testing and manual-only Actions milestone verified; continue engineering locally",
   "next_actions": [
     "Verify changed Python/workflow code is actually loaded before source-fingerprint canaries (agent-policy guard now exists)",
     "Review WATCHDOG inspected-path normalization against semantic QA evidence requirements",
@@ -323,5 +328,46 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "merged",
   "merged_commit_sha": "6be357efa391e2912e56806787025afe9e94aabe",
-  "last_engineering_branch": "codex/ultron-engineering-20261021"
+  "last_engineering_branch": "codex/ultron-engineering-20261021",
+  "primary_execution_environment": "existing_cloud_workspace",
+  "windows_required_for_code_tests": false,
+  "github_usage_policy": {
+    "routine_test_runner": "cloud_workspace",
+    "github_actions_trigger": "manual_only",
+    "dispatch_actions_for_routine_tests": false,
+    "commit_frequency": "batch_meaningful_verified_milestones",
+    "routine_logs_and_test_results": "local_workspace",
+    "new_paid_services_or_model_usage": false
+  },
+  "agent_execution_truth": {
+    "engineering_automation_enabled": true,
+    "engineering_automation_interval_hours": 1,
+    "core_roles": "mission_driven",
+    "persistent_24_7_hosting_verified": false,
+    "live_cloud_model_provider_verified": false,
+    "simulation_is_not_real_model_execution": true
+  },
+  "cloud_test_verification": {
+    "command": "python tools/cloud_runtime_smoke.py --timeout 45",
+    "result": "PASS",
+    "mode": "simulation",
+    "roles_exercised": [
+      "oracle",
+      "vector",
+      "forge",
+      "watchdog",
+      "shipper"
+    ],
+    "queue_and_supervisor_active_during_test": true,
+    "runtime_reaped": true,
+    "temporary_state_removed": true,
+    "qa_revision_count": 1,
+    "duration_seconds": 3.602,
+    "github_calls_during_test": 0,
+    "windows_required": false,
+    "safety_regressions_passed": 3,
+    "local_report_path": "/workspace/ultron-test-results/cloud-runtime-smoke.json",
+    "live_model_quality_verified": false,
+    "permanent_hosting_verified": false
+  }
 }
