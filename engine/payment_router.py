@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import threading
 from contextlib import closing
@@ -77,12 +78,13 @@ class PaymentCloseRouter:
         provider=_text(data.get('provider'),40).lower()
         if provider not in set(self.config.get('providers') or []): raise PaymentRouterError('unsupported payment provider')
         amount=float(data.get('amount') or 0)
-        if amount<=0 or amount>100000: raise PaymentRouterError('positive amount is required')
+        if not math.isfinite(amount) or amount<=0 or amount>100000: raise PaymentRouterError('positive amount is required')
         scope=_text(data.get('agreed_scope'),5000)
         if not scope: raise PaymentRouterError('agreed_scope is required before requesting payment')
         pack=(self.config.get('fulfillment_packs') or {}).get(opp.get('offer_id')) or ''
         now=utcnow()
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT * FROM payment_close_cases WHERE opportunity_id=?',(oid,)).fetchone()
             if row and row['status'] in {'PAYMENT_REQUEST_CREATED','PAYMENT_OBSERVED','FULFILLMENT_QUEUED'}:
                 return self._public(dict(row),opp)
@@ -101,62 +103,103 @@ class PaymentCloseRouter:
         cid=int(data.get('id') or 0); ref=_text(data.get('provider_reference'),1000); url=_https(data.get('payment_url') or '')
         if not ref: raise PaymentRouterError('provider_reference is required')
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT * FROM payment_close_cases WHERE id=?',(cid,)).fetchone()
             if not row: raise PaymentRouterError('payment close case not found')
-            if row['status'] not in {'PAYMENT_HANDOFF_READY','PAYMENT_REQUEST_CREATED'}: raise PaymentRouterError('case is not awaiting payment-request creation')
-            # Idempotent replay of the same provider request is safe; a different request cannot overwrite it silently.
-            if row['status']=='PAYMENT_REQUEST_CREATED':
-                if row['provider_reference']==ref and row['payment_url']==url:
-                    return self._public(dict(row),self.active_cash.get(int(row['opportunity_id'])))
-                raise PaymentRouterError('payment request already recorded with different provider evidence')
-            c.execute("UPDATE payment_close_cases SET status='PAYMENT_REQUEST_CREATED',provider_reference=?,payment_url=?,updated_at=? WHERE id=?",(ref,url,utcnow(),cid))
-            self._event(c,cid,'PAYMENT_REQUEST_CREATED',f'{row["provider"]}: {ref}')
-            oid=int(row['opportunity_id'])
-        self.active_cash.update_status({'id':oid,'status':'PAYMENT_REQUESTED_REPORTED','external_reference':ref,'confirm':'RECORD EXTERNAL PAYMENT REQUEST','note':f'Real payment request created via {row["provider"]}; settlement not yet observed.'})
+            if data.get('expected_amount') is not None:
+                expected=float(data['expected_amount'])
+                if not math.isfinite(expected) or abs(expected-float(row['requested_amount']))>0.0001:
+                    raise PaymentRouterError('payment link amount does not match the current request')
+            if data.get('expected_currency') is not None and str(data['expected_currency']).upper()!=str(row['currency']).upper():
+                raise PaymentRouterError('payment link currency does not match the current request')
+            if row['status'] not in {'PAYMENT_HANDOFF_READY','PAYMENT_REQUEST_CREATED','PAYMENT_OBSERVED','FULFILLMENT_QUEUED'}:
+                raise PaymentRouterError('case is not awaiting payment-request creation')
+            if row['provider_reference']:
+                if row['provider_reference']!=ref or row['payment_url']!=url:
+                    raise PaymentRouterError('payment request already recorded with different provider evidence')
+            else:
+                c.execute("UPDATE payment_close_cases SET status='PAYMENT_REQUEST_CREATED',provider_reference=?,payment_url=?,updated_at=? WHERE id=?",(ref,url,utcnow(),cid))
+                self._event(c,cid,'PAYMENT_REQUEST_CREATED',f'{row["provider"]}: {ref}')
+        # The receipt may have committed before a downstream projection failed.
+        # Replays repair that projection; a later paid state must never regress.
+        current=self.get(cid)
+        if not current['payment_observed_reference']:
+            opp=self.active_cash.get(int(current['opportunity_id']))
+            status=str(opp.get('status') or '')
+            if not opp.get('payment_reference') and status!='PAYMENT_REQUESTED_REPORTED':
+                if status not in {'REPLIED_REPORTED'}:
+                    raise PaymentRouterError('Active Cash state requires review before payment-request projection')
+                self.active_cash.update_status({'id':int(current['opportunity_id']),'status':'PAYMENT_REQUESTED_REPORTED','external_reference':ref,'confirm':'RECORD EXTERNAL PAYMENT REQUEST','note':f'Real payment request created via {current["provider"]}; settlement not yet observed.'})
         return self.get(cid)
 
+    def _sync_paid_projection(self,row):
+        oid=int(row['opportunity_id']); ref=str(row['payment_observed_reference'] or '')
+        amount=float(row['payment_observed_amount'] or 0)
+        opp=self.active_cash.get(oid)
+        if opp.get('payment_reference'):
+            observed=float(opp.get('payment_amount') or 0)
+            if str(opp['payment_reference'])!=ref or not math.isfinite(observed) or abs(observed-amount)>0.0001:
+                raise PaymentRouterError('Active Cash already contains different payment evidence')
+        else:
+            if str(opp.get('status') or '') in {'FULFILLED_RECORDED','LOST','HOLD_INPUT'}:
+                raise PaymentRouterError('Active Cash final/held state requires review before repairing payment evidence')
+            self.active_cash.update_status({'id':oid,'status':'PAID_RECORDED','payment_amount':amount,'payment_reference':ref,'confirm':'RECORD VERIFIED PAYMENT','note':'Verified payment observation recorded; paid fulfillment may now be queued.'})
+        return self.active_cash.get(oid)
+
     def _ensure_paid_fulfillment(self,cid:int):
-        """Idempotently queue paid fulfillment after a verified payment is already recorded."""
+        """Repair payment projections before ensuring the same durable queue job."""
         with self.lock, closing(self.db()) as c:
             row=c.execute('SELECT * FROM payment_close_cases WHERE id=?',(int(cid),)).fetchone()
         if not row: raise PaymentRouterError('payment close case not found')
         row=dict(row)
         ref=str(row.get('payment_observed_reference') or '')
         amount=float(row.get('payment_observed_amount') or 0)
-        if not ref or amount<=0:
-            raise PaymentRouterError('verified payment must exist before paid fulfillment reconciliation')
-        if row.get('fulfillment_job_id'):
-            return self.get(cid)
-        oid=int(row['opportunity_id']); pack=row['fulfillment_pack_id']; scope=row['agreed_scope']
+        if not ref or not math.isfinite(amount) or amount<=0 or abs(amount-float(row['requested_amount']))>0.0001:
+            raise PaymentRouterError('matching verified payment must exist before paid fulfillment reconciliation')
+        opp=self._sync_paid_projection(row)
+        oid=int(row['opportunity_id']); pack=row['fulfillment_pack_id']
         if not pack:
             return self.get(cid)
-        opp=self.active_cash.get(oid)
-        job=self.automation.enqueue(pack,{
-            'buyer':opp.get('name') or f'Opportunity {oid}',
-            'offer':opp.get('offer_label') or opp.get('offer_id') or '',
-            'scope':scope,
-            'payment_reference':ref,
-            'source_context':_text((opp.get('note') or '')+' '+(opp.get('source_url') or '')+' '+(opp.get('contact_reference') or ''),3000)
-        },[],priority=100,idempotency_key=f'active-cash-paid:{oid}:{ref}')
-        with self.lock, closing(self.db()) as c, c:
-            current=c.execute('SELECT fulfillment_job_id FROM payment_close_cases WHERE id=?',(cid,)).fetchone()
-            if current and current['fulfillment_job_id']:
-                return self.get(cid)
-            c.execute("UPDATE payment_close_cases SET status='FULFILLMENT_QUEUED',fulfillment_job_id=?,updated_at=? WHERE id=?",(str(job['id']),utcnow(),cid))
-            self._event(c,cid,'FULFILLMENT_QUEUED',str(job['id']))
+        job_id=str(row.get('fulfillment_job_id') or '')
+        if not job_id:
+            if str(opp.get('status') or '') in {'FULFILLED_RECORDED','LOST','HOLD_INPUT'}:
+                raise PaymentRouterError('Active Cash final/held state requires review before queuing fulfillment')
+            job=self.automation.enqueue(pack,{
+                'buyer':opp.get('name') or f'Opportunity {oid}',
+                'offer':opp.get('offer_label') or opp.get('offer_id') or '',
+                'scope':row['agreed_scope'],
+                'payment_reference':ref,
+                'source_context':_text((opp.get('note') or '')+' '+(opp.get('source_url') or '')+' '+(opp.get('contact_reference') or ''),3000)
+            },[],priority=100,idempotency_key=f'active-cash-paid:{oid}:{ref}')
+            with self.lock, closing(self.db()) as c, c:
+                c.execute('BEGIN IMMEDIATE')
+                current=c.execute('SELECT fulfillment_job_id FROM payment_close_cases WHERE id=?',(cid,)).fetchone()
+                job_id=str(current['fulfillment_job_id'] or '') if current else ''
+                if not job_id:
+                    job_id=str(job['id'])
+                    c.execute("UPDATE payment_close_cases SET status='FULFILLMENT_QUEUED',fulfillment_job_id=?,updated_at=? WHERE id=?",(job_id,utcnow(),cid))
+                    self._event(c,cid,'FULFILLMENT_QUEUED',job_id)
         latest=self.active_cash.get(oid)
-        if latest.get('status')!='FULFILLMENT_RUNNING':
-            self.active_cash.update_status({'id':oid,'status':'FULFILLMENT_RUNNING','note':f'Paid fulfillment job queued: {job["id"]}. External delivery/acceptance not yet recorded.'})
+        if str(latest.get('status') or '') not in {'FULFILLMENT_RUNNING','FULFILLED_RECORDED','LOST','HOLD_INPUT'}:
+            self.active_cash.update_status({'id':oid,'status':'FULFILLMENT_RUNNING','note':f'Paid fulfillment job queued: {job_id}. External delivery/acceptance not yet recorded.'})
         return self.get(cid)
 
     def record_payment_observed(self,data:Dict[str,Any]):
         if data.get('confirm')!='RECORD VERIFIED PAYMENT':
             raise PaymentRouterError('payment recording requires confirm="RECORD VERIFIED PAYMENT"')
         cid=int(data.get('id') or 0); amount=float(data.get('payment_amount') or 0); ref=_text(data.get('payment_reference'),1000)
-        if amount<=0 or amount>100000 or not ref: raise PaymentRouterError('positive payment_amount and payment_reference are required')
+        if not math.isfinite(amount) or amount<=0 or amount>100000 or not ref: raise PaymentRouterError('positive payment_amount and payment_reference are required')
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT * FROM payment_close_cases WHERE id=?',(cid,)).fetchone()
             if not row: raise PaymentRouterError('payment close case not found')
+            if abs(amount-float(row['requested_amount']))>0.0001:
+                raise PaymentRouterError('payment_amount must exactly match requested amount')
+            if data.get('currency') is not None and str(data['currency']).upper()!=str(row['currency']).upper():
+                raise PaymentRouterError('payment currency must match the request')
+            duplicate=c.execute("SELECT id FROM payment_close_cases WHERE provider=? AND payment_observed_reference=? AND id<>?",(row['provider'],ref,cid)).fetchone()
+            if duplicate:
+                raise PaymentRouterError('payment reference is already bound to another case')
             existing_ref=str(row['payment_observed_reference'] or '')
             existing_amount=float(row['payment_observed_amount'] or 0)
             if existing_ref:
@@ -169,12 +212,6 @@ class PaymentCloseRouter:
                 c.execute("UPDATE payment_close_cases SET status='PAYMENT_OBSERVED',payment_observed_amount=?,payment_observed_reference=?,updated_at=? WHERE id=?",(amount,ref,utcnow(),cid))
                 self._event(c,cid,'PAYMENT_OBSERVED',f'{amount:.2f}: {ref}')
                 oid=int(row['opportunity_id'])
-        opp=self.active_cash.get(oid)
-        if str(opp.get('payment_reference') or ''):
-            if str(opp.get('payment_reference'))!=ref or abs(float(opp.get('payment_amount') or 0)-amount)>0.0001:
-                raise PaymentRouterError('Active Cash already contains different payment evidence')
-        else:
-            self.active_cash.update_status({'id':oid,'status':'PAID_RECORDED','payment_amount':amount,'payment_reference':ref,'confirm':'RECORD VERIFIED PAYMENT','note':'Verified payment observation recorded; paid fulfillment may now be queued.'})
         return self._ensure_paid_fulfillment(cid)
 
     def reconcile_paid_fulfillment(self,case_id:int):
