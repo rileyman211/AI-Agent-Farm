@@ -36,11 +36,14 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-011 | Recovery must execute repaired source, not merely observe new bytes | `engine/source_identity.py`, `runtime.py`, `engine/agent_supervisor.py` pin loaded source and compare canary versions | Fixed: stale Python/workflow/pack caches defer canaries; old COMPLETE/FAILED outcomes cannot validate a newer repair. 18 focused tests include actual startup subprocesses for boot normalization and source-edit races; 715 integrated tests pass |
 | ENG-012 | Python/runtime tests must work without Windows or routine GitHub runners | `tools/cloud_runtime_smoke.py`, `tests/test_cloud_runtime_smoke.py`, manual-only workflow triggers | Cloud HTTP smoke passes through all five simulated roles and local outbox; child reaped and state removed; three safety regressions pass; nine workflow job definitions preserved |
 | ENG-013 | A schedule must remain paused until every quarantine holding its pack is clear | `engine/queueing.py` durable pack/signature holds; `engine/agent_supervisor.py` acquires all owners before releasing any; `tests/test_schedule_quarantine_holds.py` | Fixed with atomic shared ownership, explicit-pause preservation, restart/retry recovery, blocked premature enable and conservative legacy migration. Twelve real SQLite regressions and 49 focused tests pass; 727 broad tests pass |
-| ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | No in-repository draft-lease consumer found; no dedicated queue/journal recovery suite found. Add isolated failure/restart tests and reconcile uncertain external outcomes before any retry; live worker/account acceptance remains separate |
+| ENG-014 | Connector and settlement bridges need verified workers and restart acceptance | `engine/connector_work.py`, `engine/payment_connector.py`, contract guide | Draft queue recovery is now tested and repaired under ENG-017. No in-repository lease consumer was found; dedicated payment-link/settlement journal restart coverage and live worker/account acceptance remain outstanding |
 | ENG-015 | Routine tests must preserve the working dashboard | `tests/test_active_cash_apply_queue.py`, `tests/test_application_proof_samples.py` | Integration run exposed writes to tracked `active_cash/APPLY_NOW.html`; restored known generated output, patched both tests to temporary destinations, and verified unchanged dashboard SHA-256 across all five focused tests |
 | ENG-016 | Startup must preserve existing paused demand schedules and their bootstrap boundary | `_ensure_etsy_demand_lane` / `_ensure_service_demand_lane` in `runtime.py`; real queue + extracted startup-function regressions | Fixed: disabled stored schedules remain disabled and produce no bootstrap job; this also avoids bypassing or failing on active quarantine holds |
+| ENG-017 | Unknown connector outcomes must not replay, and receipts must survive bridge/queue crashes | `engine/connector_work.py`, hash-bound `OutreachConnectorBridge`, runtime reconcile endpoint, `tests/test_connector_work.py` | Fixed: uncertainty fencing, immutable receipt journal/completion, explicit no-action retry evidence, legacy retry fencing and transactional handoff/lease claims. 23 new SQLite regressions and 53 focused tests pass; 750 broad tests pass |
 
 ## Verification evidence
+
+- Connector receipt/recovery milestone: **750 tests passed in 34.642 seconds** via `sh run_tests_mac_linux.sh`; 53 focused connector/outreach tests passed in 0.230 seconds, including 23 new actual-SQLite regressions. Previous connector source reproduced expired-lease replay, invalid-token downgrade of COMPLETED, and requeue without reconciliation. Independent prior-source checks also reproduced both bridge transaction races. No external draft/provider call was made. Broad checks preserved dashboard and checkpoint bytes.
 
 - Shared schedule-hold milestone: **727 tests passed in 35.217 seconds** via `sh run_tests_mac_linux.sh`; 49 focused queue/supervisor/startup tests passed in 1.931 seconds. A disposable copy of the previous source failed the overlap, later-user-pause and both startup-pause cases as expected (three test methods, four assertions). Tracked dashboard and checkpoint hashes remained unchanged during the broad run.
 
@@ -57,9 +60,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the shared-hold continuation in 3.379 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the connector-recovery continuation in 3.654 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 727 passing tests in 35.217 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/schedule-holds-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The most recent broad regression baseline is 750 passing tests in 34.642 seconds; these cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/connector-recovery-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -174,9 +177,9 @@ or live-provider performance.
 | --- | --- |
 | [README.md](../README.md) | Current engineering priority reconciled with newest user instructions; six absent handoff references replaced |
 | [START_HERE_V050.md](../START_HERE_V050.md) | Windows installer behavior remains device-specific acceptance; Linux source/test success does not prove migration or safe live-runtime interruption |
-| [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Current connector/payment source contracts mapped; dedicated recovery and external-worker acceptance remain ENG-014 |
+| [CONNECTOR_SETTLEMENT_CONTRACTS.md](CONNECTOR_SETTLEMENT_CONTRACTS.md) | Draft queue recovery accepted locally under ENG-017; settlement and external-worker acceptance remain ENG-014 |
 
-## Latest saved milestone
+## Recovery/QA saved milestone
 
 [PR #43](https://github.com/rileyman211/AI-Agent-Farm/pull/43) merged as `feeec907c074bbea0de4536b30cca949dd9da87c`. Its tree matches the tested engineering head exactly. The next local branch is `codex/ultron-schedule-holds-20261021`, beginning with the reproduced ENG-013 shared schedule-hold repair. Post-merge branch/checkpoint bookkeeping remains local until the next meaningful code backup.
 
@@ -185,3 +188,23 @@ or live-provider performance.
 The queue now owns pack/signature holds and each schedule's restoration intent in the same SQLite transaction. All active signatures acquire ownership before any canary release. Final release alone can restore a host-paused schedule; explicit operator pauses, exhausted schedules and unowned legacy pauses stay disabled. Release failure rolls back and keeps the canary pending for retry after restart. New schedules in a held pack cannot bypass it. Startup respects existing disabled demand schedules and skips their bootstrap jobs.
 
 Evidence: `tests/test_schedule_quarantine_holds.py` uses actual queue/supervisor SQLite databases without starting workers or executing a model. The bounded HTTP smoke separately verifies the running simulation queue, supervisor, role handoff, approval and packaging. These checks do not verify Windows installation, live-provider quality or continuous hosting.
+
+## Latest saved milestone
+
+[PR #44](https://github.com/rileyman211/AI-Agent-Farm/pull/44) merged as `85b613dbfccc93bc1f82374c6fb7bc5e919843d7`. Its tree matches the 727-test engineering head exactly. The next local branch is `codex/ultron-connector-recovery-20261021` for ENG-014 connector/settlement failure and restart acceptance. Post-merge bookkeeping remains local until the next meaningful code backup.
+
+## Connector recovery acceptance
+
+| Requirement / handoff | Implementation and acceptance evidence | Remaining boundary |
+| --- | --- | --- |
+| Lease expiry / errors must not authorize another provider attempt | Durable `UNCERTAIN`; original-token late positive receipt allowed; expiry and malformed-time regressions | A real provider outcome must be inspected externally before a no-action attestation |
+| Completion must remain terminal | Late failure cannot downgrade `COMPLETED`; conflicting receipt fields reject | Receipt acceptance records caller-supplied facts; it is not independent provider verification |
+| Receipt must precede bridge mutation and survive crashes | Immutable `RECEIPT_RECORDED`, `reconcile_receipt`; before/after-write failure and simulated-crash cases across actual DB reconstruction | Reconciliation only reapplies local state, never invokes a provider |
+| Stale receipts must not attach to refreshed content | Expected handoff hash checked inside bridge write transaction; prepare/record cross-instance race regressions | Conflicting stale positive receipts remain journaled for review |
+| Claims and retry resolution must be atomic | `BEGIN IMMEDIATE` on queue mutations; concurrent queue instance and late-failure tests | Legacy attempted queued retries are uncertain until explicitly reconciled |
+| Retry must be tied to the specific uncertain request | Exact outer queue hash, strict true no-action attestation and evidence reference; superseded work cancels instead of replaying | A reference/flag is caller evidence, not host-side inspection of the external account |
+
+The HTTP runtime exposes `/api/connector-work/reconcile` for stored receipts. The
+existing bridge and approval suites remain green; no email/draft was created or sent
+through a provider during these tests. The external lease consumer, account binding
+and settlement/payment acceptance still require their own evidence.

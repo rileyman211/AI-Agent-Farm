@@ -152,14 +152,27 @@ class ConnectorWorkQueue:
         sha = _sha_text(payload_json)
         now = utcnow()
         with self.lock, closing(self.db()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
             existing = c.execute(
                 'SELECT * FROM connector_work WHERE handoff_id=? AND operation=? AND request_sha256=?',
                 (handoff_id, operation, sha),
             ).fetchone()
             if existing:
                 return self._public(dict(existing))
+            unresolved = c.execute(
+                "SELECT id FROM connector_work WHERE handoff_id=? AND operation=? AND attempts>0 AND status IN ('LEASED','UNCERTAIN','FAILED','RECEIPT_RECORDED') LIMIT 1",
+                (handoff_id, operation),
+            ).fetchone()
+            if unresolved:
+                raise ConnectorWorkError('prior connector attempt requires outcome reconciliation before replacement')
+            for prior in c.execute(
+                "SELECT * FROM connector_work WHERE handoff_id=? AND status='QUEUED' AND attempts>0",
+                (handoff_id,),
+            ).fetchall():
+                if not self._retry_is_reconciled(c, prior):
+                    raise ConnectorWorkError('legacy queued retry requires outcome reconciliation before replacement')
             stale = c.execute(
-                "SELECT id FROM connector_work WHERE handoff_id=? AND operation=? AND request_sha256<>? AND status IN ('QUEUED','LEASED','FAILED')",
+                "SELECT id FROM connector_work WHERE handoff_id=? AND operation=? AND request_sha256<>? AND status='QUEUED'",
                 (handoff_id, operation, sha),
             ).fetchall()
             for old in stale:
@@ -177,6 +190,20 @@ class ConnectorWorkQueue:
             self._event(c, wid, 'QUEUED', sha)
         return self.get(wid)
 
+    @staticmethod
+    def _retry_is_reconciled(c, row):
+        if not row['attempts']:
+            return True
+        event = c.execute('SELECT event FROM connector_work_events WHERE work_id=? ORDER BY id DESC LIMIT 1', (row['id'],)).fetchone()
+        return bool(event and event['event'] == 'REQUEUED_NO_ACTION')
+
+    def _handoff_matches(self, row):
+        payload = json.loads(row['payload_json'])
+        handoff = self.outreach_bridge.get(int(row['handoff_id']))
+        return bool(payload.get('request_sha256') and
+                    payload['request_sha256'] == handoff.get('request_sha256') and
+                    handoff.get('status') == 'HANDOFF_READY')
+
     def lease(self, data: Dict[str, Any]):
         worker = _text(data.get('worker'), 160)
         if not worker:
@@ -186,126 +213,175 @@ class ConnectorWorkQueue:
         now = now_dt.isoformat()
         expires = (now_dt + timedelta(seconds=seconds)).isoformat()
         token = secrets.token_urlsafe(24)
-        token_sha = _sha_text(token)
         with self.lock, closing(self.db()) as c, c:
-            rows = c.execute(
-                "SELECT * FROM connector_work WHERE status IN ('QUEUED','LEASED') ORDER BY created_at,id"
-            ).fetchall()
-            chosen = None
-            for row in rows:
-                if row['status'] == 'QUEUED':
-                    chosen = row
-                    break
+            c.execute('BEGIN IMMEDIATE')
+            for row in c.execute("SELECT * FROM connector_work WHERE status='LEASED'").fetchall():
                 try:
-                    if not row['lease_expires_at'] or _parse(row['lease_expires_at']) <= now_dt:
-                        chosen = row
-                        break
+                    expired = not row['lease_expires_at'] or _parse(row['lease_expires_at']) <= now_dt
                 except ConnectorWorkError:
-                    chosen = row
-                    break
+                    expired = True
+                if expired:
+                    c.execute("UPDATE connector_work SET status='UNCERTAIN',updated_at=?,last_error='lease expired; external outcome requires reconciliation' WHERE id=?", (now, row['id']))
+                    self._event(c, row['id'], 'UNCERTAIN', 'lease expiration does not prove no provider action')
+            for row in c.execute("SELECT * FROM connector_work WHERE status='QUEUED' AND attempts>0").fetchall():
+                if not self._retry_is_reconciled(c, row):
+                    c.execute("UPDATE connector_work SET status='UNCERTAIN',updated_at=?,last_error='legacy queued retry lacks no-action reconciliation' WHERE id=?", (now, row['id']))
+                    self._event(c, row['id'], 'UNCERTAIN', 'legacy queued retry requires outcome reconciliation')
+            chosen = None
+            for row in c.execute("SELECT * FROM connector_work WHERE status='QUEUED' ORDER BY created_at,id").fetchall():
+                if c.execute(
+                    "SELECT 1 FROM connector_work WHERE handoff_id=? AND id<>? AND attempts>0 AND status IN ('LEASED','UNCERTAIN','FAILED','RECEIPT_RECORDED') LIMIT 1",
+                    (row['handoff_id'], row['id']),
+                ).fetchone():
+                    # Fence duplicate queued rows left by older runtimes too.
+                    continue
+                try:
+                    current = self._handoff_matches(row)
+                except Exception:
+                    current = False
+                if not current:
+                    c.execute("UPDATE connector_work SET status='CANCELLED',updated_at=?,last_error='queued handoff no longer current' WHERE id=?", (now, row['id']))
+                    self._event(c, row['id'], 'CANCELLED_SUPERSEDED')
+                    continue
+                chosen = row
+                break
             if chosen is None:
-                return {'version': '0.50', 'work': None, 'truth_boundary': 'No local connector work is currently leaseable.'}
+                return {'version': '0.50', 'work': None, 'truth_boundary': 'No connector work is currently leaseable; uncertain outcomes require reconciliation.'}
             wid = int(chosen['id'])
             c.execute(
-                "UPDATE connector_work SET status='LEASED',attempts=attempts+1,lease_worker=?,lease_token_sha256=?,lease_expires_at=?,updated_at=?,last_error='' WHERE id=?",
-                (worker, token_sha, expires, now, wid),
+                "UPDATE connector_work SET status='LEASED',attempts=attempts+1,lease_worker=?,lease_token_sha256=?,lease_expires_at=?,updated_at=?,last_error='' WHERE id=? AND status='QUEUED'",
+                (worker, _sha_text(token), expires, now, wid),
             )
             self._event(c, wid, 'LEASED', f'worker={worker}; expires={expires}')
-            row = self._row(c, wid)
-            public = self._public(dict(row))
+            public = self._public(dict(self._row(c, wid)))
             public['lease_token'] = token
         return {'version': '0.50', 'work': public, 'truth_boundary': 'A lease authorizes one connector attempt; it does not prove the provider action succeeded.'}
 
-    def _validate_lease(self, c, work_id: int, token: str):
+    def _validate_lease(self, c, work_id: int, token: str, *, allow_expired=False):
         row = self._row(c, work_id)
-        if row['status'] == 'COMPLETED':
-            return row
-        if row['status'] != 'LEASED':
+        allowed = {'LEASED', 'UNCERTAIN'} if allow_expired else {'LEASED'}
+        if row['status'] not in allowed:
             raise ConnectorWorkError('connector work item is not leased')
         if not token or not secrets.compare_digest(_sha_text(token), str(row['lease_token_sha256'] or '')):
             raise ConnectorWorkError('invalid lease token')
-        if not row['lease_expires_at'] or _parse(row['lease_expires_at']) <= datetime.now(timezone.utc):
+        if not allow_expired and (not row['lease_expires_at'] or _parse(row['lease_expires_at']) <= datetime.now(timezone.utc)):
             raise ConnectorWorkError('connector work lease expired')
         return row
+
+    @staticmethod
+    def _normalize_receipt(receipt):
+        normalized = {key: _text(receipt.get(key), limit) for key, limit in (
+            ('draft_id', 300), ('message_id', 300), ('thread_id', 300),
+            ('web_url', 2000), ('account_reference', 500),
+        )}
+        if not all(normalized[key] for key in ('draft_id', 'message_id', 'thread_id')):
+            raise ConnectorWorkError('provider receipt requires draft_id, message_id, and thread_id')
+        return normalized
 
     def complete(self, data: Dict[str, Any]):
         if data.get('confirm') != 'RECORD CONNECTOR RECEIPT':
             raise ConnectorWorkError('completion requires confirm="RECORD CONNECTOR RECEIPT"')
         work_id = int(data.get('id') or 0)
-        token = _text(data.get('lease_token'), 500)
-        receipt = dict(data.get('receipt') or {})
-        with self.lock, closing(self.db()) as c:
-            row = self._validate_lease(c, work_id, token)
-            if row['status'] == 'COMPLETED':
-                return self._public(dict(row))
-            operation = row['operation']
-            handoff_id = int(row['handoff_id'])
-        if operation != 'create_draft':
-            raise ConnectorWorkError('unsupported connector operation')
-        draft_id = _text(receipt.get('draft_id'), 300)
-        message_id = _text(receipt.get('message_id'), 300)
-        thread_id = _text(receipt.get('thread_id'), 300)
-        if not draft_id or not message_id or not thread_id:
-            raise ConnectorWorkError('provider receipt requires draft_id, message_id, and thread_id')
-        normalized = {
-            'draft_id': draft_id,
-            'message_id': message_id,
-            'thread_id': thread_id,
-            'web_url': _text(receipt.get('web_url'), 2000),
-            'account_reference': _text(receipt.get('account_reference'), 500),
-        }
-        # The existing bridge remains authoritative for mapping provider IDs into cash state.
-        self.outreach_bridge.record_draft_created({
-            'id': handoff_id,
-            **normalized,
-            'confirm': 'RECORD GMAIL DRAFT CREATED',
-        })
-        receipt_json = json.dumps(normalized, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+        receipt = self._normalize_receipt(dict(data.get('receipt') or {}))
+        receipt_json = json.dumps(receipt, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
         receipt_sha = _sha_text(receipt_json)
-        now = utcnow()
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row = self._row(c, work_id)
-            # A retry after a successful bridge write is safe if this queue write was interrupted.
+            if row['operation'] not in self.ALLOWED_OPERATIONS:
+                raise ConnectorWorkError('unsupported connector operation')
+            if row['receipt_sha256']:
+                if row['receipt_sha256'] != receipt_sha:
+                    raise ConnectorWorkError('a different connector receipt is already journaled')
+                if row['status'] == 'COMPLETED':
+                    return self._public(dict(row))
+                if row['status'] != 'RECEIPT_RECORDED':
+                    raise ConnectorWorkError('connector receipt journal has an invalid state')
+            else:
+                self._validate_lease(c, work_id, _text(data.get('lease_token'), 500), allow_expired=True)
+                # Persist before touching the separate bridge database. A crash
+                # cannot make this provider action leaseable a second time.
+                c.execute("UPDATE connector_work SET status='RECEIPT_RECORDED',receipt_json=?,receipt_sha256=?,updated_at=?,last_error='' WHERE id=?",
+                          (receipt_json, receipt_sha, utcnow(), work_id))
+                self._event(c, work_id, 'RECEIPT_RECORDED', receipt_sha)
+        return self.reconcile_receipt({'id': work_id, 'confirm': 'RECONCILE CONNECTOR RECEIPT'})
+
+    def reconcile_receipt(self, data: Dict[str, Any]):
+        if data.get('confirm') != 'RECONCILE CONNECTOR RECEIPT':
+            raise ConnectorWorkError('reconciliation requires confirm="RECONCILE CONNECTOR RECEIPT"')
+        work_id = int(data.get('id') or 0)
+        with self.lock, closing(self.db()) as c:
+            row = self._row(c, work_id)
             if row['status'] == 'COMPLETED':
                 return self._public(dict(row))
-            self._validate_lease(c, work_id, token)
-            c.execute(
-                "UPDATE connector_work SET status='COMPLETED',receipt_json=?,receipt_sha256=?,updated_at=?,completed_at=?,lease_token_sha256='',lease_expires_at=NULL WHERE id=?",
-                (receipt_json, receipt_sha, now, now, work_id),
-            )
-            self._event(c, work_id, 'COMPLETED', receipt_sha)
+            if row['status'] != 'RECEIPT_RECORDED' or not row['receipt_sha256']:
+                raise ConnectorWorkError('no journaled connector receipt exists')
+            if row['operation'] not in self.ALLOWED_OPERATIONS:
+                raise ConnectorWorkError('unsupported connector operation')
+            if _sha_text(row['receipt_json']) != row['receipt_sha256']:
+                raise ConnectorWorkError('connector receipt journal integrity mismatch')
+            receipt = self._normalize_receipt(json.loads(row['receipt_json']))
+            payload = json.loads(row['payload_json'])
+            handoff_id = int(row['handoff_id'])
+        try:
+            self.outreach_bridge.record_draft_created({
+                'id': handoff_id, **receipt,
+                'request_sha256': payload.get('request_sha256'),
+                'confirm': 'RECORD GMAIL DRAFT CREATED',
+            })
+        except Exception as exc:
+            with self.lock, closing(self.db()) as c, c:
+                c.execute("UPDATE connector_work SET last_error=?,updated_at=? WHERE id=? AND status='RECEIPT_RECORDED'", (_text(exc, 4000), utcnow(), work_id))
+                self._event(c, work_id, 'RECEIPT_APPLY_FAILED', _text(exc, 4000))
+            raise ConnectorWorkError('connector receipt is journaled; bridge reconciliation failed') from exc
+        with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
+            current = self._row(c, work_id)
+            if current['status'] == 'COMPLETED':
+                return self._public(dict(current))
+            if current['status'] != 'RECEIPT_RECORDED' or current['receipt_sha256'] != row['receipt_sha256']:
+                raise ConnectorWorkError('connector receipt changed during reconciliation')
+            now = utcnow()
+            c.execute("UPDATE connector_work SET status='COMPLETED',updated_at=?,completed_at=?,last_error='',lease_token_sha256='',lease_expires_at=NULL WHERE id=?", (now, now, work_id))
+            self._event(c, work_id, 'COMPLETED', row['receipt_sha256'])
         return self.get(work_id)
 
     def fail(self, data: Dict[str, Any]):
         if data.get('confirm') != 'RECORD CONNECTOR FAILURE':
             raise ConnectorWorkError('failure recording requires confirm="RECORD CONNECTOR FAILURE"')
         work_id = int(data.get('id') or 0)
-        token = _text(data.get('lease_token'), 500)
         error = _text(data.get('error'), 4000)
         if not error:
             raise ConnectorWorkError('error is required')
         with self.lock, closing(self.db()) as c, c:
-            self._validate_lease(c, work_id, token)
-            c.execute(
-                "UPDATE connector_work SET status='FAILED',last_error=?,updated_at=?,lease_token_sha256='',lease_expires_at=NULL WHERE id=?",
-                (error, utcnow(), work_id),
-            )
-            self._event(c, work_id, 'FAILED', error)
+            c.execute('BEGIN IMMEDIATE')
+            row = self._row(c, work_id)
+            if row['status'] == 'COMPLETED':
+                return self._public(dict(row))
+            self._validate_lease(c, work_id, _text(data.get('lease_token'), 500))
+            c.execute("UPDATE connector_work SET status='UNCERTAIN',last_error=?,updated_at=? WHERE id=?", (error, utcnow(), work_id))
+            self._event(c, work_id, 'UNCERTAIN', error)
         return self.get(work_id)
 
     def retry(self, data: Dict[str, Any]):
         if data.get('confirm') != 'REQUEUE CONNECTOR JOB':
             raise ConnectorWorkError('retry requires confirm="REQUEUE CONNECTOR JOB"')
         work_id = int(data.get('id') or 0)
+        evidence = _text(data.get('evidence_reference'), 2000)
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row = self._row(c, work_id)
-            if row['status'] != 'FAILED':
-                raise ConnectorWorkError('only failed connector work can be requeued')
-            c.execute(
-                "UPDATE connector_work SET status='QUEUED',last_error='',lease_worker='',lease_token_sha256='',lease_expires_at=NULL,updated_at=? WHERE id=?",
-                (utcnow(), work_id),
-            )
-            self._event(c, work_id, 'REQUEUED')
+            if row['status'] not in {'FAILED', 'UNCERTAIN'}:
+                raise ConnectorWorkError('only failed or uncertain connector work can be reconciled for retry')
+            if data.get('verified_no_side_effect') is not True or not evidence or data.get('request_sha256') != row['request_sha256']:
+                raise ConnectorWorkError('retry requires explicit no-side-effect evidence bound to the queue request_sha256')
+            try:
+                current = self._handoff_matches(row)
+            except Exception:
+                current = False
+            status = 'QUEUED' if current else 'CANCELLED'
+            c.execute("UPDATE connector_work SET status=?,last_error='',lease_worker='',lease_token_sha256='',lease_expires_at=NULL,updated_at=? WHERE id=?", (status, utcnow(), work_id))
+            self._event(c, work_id, 'REQUEUED_NO_ACTION' if current else 'RESOLVED_NO_ACTION_SUPERSEDED', evidence)
         return self.get(work_id)
 
     def get(self, work_id: int):
@@ -326,6 +402,8 @@ class ConnectorWorkQueue:
             'leased': [x for x in rows if x['status'] == 'LEASED'],
             'failed': [x for x in rows if x['status'] == 'FAILED'],
             'completed': [x for x in rows if x['status'] == 'COMPLETED'],
+            'uncertain': [x for x in rows if x['status'] == 'UNCERTAIN'],
+            'receipt_pending': [x for x in rows if x['status'] == 'RECEIPT_RECORDED'],
             'summary': {'total': len(rows), **{k.lower(): v for k, v in counts.items()}},
             'truth_boundary': 'Queued, leased, or failed connector work is local orchestration only. COMPLETED means a provider receipt was accepted; for Gmail create_draft this proves a draft record, not a send, reply, or payment.',
         }

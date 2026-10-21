@@ -172,6 +172,7 @@ class OutreachConnectorBridge:
         sha = _sha(payload)
         now = utcnow()
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row = c.execute('SELECT * FROM outreach_handoffs WHERE case_id=?', (cid,)).fetchone()
             if row and row['status'] in {'GMAIL_DRAFT_CREATED', 'SEND_OBSERVED', 'REPLY_OBSERVED'}:
                 return self._public(dict(row), self._approval(c, int(row['id'])))
@@ -329,11 +330,23 @@ class OutreachConnectorBridge:
         web = _text(data.get('web_url'), 2000)
         now = utcnow()
         with self.lock, closing(self.db()) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             row = c.execute('SELECT * FROM outreach_handoffs WHERE id=?', (hid,)).fetchone()
             if not row:
                 raise OutreachBridgeError('handoff not found')
             if row['status'] not in {'HANDOFF_READY', 'GMAIL_DRAFT_CREATED'}:
                 raise OutreachBridgeError('handoff is not awaiting draft creation')
+            expected = data.get('request_sha256')
+            if expected is not None:
+                if not expected or expected != str(row['request_sha256'] or ''):
+                    raise OutreachBridgeError('draft receipt does not match the current handoff request')
+                if row['status'] == 'GMAIL_DRAFT_CREATED' and any(
+                    str(row[field] or '') != value for field, value in (
+                        ('gmail_draft_id', draft), ('gmail_message_id', msg), ('gmail_thread_id', thread),
+                        ('account_reference', account),
+                    )
+                ):
+                    raise OutreachBridgeError('different provider draft evidence already exists for this request')
             old_draft = str(row['gmail_draft_id'] or '')
             c.execute(
                 """UPDATE outreach_handoffs
