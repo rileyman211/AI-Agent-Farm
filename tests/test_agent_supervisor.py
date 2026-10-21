@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from engine.agent_supervisor import AgentSupervisor
+from engine.permissions import CapabilityRegistry
 
 
 class FakeStore:
@@ -293,7 +294,9 @@ class AgentSupervisorTests(unittest.TestCase):
             agents = root / "config" / "agents.json"
             agents.parent.mkdir()
             agents.write_text(json.dumps({"agents": [{"id": "oracle", "read_paths": []}]}))
-            supervisor = AgentSupervisor(root / "data" / "supervisor.sqlite3", automation, store)
+            db = root / "data" / "supervisor.sqlite3"
+            permissions = CapabilityRegistry(agents)
+            supervisor = AgentSupervisor(db, automation, store, permissions=permissions)
 
             supervisor.reconcile()
             self.assertEqual(len(automation.enqueued), 0)
@@ -301,6 +304,21 @@ class AgentSupervisorTests(unittest.TestCase):
 
             # A role-policy repair must be observed just like a Python/workflow repair.
             agents.write_text(json.dumps({"agents": [{"id": "oracle", "read_paths": ["input"]}]}))
+            supervisor.reconcile()
+            supervisor.reconcile()
+            self.assertFalse(permissions.source_is_current())
+            self.assertEqual(automation.enqueued, [])
+            deferred = supervisor.snapshot()
+            self.assertEqual(deferred["active_quarantines"][0]["state"], "ACTIVE")
+            self.assertFalse(deferred["agent_policy_current"])
+            self.assertEqual(deferred["next_action"]["class"], "RUNTIME_RELOAD")
+            self.assertEqual(sum(e["kind"] == "CANARY_RESTART_REQUIRED" for e in deferred["events"]), 1)
+
+            # Reconstruct the runtime's registry before consuming the repair fingerprint.
+            permissions = CapabilityRegistry(agents)
+            self.assertTrue(permissions.source_is_current())
+            self.assertTrue(permissions.path_allowed("oracle", "input/evidence.md", "read"))
+            supervisor = AgentSupervisor(db, automation, store, permissions=permissions)
             supervisor.reconcile()
             supervisor.reconcile()
             self.assertEqual(len(automation.enqueued), 1)

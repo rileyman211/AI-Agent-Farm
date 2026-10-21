@@ -7,34 +7,44 @@
   "engineering_branch": "codex/ultron-engineering-20261021",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-21T07:44:48.467624+00:00",
+  "last_engineering_run_at_utc": "2026-10-21T09:08:57.477192+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
-  "last_context_check_completed_at_utc": null,
+  "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
     "gmail": {
       "access_preflight": "verified",
-      "last_check_at_utc": null,
-      "last_check_status": "in_progress"
+      "last_check_at_utc": "2026-10-21T09:08:15.307144+00:00",
+      "last_check_status": "success_no_results",
+      "result_count": 0,
+      "query_scope": "Four accounts; recent ULTRON, AI-Agent-Farm and Desktop Commander mentions"
     },
     "calendar": {
       "access_preflight": "verified",
-      "last_check_at_utc": null,
-      "last_check_status": "in_progress"
+      "last_check_at_utc": "2026-10-21T09:08:15.307144+00:00",
+      "last_check_status": "success_no_results",
+      "result_count": 0,
+      "query_scope": "Primary calendar; next 24 hours"
     },
     "drive": {
       "access_preflight": "verified",
-      "last_check_at_utc": null,
-      "last_check_status": "in_progress"
+      "last_check_at_utc": "2026-10-21T09:08:15.307144+00:00",
+      "last_check_status": "success_no_results",
+      "result_count": 0,
+      "query_scope": "ULTRON keyword; modified in the past 24 hours"
     },
     "notion": {
       "access_preflight": "verified",
-      "last_check_at_utc": null,
-      "last_check_status": "in_progress"
+      "last_check_at_utc": "2026-10-21T09:08:15.307144+00:00",
+      "last_check_status": "success_no_results",
+      "result_count": 0,
+      "query_scope": "ULTRON keyword"
     },
     "slack": {
       "access_preflight": "verified",
-      "last_check_at_utc": null,
-      "last_check_status": "in_progress"
+      "last_check_at_utc": "2026-10-21T09:08:15.307144+00:00",
+      "last_check_status": "success_no_results",
+      "result_count": 0,
+      "query_scope": "Public ULTRON mentions since previous UTC day"
     }
   },
   "runtime_verification": {
@@ -45,20 +55,31 @@
   "completed": [
     {
       "id": "ENG-001",
-      "change": "Include agent definitions in supervisor recovery fingerprint",
-      "verification": "16 supervisor/wiring/yield tests passed; includes real fingerprint, one-canary and checkpoint-isolation coverage"
+      "change": "Detect agent-policy repairs and defer recovery until the runtime loads the changed policy",
+      "verification": "16 supervisor/wiring/yield tests pass; real registry reload precedes one canary and status exposes RUNTIME_RELOAD"
     },
     {
       "id": "ENG-002",
-      "change": "Build and validate generated buyer package before both local test launchers",
-      "verification": "Prepared full suite: 681 tests passed in 34.826 seconds; buyer ZIP structural validation passed"
+      "change": "Prepare buyer-package test fixtures in isolated staging before local regression launchers",
+      "verification": "695 integrated tests pass in 33.828 seconds; isolated build preserves source and prior archive on failure"
+    },
+    {
+      "id": "ENG-003",
+      "change": "Validate workflow contracts before stage acquisition; preserve live registry on failed reload",
+      "verification": "50 focused workflow/engine/routing/thread tests passed, including 12 new regressions"
+    },
+    {
+      "id": "ENG-010",
+      "change": "Route service_offer_factory QA rejection to build",
+      "verification": "Real-engine regression confirms REVISE returns to build without approval or shipping"
     }
   ],
-  "current_item": "Reviewable first engineering milestone completed; continue acceptance-led implementation",
+  "current_item": "Verified engineering milestone complete; continue from prioritized next_actions",
   "next_actions": [
-    "Audit workflow registry graph and agent-contract validation against all 23 workflows",
-    "Reconcile README release references with missing settlement and connector handoff documents",
+    "Verify changed Python/workflow code is actually loaded before source-fingerprint canaries (agent-policy guard now exists)",
     "Review WATCHDOG inspected-path normalization against semantic QA evidence requirements",
+    "Reconcile README release references with missing settlement and connector handoff documents",
+    "Expand plan inventory beyond docs and map each requirement to implementation and end-to-end acceptance",
     "Verify Windows runtime and bridge when device reconnects; do not claim deployment before readback"
   ],
   "pending_remote_calls": [],
@@ -70,7 +91,7 @@
     },
     {
       "path": "docs/AGENT_SUPERVISOR.md",
-      "sha256": "0bea0aa95a8f1a30304bf9dfdf07f5f2b14718a0de09e8cc846bd7f0ba8ba896",
+      "sha256": "b78b7376d60fdb5507e3a35bc8c2209b312371472b7f36352c90aa5bc56e2f89",
       "review_status": "inventoried_not_fully_audited"
     },
     {
@@ -282,10 +303,11 @@
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
     "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 681,
+    "tests_run": 695,
     "result": "PASS",
-    "duration_seconds": 34.826,
+    "duration_seconds": 33.828,
     "network_enabled_for_loopback_tests": true,
-    "windows_batch_execution": "not_verified_on_linux"
+    "windows_batch_execution": "not_verified_on_linux",
+    "syntax_checks": "Python compile and frontend JavaScript syntax pass"
   }
 }

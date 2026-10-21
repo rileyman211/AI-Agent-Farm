@@ -321,7 +321,7 @@ class WorkflowEngine:
         inputs=None, trigger=None, token_budget=None, stage_token_limit=None, delivery_recipe_id=None,
         workflow_pack=None, queue_job_id=None,
     ) -> Dict[str, Any]:
-        workflow = self.workflows.get(workflow_id)
+        workflow = self.workflows.validate_for_execution(workflow_id, self.permissions)
         run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
         token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
         stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)
@@ -2464,18 +2464,19 @@ class WorkflowEngine:
             if mission.get('step_in_progress'):
                 raise RuntimeError('a stage is already running for this mission')
             self._budget_preflight_locked(mission)
-            mission['step_in_progress'] = True
-            mission['recovery_required'] = False
-            if not mission.get('started_at'):
-                mission['started_at'] = utcnow()
-                self.store.event('MISSION', f"{mission['title']} started", mission_id)
-            mission['status'] = 'RUNNING' if mission.get('run_mode') == 'auto' else 'PAUSED'
             stage_id = mission.get('next_stage_id')
-            workflow = self.workflows.get(mission['workflow_id'])
+            workflow = self.workflows.validate_for_execution(mission['workflow_id'], self.permissions)
             stage = next((s for s in workflow['stages'] if s['id'] == stage_id), None)
             if not stage:
                 raise RuntimeError(f'stage not found: {stage_id}')
             agent_id = stage['agent_id']
+            spec = self.permissions.agent(agent_id)
+            agent = self._agent(agent_id)
+            pack_id = str(((mission.get('workflow_pack') or {}).get('pack_id')) or '')
+            worker = self.swarm.select(
+                mission_id=mission_id, workflow_id=str(mission.get('workflow_id') or ''),
+                stage_id=str(stage_id or ''), agent_id=agent_id, pack_id=pack_id,
+            ) if self.swarm else {'worker_id': f'{agent_id}_{mission_id[:8]}', 'pool_id': 'role_default', 'model': self.provider.model, 'specialty': '', 'logical_slots': 1, 'slot': 1}
             if agent_id == 'shipper':
                 approval = mission.get('approval') or {}
                 fresh = self._approval_snapshot(mission)
@@ -2491,15 +2492,14 @@ class WorkflowEngine:
                     self.store.save()
                     self.store.event('APPROVAL', 'approval snapshot is missing or stale; SHIPPING is blocked until re-approved', mission_id)
                     return {'terminal': True, 'awaiting_approval': True, 'mission': mission}
-            spec = self.permissions.agent(agent_id)
-            self.permissions.require(agent_id, 'model')
-            self.permissions.require(agent_id, 'write_run')
-            pack_id = str(((mission.get('workflow_pack') or {}).get('pack_id')) or '')
-            worker = self.swarm.select(
-                mission_id=mission_id, workflow_id=str(mission.get('workflow_id') or ''),
-                stage_id=str(stage_id or ''), agent_id=agent_id, pack_id=pack_id,
-            ) if self.swarm else {'worker_id': f'{agent_id}_{mission_id[:8]}', 'pool_id': 'role_default', 'model': self.provider.model, 'specialty': '', 'logical_slots': 1, 'slot': 1}
-            agent = self._agent(agent_id)
+            # Configuration/role failures above must not claim an in-flight stage.
+            # A manual operator can repair the configuration and retry this mission.
+            mission['step_in_progress'] = True
+            mission['recovery_required'] = False
+            if not mission.get('started_at'):
+                mission['started_at'] = utcnow()
+                self.store.event('MISSION', f"{mission['title']} started", mission_id)
+            mission['status'] = 'RUNNING' if mission.get('run_mode') == 'auto' else 'PAUSED'
             agent.update(status='WORKING', mission_id=mission_id, step=stage['label'], provider_run_id=None)
             mission['active_agent'] = agent_id
             mission['active_worker'] = worker.get('worker_id')

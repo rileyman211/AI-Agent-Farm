@@ -20,6 +20,7 @@
     {
       "id": "qa",
       "agent_id": "watchdog",
+      "on_revise": "build",
       "label": "SERVICE OFFER QA",
       "instructions": "Inspect all required outputs against supplied evidence, current price, hard limits and config/service_demand_monitor.json. Reject unsupported outcomes, fake clients/results, copied competitor wording, cross-service scope creep, impossible turnaround, unverified asset claims, or recommendation language presented as already-live pricing. Write qa/service_offer_factory_report.md. Stop at owner approval."
     },

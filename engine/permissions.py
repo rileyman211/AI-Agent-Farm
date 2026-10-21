@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Dict, Any
@@ -11,8 +12,18 @@ class CapabilityError(PermissionError):
 
 class CapabilityRegistry:
     def __init__(self, path: Path):
-        payload = json.loads(path.read_text(encoding='utf-8'))
+        self.path = Path(path)
+        raw = self.path.read_bytes()
+        payload = json.loads(raw)
+        self.source_sha256 = hashlib.sha256(raw).hexdigest()
         self.agents: Dict[str, Dict[str, Any]] = {a['id']: a for a in payload.get('agents', [])}
+
+    def source_is_current(self) -> bool:
+        """A changed policy must be loaded before recovery can test it."""
+        try:
+            return hashlib.sha256(self.path.read_bytes()).hexdigest() == self.source_sha256
+        except OSError:
+            return False
 
     def agent(self, agent_id: str) -> Dict[str, Any]:
         if agent_id not in self.agents:
