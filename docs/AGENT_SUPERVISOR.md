@@ -25,7 +25,7 @@ When that happens ULTRON:
 5. waits for a changed fingerprint to be loaded by a safely restarted runtime;
 6. launches exactly one canary job for that loaded version using the persisted source payload;
 7. keeps the lane quarantined if the canary fails/cancels/skips;
-8. resolves the quarantine and re-enables only the schedules it paused when the canary completes.
+8. releases that signature's hold when its canary completes; schedules resume only after every hold clears and no later operator pause revoked restoration.
 
 The original failed job does not have to remain in the recent queue window because the supervisor persists the source params, inputs, priority, agent/stage and failure signature in `data/agent_supervisor.sqlite3`.
 
@@ -44,9 +44,21 @@ a failed canary retains its attempted fingerprint so a newer repair remains elig
 after restart. `agent_policy_current` separately reports whether permissions match disk.
 The engineering operator's checkpoint is excluded: updating progress must not trigger recovery jobs.
 
-Remaining limitation: multiple active failure signatures can quarantine the same pack.
-Schedule restoration still needs a shared hold across those signatures (ENG-013 in the
-completion audit); one signature's successful canary is not proof the whole pack is clear.
+The durable queue owns `schedule_quarantine_holds` by pack and failure signature.
+Every active signature acquires a hold before any completed canary releases one.
+A signature discovered after the first host pause therefore shares ownership of the
+pause. New schedules in a held pack start disabled, and explicit enabling is rejected
+until all holds clear. Queue snapshots expose the active hold records.
+
+The queue stores whether each held schedule may resume. Explicitly pausing an already
+disabled schedule revokes automatic restoration; restart and later successful canaries
+preserve that choice. Startup demand-lane helpers also preserve existing disabled
+schedules and skip their bootstrap jobs. A failed release leaves the completed canary
+pending, so reconciliation can retry the atomic, idempotent release after restart.
+
+Migration is conservative: already-disabled schedules from an older queue lack reliable
+pause ownership and remain disabled after recovery. They require an explicit resume
+once holds clear. An exhausted `max_runs` schedule also remains disabled.
 
 ## Automatic behavior
 
@@ -123,6 +135,11 @@ These are engineering signals, not claims about business performance.
 Focused tests:
 
 `python -m unittest tests.test_agent_supervisor tests.test_agent_supervisor_wiring -q`
+
+Real SQLite queue/supervisor integration, including shared holds, operator intent,
+concurrent pause, restart, release failure, migration and startup behavior:
+
+`python -m unittest tests.test_schedule_quarantine_holds tests.test_automation -q`
 
 The manually dispatched direct-employer yield workflow also includes Supervisor tests in:
 

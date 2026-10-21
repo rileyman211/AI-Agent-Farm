@@ -122,6 +122,10 @@ class AutomationQueue:
               next_run_at TEXT, last_run_at TEXT, last_job_id TEXT, runs_count INTEGER NOT NULL DEFAULT 0,
               max_runs INTEGER, priority INTEGER NOT NULL DEFAULT 50, overlap_policy TEXT NOT NULL DEFAULT 'SKIP_IF_OPEN', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS schedule_quarantine_holds (
+              pack_id TEXT NOT NULL, hold_id TEXT NOT NULL,
+              PRIMARY KEY(pack_id, hold_id)
+            );
             CREATE TABLE IF NOT EXISTS scheduler_events (
               id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, schedule_id TEXT, job_id TEXT, message TEXT NOT NULL
             );
@@ -167,6 +171,8 @@ class AutomationQueue:
             schedule_columns = {str(row['name']) for row in con.execute('PRAGMA table_info(schedules)').fetchall()}
             if 'priority' not in schedule_columns:
                 con.execute('ALTER TABLE schedules ADD COLUMN priority INTEGER NOT NULL DEFAULT 50')
+            if 'quarantine_restore_enabled' not in schedule_columns:
+                con.execute('ALTER TABLE schedules ADD COLUMN quarantine_restore_enabled INTEGER')
 
     @staticmethod
     def _retryable_transient_error(error: str | None) -> bool:
@@ -427,28 +433,75 @@ class AutomationQueue:
             raise QueueError('overlap_policy must be SKIP_IF_OPEN or QUEUE_ANYWAY')
         sid = str(uuid.uuid4())
         ts = utcnow()
-        with self._connect() as con:
-            con.execute('''INSERT INTO schedules(id,name,pack_id,params_json,enabled,kind,interval_minutes,run_at,next_run_at,max_runs,priority,overlap_policy,created_at,updated_at)
-                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                        (sid, str(name or pack_id)[:120], pack_id, json.dumps(params or {}), 1 if enabled else 0, kind, interval, run_at, _iso(next_run), int(max_runs) if max_runs else None, priority, policy, ts, ts))
+        with self.lock, self._connect() as con:
+            con.execute('BEGIN IMMEDIATE')
+            held = bool(con.execute('SELECT 1 FROM schedule_quarantine_holds WHERE pack_id=? LIMIT 1', (pack_id,)).fetchone())
+            con.execute('''INSERT INTO schedules(id,name,pack_id,params_json,enabled,kind,interval_minutes,run_at,next_run_at,max_runs,priority,overlap_policy,created_at,updated_at,quarantine_restore_enabled)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                        (sid, str(name or pack_id)[:120], pack_id, json.dumps(params or {}), 1 if enabled and not held else 0, kind, interval, run_at, _iso(next_run), int(max_runs) if max_runs else None, priority, policy, ts, ts, int(bool(enabled)) if held else None))
         self._sched_event('CREATED', sid, None, f'schedule created for pack {pack_id}')
         return self.get_schedule(sid)
 
+    @staticmethod
+    def _schedule_next_run(row):
+        next_run = row['next_run_at']
+        if not _dt(next_run):
+            if row['kind'] == 'interval':
+                next_run = _iso(datetime.now(timezone.utc) + timedelta(minutes=int(row['interval_minutes'] or 1)))
+            elif row['run_at']:
+                next_run = row['run_at']
+        return next_run
+
     def set_schedule_enabled(self, schedule_id: str, enabled: bool) -> Dict[str, Any]:
-        with self._connect() as con:
+        with self.lock, self._connect() as con:
+            con.execute('BEGIN IMMEDIATE')
             row = con.execute('SELECT * FROM schedules WHERE id=?', (schedule_id,)).fetchone()
             if not row:
                 raise QueueError('schedule not found')
-            next_run = row['next_run_at']
-            if enabled and not _dt(next_run):
-                now = datetime.now(timezone.utc)
-                if row['kind'] == 'interval':
-                    next_run = _iso(now + timedelta(minutes=int(row['interval_minutes'] or 1)))
-                elif row['run_at']:
-                    next_run = row['run_at']
-            con.execute('UPDATE schedules SET enabled=?, next_run_at=?, updated_at=? WHERE id=?', (1 if enabled else 0, next_run, utcnow(), schedule_id))
+            held = bool(con.execute('SELECT 1 FROM schedule_quarantine_holds WHERE pack_id=? LIMIT 1', (row['pack_id'],)).fetchone())
+            if enabled and held:
+                raise QueueError('schedule is quarantined; all recovery holds must clear before enabling')
+            # An explicit pause while already host-paused is still new operator
+            # intent. Never turn it back on when the last quarantine clears.
+            con.execute('UPDATE schedules SET enabled=?, next_run_at=?, updated_at=?, quarantine_restore_enabled=? WHERE id=?',
+                        (int(bool(enabled)), self._schedule_next_run(row) if enabled else row['next_run_at'], utcnow(), 0 if held else None, schedule_id))
         self._sched_event('ENABLED' if enabled else 'PAUSED', schedule_id, None, 'schedule enabled' if enabled else 'schedule paused')
         return self.get_schedule(schedule_id)
+
+    def hold_schedules(self, pack_id: str, hold_id: str) -> Dict[str, Any]:
+        """Durably pause a pack until every independent recovery hold clears."""
+        if not pack_id or not hold_id:
+            raise QueueError('pack_id and hold_id are required')
+        with self.lock, self._connect() as con:
+            con.execute('BEGIN IMMEDIATE')
+            created = con.execute('INSERT OR IGNORE INTO schedule_quarantine_holds(pack_id,hold_id) VALUES(?,?)', (pack_id, hold_id)).rowcount == 1
+            rows = con.execute('SELECT * FROM schedules WHERE pack_id=?', (pack_id,)).fetchall()
+            for row in rows:
+                if row['enabled'] or row['quarantine_restore_enabled'] is None:
+                    con.execute('UPDATE schedules SET enabled=0, quarantine_restore_enabled=COALESCE(quarantine_restore_enabled,enabled), updated_at=? WHERE id=?', (utcnow(), row['id']))
+            if created:
+                self._sched_event('QUARANTINE_HOLD', None, None, f'held scheduled pack {pack_id} for {hold_id}', con=con)
+        return {'created': created, 'schedule_ids': [str(row['id']) for row in rows]}
+
+    def release_schedule_hold(self, hold_id: str) -> Dict[str, Any]:
+        """Release one owner atomically; only the last owner may restore intent."""
+        reopened = []
+        with self.lock, self._connect() as con:
+            con.execute('BEGIN IMMEDIATE')
+            packs = [row['pack_id'] for row in con.execute('SELECT pack_id FROM schedule_quarantine_holds WHERE hold_id=?', (hold_id,)).fetchall()]
+            con.execute('DELETE FROM schedule_quarantine_holds WHERE hold_id=?', (hold_id,))
+            for pack_id in packs:
+                if con.execute('SELECT 1 FROM schedule_quarantine_holds WHERE pack_id=? LIMIT 1', (pack_id,)).fetchone():
+                    continue
+                rows = con.execute('SELECT * FROM schedules WHERE pack_id=? AND quarantine_restore_enabled IS NOT NULL', (pack_id,)).fetchall()
+                for row in rows:
+                    allowed = bool(row['quarantine_restore_enabled']) and not (row['max_runs'] and int(row['runs_count']) >= int(row['max_runs']))
+                    con.execute('UPDATE schedules SET enabled=?, quarantine_restore_enabled=NULL, next_run_at=?, updated_at=? WHERE id=?',
+                                (int(allowed), self._schedule_next_run(row) if allowed else row['next_run_at'], utcnow(), row['id']))
+                    if allowed:
+                        reopened.append(str(row['id']))
+                        self._sched_event('QUARANTINE_RELEASE', row['id'], None, f'all recovery holds cleared for {pack_id}; restored host-paused schedule', con=con)
+        return {'reopened_schedule_ids': reopened}
 
     def cancel_job(self, job_id: str) -> Dict[str, Any]:
         with self._connect() as con:
@@ -479,7 +532,7 @@ class AutomationQueue:
 
     def _fire_due_schedules(self):
         now = datetime.now(timezone.utc)
-        with self._connect() as con:
+        with self.lock, self._connect() as con:
             rows = con.execute('SELECT * FROM schedules WHERE enabled=1 AND next_run_at IS NOT NULL ORDER BY next_run_at ASC').fetchall()
             for row in rows:
                 due = _dt(row['next_run_at'])
@@ -1634,7 +1687,8 @@ class AutomationQueue:
             jobs = [self._job(r) for r in con.execute('SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?', (int(job_limit),)).fetchall()]
             schedules = [self._schedule(r) for r in con.execute('SELECT * FROM schedules ORDER BY created_at DESC').fetchall()]
             events = [dict(r) for r in con.execute('SELECT * FROM scheduler_events ORDER BY id DESC LIMIT ?', (int(event_limit),)).fetchall()]
+            schedule_holds = [dict(r) for r in con.execute('SELECT pack_id,hold_id FROM schedule_quarantine_holds ORDER BY pack_id,hold_id').fetchall()]
         counts = {}
         for j in jobs: counts[j['state']] = counts.get(j['state'], 0) + 1
         swarm = getattr(self.engine, 'swarm', None)
-        return {'jobs': jobs, 'schedules': schedules, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive()), 'swarm_lanes': (swarm.summary().get('money_lanes', []) if swarm and getattr(swarm, 'enabled', False) else [])}
+        return {'jobs': jobs, 'schedules': schedules, 'schedule_holds': schedule_holds, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive()), 'swarm_lanes': (swarm.summary().get('money_lanes', []) if swarm and getattr(swarm, 'enabled', False) else [])}
