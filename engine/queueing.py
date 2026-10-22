@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .provider_lifecycle import pending_provider_runs
+
 import json
 import os
 import re
@@ -183,6 +185,7 @@ class AutomationQueue:
             'cancelled', 'canceled', 'unauthorized', 'http 401', 'http 403',
             'token budget', 'token limit', 'approval', 'payment', 'payout',
             'external action', 'action_review', 'policy', 'permission',
+            'requires reconciliation',
         )
         if any(x in msg for x in hard_blocks):
             return False
@@ -271,6 +274,8 @@ class AutomationQueue:
             return False
         if mission.get('cancel_requested'):
             return False
+        if pending_provider_runs(mission):
+            return False
         if mission.get('external_action_plan') or mission.get('external_action_receipts'):
             return False
         steps = mission.get('steps') or []
@@ -329,6 +334,7 @@ class AutomationQueue:
                     and not mission.get('step_in_progress')
                     and not mission.get('active_agent')
                     and not mission.get('recovery_required')
+                    and not pending_provider_runs(mission)
                 ):
                     safe_auto_resume.append(str(mission['id']))
             # Repair a bounded number of already-failed transient jobs from the previous

@@ -4,6 +4,7 @@ import json
 import os
 import socket
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict
 from urllib.error import HTTPError, URLError
@@ -17,6 +18,14 @@ class ProviderResult:
     input_tokens: int = 0
     output_tokens: int = 0
     metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+class ProviderResultRejected(RuntimeError):
+    """Observed provider usage whose content must not be applied."""
+
+    def __init__(self, message, observed_result):
+        super().__init__(message)
+        self.observed_result = observed_result
 
 
 class BaseProvider:
@@ -579,7 +588,13 @@ class StarNetProvider(BaseProvider):
             try:
                 sink(event)
             except Exception:
-                pass
+                if event.get('event') in {
+                    'ultron.provider.request_started', 'ultron.provider.run_created',
+                    'ultron.provider.stop_requested',
+                }:
+                    # These callbacks persist side-effect intent/identity, not
+                    # optional telemetry. Never dispatch when that save failed.
+                    raise
 
     @staticmethod
     def _cancel_requested(context) -> bool:
@@ -598,6 +613,10 @@ class StarNetProvider(BaseProvider):
             return None
 
     def _sync_completion(self, prompt: str, *, context, target_model: str, session_id: str) -> ProviderResult:
+        if self._cancel_requested(context):
+            raise RuntimeError('StarNet run cancelled before sync creation')
+        deadline = time.monotonic() + self.max_run_seconds
+        request_id = f"{(context or {}).get('provider_call_id') or uuid.uuid4().hex}:sync"
         body = {
             'model': target_model,
             'messages': [
@@ -606,6 +625,8 @@ class StarNetProvider(BaseProvider):
             ],
             'stream': False,
         }
+        self._emit(context, {'event': 'ultron.provider.request_started', 'request_id': request_id,
+                             'session_id': session_id, 'transport': 'chat_completions'})
         self._emit(context, {'event': 'run.started', 'run_id': None, 'transport': 'chat_completions'})
         payload = self._request_json(
             '/v1/chat/completions', method='POST', body=body,
@@ -615,16 +636,9 @@ class StarNetProvider(BaseProvider):
         text = ''
         if choices and isinstance(choices[0], dict):
             text = str(((choices[0].get('message') or {}).get('content')) or '').strip()
-        if not text:
-            raise RuntimeError('StarNet completion contained no assistant content')
         ext = payload.get('starnet') or {}
-        status = ext.get('status')
-        terminal_name = 'run.completed' if status in {None, 'completed'} else f'run.{status}'
-        self._emit(context, {'event': terminal_name, 'run_id': payload.get('id'), 'starnet': ext})
-        if ext and status in {'failed', 'cancelled', 'interrupted'}:
-            raise RuntimeError(f"StarNet run ended {status}: {ext.get('error') or ext.get('reason') or 'unknown reason'}")
         usage = payload.get('usage') or {}
-        return ProviderResult(
+        result = ProviderResult(
             text=text,
             input_tokens=int(usage.get('prompt_tokens', 0) or 0),
             output_tokens=int(usage.get('completion_tokens', 0) or 0),
@@ -633,49 +647,100 @@ class StarNetProvider(BaseProvider):
                 'starnet': ext, 'completion_id': payload.get('id'), 'transport': 'chat_completions',
             },
         )
+        status = ext.get('status')
+        terminal_name = 'run.completed' if status in {None, 'completed'} else f'run.{status}'
+        self._emit(context, {'event': terminal_name, 'request_id': request_id,
+                             'run_id': payload.get('id'), 'starnet': ext})
+        if self._cancel_requested(context) or time.monotonic() >= deadline:
+            reason = 'cancelled' if self._cancel_requested(context) else f'timed out after {self.max_run_seconds}s'
+            self._emit(context, {'event': 'ultron.provider.result_rejected', 'run_id': payload.get('id'), 'reason': reason})
+            raise ProviderResultRejected(f'StarNet sync run {reason}; returned content discarded', result)
+        if not text:
+            raise ProviderResultRejected('StarNet completion contained no assistant content', result)
+        if status not in {None, 'completed'}:
+            raise ProviderResultRejected(f"StarNet run ended {status}: {ext.get('error') or ext.get('reason') or 'unknown reason'}", result)
+        if self._cancel_requested(context):
+            raise ProviderResultRejected('StarNet sync run cancelled before accepting returned content', result)
+        return result
 
     def _async_completion(self, prompt: str, *, context, target_model: str, session_id: str) -> ProviderResult:
+        if self._cancel_requested(context):
+            raise RuntimeError('StarNet run cancelled before creation')
+        deadline = time.monotonic() + self.max_run_seconds
+        request_id = f"{(context or {}).get('provider_call_id') or uuid.uuid4().hex}:async"
         body = {
             'model': target_model,
             'instructions': 'You are being called by ULTRON, an external local agent harness. Follow the supplied role contract exactly. Return only the requested structured JSON; do not wrap it in markdown.',
             'input': prompt,
         }
-        started = self._request_json(
-            '/v1/runs', method='POST', body=body,
-            headers={'X-StarNet-Session-Id': session_id}, timeout=15,
-        )
+        self._emit(context, {'event': 'ultron.provider.request_started', 'request_id': request_id,
+                             'session_id': session_id, 'transport': 'async_runs'})
+        try:
+            started = self._request_json(
+                '/v1/runs', method='POST', body=body,
+                headers={'X-StarNet-Session-Id': session_id}, timeout=min(15, self.max_run_seconds),
+            )
+        except RuntimeError as exc:
+            # Only the creation endpoint's explicit compatibility refusal proves
+            # that no async run was created. An SSE/status 404 does not.
+            if getattr(exc, 'http_code', None) in {404, 405}:
+                exc.async_unavailable = True
+                self._emit(context, {'event': 'ultron.provider.request_refused', 'request_id': request_id,
+                                     'http_code': exc.http_code})
+            raise
         run_id = str(started.get('run_id') or '')
         if not run_id:
             raise RuntimeError('StarNet /v1/runs returned no run_id')
-        self._emit(context, {'event': 'ultron.provider.run_created', 'run_id': run_id, 'status': started.get('status'), 'model': target_model})
+        self._emit(context, {'event': 'ultron.provider.run_created', 'request_id': request_id,
+                             'run_id': run_id, 'status': started.get('status'), 'model': target_model})
 
         seen = set()
         terminal = None
         stop_sent = False
-        start_monotonic = time.monotonic()
         event_count = 0
         tool_events = []
 
-        while terminal is None:
-            if time.monotonic() - start_monotonic > self.max_run_seconds:
-                self._stop_run(run_id)
-                raise RuntimeError(f'StarNet run timed out after {self.max_run_seconds}s: {run_id}')
-            if self._cancel_requested(context) and not stop_sent:
-                self._stop_run(run_id)
+        def request_stop(reason):
+            nonlocal stop_sent
+            if not stop_sent:
+                # Persist intent through the event sink before issuing this
+                # side effect. An unknown outcome must never cause another stop.
                 stop_sent = True
-                self._emit(context, {'event': 'ultron.provider.stop_requested', 'run_id': run_id})
+                self._emit(context, {'event': 'ultron.provider.stop_requested', 'run_id': run_id, 'reason': reason})
+                try:
+                    response = self._stop_run(run_id)
+                except Exception:
+                    response = None
+                self._emit(context, {
+                    'event': 'ultron.provider.stop_result', 'run_id': run_id,
+                    'outcome': 'response_received' if response is not None else 'uncertain',
+                    'remote_terminal_verified': False,
+                })
+
+        def checkpoint():
+            cancelled = self._cancel_requested(context)
+            remaining = deadline - time.monotonic()
+            if not cancelled and remaining > 0:
+                return remaining
+            reason = 'cancelled' if cancelled else f'timed out after {self.max_run_seconds}s'
+            request_stop(reason)
+            raise RuntimeError(f'StarNet run {reason}: {run_id}; remote terminal state requires reconciliation')
+
+        while terminal is None:
+            remaining = checkpoint()
 
             req = Request(
                 self.base_url + f'/v1/runs/{quote(run_id)}/events', method='GET',
                 headers=self._headers({'Accept': 'text/event-stream'}),
             )
             try:
-                with urlopen(req, timeout=self.sse_read_timeout) as resp:
+                with urlopen(req, timeout=min(self.sse_read_timeout, remaining)) as resp:
                     for raw_line in resp:
+                        # Check before every possible continue, including active
+                        # heartbeats, malformed/duplicate events and late terminals.
+                        checkpoint()
                         line = raw_line.decode('utf-8', 'replace').strip()
                         if not line.startswith('data:'):
-                            if self._cancel_requested(context) and not stop_sent:
-                                self._stop_run(run_id); stop_sent = True
                             continue
                         raw = line[5:].strip()
                         if not raw or raw == '[DONE]':
@@ -686,6 +751,9 @@ class StarNetProvider(BaseProvider):
                             continue
                         if not isinstance(ev, dict):
                             continue
+                        if ev.get('run_id') and str(ev['run_id']) != run_id:
+                            request_stop('event run_id mismatch')
+                            raise RuntimeError('StarNet event run_id mismatch; remote run requires reconciliation')
                         key = json.dumps(ev, sort_keys=True, separators=(',', ':'))
                         if key in seen:
                             continue
@@ -694,17 +762,17 @@ class StarNetProvider(BaseProvider):
                         if str(ev.get('event', '')).startswith('tool.'):
                             tool_events.append({k: ev.get(k) for k in ('event', 'tool', 'call_id', 'duration_ms', 'error', 'timestamp') if k in ev})
                         self._emit(context, ev)
+                        checkpoint()
                         if ev.get('event') in self.TERMINAL_EVENTS:
                             terminal = ev
                             break
-                        if self._cancel_requested(context) and not stop_sent:
-                            self._stop_run(run_id); stop_sent = True
                     if terminal is not None:
                         break
             except (socket.timeout, TimeoutError):
                 pass
             except HTTPError as exc:
                 detail = exc.read().decode('utf-8', 'replace')
+                request_stop(f'SSE HTTP {exc.code}')
                 raise RuntimeError(f'StarNet SSE HTTP {exc.code}: {detail[:800]}') from exc
             except URLError:
                 # A transient reconnect is safe: StarNet replays buffered run events on every event subscription.
@@ -712,8 +780,18 @@ class StarNetProvider(BaseProvider):
 
             # Reconcile against status after a quiet/disconnected SSE window. This also prevents an infinite
             # reconnect loop if an intermediary closes streams after the terminal event was persisted.
+            remaining = checkpoint()
             try:
-                status = self._request_json(f'/v1/runs/{quote(run_id)}', timeout=5)
+                status = self._request_json(f'/v1/runs/{quote(run_id)}', timeout=min(5, remaining))
+            except Exception:
+                status = {}
+            # Keep this outside the transient-status exception handler: a stop
+            # or timeout must not be swallowed and followed by another request.
+            checkpoint()
+            if isinstance(status, dict):
+                if status.get('run_id') and str(status['run_id']) != run_id:
+                    request_stop('status run_id mismatch')
+                    raise RuntimeError('StarNet status run_id mismatch; remote run requires reconciliation')
                 st = str(status.get('status') or '')
                 if st in {'completed', 'failed', 'cancelled', 'interrupted', 'limited', 'awaiting_input', 'refused'}:
                     terminal = {
@@ -727,22 +805,16 @@ class StarNetProvider(BaseProvider):
                     key = json.dumps(terminal, sort_keys=True, separators=(',', ':'))
                     if key not in seen:
                         seen.add(key); event_count += 1; self._emit(context, terminal)
-            except Exception:
-                pass
             if terminal is None:
-                time.sleep(0.15)
+                time.sleep(min(0.15, checkpoint()))
 
+        checkpoint()
         text = str(terminal.get('output') or '').strip()
         ext = terminal.get('starnet') or {}
         event_name = str(terminal.get('event') or '')
         status = str(ext.get('status') or event_name.removeprefix('run.') or '')
-        if event_name != 'run.completed' or (status and status != 'completed'):
-            reason = terminal.get('error') or ext.get('error') or ext.get('reason') or event_name or 'unknown reason'
-            raise RuntimeError(f'StarNet run ended {status or event_name}: {reason}')
-        if not text:
-            raise RuntimeError('StarNet async run completed without output')
         usage = terminal.get('usage') or {}
-        return ProviderResult(
+        result = ProviderResult(
             text=text,
             input_tokens=int(usage.get('prompt_tokens', 0) or 0),
             output_tokens=int(usage.get('completion_tokens', 0) or 0),
@@ -752,9 +824,17 @@ class StarNetProvider(BaseProvider):
                 'provider_event_count': event_count, 'tool_events': tool_events,
             },
         )
+        if event_name != 'run.completed' or (status and status != 'completed'):
+            reason = terminal.get('error') or ext.get('error') or ext.get('reason') or event_name or 'unknown reason'
+            raise ProviderResultRejected(f'StarNet run ended {status or event_name}: {reason}', result)
+        if not text:
+            raise ProviderResultRejected('StarNet async run completed without output', result)
+        return result
 
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
+        if self._cancel_requested(context):
+            raise RuntimeError('StarNet run cancelled before provider discovery or creation')
         # Normal mission runs provide agent_id; Commander batch planning historically
         # provided only agent='COMMANDER'. Honor both so orchestration never silently
         # falls back to the generic StarNet model route.
@@ -769,12 +849,10 @@ class StarNetProvider(BaseProvider):
                 return self._async_completion(prompt, context=context, target_model=target_model, session_id=session_id)
             except RuntimeError as exc:
                 msg = str(exc)
-                compatibility = (
-                    getattr(exc, 'http_code', None) in {404, 405}
-                    or 'HTTP 404' in msg
-                    or 'HTTP 405' in msg
-                )
+                compatibility = getattr(exc, 'async_unavailable', False) is True
                 if compatibility:
+                    if self._cancel_requested(context):
+                        raise RuntimeError('StarNet run cancelled before compatibility fallback') from exc
                     self._emit(context, {'event': 'ultron.provider.async_unavailable', 'detail': msg})
                     return self._sync_completion(prompt, context=context, target_model=target_model, session_id=session_id)
 
@@ -788,6 +866,12 @@ class StarNetProvider(BaseProvider):
                     or 'StarNet async run completed without output' in msg
                 )
                 if retry_enabled and retryable and not self._cancel_requested(context):
+                    observed = getattr(exc, 'observed_result', None)
+                    observed_tokens = (int(observed.input_tokens or 0) + int(observed.output_tokens or 0)) if observed else 0
+                    for key, label in [('stage_tokens_remaining', 'stage token limit'), ('mission_tokens_remaining', 'mission token budget')]:
+                        remaining = context.get(key)
+                        if remaining is not None and observed_tokens >= remaining:
+                            raise ProviderResultRejected(f'{label} exceeded before StarNet retry ({observed_tokens}/{remaining})', observed) from exc
                     retry_session = (session_id + '-retry')[:120]
                     self._emit(context, {
                         'event': 'ultron.provider.retry',
@@ -803,9 +887,18 @@ class StarNetProvider(BaseProvider):
                             session_id=retry_session,
                         )
                     except Exception as retry_exc:
-                        raise RuntimeError(
-                            f'{msg}; one safe StarNet sync retry also failed: {retry_exc}'
-                        ) from retry_exc
+                        retry_observed = getattr(retry_exc, 'observed_result', None)
+                        if observed or retry_observed:
+                            usage = ProviderResult(
+                                text='',
+                                input_tokens=sum(int(item.input_tokens or 0) for item in [observed, retry_observed] if item),
+                                output_tokens=sum(int(item.output_tokens or 0) for item in [observed, retry_observed] if item),
+                            )
+                            raise ProviderResultRejected(f'{msg}; one safe StarNet sync retry also failed: {retry_exc}', usage) from retry_exc
+                        raise RuntimeError(f'{msg}; one safe StarNet sync retry also failed: {retry_exc}') from retry_exc
+                    if observed:
+                        result.input_tokens += int(observed.input_tokens or 0)
+                        result.output_tokens += int(observed.output_tokens or 0)
                     result.metadata = {
                         **(result.metadata or {}),
                         'recovered_from_async_failure': True,

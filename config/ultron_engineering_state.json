@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-watchdog-context-20261022",
+  "engineering_branch": "codex/ultron-cancellation-deadlines-20261022",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-22T02:35:07.127631+00:00",
+  "last_engineering_run_at_utc": "2026-10-22T07:00:21.898172+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -142,17 +142,26 @@
       "id": "ENG-023",
       "change": "Bind QA to host-delivered complete/current text, prioritize stage inputs, repair fs.read prompt delivery, preserve phase/semantic-repair context and capability checks, persist separate raw/verified coverage, and require current proof before approval/shipping/external execution",
       "verification": "26 new actual-engine acceptance cases; 106 focused tests pass in22.650s; 903 broad tests pass in47.286s; bounded simulation smoke passes in3.533s with cleanup. Original24-input probe reproduces unseen deliverable PASS; its exact source hashes match b7a8cf3 baseline. Capability restoration, malformed-text refusal, report-repair prompt retention and current-proof restart gates independently reviewed."
+    },
+    {
+      "id": "ENG-024",
+      "change": "Enforce cooperative cancellation before stage effects/repairs/late acceptance; active-stream/provider deadlines, one truthful stop attempt, creation-only fallback, matching run identity and durable queue/restart retry fences",
+      "verification": "50 new acceptance cases (27 engine,19 provider,4 SQLite queue);157 focused pass in24.979s;953 broad pass in49.109s;bounded simulation smoke pass in3.711s with cleanup. Previous source reproduces20 initial engine failures,3 queue failures,active-SSE timeout bypass and manual-stage latch."
+    },
+    {
+      "id": "ENG-025",
+      "change": "Save every observed provider result before parse/budget/cancellation rejection; preserve known failed/retry usage, prevent calls at exhausted limits and retain counters through manual-stage crash recovery",
+      "verification": "50 new acceptance cases (27 engine,19 provider,4 SQLite queue);157 focused pass in24.979s;953 broad pass in49.109s;bounded simulation smoke pass in3.711s with cleanup. Previous source reproduces20 initial engine failures,3 queue failures,active-SSE timeout bypass and manual-stage latch."
     }
   ],
-  "current_item": "ENG-023 verified; next ENG-024 cancellation before host effects and monotonic deadlines inside active StarNet SSE",
+  "current_item": "ENG-026: add verified read-only provider-status/identity reconciliation without replay for unresolved/unknown requests; audit cancellation between already-approved connector actions. Keep unknown outcomes fenced.",
   "next_actions": [
-    "ENG-024: reproduce saved cancellation and active-SSE deadline fixtures; prevent host writes/late terminal acceptance after cancellation/deadline; preserve stop/recovery truth and resolve remote calls before retry",
-    "ENG-025: durably account every observed provider result on budget/parse/repair failure and stop further calls after limits; current120-token fixture records0",
-    "Audit provider-specific input/context capacity against bounded QA delivery; request inclusion proves transport, not provider retention or semantic understanding; use local/free paths without paid inference",
-    "Continue semantic role/stage/pack/swarm acceptance mapping across121 stage-role pairs/23 pools without treating static routing as live model suitability",
-    "ENG-021: validate separate offline legacy protocol/source-baseline bootstrap and config-default reconciliation; never bypass unknown installation/refusal gates",
-    "ENG-014: trace authorized external lease consumer, account identity and independent provider receipts without business execution",
-    "Audit payment request-hash/account binding and Windows installed paths when needed; preserve paused business lanes"
+    "ENG-026: add verified read-only provider-status/identity reconciliation without replay for unresolved/unknown requests; audit cancellation between already-approved connector actions. Keep unknown outcomes fenced.",
+    "Audit provider-specific input/context capacity against bounded QA delivery; request inclusion does not prove provider retention or semantic understanding; use local/free paths without paid inference",
+    "Continue semantic role/stage/pack/swarm acceptance across121 stage-role pairs/23 pools; static routing is not live model suitability",
+    "ENG-021: validate separate offline legacy protocol/source-baseline bootstrap and config-default reconciliation without bypassing unknown installation/refusal gates",
+    "ENG-014: trace authorized external lease consumer, provider/account identity and independently verified receipts without business execution",
+    "Audit payment request-hash/account binding and installed Windows paths when needed; preserve paused business lanes"
   ],
   "pending_remote_calls": [],
   "plan_inventory": [
@@ -394,21 +403,20 @@
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "python -m unittest tests.test_watchdog_context_evidence tests.test_engine tests.test_watchdog_review_coverage tests.test_workflow_contracts tests.test_connectors tests.test_runner_web_research_fallback -q",
-    "tests_run": 106,
+    "command": "python -m unittest tests.test_runner_cancellation_usage tests.test_starnet_deadlines tests.test_provider_queue_recovery tests.test_automation tests.test_starnet_provider tests.test_engine tests.test_runner_web_research_fallback tests.test_connectors tests.test_watchdog_context_evidence -q",
+    "tests_run": 157,
     "result": "PASS",
-    "duration_seconds": 22.65,
-    "scope": "26 new actual-engine QA-context cases plus engine/workflow/connector/research regressions",
+    "duration_seconds": 24.979,
+    "scope": "50 new acceptance cases plus engine/provider/queue/connector/QA-context/research regression coverage",
     "broad_suite_rerun": true,
-    "broad_suite_decision": "Central role context, approval continuation and host-result delivery changed; complete suite rerun after integration corrections.",
-    "integration_corrections": "Initial903-test run exposed pending-approval precheck ordering and a stale-artifact test expecting reapproval without freshQA. Restored the cheap Commander gate before proof reads; updated intentional tamper behavior to require QA. Initial log retained locally.",
+    "broad_suite_decision": "Stage result/cancellation accounting and provider/queue/restart integration changed; final full suite follows run-ledger and manual-stage recovery additions.",
     "windows_batch_execution": "not_verified_on_linux",
     "syntax_checks": "Changed Python modules/tests compile; git diff --check passes",
-    "local_log_path": "/workspace/ultron-test-results/watchdog-context-focused.log"
+    "local_log_path": "/workspace/ultron-test-results/cancellation-deadlines-focused.log"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+  "last_verified_engineering_commit": "af0460c27e2872d48a68b50d95bdca40568c911e",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -419,7 +427,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "local_engineering",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-agent-contract-audit-20261021",
+  "last_engineering_branch": "codex/ultron-watchdog-context-20261022",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -453,24 +461,24 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.533,
+    "duration_seconds": 3.711,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
-    "local_report_path": "/workspace/ultron-test-results/watchdog-context-smoke.json",
+    "local_report_path": "/workspace/ultron-test-results/cancellation-deadlines-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/50",
-    "pull_request_number": 50,
-    "head_sha": "bfec5cc0ef11c31987f551efe957c33f369a909b",
-    "merged_commit_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
-    "engineering_branch": "codex/ultron-agent-contract-audit-20261021",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/51",
+    "pull_request_number": 51,
+    "head_sha": "110d334e9e609328feede1e29f58709868f64154",
+    "merged_commit_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
+    "engineering_branch": "codex/ultron-watchdog-context-20261022",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+  "branch_base_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -490,16 +498,10 @@
       "next_action": "ENG-021: engineer and validate a separate offline legacy-protocol/source-baseline bootstrap and config-default reconciliation; preserve unknown installation work and do not bypass the new refusal gates"
     },
     {
-      "id": "ENG-024",
-      "status": "verified_cancellation_and_active_stream_deadline_gaps",
-      "evidence": "Actual engine writes/advances after provider requests cancel; mocked active StarNet SSE returns terminal at50s under30s limit with0stop calls",
-      "next_action": "ENG-024: enforce cancellation before host writes/terminal transitions and monotonic StarNet deadlines inside active SSE iteration; preserve stop/recovery truth without duplicate remote calls"
-    },
-    {
-      "id": "ENG-025",
-      "status": "verified_failed_result_usage_dropped",
-      "evidence": "Observed120-token result exceeds100-token limit; host actions blocked but mission/step/global usage remain0 because generation raises before centralized accounting",
-      "next_action": "ENG-025: durably account every observed provider result on budget/parse/repair failure and stop further calls after limits; current over-budget fixture reports120 tokens but records0"
+      "id": "ENG-026",
+      "status": "remote_reconciliation_and_approved_batch_cancellation_acceptance_pending",
+      "evidence": "Durable request/run identities and terminal proof now fence unknown outcomes across queue/STEP/RESUME/restart. No status/identity reconciliation interface exists yet; cancelled approved calls retain real late receipts, but remaining actions inside an already-approved connector batch still need cancellation boundaries.",
+      "next_action": "ENG-026: add verified read-only provider-status/identity reconciliation without replay for unresolved/unknown requests; audit cancellation between already-approved connector actions. Keep unknown outcomes fenced."
     }
   ],
   "focused_verification": {
@@ -615,15 +617,32 @@
       "baseline_source_hashes_match_ref": true,
       "local_log_path": "/workspace/ultron-test-results/watchdog-context-focused.log",
       "boundary": "Actual local engine/workspace/state reconstruction, explicit fixture-only ELEVATED grants and real host reads; no model/network/business calls. Receipt proves serialized context delivery and freshness, not cognition/provider retention."
+    },
+    "cancellation_deadlines_usage": {
+      "tests": 157,
+      "new_acceptance_tests": 50,
+      "engine_acceptance": 27,
+      "provider_acceptance": 19,
+      "sqlite_queue_acceptance": 4,
+      "result": "PASS",
+      "seconds": 24.979,
+      "baseline_ref": "af0460c27e2872d48a68b50d95bdca40568c911e",
+      "baseline_report": "/workspace/ultron-test-results/cancellation-deadlines-baseline.json",
+      "baseline_engine_failures": 20,
+      "baseline_engine_selected_tests": 22,
+      "baseline_queue_failures": 3,
+      "baseline_queue_tests": 4,
+      "local_log_path": "/workspace/ultron-test-results/cancellation-deadlines-focused.log",
+      "boundary": "Actual engine/workspace/state reconstruction, one bounded/reaped thread, real SQLite and mocked provider clocks/streams. Existing provider tests use fixture loopback HTTP only; no live models/business calls. Unknown remote usage and terminal outcomes are not invented."
     }
   },
   "verified_source_sha256": {
     "engine/connector_work.py": "ae291acb7f2ab526d2a8fe1231a08c269a64fcc5fcc2756eee4bf638e3335f5d",
     "engine/outreach_bridge.py": "f5189aa25e076fe6e61a4f794c7fb736ca7ae631631e6524ffe88191792cf1d3",
     "runtime.py": "b0d3bc3ae23b934800612cb415313c4a71c7550fd41c04069e8ab9956a4edaa2",
-    "engine/queueing.py": "8c374d8a61a0844d91ccf37cac3eb87ee93b00bd9c2df2e36e93e1f50fdf873b",
+    "engine/queueing.py": "79e180c7d003cd2a9b48542dec21efdd347c01c8826e01f677e563464f78352c",
     "engine/agent_supervisor.py": "8c3522ea4f3c31be5cbbd06bdca242c0fc9e84b9eebbb1b1ddbb849dd55d9559",
-    "engine/runner.py": "aa04f1f66532f377cbcef43b1bec1b70691c7b3da456d163a4b0140026f4fe09",
+    "engine/runner.py": "61d3a04e74797aa5d3747e5d872e2ad18934a4d3b27737f872fd5a6646a7820e",
     "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
     "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
     "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
@@ -656,29 +675,35 @@
     "engine/review_context.py": "51da847d979e6f9027c4d0f7f25868668c3f4b1164b1248526ffc6b9611e24ba",
     "tests/test_engine.py": "ff8c6391abfa90ffe67244311fccdc1ab2938155fcd7b6463ed4653fb956097f",
     "tests/test_connectors.py": "5d74e972da04090261ad10d319b6fd543e864955af8cb41c48e0330909a77ed3",
-    "tests/test_watchdog_context_evidence.py": "fd37d426ea5522708d8685795797bb8fdf8ce59100ef3b8776e04df0a3c9c6ad"
+    "tests/test_watchdog_context_evidence.py": "fd37d426ea5522708d8685795797bb8fdf8ce59100ef3b8776e04df0a3c9c6ad",
+    "engine/providers.py": "4a5a12d0734a62109da064aab8b916f97d4f47354cc163974073b8a3280c56cb",
+    "engine/provider_lifecycle.py": "4245d024b773f7416d100adbc96235d121573c0c088cf2e9f64b9b87e305fbbd",
+    "tests/test_runner_cancellation_usage.py": "5b0a9b7dcf6ba780b737b5e0e120e776d510928a6281ad456651e421d7df072e",
+    "tests/test_starnet_deadlines.py": "1eb630142ba2621f074b5b7e3fca1ecdfe82f75b3fa6d1336e8a4390df337559",
+    "tests/test_provider_queue_recovery.py": "c1411e3027ea1f2fa6b9465e7b111324b9d5f8f7e5146e6cc2526b9baba67688"
   },
   "remote_revision_check": {
-    "main_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
-    "method": "single git ls-remote before batched backup",
-    "continuation_branch_existed": false
+    "main_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
+    "method": "Single authenticated main-ref read and exact continuation branch/open-PR check before batched backup",
+    "continuation_branch_existed": false,
+    "existing_open_pr_count": 0
   },
   "review_evidence": {
-    "mode": "Independent actual-engine acceptance author and permission/context review plus root source/artifact inspection; demonstrated capability, malformed-text, repair-context and legacy/current dependency gates repaired",
-    "focused_tests": 106,
-    "new_acceptance_tests": 26,
+    "mode": "Root source/diff/artifact review and actual-engine/provider/SQLite acceptance; no independent reviewer used this run",
+    "focused_tests": 157,
+    "new_acceptance_tests": 50,
     "github_actions_dispatches": 0,
-    "auxiliary_review_available": true,
-    "base_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+    "auxiliary_review_available": false,
+    "base_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
     "limitations": [
-      "Delivery receipt proves exact request context, not model comprehension or provider-internal context retention",
-      "Bounded24-file/120000-character snapshot,12000 per file and last8 bounded host-read results; incomplete/unreadable context fails closed, with no automatic grant expansion",
-      "Native Windows/installed runtime and live-model suitability not tested",
-      "Legacy/stale review proof pauses at QA before approval/shipping; historical completed outcomes are preserved",
-      "ENG024 cancellation/deadlines and ENG025 failed usage accounting remain reproduced next work"
+      "Cooperative cancellation permits already admitted I/O to finish; local artifact commit serializes against accepting cancel",
+      "Deadline checks reject late input after reads return; remote stop/termination and live runtime/provider behavior unverified",
+      "Durable unresolved requests fail closed; verified status/identity reconciliation and approved multi-action connector cancellation remain ENG026",
+      "Known observed usage is recorded; unavailable remote usage is not estimated",
+      "Native Windows, live-model quality, provider context retention and permanent hosting remain unverified"
     ]
   },
-  "last_merged_commit_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+  "last_merged_commit_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1607,7 +1632,7 @@
     {
       "path": "engine/runner.py",
       "kind": "effective_instruction_source",
-      "sha256": "aa04f1f66532f377cbcef43b1bec1b70691c7b3da456d163a4b0140026f4fe09",
+      "sha256": "61d3a04e74797aa5d3747e5d872e2ad18934a4d3b27737f872fd5a6646a7820e",
       "review_status": "role_prompt_QA_context_delivery_and_approval_freshness_ENG023_verified_other_stage_semantics_and_ENG024_025_pending"
     },
     {
@@ -1821,9 +1846,20 @@
       "review_status": "inventoried_semantic_acceptance_pending"
     }
   ],
-  "execution_inventory_note": "Inventoried sources plus scoped acceptance only. All121 stage-role pairs reach23 configured pools; model quality/complete semantic behavior remain unverified. ENG022 physical workspace/artifact boundaries verified. ENG023 QA visibility, ENG024 cancellation/deadlines and ENG025 failed usage accounting are concrete next gaps. Historical business lanes remain inactive.",
+  "execution_inventory_note": "Inventoried sources plus scoped acceptance only. All121 stage-role pairs reach23 pools. ENG022/023 physical/context boundaries and ENG024/025 cancellation/deadline/observed-usage bridges verified. ENG026 remote reconciliation and approved connector-batch cancellation remain; model quality/complete semantic behavior remain unverified. Historical business lanes remain inactive.",
   "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
   "last_broad_verification": {
+    "command": "sh run_tests_mac_linux.sh",
+    "tests_run": 953,
+    "result": "PASS",
+    "duration_seconds": 49.109,
+    "scope": "Frozen final cancellation/deadline/usage/provider-queue-restart integration source",
+    "local_log_path": "/workspace/ultron-test-results/cancellation-deadlines-suite-final.log",
+    "checkpoint_and_dashboard_preserved": true,
+    "source_hashes_preserved": true,
+    "github_hosted_runner_used": false
+  },
+  "previous_broad_verification": {
     "command": "sh run_tests_mac_linux.sh",
     "tests_run": 903,
     "result": "PASS",
@@ -1832,18 +1868,8 @@
     "local_log_path": "/workspace/ultron-test-results/watchdog-context-suite.log",
     "initial_integration_log": "/workspace/ultron-test-results/watchdog-context-suite-initial.log",
     "checkpoint_and_dashboard_preserved": true,
-    "github_hosted_runner_used": false
-  },
-  "previous_broad_verification": {
-    "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 877,
-    "result": "PASS",
-    "duration_seconds": 40.391,
-    "scope": "Complete local suite after frozen ENG022 repair",
-    "local_log_path": "/workspace/ultron-test-results/agent-boundaries-suite.log",
-    "checkpoint_and_dashboard_preserved": true,
     "github_hosted_runner_used": false,
-    "verified_main_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e"
+    "verified_main_sha": "af0460c27e2872d48a68b50d95bdca40568c911e"
   },
   "agent_contract_audit": {
     "workflow_count": 23,
@@ -1866,10 +1892,18 @@
     "provider_boundary": "Ollama honors worker model; OpenAI uses configured OPENAI_MODEL; StarNet resolves configured role targets. Actual provider model metadata is separate from intended worker_model. No live-model suitability test.",
     "semantic_stage_acceptance": "not_complete",
     "next_verified_gaps": [
-      "ENG-024",
-      "ENG-025"
+      "ENG-026",
+      "provider_context_capacity",
+      "full_semantic_stage_acceptance"
     ],
     "qa_context_probe": "/workspace/ultron-test-results/watchdog-context-baseline.json",
     "qa_context_status": "ENG023 request-delivery/completeness/freshness and approval continuation verified; provider retention/semantic quality remain separate acceptance"
+  },
+  "git_transport_status": {
+    "cli_https_auth": "unavailable_after_successful_PR51_merge_on_fetch",
+    "connector_access": "verified",
+    "current_sync_recovery": "Authenticated GitHub Git-data API returned current main and signed merge commit; reconstructed exact commit bytes only after SHA1 matched, compared tree SHA with tested head, updated local origin/main and fast-forwarded main. No credentials extracted.",
+    "restored_commit_sha": "af0460c27e2872d48a68b50d95bdca40568c911e",
+    "next_backup": "Keep routine work local. At next meaningful backup use available authenticated GitHub tools if CLI credentials remain unavailable; do not ask user to create resources or retry unresolved calls."
   }
 }

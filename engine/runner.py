@@ -30,10 +30,15 @@ from .state import StateStore, utcnow
 from .workflows import WorkflowRegistry
 from .workspace import WorkspaceManager
 from .review_context import ReviewContext, REVIEW_FILE_CHARS
+from .provider_lifecycle import observe_provider_event, pending_provider_runs
 
 
 DEFAULT_TOKEN_BUDGET = max(0, int(os.environ.get('ULTRON_DEFAULT_TOKEN_BUDGET', '80000') or 80000))
 DEFAULT_STAGE_TOKEN_LIMIT = max(0, int(os.environ.get('ULTRON_STAGE_TOKEN_LIMIT', '30000') or 30000))
+
+
+class StageCancelled(RuntimeError):
+    """A cooperative stop, never a failed or successful stage result."""
 
 
 AGENT_PROMPTS = {
@@ -275,8 +280,13 @@ class WorkflowEngine:
                 mission.setdefault('budget_remaining', max(0, int(mission.get('token_budget', 0)) - int(mission.get('tokens_used', 0))) if int(mission.get('token_budget', 0)) > 0 else None)
                 mission.setdefault('delivery_policy', 'human_approved_shipping')
                 mission.setdefault('recovery_required', False)
+                # A durable stop survives a worker/process crash. Do not turn
+                # it into a resumable interrupted stage or replay its provider.
+                if mission.get('cancel_requested') and mission.get('status') not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                    self._cancel_locked(mission)
+                    continue
                 # A process restart while a model/tool step was in flight must never silently replay it.
-                if mission.get('status') in {'RUNNING', 'QUEUED'} and (mission.get('step_in_progress') or mission.get('active_agent')):
+                if mission.get('status') in {'RUNNING', 'QUEUED', 'PAUSED'} and (mission.get('step_in_progress') or mission.get('active_agent')):
                     for step in reversed(mission.get('steps', [])):
                         if step.get('status') == 'RUNNING':
                             step['status'] = 'INTERRUPTED'
@@ -400,6 +410,8 @@ class WorkflowEngine:
                 return
             if mission.get('recovery_required'):
                 return
+            if pending_provider_runs(mission):
+                return
             mission['run_mode'] = 'auto'
             if mission['status'] == 'PAUSED':
                 mission['status'] = 'RUNNING'
@@ -479,8 +491,11 @@ class WorkflowEngine:
             if mission['status'] in {'COMPLETE', 'FAILED', 'CANCELLED'}:
                 return mission
             mission['cancel_requested'] = True
-            self.store.save()
-        self.store.event('CONTROL', 'cancel requested; active StarNet run will receive stop on its next lifecycle tick', mission_id)
+            if not mission.get('step_in_progress'):
+                self._cancel_locked(mission)
+            else:
+                self.store.save()
+        self.store.event('CONTROL', 'cancel requested; in-flight work must return before local cancellation finishes; remote stop is not a completion receipt', mission_id)
         return mission
 
     def pause(self, mission_id: str) -> Dict[str, Any]:
@@ -504,6 +519,8 @@ class WorkflowEngine:
                 raise KeyError(mission_id)
             if mission.get('status') in {'AWAITING_APPROVAL','AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
                 raise RuntimeError('Commander approval is required at the active gate; RESUME cannot bypass it')
+            if pending_provider_runs(mission):
+                raise RuntimeError('remote provider run requires reconciliation before RESUME; a stop request is not terminal proof')
             mission['run_mode'] = 'auto'
             mission['recovery_required'] = False
             mission.pop('recovery_note', None)
@@ -636,6 +653,12 @@ class WorkflowEngine:
                 if st == 'SUCCEEDED': self.store.state['metrics']['external_action_execs'] += 1
                 elif st == 'UNCERTAIN': self.store.state['metrics']['external_action_uncertain'] += 1
                 else: self.store.state['metrics']['external_action_failures'] += 1
+            if mission.get('cancel_requested'):
+                # Reconcile an action already in flight without accepting late
+                # completion or discarding its actual delivery receipt.
+                self._cancel_locked(mission)
+                self.store.save()
+                return mission
             if results and all(r.get('status') == 'SUCCEEDED' for r in results):
                 self._complete_locked(mission)
             else:
@@ -715,6 +738,7 @@ class WorkflowEngine:
                 step_rec['provider_events'] = step_rec['provider_events'][-80:]
                 mission = self._mission(mission_id)
                 if mission:
+                    observe_provider_event(mission, step_rec, event)
                     mission.setdefault('provider_events', []).append(dict(compact, agent_id=agent_id, stage_id=step_rec.get('stage_id')))
                     mission['provider_events'] = mission['provider_events'][-250:]
                 self.store.state['metrics']['provider_events'] += 1
@@ -751,6 +775,108 @@ class WorkflowEngine:
                 mission = self._mission(mission_id)
                 return bool(mission and mission.get('cancel_requested'))
         return check
+
+    @staticmethod
+    def _raise_if_cancelled_locked(mission):
+        if mission.get('cancel_requested') or mission.get('status') == 'CANCELLED':
+            raise StageCancelled('mission cancelled; discard pending result and stop further work')
+
+    def _raise_if_cancelled(self, mission):
+        with self.store.lock:
+            self._raise_if_cancelled_locked(mission)
+
+    @staticmethod
+    def _stage_budget_error(mission, step, *, before_call=False):
+        stage_used = int(step.get('input_tokens', 0)) + int(step.get('output_tokens', 0))
+        stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+        budget = int(mission.get('token_budget', 0) or 0)
+        used = int(mission.get('tokens_used', 0) or 0)
+        if stage_limit > 0 and (stage_used > stage_limit or (before_call and stage_used >= stage_limit)):
+            return f'stage token limit exceeded before further execution ({stage_used}/{stage_limit})'
+        if budget > 0 and (used > budget or (before_call and used >= budget)):
+            return f'mission token budget exceeded before further execution ({used}/{budget})'
+        return None
+
+    def _generate_stage_result(self, prompt, context, mission, stage, *, purpose='stage'):
+        """Persist each observed result once, before parsing, effects or stop/budget rejection.
+
+        No store lock is held while the provider runs. A returned result is usage
+        evidence even when cancellation, malformed JSON or a later repair rejects it.
+        """
+        with self.store.lock:
+            self._raise_if_cancelled_locked(mission)
+            step = next(s for s in reversed(mission['steps'])
+                        if s.get('stage_id') == stage['id'] and s.get('status') == 'RUNNING')
+            error = self._stage_budget_error(mission, step, before_call=True)
+            if error:
+                raise RuntimeError(error)
+            context = dict(context)
+            context['provider_call_id'] = uuid.uuid4().hex
+            stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+            budget = int(mission.get('token_budget', 0) or 0)
+            context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
+            context['mission_tokens_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+        try:
+            result = self.provider.generate(prompt, context=context)
+        except Exception as exc:
+            observed = getattr(exc, 'observed_result', None)
+            if isinstance(observed, ProviderResult):
+                self._record_stage_result(mission, step, observed, purpose=purpose, accepted=False)
+            raise
+        self._record_stage_result(mission, step, result, purpose=purpose)
+        with self.store.lock:
+            self._raise_if_cancelled_locked(mission)
+            if pending_provider_runs(mission):
+                raise RuntimeError('remote provider run requires reconciliation before returned content can be applied')
+            error = self._stage_budget_error(mission, step)
+            if error:
+                raise RuntimeError(error)
+        return result
+
+    def _record_stage_result(self, mission, step, result, *, purpose, accepted=True):
+        incoming = max(0, int(result.input_tokens or 0))
+        outgoing = max(0, int(result.output_tokens or 0))
+        with self.store.lock:
+            step['input_tokens'] += incoming
+            step['output_tokens'] += outgoing
+            step.setdefault('provider_calls', []).append({
+                'purpose': purpose, 'input_tokens': incoming, 'output_tokens': outgoing,
+                'provider_returned_normally': accepted,
+                'provider': self.provider.name,
+                'model': (result.metadata or {}).get('model', self.provider.model),
+            })
+            step['raw_output'] = result.text
+            mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + incoming + outgoing
+            budget = int(mission.get('token_budget', 0) or 0)
+            mission['budget_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+            self.store.state['metrics']['input_tokens'] += incoming
+            self.store.state['metrics']['output_tokens'] += outgoing
+            self.store.save()
+
+    def _execute_host_tools(self, agent_id, mission, actions):
+        """Admit tools individually; preserve returned receipts before honoring a stop.
+
+        An already admitted tool may finish. Cancellation prevents subsequent tools
+        and followup model calls; it does not claim to undo a completed effect.
+        """
+        results = []
+        for action in list(actions or [])[:8]:
+            if not isinstance(action, dict):
+                continue
+            with self.store.lock:
+                self._raise_if_cancelled_locked(mission)
+                self.store.state['metrics']['host_tool_requests'] += 1
+                self.store.save()
+            observed = self.host_tools.execute_many(agent_id, mission['id'], [action])
+            with self.store.lock:
+                for row in observed:
+                    mission.setdefault('host_tool_audit', []).append(row)
+                    metric = 'host_tool_execs' if row.get('ok') else 'host_tool_denials'
+                    self.store.state['metrics'][metric] += 1
+                self.store.save()
+                self._raise_if_cancelled_locked(mission)
+            results.extend(observed)
+        return results
 
     def _live_research_capable(self) -> bool:
         """Whether current provider path can produce host-observed public-web evidence."""
@@ -2499,6 +2625,8 @@ class WorkflowEngine:
                 return {'terminal': True, 'awaiting_action_approval': True, 'mission': mission}
             if mission.get('step_in_progress'):
                 raise RuntimeError('a stage is already running for this mission')
+            if pending_provider_runs(mission):
+                raise RuntimeError('remote provider run requires reconciliation before STEP; no replay was dispatched')
             self._budget_preflight_locked(mission)
             stage_id = mission.get('next_stage_id')
             workflow = self.workflows.validate_for_execution(mission['workflow_id'], self.permissions)
@@ -2554,6 +2682,7 @@ class WorkflowEngine:
             self.store.save()
         self.store.event(spec['name'], f"{stage['label'].lower()} started", mission_id, stage_id=stage_id, attempt=attempt)
 
+        effect_lock_acquired = False
         try:
             review_context = ReviewContext(self.workspace, mission_id, stage) if agent_id == 'watchdog' else None
             snapshot = review_context.snapshot if review_context else self.workspace.snapshot(mission_id, agent_id)
@@ -2717,46 +2846,16 @@ class WorkflowEngine:
             payload, shortlist_demotions = self._sanitize_cash_shortlist_payload(mission, stage_id, payload)
             step_rec['cash_shortlist_host_demotions'] = shortlist_demotions
 
-            stage_tokens = int(result.input_tokens or 0) + int(result.output_tokens or 0)
+            # Providers and host tools have finished. Serialize the local commit
+            # against cancel(): an accepted cancellation cannot race later file,
+            # approval, QA or outbox writes. Never hold this lock during inference.
+            self.store.lock.acquire()
+            effect_lock_acquired = True
+            self._raise_if_cancelled_locked(mission)
             with self.store.lock:
-                step_rec['input_tokens'] = int(result.input_tokens or 0)
-                step_rec['output_tokens'] = int(result.output_tokens or 0)
                 step_rec['provider'] = self.provider.name
                 step_rec['provider_model'] = result.metadata.get('model', self.provider.model) if result.metadata else self.provider.model
                 step_rec['provider_metadata'] = result.metadata or {}
-                mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + stage_tokens
-                budget = int(mission.get('token_budget', 0) or 0)
-                mission['budget_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
-                self.store.state['metrics']['input_tokens'] += int(result.input_tokens or 0)
-                self.store.state['metrics']['output_tokens'] += int(result.output_tokens or 0)
-                stage_limit = int(mission.get('stage_token_limit', 0) or 0)
-                breach = None
-                if stage_limit > 0 and stage_tokens > stage_limit:
-                    breach = f'stage token limit exceeded ({stage_tokens}/{stage_limit})'
-                elif budget > 0 and mission['tokens_used'] > budget:
-                    breach = f'mission token budget exceeded ({mission["tokens_used"]}/{budget})'
-                if breach:
-                    step_rec['raw_output'] = result.text
-                    step_rec['status'] = 'FAILED'
-                    step_rec['completed_at'] = utcnow()
-                    mission['status'] = 'FAILED'
-                    mission['error'] = breach
-                    mission['completed_at'] = utcnow()
-                    mission['active_agent'] = None
-                    mission['active_worker'] = None
-                    mission['step_in_progress'] = False
-                    self._agent(agent_id).update(status='ERROR', mission_id=None, step=None, provider_run_id=None)
-                    self.store.state['metrics']['failed'] += 1
-                    self.store.state['metrics']['budget_failures'] += 1
-                    self.artifacts.write_manifest(mission)
-                    self._compact_terminal_mission_state(mission)
-                    self.store.save()
-                    terminal_mission = mission
-                else:
-                    terminal_mission = None
-            if terminal_mission is not None:
-                self.store.event('BUDGET', terminal_mission['error'], mission_id, tokens_used=terminal_mission.get('tokens_used'), token_budget=terminal_mission.get('token_budget'))
-                return {'terminal': True, 'mission': terminal_mission, 'error': terminal_mission['error']}
 
             if agent_id == 'oracle':
                 before_sources = len((mission.get('evidence_ledger') or {}).get('sources', []))
@@ -3216,6 +3315,7 @@ class WorkflowEngine:
                 decision = None
 
             with self.store.lock:
+                self._raise_if_cancelled_locked(mission)
                 step_rec['raw_output'] = result.text
                 step_rec['output'] = summary
                 step_rec['tool_actions'] = tool_actions
@@ -3333,6 +3433,9 @@ class WorkflowEngine:
         except Exception as exc:
             self._fail(mission_id, exc)
             return {'terminal': True, 'mission': self._mission(mission_id), 'error': str(exc)}
+        finally:
+            if effect_lock_acquired:
+                self.store.lock.release()
 
     def _queue_memory_candidates(self, mission: Dict[str, Any], agent_id: str, stage_id: str, candidates) -> list:
         if not self.permissions.allows(agent_id, 'propose_memory'):
@@ -3375,16 +3478,6 @@ class WorkflowEngine:
         json_repairs = 0
         delivered_results = []
 
-        def check_budget():
-            stage_total = total_in + total_out
-            stage_limit = int(mission.get('stage_token_limit', 0) or 0)
-            budget = int(mission.get('token_budget', 0) or 0)
-            projected_mission = int(mission.get('tokens_used', 0) or 0) + stage_total
-            if stage_limit > 0 and stage_total > stage_limit:
-                raise RuntimeError(f'stage token limit exceeded before host tool execution ({stage_total}/{stage_limit})')
-            if budget > 0 and projected_mission > budget:
-                raise RuntimeError(f'mission token budget exceeded before host tool execution ({projected_mission}/{budget})')
-
         try:
             max_host_rounds = int(os.environ.get('ULTRON_HOST_TOOL_ROUNDS', '6') or 6)
         except Exception:
@@ -3398,10 +3491,9 @@ class WorkflowEngine:
             if review_context:
                 review_context.present_tool_results(delivered_results)
                 review_context.record_prompt(current_prompt)
-            result = self.provider.generate(current_prompt, context=ctx)
+            result = self._generate_stage_result(current_prompt, ctx, mission, stage)
             total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
             metadata = dict(result.metadata or {})
-            check_budget()
 
             try:
                 payload = self._parse_agent_payload(result.text, agent_id)
@@ -3461,9 +3553,8 @@ class WorkflowEngine:
                     repair_ctx = dict(ctx)
                     repair_ctx['json_repair_attempt'] = repair_no
                     repair_ctx['compact_json_repair'] = True
-                    repaired = self.provider.generate(repair_prompt, context=repair_ctx)
+                    repaired = self._generate_stage_result(repair_prompt, repair_ctx, mission, stage, purpose='json_repair')
                     total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
-                    check_budget()
                     try:
                         payload = self._parse_agent_payload(repaired.text, agent_id)
                     except RuntimeError as exc:
@@ -3499,7 +3590,7 @@ class WorkflowEngine:
                 )
                 if not fallback_already_attempted:
                     fallback_actions = self._fallback_web_search_actions(mission)
-                    fallback_results = self.host_tools.execute_many(agent_id, mission['id'], fallback_actions)
+                    fallback_results = self._execute_host_tools(agent_id, mission, fallback_actions)
                     for row in fallback_results:
                         if isinstance(row, dict):
                             row['host_fallback'] = True
@@ -3522,7 +3613,7 @@ class WorkflowEngine:
                     fetch_results = []
                     successful_deep_reads = 0
                     for fetch_action in fetch_actions:
-                        one = self.host_tools.execute_many(agent_id, mission['id'], [fetch_action])
+                        one = self._execute_host_tools(agent_id, mission, [fetch_action])
                         if not one:
                             continue
                         row = one[0]
@@ -3537,15 +3628,6 @@ class WorkflowEngine:
                     all_results.extend(fetch_results)
                     research_bundle = fallback_results + fetch_results
 
-                    with self.store.lock:
-                        self.store.state['metrics']['host_tool_requests'] += len(fallback_actions) + len(fetch_results)
-                        for row in research_bundle:
-                            mission.setdefault('host_tool_audit', []).append(row)
-                            if row.get('ok'):
-                                self.store.state['metrics']['host_tool_execs'] += 1
-                            else:
-                                self.store.state['metrics']['host_tool_denials'] += 1
-                        self.store.save()
                     for row in research_bundle:
                         self.store.event(
                             'HOSTTOOL',
@@ -3644,7 +3726,7 @@ class WorkflowEngine:
                     if phase_b_actions or phase_b_direct_fetch_actions:
                         phase_b_direct_fetches = []
                         for fetch_action in phase_b_direct_fetch_actions[:6]:
-                            one = self.host_tools.execute_many(agent_id, mission['id'], [fetch_action])
+                            one = self._execute_host_tools(agent_id, mission, [fetch_action])
                             if not one:
                                 continue
                             row = one[0]
@@ -3653,7 +3735,7 @@ class WorkflowEngine:
                                 row['host_deep_read'] = True
                                 row['host_claimed_url_check'] = True
                             phase_b_direct_fetches.append(row)
-                        phase_b_results = self.host_tools.execute_many(agent_id, mission['id'], phase_b_actions) if phase_b_actions else []
+                        phase_b_results = self._execute_host_tools(agent_id, mission, phase_b_actions) if phase_b_actions else []
                         for row in phase_b_results:
                             if isinstance(row, dict):
                                 row['host_phase_b'] = True
@@ -3664,7 +3746,7 @@ class WorkflowEngine:
                             local_business_mode=str(mission.get('workflow_id') or '') == 'price_marketing_scout',
                             exclude_urls=recent_role_urls,
                         ):
-                            one = self.host_tools.execute_many(agent_id, mission['id'], [fetch_action])
+                            one = self._execute_host_tools(agent_id, mission, [fetch_action])
                             if not one:
                                 continue
                             row = one[0]
@@ -3676,15 +3758,6 @@ class WorkflowEngine:
                                 break
                         phase_b_bundle = phase_b_direct_fetches + phase_b_results + phase_b_fetches
                         all_results.extend(phase_b_bundle)
-                        with self.store.lock:
-                            self.store.state['metrics']['host_tool_requests'] += len(phase_b_direct_fetches) + len(phase_b_actions) + len(phase_b_fetches)
-                            for row in phase_b_bundle:
-                                mission.setdefault('host_tool_audit', []).append(row)
-                                if row.get('ok'):
-                                    self.store.state['metrics']['host_tool_execs'] += 1
-                                else:
-                                    self.store.state['metrics']['host_tool_denials'] += 1
-                            self.store.save()
                         for row in phase_b_bundle:
                             self.store.event('HOSTTOOL', f"{agent_id} phase-B {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
                         current_prompt = (
@@ -3728,10 +3801,7 @@ class WorkflowEngine:
                     if len(normalized_actions) >= 5:
                         break
                 actions = normalized_actions
-            with self.store.lock:
-                self.store.state['metrics']['host_tool_requests'] += len(actions[:8])
-                self.store.save()
-            results = self.host_tools.execute_many(agent_id, mission['id'], actions)
+            results = self._execute_host_tools(agent_id, mission, actions)
             if self._should_auto_deep_read(mission, stage):
                 # Search-result titles are discovery hints only. If ORACLE asked for searches
                 # but forgot to open any returned pages, automatically deep-read a small,
@@ -3750,7 +3820,7 @@ class WorkflowEngine:
                         deep_results = []
                         successful_deep_reads = 0
                         for deep_action in deep_actions:
-                            one = self.host_tools.execute_many(agent_id, mission['id'], [deep_action])
+                            one = self._execute_host_tools(agent_id, mission, [deep_action])
                             if not one:
                                 continue
                             row = one[0]
@@ -3762,18 +3832,7 @@ class WorkflowEngine:
                                 if successful_deep_reads >= 3:
                                     break
                         results.extend(deep_results)
-                        with self.store.lock:
-                            self.store.state['metrics']['host_tool_requests'] += len(deep_results)
-                            self.store.save()
             all_results.extend(results)
-            with self.store.lock:
-                for row in results:
-                    mission.setdefault('host_tool_audit', []).append(row)
-                    if row.get('ok'):
-                        self.store.state['metrics']['host_tool_execs'] += 1
-                    else:
-                        self.store.state['metrics']['host_tool_denials'] += 1
-                self.store.save()
             for row in results:
                 self.store.event('HOSTTOOL', f"{agent_id} {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
             delivered_results = self._compact_host_results_for_prompt(all_results[-8:] if review_context else results)
@@ -3819,14 +3878,7 @@ class WorkflowEngine:
             url = str(item.get('url') or '').strip()
             if not url or url in fetched_urls:
                 continue
-            try:
-                receipt = self.host_tools.execute(agent_id, mission['id'], {'tool':'web.fetch','url':url})
-            except Exception as exc:
-                receipt = {
-                    'ts': utcnow(), 'agent_id': agent_id, 'mission_id': mission['id'],
-                    'tier': self.power.effective(agent_id, mission['id']).get('tier','NORMAL'),
-                    'tool': 'web.fetch', 'ok': False, 'url': url, 'error': str(exc)[:500],
-                }
+            receipt = self._execute_host_tools(agent_id, mission, [{'tool':'web.fetch','url':url}])[0]
             receipt['_passive_query'] = item.get('query') or ''
             receipt['_passive_title'] = item.get('title') or ''
             receipt['_passive_buyer'] = item.get('buyer') or ''
@@ -3836,15 +3888,6 @@ class WorkflowEngine:
 
         if added:
             host_tool_results = list(host_tool_results or []) + added
-            with self.store.lock:
-                self.store.state['metrics']['host_tool_requests'] += len(added)
-                for row in added:
-                    mission.setdefault('host_tool_audit', []).append(row)
-                    if row.get('ok'):
-                        self.store.state['metrics']['host_tool_execs'] += 1
-                    else:
-                        self.store.state['metrics']['host_tool_denials'] += 1
-                self.store.save()
             for row in added:
                 self.store.event(
                     'HOSTTOOL',
@@ -3930,7 +3973,7 @@ class WorkflowEngine:
         )
         if review_context:
             review_context.record_prompt(correction)
-        repaired = self.provider.generate(correction, context=provider_context)
+        repaired = self._generate_stage_result(correction, provider_context, mission, stage, purpose='role_scope_repair')
         repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
         if repaired_payload.get('host_actions'):
             raise RuntimeError(f'{agent_id} role-scope repair attempted new host actions')
@@ -4184,7 +4227,7 @@ class WorkflowEngine:
             )
             if review_context:
                 review_context.record_prompt(repair_prompt)
-            repaired = self.provider.generate(repair_prompt, context={**provider_context, 'required_write_repair_attempt': attempt})
+            repaired = self._generate_stage_result(repair_prompt, {**provider_context, 'required_write_repair_attempt': attempt}, mission, stage, purpose='required_write_repair')
             repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
             if repaired_payload.get('host_actions') or repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
                 raise RuntimeError(f'{agent_id} required-write repair attempted forbidden actions')
@@ -4504,6 +4547,7 @@ class WorkflowEngine:
             if not rel:
                 continue
             content = str(item.get('content') or '')
+            self._raise_if_cancelled(mission)
             action = self.workspace.write_text(mission['id'], agent_id, rel, content)
             action.update({'ts': utcnow(), 'agent_id': agent_id, 'stage_id': stage['id']})
             actions.append(action)
@@ -4658,6 +4702,7 @@ class WorkflowEngine:
         }
 
     def _complete_locked(self, mission: Dict[str, Any]):
+        self._raise_if_cancelled_locked(mission)
         policy = mission.get('policy') or {}
         if 'approval_required' in policy:
             approval_required = bool(policy.get('approval_required'))
@@ -4714,14 +4759,27 @@ class WorkflowEngine:
         self.power.expire_mission(mission['id'])
 
     def _cancel_locked(self, mission: Dict[str, Any]):
+        if mission.get('status') in {'CANCELLED', 'COMPLETE', 'FAILED'}:
+            return
+        completed_at = utcnow()
+        for step in reversed(mission.get('steps') or []):
+            if step.get('status') == 'RUNNING':
+                step.update(status='CANCELLED', completed_at=completed_at,
+                            output='[Stage cancelled; pending result was not accepted.]')
+                break
         mission['status'] = 'CANCELLED'
-        mission['completed_at'] = utcnow()
+        mission['completed_at'] = completed_at
+        mission['next_stage_id'] = None
         mission['active_agent'] = None
         mission['active_worker'] = None
         mission['step_in_progress'] = False
+        for agent in self.store.state.get('agents', []):
+            if agent.get('mission_id') == mission['id']:
+                agent.update(status='IDLE', mission_id=None, step=None, provider_run_id=None,
+                             provider_phase=None, last_tool=None)
         self.store.state['metrics']['cancelled'] += 1
         self.power.expire_mission(mission['id'])
-        self.artifacts.write_manifest(mission)
+        self._write_failure_manifest(mission)
         self._compact_terminal_mission_state(mission)
         self.store.save()
         self.store.event('CONTROL', 'mission cancelled', mission['id'])
@@ -4737,6 +4795,9 @@ class WorkflowEngine:
     def _fail(self, mission_id: str, exc: Exception):
         with self.store.lock:
             mission = self._mission(mission_id)
+            if mission and mission.get('cancel_requested'):
+                self._cancel_locked(mission)
+                return
             if mission and mission.get('status') not in {'FAILED', 'CANCELLED', 'COMPLETE'}:
                 error_text = str(exc)
                 policy = mission.get('policy') or {}
