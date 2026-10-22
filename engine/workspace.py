@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from .ingest import InputIngestor
+from .fs_safety import checked_path, regular_tree
 
 TEXT_EXTENSIONS = {
     '.txt', '.md', '.json', '.csv', '.tsv', '.html', '.css', '.js', '.py', '.xml', '.yaml', '.yml', '.log'
@@ -26,28 +27,41 @@ def _sha256(data: bytes) -> str:
 
 
 class WorkspaceManager:
-    """Safe per-mission filesystem. All paths are confined under runs/<id>/workspace."""
+    """Role-scoped physical files under runs/<id>/workspace.
+
+    Static aliases are refused. This boundary is not an OS sandbox against an
+    arbitrary concurrent editor swapping filesystem components after validation.
+    """
 
     def __init__(self, runs_dir: Path, permissions):
-        self.runs_dir = runs_dir
+        # Trust the configured base once; mission/role descendants must never be
+        # aliases. This also permits platform aliases such as macOS /var -> /private/var.
+        self.runs_dir = Path(runs_dir).resolve()
         self.permissions = permissions
         self.ingestor = InputIngestor()
 
     def root(self, mission_id: str) -> Path:
-        root = self.runs_dir / mission_id / 'workspace'
-        for name in ('input', 'intelligence', 'plans', 'output', 'qa', 'shipping', 'meta', 'temp'):
-            (root / name).mkdir(parents=True, exist_ok=True)
+        try:
+            root = checked_path(self.runs_dir, Path(mission_id) / 'workspace')
+            # Preflight every directory before creating any: a preexisting role
+            # alias must not let initialization write through to another tree.
+            directories = [checked_path(self.runs_dir, (root / name).relative_to(self.runs_dir))
+                           for name in ('input', 'intelligence', 'plans', 'output', 'qa', 'shipping', 'meta', 'temp')]
+            for directory in directories:
+                directory.mkdir(parents=True, exist_ok=True)
+        except (RuntimeError, ValueError) as exc:
+            raise WorkspaceError(str(exc)) from exc
         return root
 
     def _resolve(self, mission_id: str, rel: str) -> Path:
-        root = self.root(mission_id).resolve()
+        root = self.root(mission_id)
         clean = str(rel or '').replace('\\', '/').lstrip('/')
         if not clean or clean.startswith('../') or '/..' in clean:
             raise WorkspaceError('unsafe workspace path')
-        path = (root / clean).resolve()
-        if path != root and root not in path.parents:
-            raise WorkspaceError('workspace path escaped mission root')
-        return path
+        try:
+            return checked_path(self.runs_dir, (root / clean).relative_to(self.runs_dir))
+        except (RuntimeError, ValueError) as exc:
+            raise WorkspaceError(str(exc)) from exc
 
     def stage_inputs(self, mission_id: str, inputs: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
         staged = []
@@ -190,13 +204,11 @@ class WorkspaceManager:
     def list_files(self, mission_id: str, agent_id: str | None = None, include_preview: bool = True) -> List[Dict[str, Any]]:
         root = self.root(mission_id)
         files = []
-        root_resolved = root.resolve()
-        for path in sorted(root.rglob('*')):
-            if path.is_symlink() or not path.is_file():
-                continue
-            resolved = path.resolve()
-            if resolved != root_resolved and root_resolved not in resolved.parents:
-                continue
+        try:
+            physical_files = regular_tree(self.runs_dir, root.relative_to(self.runs_dir))
+        except RuntimeError as exc:
+            raise WorkspaceError(str(exc)) from exc
+        for path in physical_files:
             rel = path.relative_to(root).as_posix()
             if agent_id and not self.permissions.path_allowed(agent_id, rel, mode='read'):
                 continue
