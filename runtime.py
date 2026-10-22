@@ -39,6 +39,8 @@ from engine.packs import WorkflowPackRegistry
 from engine.queueing import AutomationQueue, QueueError
 from engine.agent_supervisor import AgentSupervisor
 from engine.commander import CommanderBatchRouter, CommanderBatchError
+from engine.price_pipeline import PricePipeline
+from engine.price_outreach import PriceOutreach
 from engine.revenue import PriceMarketingRevenueOS, RevenueError
 from engine.readiness import RevenueLaunchDoctor, ReadinessError
 from engine.conversion import ClientConversionOS, ConversionError
@@ -434,6 +436,9 @@ agent_supervisor = AgentSupervisor(DATA / 'agent_supervisor.sqlite3', automation
 agent_supervisor.start()
 commander = CommanderBatchRouter(DATA / 'commander_batch.json', workflow_packs, automation, provider, store)
 revenue = PriceMarketingRevenueOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', automation, store, scout_config_path=CONFIG / 'prospect_finder.json', runs_dir=RUNS, live_research=LIVE_RESEARCH)
+price_outreach = PriceOutreach(ROOT, DATA / 'price_outreach.sqlite3', revenue, engine)
+price_pipeline = PricePipeline(price_outreach, external_actions)
+price_pipeline.ensure_worker()
 launch_doctor = RevenueLaunchDoctor(ROOT, provider, workflow_packs, automation, revenue, store, host_tools=host_tools)
 conversion = ClientConversionOS(DATA / 'price_marketing.sqlite3', CONFIG / 'price_marketing.json', revenue, automation, store, ROOT)
 marketplace = DigitalMarketplaceDesk(ROOT, DATA / 'marketplace.sqlite3')
@@ -802,6 +807,20 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response({'version':'0.50','tasks':snap.get('priority_queue',[]),'next_operator_action':snap.get('next_operator_action'),'truth_boundary':snap.get('truth_boundary')})
         if parsed.path == '/api/digital-marketplace':
             return self.json_response(marketplace.snapshot())
+        # PRICE_PIPELINE_GET
+        if parsed.path == '/api/price-outreach/pipeline':
+            return self.json_response(price_pipeline.snapshot())
+        # PRICE_ASSET_OUTREACH_GET
+        if parsed.path == '/api/price-outreach':
+            revenue.snapshot(store.state['missions'])
+            return self.json_response(price_outreach.snapshot())
+        if parsed.path == '/api/price-outreach/export':
+            try:
+                content=price_outreach.export(int((parse_qs(parsed.query).get('id') or ['0'])[0]))
+                self.send_response(200);self.send_header('Content-Type','message/rfc822')
+                self.send_header('Content-Disposition','attachment; filename="price-outreach.eml"')
+                self.send_header('Content-Length',str(len(content)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(content);return
+            except (ValueError,KeyError,OSError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/revenue':
             return self.json_response(revenue.snapshot(store.state.get('missions', [])))
         if parsed.path == '/api/conversion':
@@ -865,6 +884,21 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             return self.json_response({'error': 'invalid JSON'}, 400)
 
+        # PRICE_PIPELINE_POST
+        if parsed.path in ('/api/price-outreach/start','/api/price-outreach/tick','/api/price-outreach/plan-send','/api/price-outreach/send'):
+            try:
+                if parsed.path.endswith('/start'):result=price_pipeline.start(data)
+                elif parsed.path.endswith('/tick'):result=price_pipeline.tick()
+                elif parsed.path.endswith('/plan-send'):result=price_pipeline.plan_send(data)
+                else:result=price_pipeline.send(data)
+                return self.json_response(result)
+            except Exception as exc:return self.json_response({'error':str(exc)},400)
+        # PRICE_ASSET_OUTREACH_POST
+        if parsed.path in ('/api/price-outreach/prepare','/api/price-outreach/approve'):
+            try:
+                action=price_outreach.prepare if parsed.path.endswith('/prepare') else price_outreach.approve
+                return self.json_response(action(data))
+            except (ValueError,KeyError,OSError) as exc:return self.json_response({'error':str(exc)},400)
         if parsed.path == '/api/revisions/candidates/stage':
             try:return self.json_response(revision_acceptance.stage(data),201)
             except (RevisionAcceptanceError,ValueError,OSError) as exc:return self.json_response({'error':str(exc)},400)

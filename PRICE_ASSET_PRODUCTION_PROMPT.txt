@@ -1,0 +1,19 @@
+PRICE MARKETING ASSET-FIRST OUTREACH
+
+Research 30 independent local businesses in Pinellas Park and St. Petersburg, Florida. Prioritize restaurants, automotive, contractors, local retail and local services with a verified website, logo or Google-presence weakness. Exclude polished businesses strong in all three areas. Apply the existing host prospect qualification policy and second-pass checks. Do not guess owners, emails, schedules, products, prices or facts. Prefer a business-published email with its exact source URL; if unavailable, mark CONTACT MISSING. Unknown remains unknown. Do not reuse or contact Crystal Nails, Slizzy McGee's or Super Buffet as part of this new batch unless Riley specifically reauthorizes those leads. Do not resend prior outreach.
+
+For the five strongest source-backed qualified businesses, use the existing price_marketing_prospect workflow to create separate, finished PDFs:
+Asset A: practical owner-facing growth proposal, tailored to verified strengths and a specific conversion gap.
+Asset B: finished customer-facing marketing concept appropriate to that business, with accurate product/service details and no invented promotions or results.
+Asset C: internal research/pitch brief only. Never email Asset C to prospects.
+
+Use verified branding and authentic, authorized imagery where available. Avoid fabricated photos, fake testimonials, guaranteed revenue and invented discount offers. Proofread and inspect visual spacing, clipping, contact details and PDF rendering. Failed or incomplete assets must return for revision. Final human review must remain visible when automated visual inspection is insufficient.
+
+Save A/B under the business's bound mission as output/asset_a_service_sheet.pdf and output/asset_b_media_concept.pdf. Bind the prospect ID, business name, source-backed recipient and asset mission. Pass the existing QA gate, then assemble a pending email using Riley's exact approved wording, subject 'A couple marketing ideas for [Business name]', website and HiHello link. Keep internal research and Asset C out of the email. Preparation is not sending.
+
+Sender: Pricemarketing727@gmail.com
+Website: https://rileyfinnprice.wixsite.com/price-marketing
+HiHello: https://hihello.com/p/f3ef5729-fc83-4418-b4cf-d8431e12e6b0
+Phone: 727-337-8964
+
+Use the installed Price Marketing outreach page to start the actual workflow, inspect pending emails, approve exact assets/recipient, plan a configured SMTP send, and explicitly send. A Commander prompt alone does not install or arm the new endpoints. Do not claim sent without a connector receipt. SMTP acceptance is not proof of delivery, reply or payment. Keep non-Price income lanes as the farm's main priority.

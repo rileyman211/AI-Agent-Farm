@@ -1,0 +1,17 @@
+2026-10-05
+Source: fresh GitHub checkout rileyman211/AI-Agent-Farm at ab4ffd408370a076ea79d33b56b1795facc273df.
+Reapplied on updated main b1bc94780a5cba0274cb9e26e44003781e6345d5, preserving concurrent Vacation/watchdog and runtime health changes; 21 integration checks and 8 full-runtime simulation HTTP checks passed again.
+Add-on and dispatch tests: 19 passed.
+Actual patched HTTP Handler with synthetic business and mocked SMTP: 2 passed.
+Total new integration checks: 21 passed.
+Complete patched runtime: started in an isolated simulation copy; 8 served HTTP checks passed.
+JavaScript syntax, Python compilation, git diff whitespace check: passed.
+Integration full suite: 329 tests; 5 failures, 14 errors.
+Unchanged main baseline: 308 tests; 5 failures, 13 errors.
+Shared existing failures include a missing digital_product_launch/BUYER_DOWNLOAD.zip and dependent evidence tests.
+Additional integration-suite error: temporary-directory cleanup race in an unchanged engine test.
+Isolated engine rerun: 33 passed in integration checkout and 33 passed in unchanged baseline.
+Native Windows activation: blocked; Desktop Commander device Rileys was offline.
+Selected Gmail account Pricemarketing727@gmail.com: not among available connected accounts.
+Live provider assets: not exercised; unit tests use synthetic fixtures.
+External emails or Gmail drafts created: 0.
