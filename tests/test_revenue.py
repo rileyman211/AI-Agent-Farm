@@ -134,7 +134,18 @@ class RevenueEngineTests(unittest.TestCase):
         artifacts=ArtifactStore(base/'runs',base/'outbox'); workspace=WorkspaceManager(base/'runs',perms)
         memory=MemoryStore(base/'data'/'memory.sqlite3'); evidence=EvidenceLedger(workspace)
         self.engine=WorkflowEngine(self.store,flows,perms,artifacts,workspace,SimulationProvider(),'simulation',memory=memory,evidence=evidence)
-    def tearDown(self): self.tmp.cleanup()
+    def tearDown(self):
+        # A terminal status can become visible before the auto worker finishes
+        # persisting its manifest/events. Join it before removing its files.
+        with self.store.lock:
+            for mission in self.store.state.get('missions', []):
+                mission['run_mode'] = 'manual'
+        workers = list(self.engine._workers.values())
+        for worker in workers:
+            worker.join(timeout=5)
+        self.assertFalse(any(worker.is_alive() for worker in workers),
+                         'Auto mission worker still alive during test teardown')
+        self.tmp.cleanup()
     def wait(self, mid, status, timeout=20):
         expected={status} if isinstance(status,str) else set(status)
         end=time.time()+timeout
