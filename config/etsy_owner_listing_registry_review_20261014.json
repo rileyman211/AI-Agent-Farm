@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "scope": "user_supplied_listing_references_only",
+  "owner_shop": "PriceMarketing",
+  "recorded_on": "2026-10-14",
+  "write_policy": {
+    "no_publish": true,
+    "no_outreach": true,
+    "no_spend": true,
+    "no_price_change": true,
+    "review_required": true
+  },
+  "expected_existing_price_usd": 25,
+  "account_confirmation": "Etsy public listing endpoints failed in research browser; listing IDs and URL association are user-provided, not authenticated shop-manager records",
+  "listings": [
+    {
+      "sku": "plumbing",
+      "listing_id": "4591641972",
+      "url": "https://pricemarketing.etsy.com/listing/4591641972/plumbing-social-media-templates-12-posts",
+      "product_hint": "Plumbing 12-post social templates",
+      "id_source": "user_provided",
+      "actual_current_price_verified": false,
+      "attached_customer_zip_sha256_verified": false,
+      "local_reference_zip_sha256": "9b3a85cb2ab96e59e0b0cf4d7a9f53304a1bd50cd0518b9c4f9fb8f4b3751794"
+    },
+    {
+      "sku": "pool_service",
+      "listing_id": "4591649998",
+      "url": "https://pricemarketing.etsy.com/listing/4591649998/pool-service-social-media-templates",
+      "product_hint": "Pool-service social templates",
+      "id_source": "user_provided",
+      "actual_current_price_verified": false,
+      "attached_customer_zip_sha256_verified": false,
+      "local_reference_zip_sha256": "bc764210ce4f4d233f5c751f9da50890159f3ac0d29c74c3f0ff39a2d7d2d377"
+    },
+    {
+      "sku": "hvac",
+      "listing_id": "4591653928",
+      "url": "https://pricemarketing.etsy.com/listing/4591653928/hvac-social-media-kit-12-editable-svg",
+      "product_hint": "HVAC social-media kit",
+      "id_source": "user_provided",
+      "actual_current_price_verified": false,
+      "attached_customer_zip_sha256_verified": false,
+      "local_reference_zip_sha256": "c6e6592cb4019cbff6731fcf16375e945f1d23655e90498693a3360f72d45abd"
+    },
+    {
+      "sku": "fourth_existing",
+      "listing_id": "4594601609",
+      "url": "https://pricemarketing.etsy.com/listing/4594601609/marketing-templates-social-media",
+      "product_hint": "General marketing templates and social media; details require Etsy inspection",
+      "id_source": "user_provided",
+      "actual_current_price_verified": false,
+      "attached_customer_zip_sha256_verified": false,
+      "local_reference_zip_sha256": null
+    }
+  ]
+}
