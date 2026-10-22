@@ -361,8 +361,21 @@ class ExternalActionBroker:
         with self.lock:
             row = self.ledger['actions'][action_id]; row.update(status='SUCCEEDED', completed_at=utcnow(), result=result); self.ledger.setdefault('audit', []).append({'ts': utcnow(), 'event': 'action_succeeded', 'action_id': action_id}); self._save_ledger(); return dict(row)
 
-    def execute_plan(self, mission_id: str, plan: Dict[str, Any]) -> list[Dict[str, Any]]:
-        return [self.execute_action(mission_id, action) for action in plan.get('actions', [])]
+    def execute_plan(self, mission_id: str, plan: Dict[str, Any], *, cancel_check=None, receipt_sink=None) -> list[Dict[str, Any]]:
+        results = []
+        for action in plan.get('actions', []):
+            # A previously admitted action may finish; never admit the next one
+            # after a stop or a failed/uncertain result. Receipt persistence is a
+            # required boundary, so callback errors must stop this batch too.
+            if callable(cancel_check) and cancel_check():
+                break
+            result = self.execute_action(mission_id, action)
+            results.append(result)
+            if callable(receipt_sink):
+                receipt_sink(result)
+            if result.get('status') != 'SUCCEEDED':
+                break
+        return results
 
     def ledger_snapshot(self, mission_id: str | None = None) -> Dict[str, Any]:
         rows = [dict(x) for x in self.ledger.get('actions', {}).values() if not mission_id or x.get('mission_id') == mission_id]

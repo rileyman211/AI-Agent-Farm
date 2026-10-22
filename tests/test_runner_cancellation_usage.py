@@ -409,7 +409,7 @@ class RunnerCancellationUsageTests(unittest.TestCase):
         self.engine.provider = ScriptedProvider([{'writes': [], 'external_actions': [{}]}])
         self.engine.step(mission['id'])
         self.assertEqual(mission['status'], 'AWAITING_ACTION_APPROVAL')
-        def execute(mid, actions):
+        def execute(mid, actions, **callbacks):
             self.engine.cancel(mid)
             return [{'action_id': 'fixture-action', 'status': 'SUCCEEDED'}]
         self.engine.external_actions.execute_plan.side_effect = execute
