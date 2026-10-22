@@ -219,9 +219,20 @@ class WorkspaceManager:
                 'sha256': _sha256(raw),
                 'mime': mimetypes.guess_type(path.name)[0] or 'application/octet-stream',
             }
+            text = None
+            if path.suffix.lower() in TEXT_EXTENSIONS and b'\x00' not in raw:
+                try:
+                    text = raw.decode('utf-8')
+                except UnicodeDecodeError:
+                    pass
+            item['kind'] = ('text' if text is not None else
+                            ('unreadable_text' if path.suffix.lower() in TEXT_EXTENSIONS else 'binary_metadata'))
+            item['text_chars'] = len(text) if text is not None else None
             if include_preview:
-                if path.suffix.lower() in TEXT_EXTENSIONS:
-                    item['preview'] = raw.decode('utf-8', 'replace')[:MAX_PREVIEW_CHARS]
+                if text is not None:
+                    item['preview'] = text[:MAX_PREVIEW_CHARS]
+                elif item['kind'] == 'unreadable_text':
+                    item['preview'] = f'[unreadable text: invalid UTF-8 or NUL bytes; {len(raw)} bytes]'
                 else:
                     item['preview'] = f'[binary {len(raw)} bytes]'
             files.append(item)

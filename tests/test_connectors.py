@@ -154,7 +154,7 @@ class ConnectorTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): engine.approve_external_actions(m['id'],confirm='EXECUTE EXTERNAL ACTIONS')
         self.assertEqual(len(CaptureHandler.calls),0)
         cur=next(x for x in store.state['missions'] if x['id']==m['id'])
-        self.assertEqual(cur['status'],'AWAITING_APPROVAL'); self.assertEqual(cur['approval']['status'],'STALE')
+        self.assertEqual(cur['status'],'PAUSED'); self.assertEqual(cur['next_stage_id'],'qa'); self.assertEqual(cur['approval']['status'],'STALE')
 
     def test_action_review_can_be_acknowledged_without_retry_and_finalize_local_bundle(self):
         store=StateStore(self.base/'data4'/'state.json',default_state)

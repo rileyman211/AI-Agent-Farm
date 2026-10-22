@@ -1,0 +1,176 @@
+"""Host evidence of physical file content supplied for a single QA attempt.
+
+Delivery proves what was included in the request, not model comprehension or
+provider context retention. Model attestations never create delivery receipts.
+"""
+from __future__ import annotations
+
+import re
+import hashlib
+import json
+from pathlib import Path
+
+from .workspace import TEXT_EXTENSIONS
+
+
+REVIEW_FILE_CHARS = 12000
+REVIEW_TOTAL_CHARS = 120000
+REVIEW_FILES = 24
+
+
+class ReviewContext:
+    def __init__(self, workspace, mission_id, stage):
+        workspace.permissions.require('watchdog', 'read_workspace')
+        self.workspace = workspace
+        self.mission_id = mission_id
+        self.stage = stage
+        self.prefix = {'research_qa': 'intelligence/', 'scope_qa': 'plans/'}.get(stage['id'], 'output/')
+        self.explicit = sorted(set(
+            path.rstrip('.,;:') for path in re.findall(
+                r'(?:input|intelligence|plans|output)/[A-Za-z0-9_./-]+', str(stage.get('instructions') or '')
+            ) if Path(path.rstrip('.,;:')).suffix.lower() in TEXT_EXTENSIONS
+        ))
+        files = workspace.list_files(mission_id, agent_id='watchdog', include_preview=True)
+        files.sort(key=lambda row: (row['path'] not in self.explicit,
+                                    not row['path'].startswith(self.prefix), row['path']))
+        remaining = REVIEW_TOTAL_CHARS
+        parts = []
+        self._initial = {}
+        for row in files[:REVIEW_FILES]:
+            shown = str(row.get('preview') or '')[:min(REVIEW_FILE_CHARS, remaining)]
+            remaining -= len(shown)
+            text = row['kind'] == 'text'
+            complete = text and bool(row['text_chars']) and len(shown) == row['text_chars']
+            self._initial[row['path']] = {
+                'path': row['path'], 'sha256': row['sha256'], 'size': row['size'],
+                'kind': row['kind'], 'text_chars': row['text_chars'],
+                'delivered_chars': len(shown) if text else 0,
+                'complete': complete, 'via': 'snapshot',
+            }
+            marker = 'complete text' if complete else ('TRUNCATED TEXT; not a complete semantic review' if text else 'binary metadata only; not semantic inspection')
+            if row['kind'] == 'unreadable_text':
+                marker = 'UNREADABLE TEXT; cannot support semantic inspection'
+            parts.append(f"--- {row['path']} ({row['size']} bytes; sha256={row['sha256']}; {marker}) ---\n{shown}")
+        omitted = len(files) - len(self._initial)
+        if omitted:
+            parts.append(f'[CONTEXT LIMIT: {omitted} readable files omitted; omitted content cannot support QA PASS]')
+        self.snapshot = '\n\n'.join(parts) or '(workspace contains no readable files yet)'
+        self.receipt = {'version': 1, 'mission_id': mission_id, 'stage_id': stage['id'], 'files': list(self._initial.values()),
+                        'omitted_file_count': omitted, 'max_files': REVIEW_FILES,
+                        'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
+        self.last_prompt = None
+
+    def record_prompt(self, prompt):
+        self.last_prompt = prompt
+        self.receipt['semantic_prompt_sha256'] = hashlib.sha256(prompt.encode('utf-8')).hexdigest()
+
+    @classmethod
+    def current_proof(cls, workspace, mission, stage, step):
+        """Check saved host proof and current dependencies before approval/ship."""
+        try:
+            receipt = step.get('review_context')
+            if not isinstance(receipt, dict) or receipt.get('version') != 1:
+                return False
+            if (receipt.get('mission_id') != mission['id'] or receipt.get('stage_id') != 'qa'
+                    or receipt.get('attempt') != step.get('attempt')
+                    or not re.fullmatch('[a-f0-9]{64}', str(receipt.get('semantic_prompt_sha256') or ''))):
+                return False
+            path = workspace._resolve(mission['id'], f"meta/review_context_qa_{step['attempt']}.json")
+            if json.loads(path.read_text(encoding='utf-8')) != receipt:
+                return False
+            if not any(check.get('id') == 'watchdog_context_evidence' and check.get('ok') is True
+                       for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
+                return False
+            review = cls(workspace, mission['id'], stage)
+            review.receipt = json.loads(json.dumps(receipt))
+            return review.validate((step.get('qa') or {}).get('inspected_paths', []))['ok']
+        except (RuntimeError, OSError, ValueError, KeyError, TypeError, PermissionError):
+            return False
+
+    def present_tool_results(self, rows):
+        # The provider may be stateless. Only content included in this semantic
+        # call counts; earlier tool results that fell out of its prompt do not.
+        delivered = {path: dict(row) for path, row in self._initial.items()}
+        root = self.workspace.root(self.mission_id)
+        current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
+        for row in rows:
+            if row.get('tool') != 'fs.read' or not row.get('ok') or 'content' not in row:
+                continue
+            try:
+                rel = Path(row['path']).relative_to(root).as_posix()
+            except (KeyError, ValueError):
+                continue
+            physical = current.get(rel)
+            if not physical or physical['kind'] != 'text' or physical['sha256'] != row.get('sha256'):
+                continue
+            content = str(row['content'])
+            # Comparing exact text prevents a hash alone from certifying omitted
+            # or transformed bytes. Reads never expand WATCHDOG path grants.
+            actual = self.workspace.read_text(self.mission_id, 'watchdog', rel, limit=len(content) + 1)
+            complete = bool(content) and len(content) == physical['text_chars'] and content == actual
+            if complete or not delivered.get(rel, {}).get('complete'):
+                delivered[rel] = {'path': rel, 'sha256': row['sha256'], 'size': physical['size'],
+                                  'kind': 'text', 'text_chars': physical['text_chars'],
+                                  'delivered_chars': len(content), 'complete': complete, 'via': 'host_fs_read'}
+        self.receipt['files'] = list(delivered.values())
+
+    def validate(self, inspected_paths):
+        current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
+        delivered = {row['path']: row for row in self.receipt['files']}
+        claims = set(inspected_paths)
+        required = set(self.explicit) | {path for path, row in current.items()
+                                        if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
+        failures = []
+        verified = []
+        binaries = []
+        for path in sorted(claims | required):
+            row = current.get(path)
+            shown = delivered.get(path)
+            if not row or not shown or shown['sha256'] != row['sha256']:
+                failures.append(path + ': absent, unseen or changed since context delivery')
+            elif row['kind'] == 'unreadable_text':
+                failures.append(path + ': text file is not valid readable UTF-8')
+            elif row['kind'] == 'text' and (not shown['complete'] or path not in claims):
+                failures.append(path + ': complete text delivery and explicit inspection are required')
+            elif row['kind'] == 'text':
+                verified.append(path)
+            else:
+                binaries.append(path)
+        if not verified:
+            failures.append('no current complete text file has verified review coverage')
+        self.receipt.update(verified_text_paths=verified, binary_metadata_paths=binaries,
+                            required_text_paths=sorted(required), failures=failures[:64])
+        return {'id': 'watchdog_context_evidence', 'ok': not failures, 'severity': 'hard',
+                'detail': '; '.join(failures[:12]) if failures else 'claimed/required text matches complete host-delivered context; binary metadata is separate'}
+
+    def enforce(self, decision, host_quality, inspected_paths, attempt):
+        check = self.validate(inspected_paths)
+        self.receipt['attempt'] = attempt
+        report = dict(host_quality or {'version': 1, 'mission_id': self.mission_id,
+                                     'decision': decision['decision'], 'checks': [],
+                                     'hard_failures': [], 'reasons': [], 'instructions': ''})
+        report['checks'] = [*report.get('checks', []), check]
+        report['review_context'] = self.receipt
+        if not check['ok']:
+            report['decision'] = 'REVISE'
+            report['hard_failures'] = [*report.get('hard_failures', []), check['id']]
+            report['reasons'] = [*report.get('reasons', []), check['detail']]
+            report['instructions'] = ('Supply complete current text through the bounded context or a permitted fs.read; '
+                                      'split/shorten oversized deliverables and rerun QA. ' + check['detail'])
+            decision.update(decision='REVISE', reasons=report['reasons'], instructions=report['instructions'])
+        decision['host_gate'] = report
+        relative = f"meta/review_context_{self.stage['id']}_{attempt}.json"
+        self.workspace.runtime_write_json(self.mission_id, relative, self.receipt)
+        if self.stage['id'] == 'qa':
+            # QualityGate wrote an earlier report. Persist the final merged truth
+            # before approval snapshots can bind those host-owned files.
+            self.workspace.runtime_write_json(self.mission_id, 'meta/quality_report.json', report)
+            path = self.workspace._resolve(self.mission_id, 'meta/lineage.json')
+            lineage = json.loads(path.read_text(encoding='utf-8'))
+            lineage['watchdog_verified_text_paths'] = self.receipt['verified_text_paths']
+            lineage['watchdog_binary_metadata_paths'] = self.receipt['binary_metadata_paths']
+            lineage['watchdog_context_artifact'] = relative
+            self.workspace.runtime_write_json(self.mission_id, 'meta/lineage.json', lineage)
+        else:
+            self.workspace.runtime_write_json(self.mission_id, f"meta/quality_{self.stage['id']}_{attempt}.json", report)
+        return decision, report
