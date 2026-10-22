@@ -19,6 +19,7 @@ def observe_provider_event(mission, step, event):
         rows[request_id] = {
             'request_id': request_id, 'run_id': None,
             'transport': event.get('transport'), 'session_id': event.get('session_id'),
+            'provider_identity': event.get('provider_identity'), 'model': event.get('model'),
             'stage_id': step.get('stage_id'), 'attempt': step.get('attempt'),
             'status': 'CREATING', 'terminal_verified': False, 'started_at': utcnow(),
         }
@@ -29,7 +30,7 @@ def observe_provider_event(mission, step, event):
         row.update(run_id=run_id, status='RUNNING')
     elif name in TERMINAL_EVENTS:
         for candidate in rows.values():
-            if (run_id and candidate.get('run_id') == run_id) or candidate is row:
+            if (run_id and candidate.get('run_id') == run_id) or (candidate is row and not candidate.get('run_id')):
                 candidate.update(run_id=run_id or candidate.get('run_id'), status=name,
                                  terminal_verified=True, completed_at=utcnow())
     elif name in {'ultron.provider.stop_requested', 'ultron.provider.stop_result'}:

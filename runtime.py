@@ -1365,6 +1365,8 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 if action == 'step':
                     return self.json_response(engine.step(mission_id))
+                if action == 'provider-reconcile':
+                    return self.json_response(engine.reconcile_provider_runs(mission_id))
                 if action == 'pause':
                     return self.json_response(engine.pause(mission_id))
                 if action == 'resume':

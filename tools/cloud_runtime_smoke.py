@@ -211,6 +211,11 @@ def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = Tr
                     _require(not mission.get("outbox_file") and not list((project / "outbox").glob("*.zip")), "outbox_created_before_approval")
                     result["checks"].update(core_role_handoff=True, host_qa_pass=True, approval_gate_observed=True)
                     result["qa_revision_count"] = mission.get("revision_count", 0)
+                    phase = "provider_reconciliation"
+                    lifecycle = request(f"/api/missions/{mission['id']}/provider-reconcile", {})
+                    _require(lifecycle.get("read_only") is True and lifecycle.get("results") == []
+                             and lifecycle.get("remaining_pending") == 0, "provider_reconciliation_contract_failed")
+                    result["checks"]["provider_reconciliation_read_only"] = True
                     if shipping:
                         phase = "local_shipping"
                         request(f"/api/missions/{mission['id']}/approve", {"note": "Explicit approval of this isolated simulated local test artifact only."})

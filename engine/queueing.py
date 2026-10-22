@@ -274,6 +274,8 @@ class AutomationQueue:
             return False
         if mission.get('cancel_requested'):
             return False
+        if mission.get('provider_recovery_review_required'):
+            return False
         if pending_provider_runs(mission):
             return False
         if mission.get('external_action_plan') or mission.get('external_action_receipts'):
