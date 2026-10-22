@@ -843,16 +843,17 @@ class EngineTests(unittest.TestCase):
         self.assertIn('COMMANDER REVISION', mission['qa_feedback'])
         self.assertIsNone(mission['outbox_file'])
 
-    def test_approved_snapshot_drift_blocks_shipping_and_requires_reapproval(self):
+    def test_approved_snapshot_drift_blocks_shipping_and_requires_fresh_qa(self):
         mission = self.engine.create_mission('stale approval', 'Detect post-approval edits.', 'core_handoff', 'manual')
         mission = self.run_manual_to_approval(mission['id'])
         self.engine.approve(mission['id'], note='Approved this exact output.')
         output = self.base / 'runs' / mission['id'] / 'workspace' / 'output' / 'deliverable.md'
         output.write_text(output.read_text() + '\nUNAPPROVED EDIT\n', encoding='utf-8')
         result = self.engine.step(mission['id'])
-        self.assertTrue(result.get('awaiting_approval'))
+        self.assertTrue(result.get('review_required'))
         mission = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
-        self.assertEqual(mission['status'], 'AWAITING_APPROVAL')
+        self.assertEqual(mission['status'], 'PAUSED')
+        self.assertEqual(mission['next_stage_id'], 'qa')
         self.assertEqual(mission['approval']['status'], 'STALE')
         self.assertFalse(any(s['agent_id'] == 'shipper' for s in mission['steps']))
         self.assertIsNone(mission['outbox_file'])

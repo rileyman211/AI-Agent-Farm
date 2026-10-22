@@ -26,7 +26,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-001 | A repaired agent policy must trigger bounded quarantine recovery | `engine/agent_supervisor.py`; `tests/test_agent_supervisor.py` exercises actual file fingerprints and one canary before schedule reopening | Fixed in engineering branch; changed policy must be loaded before canary; `RUNTIME_RELOAD` status prevents stale-policy recovery; 16 focused tests pass; Windows deployment unverified |
 | ENG-002 | Fresh local test runs need the same generated buyer-package prerequisite as CI | `run_tests_mac_linux.sh`, `run_tests_windows.bat`, existing `digital_product_launch/build_buyer_download.py` and structural validator | Launchers repaired; generation now runs in isolated temporary staging and atomically replaces the ZIP; 17 builder/downstream tests pass; generated buyer ZIP remains untracked |
 | ENG-003 | Every workflow stage must resolve to an agent and every pack to a workflow | 23 workflow files, 28 packs, five configured roles; static cross-reference inspection found no missing workflow pack target | Fixed invalid-stage latch and transactional reload; all 23 shipped workflows validate; 12 new regressions cover repair-and-retry with real artifacts and invalid QA routes |
-| ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | All 121 stage-role pairs across 23 workflows reach 23 pools with no default fallback. Physical boundaries repaired under ENG-022; QA context, cancellation/deadline and usage gaps remain ENG-023/024/025. Full semantic lane acceptance and live model suitability remain unverified |
+| ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | All 121 stage-role pairs across 23 workflows reach 23 pools with no default fallback. Physical boundaries repaired under ENG-022; QA context delivery repaired under ENG-023; cancellation/deadline and usage gaps remain ENG-024/025. Full semantic lane acceptance and live model suitability remain unverified |
 | ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py`, `tests/test_watchdog_review_coverage.py` | Removed host-fabricated coverage in buyer scout and application QA; 11 real-engine regressions preserve raw/step/lineage evidence, reject empty/partial coverage and retain valid empty-result handling; 50 focused tests pass |
 | ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and live provider/account acceptance remain ENG-014 |
 | ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
@@ -46,11 +46,13 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:maintenance`, `apply_update`, `recover_interrupted_update`; early `RuntimeSingletonLock` in `runtime.py`; `tests/test_updater_maintenance.py`; [maintenance guide](LOCAL_LAUNCHER_SAFETY.md) | Offline maintenance repair verified in cloud fixtures: active-job refusal, local-state exclusions, source/ancestry checks, transactional owned-file rollback and startup fencing after a crash. Legacy installation/protocol bootstrap, config-default reconciliation and native Windows acceptance remain open |
 
 | ENG-022 | Role/host file boundaries and approved packaging must follow physical files, not aliases | `engine/fs_safety.py`, `engine/workspace.py`, `engine/artifacts.py`, failure persistence in `engine/runner.py`; workspace/artifact boundary suites | Fixed for static/cooperative paths: reject aliases/special files, inventory/hash-bound staging, copied approval verification, ordinary-exception rollback and safe terminal-state persistence. 36 new acceptance cases, 81 focused and 877 broad tests pass |
-| ENG-023 | WATCHDOG must receive or actually read the physical deliverable it claims to inspect | `WorkspaceManager.snapshot` first24 files; `_build_prompt`; `QualityGate.evaluate`; actual engine probe | Verified gap: 24 lexical inputs hide the deliverable sentinel from the full QA prompt, yet declared inspected_paths plus host checks allow PASS. Next prioritize/bind required output context or verified reads and fail explicitly on incomplete coverage |
+| ENG-023 | WATCHDOG must receive the current physical text behind its claimed inspection | `engine/review_context.py`; role-prioritized context, actual fs.read prompt delivery, final/phase guard and approval continuation in `engine/runner.py` | Fixed for bounded host request delivery: complete current required text plus separate binary metadata, preserved raw claims, durable proof/report/lineage and legacy/stale QA rerouting. 26 new acceptance cases, 106 focused and 903 broad tests pass. Model comprehension/provider retention remain separate acceptance |
 | ENG-024 | Cancellation and provider deadlines must prevent late execution/results | `WorkflowEngine.step`, `_generate_with_host_tools`, `StarNetProvider._async_completion`; local probes | Verified gap: cancel during provider generation still writes/advances; active mocked SSE accepts terminal at 50s under 30s deadline with no stop request. Next enforce before host effects and inside SSE iteration without duplicate remote actions |
 | ENG-025 | Failed provider generations must retain observed usage and stop retries at limits | Generation-loop early budget raises precede centralized accounting; real engine/HighTokenProvider fixture | Verified gap:120 observed tokens under 100 limit fail before writes but mission/step/global usage remain 0. Next persist observed usage on every result/error path and bound repair/retry calls |
 
 ## Verification evidence
+
+- QA-context milestone: **903 broad tests passed in 47.286 seconds**; **106 focused checks passed in 22.650 seconds**, including 26 new actual-engine acceptance cases. Independent acceptance passed all 26 in 6.841 seconds. The original 24-input starvation probe reproduces unseen-output PASS and its exact source hashes match baseline `b7a8cf3`. Final simulation smoke passed in 3.533 seconds with reaping/cleanup; checkpoint/dashboard bytes were unchanged. Initial integration failures were corrected: preserve the early Commander-approval precheck, and require fresh QA after artifact tampering rather than reapproval of an unreviewed version. Initial logs stay local.
 
 - Physical agent/artifact boundary milestone: **877 broad tests passed in 40.391 seconds**; **81 focused checks passed in 6.281 seconds**, including18 new workspace and 18 new artifact acceptance cases. Prior-source workspace checks reproduce five failures with no errors; a real approved-engine baseline packages unapproved outside bytes through a symlink. The repaired path refuses aliases and verifies staged hashes before publishing. Simulation smoke passed in 3.506 seconds with reaping/cleanup; checkpoint/dashboard bytes stayed unchanged. No model, external action or installed runtime was used.
 
@@ -79,9 +81,9 @@ The existing cloud workspace is the primary Python engineering/test environment.
 
 ### Cloud runtime verification
 
-`python tools/cloud_runtime_smoke.py --timeout 45` passed on the agent-boundary continuation in 3.506 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
+`python tools/cloud_runtime_smoke.py --timeout 45` passed on the QA-context continuation in 3.533 seconds. The real HTTP runtime reported an active queue and supervisor with no seeded jobs or schedules. The simulated mission exercised ORACLE, VECTOR, FORGE, WATCHDOG, one QA revision, the approval gate, and explicitly approved local SHIPPING. The outbox ZIP and integrity manifest were verified. The child process was reaped and temporary state removed.
 
-Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The current broad regression baseline is 877 passing tests in 40.391 seconds; the boundary repair passed 81 focused tests. These cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/agent-boundaries-smoke.json` and is not uploaded as a GitHub artifact.
+Three focused safety regressions pass: working-source/state preservation, application-credential exclusion, and blocking non-loopback Python connections before connect. All nine workflow definitions validate as manual-only, with their job steps unchanged. The current broad regression baseline is 903 passing tests in 47.286 seconds; the QA-context repair passed 106 focused tests. These cloud checks do not claim real-model quality or permanent hosting. The latest result JSON stays at `/workspace/ultron-test-results/watchdog-context-smoke.json` and is not uploaded as a GitHub artifact.
 
 ## Agent and handoff inventory
 
@@ -417,3 +419,49 @@ Subsequent verified gaps are ENG-024 (cancellation and active-stream deadline) a
 ENG-025 (observed token usage lost on failed generation). Local evidence paths are
 `agent-cancellation-baseline.json` and `starnet-deadline-baseline.py`/`.json` under
 `/workspace/ultron-test-results`. Historical business lanes remain inactive.
+
+
+## Physical boundary saved milestone
+
+[PR #50](https://github.com/rileyman211/AI-Agent-Farm/pull/50) merged as `b7a8cf3174a22b361b9614460fb07d22a05c5b2e`. Its tree exactly matches reviewed/tested head `bfec5cc0ef11c31987f551efe957c33f369a909b`. All 877 broad tests,81 focused checks (36 new filesystem/artifact acceptance cases) and the bounded simulation smoke pass. No Actions workflow was dispatched. The next local branch is `codex/ultron-watchdog-context-20261022` for ENG-023 physical-output visibility and verified QA coverage. ENG-024 cancellation/deadlines and ENG-025 failed usage accounting remain separately reproduced next steps. Postmerge bookkeeping stays local until the next meaningful code backup.
+
+
+## WATCHDOG request-context and continuation acceptance
+
+ENG-023 independently distinguishes three facts: a file exists, the host supplied
+its complete current text, and WATCHDOG claims a semantic review. Only the latter
+is a model attestation. The host now verifies the request-delivery and freshness
+facts before accepting that claim. It does not certify model comprehension,
+provider-internal context retention, or live-model quality.
+
+| Requirement and acceptance | Implementation bridge | Verified evidence |
+| --- | --- | --- |
+| Stage inputs must not be displaced by lexical input files | `ReviewContext` requires read_workspace, prioritizes explicit stage text paths and output/intelligence/plans for final/research/scope QA | Actual-engine 24+input starvation case now supplies the unique output sentinel; denied read capability produces no model call |
+| Incomplete/unseen/changed text cannot support PASS | Same-byte workspace metadata records kind, SHA, size and full text length; host receipt records supplied extent; last guard checks all current text outputs, explicit stage sources and claimed paths | Missing/nonexistent claims, every-output coverage, truncation, same-size edits, invalid UTF-8/NUL Markdown, and model-supplied fake receipts are exercised |
+| Binary metadata must stay separate from semantic text | Binary metadata paths are acknowledged separately; malformed text is unreadable_text and remains required | Valid image+reviewed text can pass the deterministic gate; binary-only claims and corrupted text cannot substitute for text review |
+| Permitted tool reads must actually reach the model | fs.read compaction includes bounded content; WATCHDOG followups retain the latest eight results and credit only content present in that semantic request | Real fixture-only ELEVATED broker reads resolve an omitted 25th output; three-generation/two-read test retains both sentinels in the final prompt; denied/truncated reads add no full-review credit |
+| Phase/empty-result and repair paths cannot bypass context proof | Guard runs after existing QA/phase overrides; WATCHDOG required-report and role-scope corrections retain full latest semantic context | Early research/scope stages review existing dependencies without demanding future output; passive wrong-phase override cannot conceal truncated research; >16k required-report correction preserves the actual output sentinel and exact request hash |
+| Saved evidence must identify the attempt and persist the final decision | Step review_context and meta/review_context_STAGE_ATTEMPT.json retain path/hash/extent, semantic request hash and verified text/binary sets; final quality report and lineage rewritten after guard | Raw inspected_paths remain distinct; final disk/state decision and lineage point to host evidence; syntax-only JSON repair remains recover-only, not a new semantic attestation |
+| Approval, shipping and external execution need current review proof | Saved host artifact must equal the QA step receipt; required/claimed hashes are rechecked before continuation; missing/legacy proof pauses at QA and invalidates approval/action approval | Old AWAITING_APPROVAL and alreadyAPPROVED fixtures cannot bypass rerun; changed reviewed plan/input/output blocks before provider/network execution; valid proof survives real StateStore reconstruction through approved ZIP creation |
+
+The context snapshot is bounded to 24 files, 12000 characters each and 120000
+text characters in total. A followup may include eight bounded host results.
+Omitted, truncated or unreadable required text fails closed; oversized work must
+be split/shortened or read through an already permitted path. No grant is added
+and no paid inference or live Windows/model action ran in these tests. Request
+inclusion is not a guarantee that a provider with a smaller context window retains
+all input; provider-specific capacity remains agent/model acceptance work.
+
+The baseline is `/workspace/ultron-test-results/watchdog-context-baseline.json`;
+its recorded source SHA values were verified against `b7a8cf3`. The focused and
+broad logs are `watchdog-context-focused.log` and `watchdog-context-suite.log` in
+that same local report directory. An initial full run exposed one restored early
+approval-guard ordering regression and one expectation for the intentionally
+stronger fresh-QA tamper policy; both are resolved in the final passing run.
+The existing engine/connector tamper cases now require QA before reapproval.
+
+All **26 new acceptance cases**, **106 focused checks** and **903 broad tests**
+pass. The simulation HTTP/queue/supervisor/five-role handoff also passes, with
+process reaping and temporary-state removal. ENG-024 cancellation/active-stream
+deadlines and ENG-025 failed-result usage accounting remain the next concrete
+repairs. Historical completed outcomes and paused business lanes are preserved.

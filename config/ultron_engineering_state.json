@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-agent-contract-audit-20261021",
+  "engineering_branch": "codex/ultron-watchdog-context-20261022",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-22T01:29:49.904849+00:00",
+  "last_engineering_run_at_utc": "2026-10-22T02:35:07.127631+00:00",
   "last_context_check_attempt_at_utc": "2026-10-21T09:05:41.707936+00:00",
   "last_context_check_completed_at_utc": "2026-10-21T09:08:15.307144+00:00",
   "context_sources": {
@@ -137,17 +137,22 @@
       "id": "ENG-022",
       "change": "Enforce physical role/host filesystem boundaries against symlinks, reparse points, hardlinks and special files; stage approved bundles from a verified inventory/hash snapshot; preserve previous artifacts on ordinary publish failure; persist terminal failure even when manifest writing is refused",
       "verification": "36 new real-filesystem acceptance tests (18 workspace,18 artifact); 81 focused tests pass in6.281s; 877 broad tests pass in40.391s; bounded simulation smoke passes in3.506s with cleanup. Prior source reproduces five workspace alias failures and actual approved ZIP inclusion of unapproved linked bytes."
+    },
+    {
+      "id": "ENG-023",
+      "change": "Bind QA to host-delivered complete/current text, prioritize stage inputs, repair fs.read prompt delivery, preserve phase/semantic-repair context and capability checks, persist separate raw/verified coverage, and require current proof before approval/shipping/external execution",
+      "verification": "26 new actual-engine acceptance cases; 106 focused tests pass in22.650s; 903 broad tests pass in47.286s; bounded simulation smoke passes in3.533s with cleanup. Original24-input probe reproduces unseen deliverable PASS; its exact source hashes match b7a8cf3 baseline. Capability restoration, malformed-text refusal, report-repair prompt retention and current-proof restart gates independently reviewed."
     }
   ],
-  "current_item": "ENG-022 physical filesystem/approved-artifact repair verified; next ENG-023 WATCHDOG physical-output context completeness",
+  "current_item": "ENG-023 verified; next ENG-024 cancellation before host effects and monotonic deadlines inside active StarNet SSE",
   "next_actions": [
-    "ENG-023: reproduce and repair WATCHDOG bounded-context starvation: prioritize/bind physical output delivery or explicit read receipts so QA cannot PASS when input files consume the entire snapshot",
-    "ENG-024: enforce cancellation before host writes/terminal transitions and monotonic StarNet deadlines inside active SSE iteration; preserve stop/recovery truth without duplicate remote calls",
-    "ENG-025: durably account every observed provider result on budget/parse/repair failure and stop further calls after limits; current over-budget fixture reports120 tokens but records0",
-    "Continue semantic role/stage/pack/swarm acceptance mapping; static routing covers121 stage-role pairs and23 pools, not live model suitability",
+    "ENG-024: reproduce saved cancellation and active-SSE deadline fixtures; prevent host writes/late terminal acceptance after cancellation/deadline; preserve stop/recovery truth and resolve remote calls before retry",
+    "ENG-025: durably account every observed provider result on budget/parse/repair failure and stop further calls after limits; current120-token fixture records0",
+    "Audit provider-specific input/context capacity against bounded QA delivery; request inclusion proves transport, not provider retention or semantic understanding; use local/free paths without paid inference",
+    "Continue semantic role/stage/pack/swarm acceptance mapping across121 stage-role pairs/23 pools without treating static routing as live model suitability",
     "ENG-021: validate separate offline legacy protocol/source-baseline bootstrap and config-default reconciliation; never bypass unknown installation/refusal gates",
     "ENG-014: trace authorized external lease consumer, account identity and independent provider receipts without business execution",
-    "Audit payment request-hash/account binding and Windows installed paths only when needed; preserve paused business lanes"
+    "Audit payment request-hash/account binding and Windows installed paths when needed; preserve paused business lanes"
   ],
   "pending_remote_calls": [],
   "plan_inventory": [
@@ -389,20 +394,21 @@
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "python -m unittest tests.test_workspace_symlink_boundaries tests.test_artifact_symlink_boundaries tests.test_engine tests.test_workflow_contracts -q",
-    "tests_run": 81,
+    "command": "python -m unittest tests.test_watchdog_context_evidence tests.test_engine tests.test_watchdog_review_coverage tests.test_workflow_contracts tests.test_connectors tests.test_runner_web_research_fallback -q",
+    "tests_run": 106,
     "result": "PASS",
-    "duration_seconds": 6.281,
-    "scope": "36 new real-FS workspace/artifact cases plus existing engine/workflow contracts",
+    "duration_seconds": 22.65,
+    "scope": "26 new actual-engine QA-context cases plus engine/workflow/connector/research regressions",
     "broad_suite_rerun": true,
-    "broad_suite_decision": "Shared workspace paths, verified bundle publication and failure-state persistence changed; one complete final regression run required.",
+    "broad_suite_decision": "Central role context, approval continuation and host-result delivery changed; complete suite rerun after integration corrections.",
+    "integration_corrections": "Initial903-test run exposed pending-approval precheck ordering and a stale-artifact test expecting reapproval without freshQA. Restored the cheap Commander gate before proof reads; updated intentional tamper behavior to require QA. Initial log retained locally.",
     "windows_batch_execution": "not_verified_on_linux",
     "syntax_checks": "Changed Python modules/tests compile; git diff --check passes",
-    "local_log_path": "/workspace/ultron-test-results/agent-boundaries-focused.log"
+    "local_log_path": "/workspace/ultron-test-results/watchdog-context-focused.log"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
+  "last_verified_engineering_commit": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -413,7 +419,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "local_engineering",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-updater-maintenance-20261021",
+  "last_engineering_branch": "codex/ultron-agent-contract-audit-20261021",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -447,24 +453,24 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.506,
+    "duration_seconds": 3.533,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 3,
-    "local_report_path": "/workspace/ultron-test-results/agent-boundaries-smoke.json",
+    "local_report_path": "/workspace/ultron-test-results/watchdog-context-smoke.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/49",
-    "pull_request_number": 49,
-    "head_sha": "c80bc752631cf596e54a2850732373232f30c4de",
-    "merged_commit_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
-    "engineering_branch": "codex/ultron-updater-maintenance-20261021",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/50",
+    "pull_request_number": 50,
+    "head_sha": "bfec5cc0ef11c31987f551efe957c33f369a909b",
+    "merged_commit_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+    "engineering_branch": "codex/ultron-agent-contract-audit-20261021",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
+  "branch_base_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -482,12 +488,6 @@
       "status": "offline_update_core_verified_legacy_migration_and_config_reconciliation_pending",
       "evidence": "Cloud fixtures verify cooperative lock/marker fencing, active-job refusal, local config/checkpoint preservation, source/ancestry checks, exact owned-file rollback and bytecode invalidation. Legacy runtimes lacking the protocol, missing/unknown source baselines/history, and config-default reconciliation deliberately block. No Windows installation updated.",
       "next_action": "ENG-021: engineer and validate a separate offline legacy-protocol/source-baseline bootstrap and config-default reconciliation; preserve unknown installation work and do not bypass the new refusal gates"
-    },
-    {
-      "id": "ENG-023",
-      "status": "verified_qa_context_starvation",
-      "evidence": "With24 lexical input files, bounded workspace snapshot/full WATCHDOG prompt omits physical output sentinel; claimed inspected_paths plus host checks still allow PASS/AWAITING_APPROVAL in actual local engine",
-      "next_action": "ENG-023: reproduce and repair WATCHDOG bounded-context starvation: prioritize/bind physical output delivery or explicit read receipts so QA cannot PASS when input files consume the entire snapshot"
     },
     {
       "id": "ENG-024",
@@ -602,6 +602,19 @@
       ],
       "local_log_path": "/workspace/ultron-test-results/agent-boundaries-focused.log",
       "boundary": "Actual filesystem/engine/ZIP/rollback fixtures; no external/model calls. PureWindowsPath normalization checked; native Windows/junctions not executed."
+    },
+    "watchdog_context": {
+      "tests": 106,
+      "new_acceptance_tests": 26,
+      "result": "PASS",
+      "seconds": 22.65,
+      "independent_acceptance_tests": 26,
+      "independent_seconds": 6.841,
+      "baseline_ref": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
+      "baseline_report": "/workspace/ultron-test-results/watchdog-context-baseline.json",
+      "baseline_source_hashes_match_ref": true,
+      "local_log_path": "/workspace/ultron-test-results/watchdog-context-focused.log",
+      "boundary": "Actual local engine/workspace/state reconstruction, explicit fixture-only ELEVATED grants and real host reads; no model/network/business calls. Receipt proves serialized context delivery and freshness, not cognition/provider retention."
     }
   },
   "verified_source_sha256": {
@@ -610,7 +623,7 @@
     "runtime.py": "b0d3bc3ae23b934800612cb415313c4a71c7550fd41c04069e8ab9956a4edaa2",
     "engine/queueing.py": "8c374d8a61a0844d91ccf37cac3eb87ee93b00bd9c2df2e36e93e1f50fdf873b",
     "engine/agent_supervisor.py": "8c3522ea4f3c31be5cbbd06bdca242c0fc9e84b9eebbb1b1ddbb849dd55d9559",
-    "engine/runner.py": "17f1a945d3fe6a67062aadc397b0b8f875ce7eb044570889ec43ee8afd8515e2",
+    "engine/runner.py": "aa04f1f66532f377cbcef43b1bec1b70691c7b3da456d163a4b0140026f4fe09",
     "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
     "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
     "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
@@ -636,32 +649,36 @@
     "tests/test_updater_maintenance.py": "18fd2223e3ac419c1b74add4c016c78d206d1d884ec90143605bc3856500c391",
     "tests/test_windows_get_latest_bootstrap.py": "4604a165eed24e6e4406ca8f05508c9515c4044e220705bd945e9d36c61a2070",
     "engine/fs_safety.py": "cfac6b24bf7793d0c54c03975cd1e2a49f5ff288a47cad16f960a7fc486db3ee",
-    "engine/workspace.py": "7934d369c6043394e77a459bb87173598103b97231c55f59f4d6aae62a5b9c6f",
+    "engine/workspace.py": "950bbe0ccd7946ab84aa5e13ebadfce01f1e812de639b96f6a0204c0e71be2c0",
     "engine/artifacts.py": "7b1904fc065b9d7650be13e4a9b1f94a71cc4ceeee73ffee5a15e02d3a6bd666",
     "tests/test_workspace_symlink_boundaries.py": "0dfee096b33a0fd83e19e71d6221d80aa1dc5d91acd16aaf9657d03921a1b6ab",
-    "tests/test_artifact_symlink_boundaries.py": "41c34f06e337d858bbe28e37766dc0b5d40ad10154aa38fb7bd98d9ec9c5360f"
+    "tests/test_artifact_symlink_boundaries.py": "41c34f06e337d858bbe28e37766dc0b5d40ad10154aa38fb7bd98d9ec9c5360f",
+    "engine/review_context.py": "51da847d979e6f9027c4d0f7f25868668c3f4b1164b1248526ffc6b9611e24ba",
+    "tests/test_engine.py": "ff8c6391abfa90ffe67244311fccdc1ab2938155fcd7b6463ed4653fb956097f",
+    "tests/test_connectors.py": "5d74e972da04090261ad10d319b6fd543e864955af8cb41c48e0330909a77ed3",
+    "tests/test_watchdog_context_evidence.py": "fd37d426ea5522708d8685795797bb8fdf8ce59100ef3b8776e04df0a3c9c6ad"
   },
   "remote_revision_check": {
-    "main_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
+    "main_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
     "method": "single git ls-remote before batched backup",
     "continuation_branch_existed": false
   },
   "review_evidence": {
-    "mode": "Independent workspace and artifact acceptance authors plus read-only provider reviewer and root source/artifact inspection; no blocker in static/cooperative ENG022 scope",
-    "focused_tests": 81,
-    "new_acceptance_tests": 36,
+    "mode": "Independent actual-engine acceptance author and permission/context review plus root source/artifact inspection; demonstrated capability, malformed-text, repair-context and legacy/current dependency gates repaired",
+    "focused_tests": 106,
+    "new_acceptance_tests": 26,
     "github_actions_dispatches": 0,
     "auxiliary_review_available": true,
-    "base_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
+    "base_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
     "limitations": [
-      "No OS sandbox guarantee against arbitrary concurrent filesystem component swapping",
-      "No crash-atomic transaction across bundle directory and OUTBOX ZIP; ordinary-exception rollback verified",
-      "Native Windows junctions/installed runtime not executed",
-      "QA bounded-context visibility, cancellation/deadline and failed-generation token accounting remain separate verified gaps",
-      "Routing/simulation do not establish live model quality or continuous hosting"
+      "Delivery receipt proves exact request context, not model comprehension or provider-internal context retention",
+      "Bounded24-file/120000-character snapshot,12000 per file and last8 bounded host-read results; incomplete/unreadable context fails closed, with no automatic grant expansion",
+      "Native Windows/installed runtime and live-model suitability not tested",
+      "Legacy/stale review proof pauses at QA before approval/shipping; historical completed outcomes are preserved",
+      "ENG024 cancellation/deadlines and ENG025 failed usage accounting remain reproduced next work"
     ]
   },
-  "last_merged_commit_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a",
+  "last_merged_commit_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1590,8 +1607,8 @@
     {
       "path": "engine/runner.py",
       "kind": "effective_instruction_source",
-      "sha256": "17f1a945d3fe6a67062aadc397b0b8f875ce7eb044570889ec43ee8afd8515e2",
-      "review_status": "role_stage_pool_routing_traced_physical_boundaries_ENG022_verified_semantic_acceptance_pending_ENG023_024_025"
+      "sha256": "aa04f1f66532f377cbcef43b1bec1b70691c7b3da456d163a4b0140026f4fe09",
+      "review_status": "role_prompt_QA_context_delivery_and_approval_freshness_ENG023_verified_other_stage_semantics_and_ENG024_025_pending"
     },
     {
       "path": "install_dependencies_windows.bat",
@@ -1808,24 +1825,25 @@
   "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
   "last_broad_verification": {
     "command": "sh run_tests_mac_linux.sh",
+    "tests_run": 903,
+    "result": "PASS",
+    "duration_seconds": 47.286,
+    "scope": "Complete suite after final guard/precheck repair",
+    "local_log_path": "/workspace/ultron-test-results/watchdog-context-suite.log",
+    "initial_integration_log": "/workspace/ultron-test-results/watchdog-context-suite-initial.log",
+    "checkpoint_and_dashboard_preserved": true,
+    "github_hosted_runner_used": false
+  },
+  "previous_broad_verification": {
+    "command": "sh run_tests_mac_linux.sh",
     "tests_run": 877,
     "result": "PASS",
     "duration_seconds": 40.391,
     "scope": "Complete local suite after frozen ENG022 repair",
     "local_log_path": "/workspace/ultron-test-results/agent-boundaries-suite.log",
     "checkpoint_and_dashboard_preserved": true,
-    "github_hosted_runner_used": false
-  },
-  "previous_broad_verification": {
-    "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 841,
-    "result": "PASS",
-    "duration_seconds": 36.076,
-    "scope": "Complete local suite after final Git snapshot race repair",
-    "local_log_path": "/workspace/ultron-test-results/updater-maintenance-suite.log",
-    "checkpoint_and_dashboard_preserved": true,
     "github_hosted_runner_used": false,
-    "verified_main_sha": "e65dca0323bf1fdff4ed698b8414a73e11f0442a"
+    "verified_main_sha": "b7a8cf3174a22b361b9614460fb07d22a05c5b2e"
   },
   "agent_contract_audit": {
     "workflow_count": 23,
@@ -1848,9 +1866,10 @@
     "provider_boundary": "Ollama honors worker model; OpenAI uses configured OPENAI_MODEL; StarNet resolves configured role targets. Actual provider model metadata is separate from intended worker_model. No live-model suitability test.",
     "semantic_stage_acceptance": "not_complete",
     "next_verified_gaps": [
-      "ENG-023",
       "ENG-024",
       "ENG-025"
-    ]
+    ],
+    "qa_context_probe": "/workspace/ultron-test-results/watchdog-context-baseline.json",
+    "qa_context_status": "ENG023 request-delivery/completeness/freshness and approval continuation verified; provider retention/semantic quality remain separate acceptance"
   }
 }

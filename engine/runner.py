@@ -29,6 +29,7 @@ from .evidence import EvidenceLedger
 from .state import StateStore, utcnow
 from .workflows import WorkflowRegistry
 from .workspace import WorkspaceManager
+from .review_context import ReviewContext, REVIEW_FILE_CHARS
 
 
 DEFAULT_TOKEN_BUDGET = max(0, int(os.environ.get('ULTRON_DEFAULT_TOKEN_BUDGET', '80000') or 80000))
@@ -63,6 +64,8 @@ AGENT_PROMPTS = {
         'Return ONLY JSON with decision PASS or REVISE, reasons array, instructions string, inspected_paths array, optional writes array, and optional memory_candidates. '
         'Any writes must be under qa/. Explicitly name the text/source files you semantically inspected. For binary PDF/PNG/ZIP files, do not pretend to visually inspect bytes; the host deterministic gate validates signatures, rendering/openability, structure and archive consistency. '
         'PASS only when the readable deliverable content meets the acceptance criteria and the workspace shows the expected physical files. '
+        'Name every current text output and required stage source you fully reviewed. Truncated, omitted, unreadable or changed text cannot support PASS; '
+        'request a permitted fs.read if needed, or REVISE with a precise context/decomposition blocker. Binary metadata is not semantic inspection. '
         'Your PASS is necessary but not sufficient: a separate host-owned deterministic quality gate runs after you, followed by explicit human approval before SHIPPING.'
     ),
     'shipper': (
@@ -530,6 +533,24 @@ class WorkflowEngine:
             return False
         return a.get('outputs') == b.get('outputs') and a.get('quality_report_sha256') == b.get('quality_report_sha256') and a.get('lineage_sha256') == b.get('lineage_sha256')
 
+    def _review_is_current(self, mission):
+        qa = next((step for step in reversed(mission.get('steps', []))
+                   if step.get('agent_id') == 'watchdog' and step.get('stage_id') == 'qa'
+                   and step.get('status') == 'COMPLETE'), None)
+        if not qa or (qa.get('qa') or {}).get('decision') != 'PASS':
+            return False
+        stage = next((stage for stage in self.workflows.get(mission['workflow_id'])['stages']
+                      if stage['id'] == 'qa'), None)
+        return bool(stage and ReviewContext.current_proof(self.workspace, mission, stage, qa))
+
+    def _require_new_review_locked(self, mission):
+        mission['approval'] = {**(mission.get('approval') or {}), 'status': 'STALE', 'stale_at': utcnow()}
+        mission['external_action_approval'] = {'status': 'INVALIDATED', 'reason': 'current QA context proof required'}
+        mission.update(status='PAUSED', next_stage_id='qa', step_in_progress=False,
+                       active_agent=None, active_worker=None,
+                       qa_feedback='Current QA context evidence is missing or reviewed dependencies changed; rerun QA before approval or shipping.')
+        self.store.save()
+
     def approve(self, mission_id: str, note: str = '', scope: str = 'verified_outbox_bundle') -> Dict[str, Any]:
         should_start = False
         with self.store.lock:
@@ -540,6 +561,9 @@ class WorkflowEngine:
                 raise RuntimeError('mission is not awaiting Commander approval')
             if (mission.get('host_quality') or {}).get('decision') != 'PASS':
                 raise RuntimeError('host quality gate must PASS before approval')
+            if not self._review_is_current(mission):
+                self._require_new_review_locked(mission)
+                raise RuntimeError('current QA context evidence required; mission routed to QA')
             snapshot = self._approval_snapshot(mission)
             if not snapshot.get('outputs'):
                 raise RuntimeError('cannot approve a mission with no physical output files')
@@ -578,6 +602,9 @@ class WorkflowEngine:
             plan = mission.get('external_action_plan') or {}
             if not plan.get('actions'):
                 raise RuntimeError('no external actions are planned')
+            if not self._review_is_current(mission):
+                self._require_new_review_locked(mission)
+                raise RuntimeError('current QA context evidence required before external action approval')
             artifact_approval = mission.get('approval') or {}
             if artifact_approval.get('status') != 'APPROVED' or not self._approval_snapshot_equal(artifact_approval.get('snapshot'), self._approval_snapshot(mission)):
                 artifact_approval['status'] = 'STALE'
@@ -1600,6 +1627,15 @@ class WorkflowEngine:
                     item['content'] = str(row.get('content') or '')[:1800]
                 elif row.get('error'):
                     item['error'] = str(row.get('error'))[:300]
+            elif tool == 'fs.read':
+                item['path'] = str(row.get('path') or '')
+                item['sha256'] = row.get('sha256')
+                item['size'] = row.get('size')
+                if row.get('ok'):
+                    item['content'] = str(row.get('content') or '')[:REVIEW_FILE_CHARS]
+                    item['truncated'] = len(str(row.get('content') or '')) > REVIEW_FILE_CHARS
+                elif row.get('error'):
+                    item['error'] = str(row['error'])[:300]
             else:
                 for key in ('path','error','stdout','stderr'):
                     if row.get(key):
@@ -2478,6 +2514,9 @@ class WorkflowEngine:
                 stage_id=str(stage_id or ''), agent_id=agent_id, pack_id=pack_id,
             ) if self.swarm else {'worker_id': f'{agent_id}_{mission_id[:8]}', 'pool_id': 'role_default', 'model': self.provider.model, 'specialty': '', 'logical_slots': 1, 'slot': 1}
             if agent_id == 'shipper':
+                if not self._review_is_current(mission):
+                    self._require_new_review_locked(mission)
+                    return {'terminal': True, 'review_required': True, 'mission': mission}
                 approval = mission.get('approval') or {}
                 fresh = self._approval_snapshot(mission)
                 if approval.get('status') != 'APPROVED' or not self._approval_snapshot_equal(approval.get('snapshot'), fresh):
@@ -2516,7 +2555,8 @@ class WorkflowEngine:
         self.store.event(spec['name'], f"{stage['label'].lower()} started", mission_id, stage_id=stage_id, attempt=attempt)
 
         try:
-            snapshot = self.workspace.snapshot(mission_id, agent_id)
+            review_context = ReviewContext(self.workspace, mission_id, stage) if agent_id == 'watchdog' else None
+            snapshot = review_context.snapshot if review_context else self.workspace.snapshot(mission_id, agent_id)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
             prompt = self._build_prompt(agent_id, mission, stage, snapshot, worker=worker)
             if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} and not self._live_research_capable():
@@ -2540,7 +2580,8 @@ class WorkflowEngine:
             active_power = self.power.effective(agent_id, mission_id)
             step_rec['power_tier'] = active_power.get('tier', 'NORMAL')
             step_rec['power_grant_id'] = active_power.get('id')
-            result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id)
+            result, payload, host_tool_results = self._generate_with_host_tools(prompt, provider_context, mission, stage, agent_id, review_context=review_context)
+            repair_prompt = review_context.last_prompt if review_context else prompt
             step_rec['host_tool_results'] = host_tool_results
             if str(mission.get('workflow_id') or '') == 'active_cash_buyer_scout' and stage_id == 'discover':
                 searches = []
@@ -2584,11 +2625,11 @@ class WorkflowEngine:
                 # Riley's credentials, experience, eligibility, or fit.
                 payload.pop('memory_candidates', None)
             result, payload, scope_repairs = self._repair_role_scoped_writes(
-                prompt, provider_context, mission, stage, agent_id, result, payload
+                repair_prompt, provider_context, mission, stage, agent_id, result, payload, review_context=review_context
             )
             step_rec['role_scope_write_repair_attempts'] = scope_repairs
             result, payload, required_write_repairs = self._repair_required_stage_write(
-                prompt, provider_context, mission, stage, agent_id, result, payload
+                repair_prompt, provider_context, mission, stage, agent_id, result, payload, review_context=review_context
             )
             step_rec['required_write_repair_attempts'] = required_write_repairs
 
@@ -3163,6 +3204,14 @@ class WorkflowEngine:
                         decision['host_gate'] = phase_quality
                     else:
                         decision['host_gate'] = None
+                previously_downgraded = semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS'
+                decision, host_quality = review_context.enforce(
+                    decision, host_quality, semantic_decision['inspected_paths'], attempt
+                )
+                step_rec['review_context'] = review_context.receipt
+                if semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS' and not previously_downgraded:
+                    with self.store.lock:
+                        self.store.state['metrics']['quality_downgrades'] += 1
             else:
                 decision = None
 
@@ -3309,7 +3358,7 @@ class WorkflowEngine:
             self.store.event('MEMORY', f'{agent_id} proposed {len(queued)} durable memory candidate(s); held until approved shipment', mission['id'])
         return queued
 
-    def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str):
+    def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, *, review_context=None):
         """Bounded provider/tool loop with compact structured-output recovery.
 
         No host action runs until ULTRON has a valid JSON action envelope and the token guards
@@ -3324,6 +3373,7 @@ class WorkflowEngine:
         final_result = None
         final_payload = None
         json_repairs = 0
+        delivered_results = []
 
         def check_budget():
             stage_total = total_in + total_out
@@ -3345,6 +3395,9 @@ class WorkflowEngine:
             ctx = dict(context)
             grant = self.power.effective(agent_id, mission['id'])
             ctx.update({'power_tier': grant.get('tier','NORMAL'), 'power_grant': grant, 'host_tool_round': round_no, 'host_tool_results': all_results[-8:]})
+            if review_context:
+                review_context.present_tool_results(delivered_results)
+                review_context.record_prompt(current_prompt)
             result = self.provider.generate(current_prompt, context=ctx)
             total_in += int(result.input_tokens or 0); total_out += int(result.output_tokens or 0)
             metadata = dict(result.metadata or {})
@@ -3723,7 +3776,8 @@ class WorkflowEngine:
                 self.store.save()
             for row in results:
                 self.store.event('HOSTTOOL', f"{agent_id} {row.get('tool')} -> {'OK' if row.get('ok') else 'DENIED'}", mission['id'], tier=row.get('tier'), error=row.get('error'))
-            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(self._compact_host_results_for_prompt(results), ensure_ascii=False) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
+            delivered_results = self._compact_host_results_for_prompt(all_results[-8:] if review_context else results)
+            current_prompt = prompt + '\n\nHOST TOOL RESULTS (host-executed; authoritative):\n' + json.dumps(delivered_results, ensure_ascii=False) + '\n\nReturn the FINAL action JSON now. You may request another host_action only if genuinely necessary.'
         else:
             raise RuntimeError('host tool round limit exceeded')
         if final_result is None:
@@ -3833,6 +3887,7 @@ class WorkflowEngine:
     def _repair_role_scoped_writes(
         self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
         stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+        *, review_context=None,
     ):
         """One bounded correction pass for a model that chose another role's workspace path.
 
@@ -3873,6 +3928,8 @@ class WorkflowEngine:
               "but make every writes[].path comply with this agent's allowed prefixes and the current stage. "
               "Do not request host_actions or external actions during this repair. No markdown or prose outside JSON."
         )
+        if review_context:
+            review_context.record_prompt(correction)
         repaired = self.provider.generate(correction, context=provider_context)
         repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
         if repaired_payload.get('host_actions'):
@@ -3955,6 +4012,7 @@ class WorkflowEngine:
     def _repair_required_stage_write(
         self, prompt: str, provider_context: Dict[str, Any], mission: Dict[str, Any],
         stage: Dict[str, Any], agent_id: str, result: ProviderResult, payload: Dict[str, Any],
+        *, review_context=None,
     ):
         required_paths = self._required_stage_write_paths(mission, stage)
         if not required_paths:
@@ -4118,11 +4176,14 @@ class WorkflowEngine:
                 + 'Do not request host_actions, external_actions, action_recipes, sends, publications, payments, or account actions. '
                 + ('For WATCHDOG preserve decision, reasons, instructions, and inspected_paths in the envelope as well. ' if agent_id == 'watchdog' else '')
                 + '\nCURRENT STAGE INSTRUCTIONS:\n' + str(stage.get('instructions') or '')
-                + ('\nORIGINAL STAGE CONTEXT:\n' + str(prompt or '')[-16000:] if len(required_paths) > 1 else '')
+                + ('\nORIGINAL STAGE CONTEXT:\n' + str(prompt or '') if agent_id == 'watchdog' else
+                   ('\nORIGINAL STAGE CONTEXT:\n' + str(prompt or '')[-16000:] if len(required_paths) > 1 else ''))
                 + '\nPREVIOUS ACTION JSON:\n' + previous_text
                 + '\nHOST TOOL RECEIPTS:\n' + receipt_text
                 + '\nReturn JSON only.'
             )
+            if review_context:
+                review_context.record_prompt(repair_prompt)
             repaired = self.provider.generate(repair_prompt, context={**provider_context, 'required_write_repair_attempt': attempt})
             repaired_payload = self._parse_agent_payload(repaired.text, agent_id)
             if repaired_payload.get('host_actions') or repaired_payload.get('external_actions') or repaired_payload.get('action_recipes'):
@@ -4593,7 +4654,7 @@ class WorkflowEngine:
             'decision': decision,
             'reasons': [str(x) for x in reasons][:8],
             'instructions': str(payload.get('instructions', ''))[:1200],
-            'inspected_paths': [str(x) for x in (payload.get('inspected_paths', []) or [])][:20],
+            'inspected_paths': [str(x) for x in (payload.get('inspected_paths', []) or [])][:128],
         }
 
     def _complete_locked(self, mission: Dict[str, Any]):
@@ -4610,6 +4671,9 @@ class WorkflowEngine:
         if approval_required:
             if approval.get('status') != 'APPROVED':
                 raise RuntimeError('cannot complete mission without fresh Commander approval')
+            if not self._review_is_current(mission):
+                self._require_new_review_locked(mission)
+                return
             fresh = self._approval_snapshot(mission)
             if not self._approval_snapshot_equal(approval.get('snapshot'), fresh):
                 approval['status'] = 'STALE'
