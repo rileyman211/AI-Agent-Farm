@@ -6,10 +6,27 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.cloud_runtime_smoke import _CHILD, _child_environment, _prepare_copy
+from tools.cloud_runtime_smoke import _CHILD, _child_environment, _prepare_copy, _stop_runtime
 
 
 class CloudRuntimeSmokeIsolationTests(unittest.TestCase):
+    def test_windows_cleanup_path_reaps_a_real_disposable_child(self):
+        process = subprocess.Popen(
+            [sys.executable, '-u', '-c',
+             "import time; print('ready', flush=True); time.sleep(30)"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+        try:
+            self.assertEqual(process.stdout.readline().strip(), b'ready')
+            with patch('tools.cloud_runtime_smoke.os.name', 'nt'):
+                _stop_runtime(process)
+            self.assertIsNotNone(process.poll())
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=5)
+            process.stdout.close()
+
     def test_copy_uses_current_working_bytes_without_touching_sources_or_state(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

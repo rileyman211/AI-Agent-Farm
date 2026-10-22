@@ -5,6 +5,9 @@ The current priority is ULTRON engineering with isolated cloud tests. See the
 [local launcher and maintenance safety](docs/LOCAL_LAUNCHER_SAFETY.md) for verified
 behavior, retired commands and remaining installation acceptance.
 
+For PC acceptance, use the [22 October readiness audit and test sequence](docs/PC_TEST_READINESS_2026_10_22.md).
+`py -3 tools\pc_readiness.py` checks prerequisites without starting a runtime or model.
+
 ## Explicit live start from a prepared folder
 
 `ULTRON_ONE_CLICK_WINDOWS.bat` checks that `runtime.py` and

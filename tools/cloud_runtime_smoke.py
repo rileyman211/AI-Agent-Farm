@@ -119,6 +119,22 @@ def _child_environment(port: int, token: str) -> dict[str, str]:
     return env
 
 
+def _stop_runtime(process: subprocess.Popen) -> None:
+    """Reap the disposable child on both Windows and POSIX."""
+    if process.poll() is None:
+        # Windows Popen.send_signal does not support SIGINT. terminate() stops
+        # only this disposable process and permits temporary-state cleanup.
+        if os.name == "nt":
+            process.terminate()
+        else:
+            process.send_signal(signal.SIGINT)
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    process.wait(timeout=3)
+
+
 def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = True) -> dict:
     timeout = max(15.0, min(float(timeout), 120.0))
     started = time.monotonic()
@@ -227,13 +243,7 @@ def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = Tr
                     result["ok"] = True
                 finally:
                     if process is not None:
-                        if process.poll() is None:
-                            process.send_signal(signal.SIGINT)
-                            try:
-                                process.wait(timeout=3)
-                            except subprocess.TimeoutExpired:
-                                process.kill()
-                        process.wait(timeout=3)
+                        _stop_runtime(process)
                         result["runtime_reaped"] = process.poll() is not None
     except Exception as exc:
         result["ok"] = False

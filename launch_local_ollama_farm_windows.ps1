@@ -46,7 +46,10 @@ function Resolve-Python {
     throw "Python 3.10+ is required."
 }
 
-$Python = Resolve-Python
+# PowerShell unwraps a function's one-element array into a scalar string.
+# Keep command tokens as an array so the python-only fallback executes the
+# complete command instead of indexing the first character ("p").
+$Python = @(Resolve-Python)
 function Run-Python([Parameter(ValueFromRemainingArguments=$true)][string[]]$Args) {
     if ($Python.Count -eq 2) { & $Python[0] $Python[1] @Args }
     else { & $Python[0] @Args }
