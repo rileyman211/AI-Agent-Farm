@@ -37,6 +37,7 @@ class StarNetDeadlineTests(unittest.TestCase):
         self.stops = []
         self.provider = StarNetProvider.__new__(StarNetProvider)
         self.provider.base_url = 'http://fixture.invalid'
+        self.provider.key = 'fixture-only-no-network-key'
         self.provider.max_run_seconds = 30
         self.provider.sse_read_timeout = 5
         self.provider.prefer_async = True

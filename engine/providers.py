@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import socket
@@ -9,7 +10,12 @@ from dataclasses import dataclass, field
 from typing import Any, Dict
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
+
+
+class _RefuseRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 @dataclass
@@ -37,6 +43,9 @@ class BaseProvider:
 
     def status(self) -> Dict[str, Any]:
         return {'ok': True, 'provider': self.name, 'model': self.model}
+
+    def reconcile_run(self, request):
+        raise RuntimeError('provider does not support read-only run reconciliation')
 
 
 class SimulationProvider(BaseProvider):
@@ -491,20 +500,80 @@ class StarNetProvider(BaseProvider):
             out.update(extra)
         return out
 
-    def _request_json(self, path: str, *, method='GET', body=None, headers=None, timeout=180):
+    def _request_json(self, path: str, *, method='GET', body=None, headers=None, timeout=180, max_bytes=None, allow_redirects=True):
         data = None if body is None else json.dumps(body).encode('utf-8')
         req = Request(self.base_url + path, data=data, method=method, headers=self._headers(headers))
+        deadline = time.monotonic() + timeout
         try:
-            with urlopen(req, timeout=timeout) as resp:
-                raw = resp.read().decode('utf-8', 'replace')
+            open_request = urlopen if allow_redirects else build_opener(_RefuseRedirect()).open
+            with open_request(req, timeout=timeout) as resp:
+                if max_bytes is None:
+                    raw = resp.read()
+                else:
+                    chunks, size = [], 0
+                    while size <= max_bytes:
+                        chunk = resp.read1(min(65536, max_bytes + 1 - size))
+                        if time.monotonic() >= deadline:
+                            raise RuntimeError('StarNet status read exceeded its deadline')
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                        size += len(chunk)
+                    raw = b''.join(chunks)
+                if max_bytes is not None and len(raw) > max_bytes:
+                    raise RuntimeError('StarNet response exceeded the bounded status-read limit')
+                raw = raw.decode('utf-8', 'replace')
                 return json.loads(raw or '{}')
         except HTTPError as exc:
-            detail = exc.read().decode('utf-8', 'replace')
+            detail = exc.read(800).decode('utf-8', 'replace')
             err = RuntimeError(f'StarNet HTTP {exc.code}: {detail[:800]}')
             setattr(err, 'http_code', exc.code)
             raise err from exc
         except URLError as exc:
             raise RuntimeError(f'StarNet unavailable at {self.base_url}: {exc}') from exc
+
+    def reconciliation_identity(self):
+        # Bind to the exact configured endpoint/credential scope without saving
+        # either a credential or a URL that might embed one. This is not a claim
+        # about a provider's human account identity or key-rotation equivalence.
+        scope = ('ultron-provider-scope-v1\0' + self.base_url + '\0' + self.key).encode()
+        return {'provider': self.name, 'scope_sha256': hashlib.sha256(scope).hexdigest()}
+
+    def reconcile_run(self, request):
+        identity = self.reconciliation_identity()
+        if request.get('provider_identity') != identity:
+            raise RuntimeError('provider endpoint/credential identity is missing or changed')
+        if request.get('transport') != 'async_runs':
+            raise RuntimeError('only a known native async run supports status reconciliation')
+        run_id = request.get('run_id')
+        if not isinstance(run_id, str) or not run_id or len(run_id) > 512 or run_id in {'.', '..'}:
+            raise RuntimeError('run identity is unknown; no supported request-identity lookup exists')
+        if not request.get('request_id') or not request.get('session_id'):
+            raise RuntimeError('request/session identity is missing; legacy evidence remains fenced')
+        try:
+            response = self._request_json('/v1/runs/' + quote(run_id, safe=''), timeout=3,
+                max_bytes=1024 * 1024, allow_redirects=False)
+        except Exception as exc:
+            # Neither a 404, authentication failure nor a lost GET proves that
+            # the run is absent or terminal. Do not surface a raw response body.
+            raise RuntimeError('provider status read failed; unresolved request unchanged') from exc
+        if identity != self.reconciliation_identity():
+            raise RuntimeError('provider endpoint/credential identity changed during status read')
+        if not isinstance(response, dict) or response.get('run_id') != run_id:
+            raise RuntimeError('status response has no matching run identity')
+        for key in ('session_id', 'model'):
+            if key in response and response[key] != request.get(key):
+                raise RuntimeError('status response ' + key + ' identity mismatch')
+        status = response.get('status')
+        terminal = 'run.' + status if isinstance(status, str) else ''
+        if terminal not in self.TERMINAL_EVENTS and status not in {'queued', 'started', 'running', 'stopping'}:
+            raise RuntimeError('status response is not a recognized lifecycle observation')
+        ext = response.get('starnet')
+        if ext is not None and (not isinstance(ext, dict) or ('status' in ext and ext['status'] != status)):
+            raise RuntimeError('status response contains conflicting lifecycle evidence')
+        return {'run_id': run_id, 'provider_identity': identity, 'status': status,
+                'terminal_verified': terminal in self.TERMINAL_EVENTS,
+                'source': 'authenticated_run_status'}
 
     @staticmethod
     def _casefold_map(models):
@@ -626,7 +695,8 @@ class StarNetProvider(BaseProvider):
             'stream': False,
         }
         self._emit(context, {'event': 'ultron.provider.request_started', 'request_id': request_id,
-                             'session_id': session_id, 'transport': 'chat_completions'})
+                             'session_id': session_id, 'transport': 'chat_completions',
+                             'model': target_model, 'provider_identity': self.reconciliation_identity()})
         self._emit(context, {'event': 'run.started', 'run_id': None, 'transport': 'chat_completions'})
         payload = self._request_json(
             '/v1/chat/completions', method='POST', body=body,
@@ -674,7 +744,8 @@ class StarNetProvider(BaseProvider):
             'input': prompt,
         }
         self._emit(context, {'event': 'ultron.provider.request_started', 'request_id': request_id,
-                             'session_id': session_id, 'transport': 'async_runs'})
+                             'session_id': session_id, 'transport': 'async_runs',
+                             'model': target_model, 'provider_identity': self.reconciliation_identity()})
         try:
             started = self._request_json(
                 '/v1/runs', method='POST', body=body,

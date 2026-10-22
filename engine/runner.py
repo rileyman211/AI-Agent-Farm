@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -30,7 +31,7 @@ from .state import StateStore, utcnow
 from .workflows import WorkflowRegistry
 from .workspace import WorkspaceManager
 from .review_context import ReviewContext, REVIEW_FILE_CHARS
-from .provider_lifecycle import observe_provider_event, pending_provider_runs
+from .provider_lifecycle import TERMINAL_EVENTS, observe_provider_event, pending_provider_runs
 
 
 DEFAULT_TOKEN_BUDGET = max(0, int(os.environ.get('ULTRON_DEFAULT_TOKEN_BUDGET', '80000') or 80000))
@@ -119,6 +120,7 @@ class WorkflowEngine:
         self.sales_renderer = SalesAssetRenderer(self.store.path.parent.parent / 'config' / 'price_marketing.json')
         self.allow_raw_external_actions = os.environ.get('ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS', '').strip() == '1'
         self._workers: Dict[str, threading.Thread] = {}
+        self._provider_reconciliation_inflight = set()
         self._migrate_state()
 
     @staticmethod
@@ -539,11 +541,94 @@ class WorkflowEngine:
             mission['recovery_required'] = False
             mission.pop('recovery_note', None)
             if mission['status'] not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                mission['provider_recovery_review_required'] = False
                 mission['status'] = 'RUNNING'
             self.store.save()
         self.store.event('CONTROL', 'mission resumed in auto mode', mission_id)
         self.start_auto(mission_id)
         return mission
+
+    def reconcile_provider_runs(self, mission_id: str) -> Dict[str, Any]:
+        """Observe up to eight known runs; never generate, stop, resume or apply output."""
+        with self.store.lock:
+            mission = self._mission(mission_id)
+            if not mission:
+                raise KeyError(mission_id)
+            worker = self._workers.get(mission_id)
+            if (mission.get('step_in_progress') or mission.get('active_agent')
+                    or (worker and worker.is_alive())
+                    or (mission.get('external_execution') or {}).get('status') == 'RUNNING'):
+                raise RuntimeError('active work must return before provider reconciliation')
+            if mission_id in self._provider_reconciliation_inflight:
+                raise RuntimeError('provider reconciliation is already in progress')
+            pending = pending_provider_runs(mission)
+            cursor = (mission.get('provider_reconciliation') or {}).get('next_offset', 0)
+            offset = cursor % len(pending) if pending and isinstance(cursor, int) else 0
+            requests = copy.deepcopy((pending[offset:] + pending[:offset])[:8])
+            provider = self.provider
+            self._provider_reconciliation_inflight.add(mission_id)
+        try:
+            observations = []
+            for request in requests:
+                try:
+                    observation = provider.reconcile_run(request)
+                    if (not isinstance(observation, dict)
+                            or observation.get('run_id') != request.get('run_id')
+                            or not request.get('provider_identity')
+                            or observation.get('provider_identity') != request['provider_identity']
+                            or observation.get('source') != 'authenticated_run_status'
+                            or type(observation.get('terminal_verified')) is not bool
+                            or (observation['terminal_verified'] and
+                                'run.' + str(observation.get('status')) not in TERMINAL_EVENTS)):
+                        raise RuntimeError('provider observation lacks matching lifecycle proof')
+                    observations.append((request, observation, None))
+                except Exception as exc:
+                    observations.append((request, None, str(exc)[:300]))
+            with self.store.lock:
+                mission = self._mission(mission_id)
+                if not mission:
+                    raise KeyError(mission_id)
+                before = copy.deepcopy(mission)
+                checked_at = utcnow()
+                results = []
+                for request, observation, error in observations:
+                    result = {'request_id': request.get('request_id'), 'run_id': request.get('run_id')}
+                    current = (mission.get('provider_runs') or {}).get(request.get('request_id'))
+                    if error:
+                        result.update(outcome='BLOCKED', reason=error)
+                    elif self.provider is not provider or current != request:
+                        result.update(outcome='STALE', reason='provider or saved request changed during status read')
+                    else:
+                        current.update(last_reconciled_at=checked_at, last_remote_status=observation['status'])
+                        if observation['terminal_verified']:
+                            current.update(status='run.' + observation['status'], terminal_verified=True,
+                                completed_at=checked_at, reconciliation_proof={**observation, 'checked_at': checked_at})
+                            # A late terminal proves remote lifecycle only. It
+                            # does not authorize queue replay or accept output.
+                            mission['provider_recovery_review_required'] = True
+                            mission['recovery_required'] = True
+                            result['outcome'] = 'TERMINAL_OBSERVED'
+                        else:
+                            result['outcome'] = 'STILL_PENDING'
+                        result['remote_status'] = observation['status']
+                    results.append(result)
+                remaining = len(pending_provider_runs(mission))
+                receipt = {'checked_at': checked_at, 'read_only': True, 'results': results,
+                           'remaining_pending': remaining,
+                           'next_offset': (offset + len(requests)) % remaining if remaining else 0,
+                           'recovery_review_required': bool(mission.get('provider_recovery_review_required'))}
+                mission['provider_reconciliation'] = receipt
+                try:
+                    self.store.save()
+                except Exception:
+                    # Do not open in-memory retry gates without durable proof.
+                    mission.clear()
+                    mission.update(before)
+                    raise
+                return copy.deepcopy(receipt)
+        finally:
+            with self.store.lock:
+                self._provider_reconciliation_inflight.discard(mission_id)
 
     def _approval_snapshot(self, mission: Dict[str, Any]) -> Dict[str, Any]:
         files = self.workspace.list_files(mission['id'], include_preview=False)
@@ -2743,6 +2828,7 @@ class WorkflowEngine:
             # A manual operator can repair the configuration and retry this mission.
             mission['step_in_progress'] = True
             mission['recovery_required'] = False
+            mission['provider_recovery_review_required'] = False
             if not mission.get('started_at'):
                 mission['started_at'] = utcnow()
                 self.store.event('MISSION', f"{mission['title']} started", mission_id)
