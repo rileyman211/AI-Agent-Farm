@@ -4662,6 +4662,14 @@ class WorkflowEngine:
         self.store.save()
         self.store.event('CONTROL', 'mission cancelled', mission['id'])
 
+    def _write_failure_manifest(self, mission: Dict[str, Any]):
+        try:
+            self.artifacts.write_manifest(mission)
+        except Exception as artifact_error:
+            # An unsafe/unwritable artifact path must not prevent durable failure
+            # state or leave a mission/agent latched RUNNING after host refusal.
+            mission['artifact_manifest_error'] = self._bounded_state_text(str(artifact_error), 1200)
+
     def _fail(self, mission_id: str, exc: Exception):
         with self.store.lock:
             mission = self._mission(mission_id)
@@ -4694,7 +4702,7 @@ class WorkflowEngine:
                     mission['active_worker'] = None
                     mission['step_in_progress'] = False
                     self._complete_locked(mission)
-                    self.artifacts.write_manifest(mission)
+                    self._write_failure_manifest(mission)
                     self.store.save()
                     self.store.event(
                         'RECOVERY',
@@ -4719,7 +4727,7 @@ class WorkflowEngine:
                 if 'token limit exceeded' in str(exc).lower() or 'token budget exceeded' in str(exc).lower():
                     self.store.state['metrics']['budget_failures'] += 1
                 self.power.expire_mission(mission_id)
-                self.artifacts.write_manifest(mission)
+                self._write_failure_manifest(mission)
                 self._compact_terminal_mission_state(mission)
             for agent in self.store.state.get('agents', []):
                 if agent.get('mission_id') == mission_id:

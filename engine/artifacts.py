@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
+import tempfile
+import uuid
 import zipfile
 from pathlib import Path
 from typing import Any, Dict
+
+from .fs_safety import checked_path, regular_tree
 
 
 def safe_slug(text: str) -> str:
@@ -24,13 +29,15 @@ def sha256_file(path: Path) -> str:
 
 class ArtifactStore:
     def __init__(self, runs_dir: Path, outbox_dir: Path):
-        self.runs_dir = runs_dir
-        self.outbox_dir = outbox_dir
+        self.runs_dir = Path(runs_dir).resolve()
+        self.outbox_dir = Path(outbox_dir).resolve()
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.outbox_dir.mkdir(parents=True, exist_ok=True)
 
     def mission_dir(self, mission_id: str) -> Path:
-        path = self.runs_dir / mission_id
+        if not mission_id or Path(mission_id).name != mission_id or mission_id in {'.', '..'}:
+            raise RuntimeError('unsafe mission artifact id')
+        path = checked_path(self.runs_dir, mission_id)
         path.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -60,11 +67,12 @@ class ArtifactStore:
             '## Provider execution', '\n'.join(provider_lines) if provider_lines else '(local/simulation provider metadata unavailable)', '',
             '## Runtime tool actions', '\n'.join(tool_lines) if tool_lines else '(no filesystem writes)',
         ]
-        (path / filename).write_text('\n'.join(content), encoding='utf-8')
+        checked_path(self.runs_dir, (path / filename).relative_to(self.runs_dir)).write_text('\n'.join(content), encoding='utf-8')
         return filename
 
     def write_manifest(self, mission: Dict[str, Any]) -> str:
-        path = self.mission_dir(mission['id']) / 'manifest.json'
+        path = checked_path(self.runs_dir, Path(mission['id']) / 'manifest.json')
+        self.mission_dir(mission['id'])
         path.write_text(json.dumps(mission, indent=2), encoding='utf-8')
         return str(path.name)
 
@@ -82,27 +90,97 @@ class ArtifactStore:
         if not ship_steps:
             raise RuntimeError('cannot ship mission before SHIPPING completes')
 
-        source_workspace = self.mission_dir(mission['id']) / 'workspace'
-        source_output = source_workspace / 'output'
-        if not source_output.exists() or not any(p.is_file() for p in source_output.rglob('*')):
+        mission_dir = self.mission_dir(mission['id'])
+        source_workspace = checked_path(self.runs_dir, Path(mission['id']) / 'workspace')
+        trees = ('output', 'qa', 'shipping', 'meta')
+        source_files = {name: regular_tree(self.runs_dir, source_workspace.relative_to(self.runs_dir) / name)
+                        for name in trees}
+        if not source_files['output']:
             raise RuntimeError('cannot ship mission without physical workspace output files')
+        source_snapshot = {
+            path.relative_to(source_workspace).as_posix(): sha256_file(path)
+            for files in source_files.values() for path in files
+        }
 
         base = f"{mission['id'][:8]}_{safe_slug(mission['title'])}"
-        bundle_dir = self.mission_dir(mission['id']) / 'verified_bundle'
-        if bundle_dir.exists():
-            shutil.rmtree(bundle_dir)
-        bundle_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source_output, bundle_dir / 'output')
-        qa_dir = source_workspace / 'qa'
-        if qa_dir.exists():
-            shutil.copytree(qa_dir, bundle_dir / 'qa')
-        shipping_dir = source_workspace / 'shipping'
-        if shipping_dir.exists():
-            shutil.copytree(shipping_dir, bundle_dir / 'shipping')
-        meta_dir = source_workspace / 'meta'
-        if meta_dir.exists():
-            shutil.copytree(meta_dir, bundle_dir / 'meta')
+        final_bundle = checked_path(self.runs_dir, Path(mission['id']) / 'verified_bundle')
+        # Validate every source and existing destination before replacing anything.
+        regular_tree(self.runs_dir, final_bundle.relative_to(self.runs_dir))
+        zip_name = f'{base}_verified.zip'
+        zip_path = checked_path(self.outbox_dir, zip_name)
+        with tempfile.TemporaryDirectory(prefix='.bundle-stage-', dir=mission_dir) as temporary:
+            work = Path(temporary)
+            bundle_dir = work / 'verified_bundle'
+            bundle_dir.mkdir()
+            for relative in source_snapshot:
+                source = checked_path(self.runs_dir, source_workspace.relative_to(self.runs_dir) / relative)
+                destination = checked_path(work, Path('verified_bundle') / relative)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                # A raced-in final-component symlink is copied as a link and then
+                # rejected; only the preflight file inventory can enter staging.
+                shutil.copy2(source, destination, follow_symlinks=False)
+                checked_path(self.runs_dir, source.relative_to(self.runs_dir))
+            staged_snapshot = {
+                path.relative_to(bundle_dir).as_posix(): sha256_file(path)
+                for path in regular_tree(work, 'verified_bundle')
+            }
+            if staged_snapshot != source_snapshot:
+                raise RuntimeError('source files changed while staging the bundle')
+            self._verify_staged_approval(bundle_dir, approval.get('snapshot'))
+            self._write_bundle(mission, qa_steps, host_quality, approval, bundle_dir)
+            regular_tree(work, 'verified_bundle')
+            with tempfile.NamedTemporaryFile(prefix='.' + base + '-', suffix='.tmp',
+                                             dir=self.outbox_dir, delete=False) as stream:
+                staged_zip = Path(stream.name)
+            moved_previous = False
+            installed_bundle = False
+            previous_bundle = mission_dir / ('.previous-bundle-' + uuid.uuid4().hex)
+            try:
+                with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+                    for path in regular_tree(work, 'verified_bundle'):
+                        zf.write(path, path.relative_to(bundle_dir))
+                checked_path(self.outbox_dir, zip_name)
+                regular_tree(self.runs_dir, final_bundle.relative_to(self.runs_dir))
+                if final_bundle.exists():
+                    final_bundle.rename(previous_bundle)
+                    moved_previous = True
+                bundle_dir.rename(final_bundle)
+                installed_bundle = True
+                os.replace(staged_zip, zip_path)
+            except Exception:
+                if installed_bundle:
+                    shutil.rmtree(final_bundle)
+                if moved_previous:
+                    previous_bundle.rename(final_bundle)
+                raise
+            finally:
+                staged_zip.unlink(missing_ok=True)
+            if moved_previous:
+                # A cleanup failure may retain an old local bundle, never erase
+                # the sole prior copy during failed publication/recovery.
+                shutil.rmtree(previous_bundle, ignore_errors=True)
+        return zip_name
 
+    @staticmethod
+    def _verify_staged_approval(bundle_dir: Path, snapshot):
+        if not isinstance(snapshot, dict) or not snapshot.get('outputs'):
+            raise RuntimeError('cannot ship without a physical output approval snapshot')
+        outputs = [
+            {'path': p.relative_to(bundle_dir).as_posix(), 'size': p.stat().st_size, 'sha256': sha256_file(p)}
+            for p in regular_tree(bundle_dir, 'output')
+        ]
+        outputs.sort(key=lambda x: x['path'])
+        if sorted(snapshot['outputs'], key=lambda x: x['path']) != outputs:
+            raise RuntimeError('approved output changed while staging the bundle')
+        for key, relative in [('quality_report_sha256', 'meta/quality_report.json'),
+                              ('lineage_sha256', 'meta/lineage.json')]:
+            path = checked_path(bundle_dir, relative)
+            actual = sha256_file(path) if path.is_file() else None
+            if actual != snapshot.get(key):
+                raise RuntimeError('approved host evidence changed while staging the bundle')
+
+    @staticmethod
+    def _write_bundle(mission, qa_steps, host_quality, approval, bundle_dir):
         bundle_manifest = {
             'mission_id': mission['id'], 'title': mission['title'], 'workflow_id': mission.get('workflow_id'),
             'revision_count': mission.get('revision_count', 0), 'human_revision_count': mission.get('human_revision_count', 0), 'qa': qa_steps[-1].get('qa'),
@@ -131,16 +209,6 @@ class ArtifactStore:
         # an agent before shipping, so an agent cannot fabricate the final chain-of-custody manifest.
         integrity = []
         for p in sorted(bundle_dir.rglob('*')):
-            if p.is_file() and p.name != 'integrity_manifest.json':
+            if p.is_file() and p.relative_to(bundle_dir).as_posix() != 'integrity_manifest.json':
                 integrity.append({'path': p.relative_to(bundle_dir).as_posix(), 'bytes': p.stat().st_size, 'sha256': sha256_file(p)})
         (bundle_dir / 'integrity_manifest.json').write_text(json.dumps({'version': 1, 'files': integrity}, indent=2), encoding='utf-8')
-
-        zip_name = f'{base}_verified.zip'
-        zip_path = self.outbox_dir / zip_name
-        if zip_path.exists():
-            zip_path.unlink()
-        with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
-            for p in sorted(bundle_dir.rglob('*')):
-                if p.is_file():
-                    zf.write(p, p.relative_to(bundle_dir))
-        return zip_name
