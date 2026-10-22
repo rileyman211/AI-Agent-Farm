@@ -280,6 +280,14 @@ class WorkflowEngine:
                 mission.setdefault('budget_remaining', max(0, int(mission.get('token_budget', 0)) - int(mission.get('tokens_used', 0))) if int(mission.get('token_budget', 0)) > 0 else None)
                 mission.setdefault('delivery_policy', 'human_approved_shipping')
                 mission.setdefault('recovery_required', False)
+                execution = mission.get('external_execution') or {}
+                if execution.get('status') == 'RUNNING' and mission.get('status') not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
+                    execution.update(status='UNCERTAIN', interrupted_at=utcnow(),
+                                     error='Runtime restarted during approved connector batch; reconcile connector ledger before any further action.')
+                    mission.update(status='ACTION_REVIEW', run_mode='manual', recovery_required=True,
+                                   recovery_note=execution['error'])
+                    mission['external_action_approval'] = {**(mission.get('external_action_approval') or {}), 'status': 'EXECUTION_REVIEW'}
+                    recovered.append(mission['id'])
                 # A durable stop survives a worker/process crash. Do not turn
                 # it into a resumable interrupted stage or replay its provider.
                 if mission.get('cancel_requested') and mission.get('status') not in {'COMPLETE', 'FAILED', 'CANCELLED'}:
@@ -410,6 +418,8 @@ class WorkflowEngine:
                 return
             if mission.get('recovery_required'):
                 return
+            if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+                return
             if pending_provider_runs(mission):
                 return
             mission['run_mode'] = 'auto'
@@ -503,6 +513,8 @@ class WorkflowEngine:
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
+            if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+                raise RuntimeError('external batch is in progress; request cancellation and wait for its receipt')
             if mission.get('status') == 'AWAITING_APPROVAL':
                 return mission
             mission['run_mode'] = 'manual'
@@ -517,6 +529,8 @@ class WorkflowEngine:
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
+            if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+                raise RuntimeError('external batch is in progress; RESUME cannot start another worker')
             if mission.get('status') in {'AWAITING_APPROVAL','AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
                 raise RuntimeError('Commander approval is required at the active gate; RESUME cannot bypass it')
             if pending_provider_runs(mission):
@@ -614,6 +628,8 @@ class WorkflowEngine:
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
+            if (mission.get('external_execution') or {}).get('status') in {'RUNNING', 'UNCERTAIN'}:
+                raise RuntimeError('external batch is in progress or requires reconciliation; duplicate approval refused')
             if mission.get('status') != 'AWAITING_ACTION_APPROVAL':
                 raise RuntimeError('mission is not awaiting external-action approval')
             plan = mission.get('external_action_plan') or {}
@@ -639,34 +655,94 @@ class WorkflowEngine:
                 'policy': 'authorizes one idempotent execution attempt of exactly this hash-bound action plan',
             }
             mission['external_action_approval'] = receipt
+            attempt_id = uuid.uuid4().hex
+            mission['external_execution'] = {
+                'attempt_id': attempt_id, 'status': 'RUNNING', 'started_at': utcnow(),
+                'plan_hash': plan.get('plan_hash'),
+            }
             self.workspace.runtime_write_json(mission_id, 'meta/external_action_approval.json', receipt)
             self.store.state['metrics']['external_action_approvals'] += 1
             self.store.save()
-        self.store.event('ACTION_APPROVAL', f"Commander approved {len(plan.get('actions', []))} external action(s)", mission_id, plan_hash=plan.get('plan_hash'))
-        results = self.external_actions.execute_plan(mission_id, plan)
-        with self.store.lock:
+        return self._execute_approved_external_batch(mission_id, plan, attempt_id)
+
+    def _execute_approved_external_batch(self, mission_id, plan, attempt_id):
+        allowed = {str(action.get('action_id') or '') for action in plan.get('actions', [])}
+
+        def owned():
             mission = self._mission(mission_id)
-            mission['external_action_receipts'] = results
-            self.workspace.runtime_write_json(mission_id, 'meta/external_action_receipts.json', {'version': 1, 'mission_id': mission_id, 'receipts': results})
-            for row in results:
+            if not mission or (mission.get('external_execution') or {}).get('attempt_id') != attempt_id:
+                raise RuntimeError('external batch ownership changed; reconcile before further execution')
+            return mission
+
+        def cancelled():
+            with self.store.lock:
+                mission = owned()
+                return bool(mission.get('cancel_requested') or mission.get('status') == 'CANCELLED'
+                            or mission['external_execution'].get('status') != 'RUNNING')
+
+        def record(row):
+            with self.store.lock:
+                mission = owned()
+                if not isinstance(row, dict) or not row.get('action_id') or str(row['action_id']) not in allowed:
+                    raise RuntimeError('external receipt does not identify an approved action')
+                receipts = mission.setdefault('external_action_receipts', [])
+                prior = next((item for item in receipts if item.get('action_id') == row['action_id']), None)
+                if prior is not None:
+                    if prior == row or (prior.get('status') == 'SUCCEEDED' and row.get('duplicate_suppressed')):
+                        return
+                    raise RuntimeError('external receipt changed; reconciliation required')
+                receipts.append(dict(row))
                 st = row.get('status')
-                if st == 'SUCCEEDED': self.store.state['metrics']['external_action_execs'] += 1
-                elif st == 'UNCERTAIN': self.store.state['metrics']['external_action_uncertain'] += 1
-                else: self.store.state['metrics']['external_action_failures'] += 1
-            if mission.get('cancel_requested'):
-                # Reconcile an action already in flight without accepting late
-                # completion or discarding its actual delivery receipt.
-                self._cancel_locked(mission)
+                key = 'external_action_execs' if st == 'SUCCEEDED' else ('external_action_uncertain' if st == 'UNCERTAIN' else 'external_action_failures')
+                self.store.state['metrics'][key] += 1
+                # Persist the mission projection even if its optional artifact
+                # cannot be written. The broker already owns the action receipt.
                 self.store.save()
-                return mission
-            if results and all(r.get('status') == 'SUCCEEDED' for r in results):
-                self._complete_locked(mission)
-            else:
-                mission['status'] = 'ACTION_REVIEW'
-                mission['next_stage_id'] = None
+                self.workspace.runtime_write_json(mission_id, 'meta/external_action_receipts.json',
+                    {'version': 1, 'mission_id': mission_id, 'receipts': receipts})
+
+        try:
+            self.store.event('ACTION_APPROVAL', f"Commander approved {len(plan.get('actions', []))} external action(s)", mission_id, plan_hash=plan.get('plan_hash'))
+            results = self.external_actions.execute_plan(mission_id, plan, cancel_check=cancelled, receipt_sink=record)
+            for row in results:
+                record(row)
+            with self.store.lock:
+                mission = owned()
+                execution = mission['external_execution']
+                if execution.get('status') != 'RUNNING':
+                    raise RuntimeError('external batch ownership is no longer active; reconciliation required')
+                execution.update(status='FINISHED', completed_at=utcnow())
+                if mission.get('cancel_requested'):
+                    execution['status'] = 'CANCELLED'
+                    self._cancel_locked(mission)
+                    return mission
+                if results and len(results) == len(plan.get('actions', [])) and all(row.get('status') == 'SUCCEEDED' for row in results):
+                    self._complete_locked(mission)
+                else:
+                    execution['status'] = 'REVIEW'
+                    mission.update(status='ACTION_REVIEW', next_stage_id=None)
+                    mission['external_action_approval']['status'] = 'EXECUTION_REVIEW'
+                self._write_failure_manifest(mission)
+                self.store.save()
+        except Exception as exc:
+            with self.store.lock:
+                mission = owned()
+                if mission.get('status') == 'COMPLETE':
+                    # The verified local package already completed. Preserve
+                    # that outcome if later bookkeeping fails.
+                    mission['external_execution']['error'] = self._bounded_state_text(str(exc), 1200)
+                    self.store.save()
+                    raise
+                known = {row.get('action_id') for row in mission.get('external_action_receipts', []) if row.get('status') == 'SUCCEEDED'}
+                status = 'REVIEW' if allowed and allowed <= known else 'UNCERTAIN'
+                mission['external_execution'].update(status=status, error=self._bounded_state_text(str(exc), 1200))
+                mission.update(status='ACTION_REVIEW', next_stage_id=None, recovery_required=True)
                 mission['external_action_approval']['status'] = 'EXECUTION_REVIEW'
-            self.artifacts.write_manifest(mission)
-            self.store.save()
+                if mission.get('cancel_requested'):
+                    self._cancel_locked(mission)
+                self._write_failure_manifest(mission)
+                self.store.save()
+            raise
         if mission.get('status') == 'COMPLETE':
             self.store.event('OUTBOX', f"external action(s) succeeded; verified workspace bundle written: {mission.get('outbox_file')}", mission_id)
         else:
@@ -678,6 +754,8 @@ class WorkflowEngine:
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
+            if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+                raise RuntimeError('external batch is in progress; request cancellation and wait for its receipt')
             if mission.get('status') not in {'AWAITING_ACTION_APPROVAL','ACTION_REVIEW'}:
                 raise RuntimeError('mission is not awaiting external-action approval/review')
             prior_status = mission.get('status')
@@ -2617,6 +2695,8 @@ class WorkflowEngine:
             if mission.get('cancel_requested'):
                 self._cancel_locked(mission)
                 return {'terminal': True, 'mission': mission}
+            if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+                return {'terminal': True, 'external_action_in_progress': True, 'mission': mission}
             if mission['status'] in {'COMPLETE', 'FAILED', 'CANCELLED'}:
                 return {'terminal': True, 'mission': mission}
             if mission.get('status') == 'AWAITING_APPROVAL':
@@ -4703,6 +4783,8 @@ class WorkflowEngine:
 
     def _complete_locked(self, mission: Dict[str, Any]):
         self._raise_if_cancelled_locked(mission)
+        if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+            raise RuntimeError('external batch is in progress; cannot complete before receipts are recorded')
         policy = mission.get('policy') or {}
         if 'approval_required' in policy:
             approval_required = bool(policy.get('approval_required'))
@@ -4760,6 +4842,11 @@ class WorkflowEngine:
 
     def _cancel_locked(self, mission: Dict[str, Any]):
         if mission.get('status') in {'CANCELLED', 'COMPLETE', 'FAILED'}:
+            return
+        if (mission.get('external_execution') or {}).get('status') == 'RUNNING':
+            # The batch owner must journal the in-flight result before local
+            # cancellation finishes. This does not promise remote reversal.
+            self.store.save()
             return
         completed_at = utcnow()
         for step in reversed(mission.get('steps') or []):
