@@ -51,6 +51,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-026 | Unresolved remote provider requests need verified status and identity reconciliation | `engine/providers.py`, `engine/provider_lifecycle.py`, `WorkflowEngine.reconcile_provider_runs`, queue recovery hold and runtime mission endpoint; [recovery contract](PROVIDER_RUN_RECOVERY.md) | Known native runs verified in loopback/state/SQLite acceptance: exact access-scope binding before POST, strict read-only status proof, bounded fair batches, no late output or automatic replay, durable manual review. 29 new cases, 141 focused and 992 broad tests pass. Unknown creation, legacy/changed scope, external account identity and live-provider acceptance remain open |
 | ENG-027 | Approved connector batches must stop further actions, retain every observed receipt and avoid concurrent/restart replay | `ExternalActionBroker.execute_plan` admission and receipt hooks; durable `external_execution` ownership and engine control/restart guards; `tests/test_external_batch_cancellation.py` | Verified in actual-engine/loopback fixtures: cancellation, uncertain results or receipt-write failures stop further admissions; concurrent controls cannot ship/resume/reapprove an active batch; interrupted batches require review. 10 new acceptance cases, 99 focused and 963 broad tests pass. Admitted remote effects are not reversed; unknown effects remain fenced |
 | ENG-028 | Host-delivered QA/role context must fit the actual provider input contract | Existing `ReviewContext` bounds host delivery; provider-specific input/context capacity and truncation behavior require acceptance | Next audit serialization, configured capacity and rejection paths with local/free fixtures. Request inclusion does not establish provider retention or semantic understanding |
+| ENG-029 | Native Windows test preparation must stop/reap owned test runtimes and preserve installation state | `_reap_test_runtime` in `tools/cloud_runtime_smoke.py`, six smoke safety tests, joined revenue fixture workers and an isolated terminal test package | Cloud preparation verified: unsupported interrupt and timeout cleanup; 14 focused and 995 broad tests pass. User requested PowerShell to conserve Desktop Commander usage. Actual Windows/CMD/PowerShell and installed-version results await the local terminal report |
 
 ## Verification evidence
 
@@ -599,3 +600,38 @@ lookup and verified migration/acceptance evidence. There is no caller-provided
 run adoption, force-clear, invented terminal receipt or live-model claim. See
 [the recovery contract](PROVIDER_RUN_RECOVERY.md) for exact behavior. ENG-028
 provider input/context capacity is the next independent engineering acceptance.
+
+
+## Provider reconciliation saved milestone
+
+[PR #55](https://github.com/rileyman211/AI-Agent-Farm/pull/55) merged as `37e7d2671dc8115498d4dd065eda7c933d699063`. Its tree exactly matches reviewed/tested head `840e72c404f2cb99f45b33c2c06c20ad159dae6e`. All 992 broad tests, 141 focused checks (29 new acceptance methods) and the bounded five-role simulation smoke pass, including the actual read-only reconciliation HTTP route. No Actions workflow was dispatched. The official signed merged commit was restored locally only after its SHA and exact tested tree matched. The next local branch is `codex/ultron-provider-context-capacity-20261022` for ENG-028 provider input/context capacity. ENG-026 unknown creation/legacy/changed access-scope/account identity acceptance remains explicitly fenced. Routine postmerge bookkeeping stays local until the next meaningful code backup.
+
+
+## Windows terminal acceptance preparation
+
+The user is ready for computer acceptance and requested terminal execution
+instead of Desktop Commander because of its usage budget. One device-status
+read reported the known Windows device offline; no further Desktop Commander
+polling is needed. The local terminal package is a source-verified disposable
+copy, with read-only installed-source/state observations and local logs. It
+does not update, restart or approve work on the installed runtime.
+
+Exact prior cleanup source, exercised with a fixture Windows unsupported-SIGINT
+process, raises ValueError before kill or wait. The repaired harness terminates
+its own Windows child, falls back to kill when an interrupt is unavailable,
+and waits after a timeout. Three new safety cases protect those paths; all six
+smoke safety tests and all fourteen cleanup/revenue checks pass.
+
+An actual packaged loopback-only run exposed a pre-existing test race: terminal
+mission status appeared before the worker's last state save, while test teardown
+removed its directory. The fixture now cancels and joins only its own workers
+before deleting its temporary files. The final packaged run passes **995 tests
+in 73.205 seconds**; its five-role HTTP/queue/supervisor/approval/local-ZIP smoke
+passes in **3.400 seconds**, with process reaping and temporary runtime cleanup.
+The fixture installation remains byte-preserved. Reports use the local
+`/workspace/ultron-test-results/windows-terminal-` prefix.
+
+ENG-007 installed-version/native Windows acceptance remains pending the local
+terminal report. No Windows execution, paid model, model download, production
+update, live restart or Actions dispatch is claimed. ENG-028 context capacity
+remains the next source-engineering item after this user-prioritized acceptance.

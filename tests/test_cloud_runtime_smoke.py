@@ -4,12 +4,41 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from tools.cloud_runtime_smoke import _CHILD, _child_environment, _prepare_copy
+from tools.cloud_runtime_smoke import _CHILD, _child_environment, _prepare_copy, _reap_test_runtime
 
 
 class CloudRuntimeSmokeIsolationTests(unittest.TestCase):
+    def test_windows_child_uses_termination_and_is_reaped(self):
+        child = Mock()
+        child.poll.return_value = None
+        with patch('tools.cloud_runtime_smoke.sys.platform', 'win32'):
+            _reap_test_runtime(child)
+        child.terminate.assert_called_once_with()
+        child.send_signal.assert_not_called()
+        child.kill.assert_not_called()
+        child.wait.assert_called_with(timeout=3)
+
+    def test_unavailable_interrupt_still_kills_and_reaps_owned_child(self):
+        child = Mock()
+        child.poll.return_value = None
+        child.send_signal.side_effect = ValueError('fixture unsupported signal')
+        with patch('tools.cloud_runtime_smoke.sys.platform', 'linux'):
+            _reap_test_runtime(child)
+        child.kill.assert_called_once_with()
+        child.wait.assert_called_with(timeout=3)
+
+    def test_windows_child_that_does_not_exit_is_killed_and_reaped(self):
+        child = Mock()
+        child.poll.return_value = None
+        child.wait.side_effect = [subprocess.TimeoutExpired('fixture runtime', 3), 0]
+        with patch('tools.cloud_runtime_smoke.sys.platform', 'win32'):
+            _reap_test_runtime(child)
+        child.terminate.assert_called_once_with()
+        child.kill.assert_called_once_with()
+        self.assertEqual(child.wait.call_count, 2)
+
     def test_copy_uses_current_working_bytes_without_touching_sources_or_state(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

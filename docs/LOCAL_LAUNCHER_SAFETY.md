@@ -99,3 +99,25 @@ Updater acceptance additionally uses actual SQLite files, OS locks, local Git
 history, hard-exit child processes and fresh Python imports after rollback. No
 Windows update, network archive download, model/provider call or live restart is
 part of those fixtures.
+
+
+## Terminal-only Windows acceptance
+
+The user requested local PowerShell execution to conserve Desktop Commander
+usage. A prepared terminal package verifies its source archive and runs the
+complete regression suite plus bounded five-role HTTP simulation in a new
+temporary copy. It creates a separate Python environment for free pinned test
+dependencies. It reads installed source hashes, mission/job counts and local
+health without updating or restarting the installation.
+
+On Windows it also executes only the ten verified retired CMD notice scripts
+in that test copy and parses PowerShell source without invoking live launchers.
+The disposable smoke runtime uses Windows termination and a bounded kill/wait
+fallback; unsupported Unix signals cannot skip cleanup. The package saves
+`ULTRON_TEST_SUMMARY.json` and logs below its temporary work directory.
+
+Cloud validation passes 995 tests and the five-role smoke. Native Windows,
+installed-copy equality, free dependency bootstrap and live-model behavior are
+not inferred from that result; collect the local terminal report before claiming
+those acceptance gates. The package never downloads models or starts paid
+inference, business workflows, an installed updater or a live runtime.

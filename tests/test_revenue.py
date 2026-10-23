@@ -134,7 +134,18 @@ class RevenueEngineTests(unittest.TestCase):
         artifacts=ArtifactStore(base/'runs',base/'outbox'); workspace=WorkspaceManager(base/'runs',perms)
         memory=MemoryStore(base/'data'/'memory.sqlite3'); evidence=EvidenceLedger(workspace)
         self.engine=WorkflowEngine(self.store,flows,perms,artifacts,workspace,SimulationProvider(),'simulation',memory=memory,evidence=evidence)
-    def tearDown(self): self.tmp.cleanup()
+    def tearDown(self):
+        # Terminal mission state can be visible before the worker's final save.
+        # Reap our fixture workers before removing their SQLite/state directory.
+        with self.store.lock:
+            workers = list(self.engine._workers.values())
+            mission_ids = [mission['id'] for mission in self.store.state['missions']]
+        for mission_id in mission_ids:
+            self.engine.cancel(mission_id)
+        for worker in workers:
+            worker.join(timeout=5)
+            self.assertFalse(worker.is_alive(), 'fixture worker did not stop before cleanup')
+        self.tmp.cleanup()
     def wait(self, mid, status, timeout=20):
         expected={status} if isinstance(status,str) else set(status)
         end=time.time()+timeout
