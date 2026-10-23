@@ -119,6 +119,24 @@ def _child_environment(port: int, token: str) -> dict[str, str]:
     return env
 
 
+def _reap_test_runtime(process):
+    """End only our disposable child, including Windows and signal failures."""
+    if process.poll() is None:
+        try:
+            if sys.platform == "win32":
+                process.terminate()
+            else:
+                process.send_signal(signal.SIGINT)
+        except (OSError, ValueError):
+            if process.poll() is None:
+                process.kill()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    process.wait(timeout=3)
+
+
 def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = True) -> dict:
     timeout = max(15.0, min(float(timeout), 120.0))
     started = time.monotonic()
@@ -232,13 +250,7 @@ def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = Tr
                     result["ok"] = True
                 finally:
                     if process is not None:
-                        if process.poll() is None:
-                            process.send_signal(signal.SIGINT)
-                            try:
-                                process.wait(timeout=3)
-                            except subprocess.TimeoutExpired:
-                                process.kill()
-                        process.wait(timeout=3)
+                        _reap_test_runtime(process)
                         result["runtime_reaped"] = process.poll() is not None
     except Exception as exc:
         result["ok"] = False
