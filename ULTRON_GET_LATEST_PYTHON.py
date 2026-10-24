@@ -333,8 +333,12 @@ def _target(root, relative):
     path = Path(root)
     for part in rel.parts:
         path = path / part
-        if path.is_symlink():
-            raise RuntimeError('symlink in update path: ' + relative)
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
+            raise RuntimeError('symlink or reparse point in update path: ' + relative)
     return path
 
 
@@ -460,6 +464,117 @@ def _assert_revision_order(root, revision):
     _quiet_command(['git', '-C', str(root), 'merge-base', '--is-ancestor', base, revision])
 
 
+def _managed_workflow(path):
+    return bool(re.fullmatch(r'config/workflows/[A-Za-z0-9_][A-Za-z0-9_.-]*\.json', str(path)))
+
+
+def _workflow_hash(path):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 262144
+            or getattr(info, 'st_file_attributes', 0) & 0x400):
+        raise RuntimeError('workflow is not a bounded unique regular file')
+    with path.open('rb') as stream:
+        data = stream.read(262145)
+    if len(data) != info.st_size or len(data) > 262144:
+        raise RuntimeError('workflow changed during its bounded read')
+    return hashlib.sha256(data).hexdigest()
+
+
+def _git_workflows(root, revision):
+    """Read defaults from exact local Git objects, never a caller's hash claims."""
+    from engine.workflows import WorkflowRegistry
+
+    if not re.fullmatch(r'[a-fA-F0-9]{40}', str(revision)):
+        raise RuntimeError('workflow reconciliation requires an exact Git revision')
+    listing = _quiet_command(['git', '-C', str(root), '--no-replace-objects',
+                              'ls-tree', '-rz', '--full-tree', revision, '--', 'config/workflows'])
+    rows = [row for row in listing.split('\0') if row]
+    if not rows or len(rows) > 256:
+        raise RuntimeError('workflow Git inventory is empty or exceeds its bound')
+    result, total = {}, 0
+    for row in rows:
+        header, rel = row.split('\t', 1)
+        mode, kind, blob = header.split()
+        if mode not in {'100644', '100755'} or kind != 'blob' or not _managed_workflow(rel):
+            raise RuntimeError('workflow Git inventory contains an unsupported path')
+        size = int(_quiet_command(['git', '-C', str(root), '--no-replace-objects', 'cat-file', '-s', blob]))
+        total += size
+        if size <= 0 or size > 262144 or total > 4194304:
+            raise RuntimeError('workflow Git content exceeds its bound')
+        read = subprocess.run(['git', '-C', str(root), '--no-replace-objects', 'cat-file', 'blob', blob],
+                              env=_git_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=15, check=False)
+        if read.returncode or len(read.stdout) != size:
+            raise RuntimeError('workflow Git content could not be verified')
+        try:
+            value = json.loads(read.stdout.decode('utf-8'))
+            WorkflowRegistry._validate(value, rel)
+            if value['id'] != Path(rel).stem:
+                raise ValueError('workflow ID differs from its filename')
+        except (ValueError, UnicodeError, TypeError) as exc:
+            raise RuntimeError('workflow Git definition is invalid: ' + rel) from exc
+        result[rel] = hashlib.sha256(read.stdout).hexdigest()
+    return result
+
+
+def _workflow_reconciliation(source, root, revision, previous_manifest):
+    _require_maintenance(root)
+    if not (root / '.git').exists():
+        raise RuntimeError('workflow reconciliation requires accessible local Git baseline history')
+    if 'workflow_files' in previous_manifest or 'workflow_revision' in previous_manifest:
+        base = previous_manifest.get('workflow_revision')
+        known = _git_workflows(root, base)
+        if previous_manifest.get('workflow_files') != known:
+            raise RuntimeError('workflow source manifest differs from verified Git defaults')
+    else:
+        # Application-only updates deliberately leave configuration untouched.
+        # Their newer application revision cannot certify the old config baseline.
+        base = _quiet_command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+        known = _git_workflows(root, base)
+    _quiet_command(['git', '-C', str(root), '--no-replace-objects',
+                    'merge-base', '--is-ancestor', base, revision])
+    incoming = _git_workflows(root, revision)
+    directory = _target(source, 'config/workflows')
+    actual = {path.relative_to(source).as_posix() for path in directory.iterdir()}
+    if actual != set(incoming):
+        raise RuntimeError('incoming workflow inventory differs from exact Git revision')
+    for rel, sha in incoming.items():
+        if _workflow_hash(_target(source, rel)) != sha:
+            raise RuntimeError('incoming workflow differs from exact Git revision: ' + rel)
+    if set(known) - set(incoming):
+        raise RuntimeError('upstream workflow removal requires separate pack/reference reconciliation')
+    changes = {}
+    for rel, new in incoming.items():
+        dest = _target(root, rel)
+        current = _workflow_hash(dest) if dest.exists() else None
+        old = known.get(rel)
+        if old == new:
+            continue  # Preserve an upstream-unchanged local override or deletion.
+        if current != old:
+            raise RuntimeError('local workflow conflict blocks reconciliation: ' + rel)
+        changes[rel] = {'old_sha256': old, 'new_sha256': new}
+    return changes, {'workflow_revision': revision, 'workflow_files': incoming}
+
+
+def _workflow_recovery_bundle(backup):
+    """Keep the compatible interpreter after a temporary source checkout is gone."""
+    lock_source = Path(sys.modules[RuntimeSingletonLock.__module__].__file__)
+    contents = {'ULTRON_GET_LATEST_PYTHON.py': Path(__file__).read_bytes(),
+                'engine/runtime_lock.py': lock_source.read_bytes(), 'engine/__init__.py': b''}
+    hashes = {}
+    for rel, data in contents.items():
+        if len(data) > 262144:
+            raise RuntimeError('workflow recovery interpreter exceeds its bound')
+        path = _target(backup, 'workflow_recovery/' + rel)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        hashes[rel] = hashlib.sha256(data).hexdigest()
+    return hashes
+
+
 def recover_interrupted_update(root):
     root = Path(root).resolve()
     _require_maintenance(root)
@@ -474,10 +589,25 @@ def recover_interrupted_update(root):
     entries = journal.get('files')
     if not isinstance(entries, list):
         raise RuntimeError('invalid update recovery file list')
+    workflow_paths = journal.get('workflow_paths', [])
+    if (not isinstance(workflow_paths, list) or any(not _managed_workflow(x) for x in workflow_paths)
+            or len(workflow_paths) != len(set(workflow_paths))
+            or workflow_paths and journal.get('version') != 2
+            or set(workflow_paths) != {e.get('path') for e in entries
+                                      if str(e.get('path', '')).startswith('config/')}):
+        raise RuntimeError('invalid explicit workflow recovery scope')
+    if workflow_paths:
+        hashes = journal.get('workflow_recovery_hashes')
+        if not isinstance(hashes, dict) or set(hashes) != {
+                'ULTRON_GET_LATEST_PYTHON.py', 'engine/runtime_lock.py', 'engine/__init__.py'}:
+            raise RuntimeError('workflow recovery interpreter metadata is invalid')
+        for rel, sha in hashes.items():
+            if _workflow_hash(_target(backup, 'workflow_recovery/' + rel)) != sha:
+                raise RuntimeError('workflow recovery interpreter changed; retain startup fence')
     # Validate every recovery input and current file before changing anything.
     for entry in entries:
         rel = entry['path']
-        if excluded_relative(_relative(rel)):
+        if excluded_relative(_relative(rel)) and rel not in workflow_paths:
             raise RuntimeError('recovery journal targets preserved local state')
         dest = _target(root, rel)
         old = entry['old_sha256']
@@ -516,7 +646,7 @@ def recover_interrupted_update(root):
     return True
 
 
-def apply_update(source, root, *, revision, validator=None):
+def apply_update(source, root, *, revision, validator=None, reconcile_workflows=False):
     source = Path(source).resolve(); root = Path(root).resolve()
     _require_maintenance(root)
     marker = _target(root, 'data/update_transaction.json')
@@ -527,8 +657,16 @@ def apply_update(source, root, *, revision, validator=None):
     files = _application_files(source)
     manifest = _target(root, 'data/' + SOURCE_MANIFEST)
     baseline_manifest_sha = _digest(manifest) if manifest.exists() else None
+    previous_manifest = _read_object(manifest) if manifest.exists() else {}
     known = _verify_application_baseline(root, files)
     _assert_revision_order(root, revision)
+    workflow_changes, workflow_metadata = ({}, {key: previous_manifest[key]
+        for key in ('workflow_revision', 'workflow_files') if key in previous_manifest})
+    if reconcile_workflows:
+        workflow_changes, workflow_metadata = _workflow_reconciliation(source, root, revision, previous_manifest)
+        files.extend(workflow_changes)
+        known.update({rel: row['old_sha256'] for rel, row in workflow_changes.items()
+                      if row['old_sha256'] is not None})
     backup = _target(root, '_update_backups/' + uuid.uuid4().hex)
     backup.mkdir(parents=True)
     entries = []
@@ -547,6 +685,8 @@ def apply_update(source, root, *, revision, validator=None):
             incoming = _target(backup, 'new/' + rel); incoming.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source / rel, incoming)
             new_sha = _digest(incoming)
+            if rel in workflow_changes and new_sha != workflow_changes[rel]['new_sha256']:
+                raise RuntimeError('workflow source changed while staging: ' + rel)
         entries.append({'path': rel, 'old_sha256': old, 'new_sha256': new_sha})
     previous = _digest(manifest) if manifest.exists() else None
     if previous != baseline_manifest_sha:
@@ -555,10 +695,14 @@ def apply_update(source, root, *, revision, validator=None):
         shutil.copy2(manifest, backup / 'previous_manifest.json')
         if _digest(backup / 'previous_manifest.json') != previous:
             raise RuntimeError('source manifest changed while backing up')
-    next_manifest = {'revision': revision, 'files': {e['path']: e['new_sha256'] for e in entries if e['new_sha256'] is not None}}
+    next_manifest = {'revision': revision, 'files': {e['path']: e['new_sha256'] for e in entries
+                     if e['new_sha256'] is not None and e['path'] not in workflow_changes}, **workflow_metadata}
     next_sha = hashlib.sha256(json.dumps(next_manifest, indent=2).encode('utf-8')).hexdigest()
     journal = {'version': 1, 'revision': revision, 'backup': backup.relative_to(root).as_posix(),
                'previous_manifest_sha256': previous, 'new_manifest_sha256': next_sha, 'files': entries}
+    if workflow_changes:
+        journal.update(version=2, workflow_paths=sorted(workflow_changes),
+                       workflow_recovery_hashes=_workflow_recovery_bundle(backup))
     # The runtime rejects this marker even if a crash releases the OS lock.
     _atomic_json(marker, journal)
     try:
@@ -581,7 +725,10 @@ def apply_update(source, root, *, revision, validator=None):
     except Exception:
         recover_interrupted_update(root)
         raise
-    return {'revision': revision, 'files_updated': len(entries), 'backup': str(backup)}
+    return {'revision': revision, 'files_updated': len(entries), 'backup': str(backup),
+            'workflows_updated': len(workflow_changes),
+            'workflow_recovery_interpreter': str(backup / 'workflow_recovery/ULTRON_GET_LATEST_PYTHON.py')
+                if workflow_changes else None}
 
 
 def _assert_runtime_protocol(root):
@@ -613,6 +760,9 @@ def main():
     ap.add_argument('--root', default=None)
     ap.add_argument('--no-start', action='store_true', help='updates are always offline; retained for compatibility')
     ap.add_argument('--maintenance-protocol', choices=['1'], default='1')
+    ap.add_argument('--reconcile-workflows', action='store_true',
+                    help='explicit offline Git-verified workflow-only configuration reconciliation')
+    ap.add_argument('--recover-only', action='store_true', help='recover interrupted maintenance and exit without downloading')
     args = ap.parse_args()
     root = resolve_root(args.root)
     print('ULTRON - PYTHON GET LATEST / OFFLINE MAINTENANCE')
@@ -620,13 +770,16 @@ def main():
         if recover_interrupted_update(root):
             print('Interrupted update rolled back; inspect the preserved backup before retrying.')
             return
+        if args.recover_only:
+            print('No interrupted update marker; no update or download performed.')
+            return
         _assert_runtime_protocol(root)
         with tempfile.TemporaryDirectory(prefix='ultron-python-update-') as td:
             temp = Path(td); archive = temp / 'main.zip'; extract = temp / 'extract'; extract.mkdir()
             revision, _ = create_private_repo_archive(root, temp, archive)
             source = extract_archive(archive, extract)
             _assert_runtime_protocol(source)
-            result = apply_update(source, root, revision=revision)
+            result = apply_update(source, root, revision=revision, reconcile_workflows=args.reconcile_workflows)
         print('Offline update validated:', result['revision'])
     print('Runtime remains stopped. Review preserved local config and source compatibility before an explicit start.')
 
