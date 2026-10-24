@@ -11,7 +11,7 @@ import socket
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .price_marketing_enquiries import EnquiryConflict, EnquiryError, EnquiryStore, _text
 
@@ -73,6 +73,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> WebsiteServer:
         raise ValueError("port must be an integer between 0 and 65535")
     assets = {}
     for name, kind in (("index.html", "text/html"), ("privacy.html", "text/html"),
+                       ("websites.html", "text/html"), ("ai-workflows.html", "text/html"),
                        ("app.js", "text/javascript"), ("styles.css", "text/css")):
         path = ASSETS / name
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
@@ -123,8 +124,15 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> WebsiteServer:
             if not self.allowed():
                 return
             parsed = urlsplit(self.path)
-            if parsed.scheme or parsed.netloc or parsed.query:
+            if parsed.scheme or parsed.netloc:
                 return self.error(404, "Page not found.")
+            if parsed.query:
+                # Only non-personal service selection is supported on the home
+                # page. Queries never authorize processing or customer contact.
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if (parsed.path not in {"/", "/index.html"} or set(query) != {"service"}
+                        or query["service"] not in (["website"], ["ai"], ["combined"])):
+                    return self.error(404, "Page not found.")
             if parsed.path in assets:
                 return self.reply(200, *assets[parsed.path])
             if parsed.path == "/api/capture-status":

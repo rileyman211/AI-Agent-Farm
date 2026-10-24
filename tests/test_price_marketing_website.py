@@ -6,12 +6,14 @@ import tempfile
 import threading
 import unittest
 import uuid
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 from unittest.mock import patch
 
 from engine.price_marketing_enquiries import EnquiryStore
 from engine.price_marketing_review import create_server as review_server
-from engine.price_marketing_website import create_server
+from engine.price_marketing_website import ASSETS, create_server
 
 
 def sample(**changes):
@@ -64,7 +66,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn(b"WEBSITES &amp; AI BUSINESS SOLUTIONS", raw)
         self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
         self.assertEqual(headers['Cache-Control'], 'no-store')
-        for path in ('/index.html','/styles.css','/app.js','/privacy.html','/api/capture-status'):
+        for path in ('/index.html','/websites.html','/ai-workflows.html','/styles.css','/app.js','/privacy.html','/api/capture-status'):
             self.assertEqual(self.request(path=path)[0],200)
         for path in ('/README.md','/../config/agents.json','/%2e%2e/config/agents.json','/api/enquiries','/api/enquiries/1','/review.js','/data/capture.sqlite3'):
             self.assertEqual(self.request(path=path)[0],404)
@@ -175,6 +177,40 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(self.request('DELETE','/api/enquiries')[0],405)
         with self.assertRaises(OSError):
             create_server(self.path,self.server.server_port)
+
+    def test_service_selection_queries_only_open_home_and_never_change_records(self):
+        for path in ('/?service=website','/index.html?service=ai','/index.html?service=combined'):
+            self.assertEqual(self.request(path=path)[0],200)
+        for path in ('/index.html?service=','/index.html?service=unknown','/index.html?service=ai&service=website',
+                     '/index.html?service=ai&owner=Other','/websites.html?service=ai',
+                     '/api/capture-status?service=ai','/api/enquiries?service=ai'):
+            self.assertEqual(self.request(path=path)[0],404)
+        self.assertEqual(EnquiryStore(self.path).queue(),[])
+
+    def test_internal_navigation_assets_and_fragment_destinations_resolve(self):
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__();self.ids=set();self.links=[]
+            def handle_starttag(self,tag,attrs):
+                values=dict(attrs)
+                if values.get('id'):
+                    self.ids.add(values['id'])
+                for field in ('href','src'):
+                    if field in values:
+                        self.links.append(values[field])
+        pages={}
+        for name in ('index.html','websites.html','ai-workflows.html','privacy.html'):
+            parsed=Links();parsed.feed((ASSETS/name).read_text());pages[name]=parsed
+        for name,page in pages.items():
+            for link in page.links:
+                target=urlsplit(link)
+                if target.scheme or target.netloc:
+                    continue
+                path=target.path or name
+                with self.subTest(page=name,link=link):
+                    self.assertEqual(self.request(path='/'+path+('?' + target.query if target.query else ''))[0],200)
+                    if target.fragment:
+                        self.assertIn(target.fragment,pages[path].ids)
 
 
 if __name__=='__main__':

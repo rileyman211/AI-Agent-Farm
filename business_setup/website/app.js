@@ -16,6 +16,16 @@
   // same ID and body. No automatic retries, model calls, or customer messages.
   let available = false, pending = null, busy = false, saved = false, attempts = 0;
 
+  // Service-page links carry an allowlisted interest only, never contact data.
+  const serviceChoices = new Map([
+    ['website', 'Website build or improvement'], ['ai', 'AI workflow pilot'],
+    ['combined', 'Website + AI workflow']
+  ]);
+  const serviceParams = new URLSearchParams(location.search);
+  if (serviceParams.getAll('service').length === 1 && serviceChoices.has(serviceParams.get('service'))) {
+    interest.value = serviceChoices.get(serviceParams.get('service'));
+  }
+
   document.querySelectorAll('[data-interest]').forEach(link => {
     link.addEventListener('click', () => {
       if (!fieldsBox.disabled) interest.value = link.getAttribute('data-interest');

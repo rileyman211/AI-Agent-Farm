@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution implemented and verified local website capture using fictional input. No real inference, live client action or separate scheduler execution is established by these checks."
+    "execution_note": "This execution implemented and verified local service pages and enquiry handoff using fictional inputs. No real inference, publication, customer action or separate scheduler execution is established."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -25,7 +25,7 @@
   "current_workflow": {
     "id": "website_capture",
     "title": "AI Solutions website to durable owner review",
-    "status": "IN_PROGRESS",
+    "status": "BLOCKED",
     "goal": "Transform the existing local Price Marketing website toward AI/website service offers and replace the email-draft-only enquiry handoff with tested capture into the durable owner-review pipeline. Preserve live publication and model/client acceptance as separate gates.",
     "milestones": [
       {
@@ -41,8 +41,16 @@
       },
       {
         "id": "service_detail_and_launch_readiness",
-        "status": "PENDING",
-        "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization."
+        "status": "LOCAL_BROWSER_VERIFIED",
+        "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization.",
+        "verified_now": "Two service pages and the service-to-enquiry-to-owner-disposition route passed 14 Python tests and 18 browser checks using fictional inputs. Publication route map prepared; selected-environment implementation/live acceptance remains blocked.",
+        "evidence": [
+          "business_setup/verification/website-services-local.json",
+          "business_setup/website/websites.html",
+          "business_setup/website/ai-workflows.html",
+          "business_setup/website/README.md",
+          "tests/price_marketing_service_pages_browser.py"
+        ]
       },
       {
         "id": "public_live_acceptance",
@@ -54,7 +62,7 @@
       {
         "id": "public_destination",
         "status": "OPEN",
-        "detail": "Public hosting/domain and destination ownership/access are not selected and verified; no public publication authorized by this checkpoint.",
+        "detail": "Riley must identify the intended public site/domain and ownership/access must be verified; public deployment requires applicable specific authorization.",
         "blocks": [
           "public_live_acceptance"
         ]
@@ -62,7 +70,7 @@
       {
         "id": "production_capture_controls",
         "status": "OPEN",
-        "detail": "Hosted durable storage/backups, production owner authentication, abuse controls and reviewed retention/deletion policy.",
+        "detail": "Implement and verify selected-environment HTTPS intake, durable hosted storage/backups, production owner authentication, public abuse controls and reviewed retention/deletion. The loopback preview cannot substitute.",
         "blocks": [
           "public_live_acceptance"
         ]
@@ -70,34 +78,46 @@
       {
         "id": "live_destination_handoff",
         "status": "OPEN",
-        "detail": "Selected real CRM/destination account access and actual public enquiry receipt/handoff verification.",
+        "detail": "Select and verify the real destination/CRM account, permitted fields/actions and named owner; test actual public enquiry receipts, duplicate/outage recovery and review handoff.",
+        "blocks": [
+          "public_live_acceptance"
+        ]
+      },
+      {
+        "id": "public_content_offer_readiness",
+        "status": "OPEN",
+        "detail": "Confirm owner-approved content, contact/privacy details and current marketing offer/checkout/fulfilment readiness before publication.",
         "blocks": [
           "public_live_acceptance"
         ]
       }
     ],
-    "next_action": "Stay on website_capture. Add service-detail pages and local enquiry-path acceptance; prepare launch handoff without publishing or inventing prices/results.",
+    "next_action": "Keep public launch BLOCKED pending the named destination/account/production acceptance gates. All current local website milestones are verified; proceed with one independent sales workflow next.",
     "evidence": [
       "business_setup/verification/website-capture-local.json",
       "business_setup/website/README.md",
-      "engine/price_marketing_website.py"
+      "engine/price_marketing_website.py",
+      "business_setup/verification/website-services-local.json"
     ],
     "local_acceptance": {
-      "status": "LOCAL_CAPTURE_VERIFIED",
-      "python_tests_this_execution": 25,
-      "browser_checks_this_execution": 10,
-      "report": "business_setup/verification/website-capture-local.json"
-    }
+      "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
+      "python_tests_this_execution": 14,
+      "browser_checks_this_execution": 18,
+      "report": "business_setup/verification/website-services-local.json",
+      "prior_capture_report": "business_setup/verification/website-capture-local.json"
+    },
+    "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
   },
   "queued_stages": [
     {
       "id": "website_capture",
-      "status": "ACTIVE",
+      "status": "BLOCKED_LIVE_ACCEPTANCE",
       "dependency_note": "Local website/capture preparation can proceed while real-model and client-system acceptance of the first workflow remain blocked."
     },
     {
       "id": "sales",
-      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+      "status": "READY_INDEPENDENT",
+      "dependency_note": "Existing local owner-review records and dispositions are verified. Local sales-record implementation can proceed while website/provider/live-client gates remain open."
     },
     {
       "id": "onboarding",
@@ -109,48 +129,43 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-website-capture-20261024",
+    "owner": "price-ai-service-pages-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T16:30:33.309405+00:00",
-    "lease_expires_at_utc": "2026-10-24T17:20:33.309405+00:00",
+    "started_at_utc": "2026-10-24T17:27:14.205689+00:00",
+    "lease_expires_at_utc": "2026-10-24T18:17:14.205689+00:00",
     "owned_paths": [
-      "engine/price_marketing_website.py",
-      "tools/price_marketing_website.py",
       "business_setup/website/",
-      "tests/test_price_marketing_website.py",
-      "tests/price_marketing_website_browser.py",
-      "business_setup/verification/website-capture-local.json",
-      "business_setup/ai_workflow_progress.json",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.js"
-    ],
-    "scope": "One connected website_capture workflow; local-only website-to-durable-review bridge.",
-    "completed_at_utc": "2026-10-24T16:38:37.435786+00:00"
-  },
-  "last_execution": {
-    "completed_at_utc": "2026-10-24T16:38:37.435786+00:00",
-    "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_WEBSITE_CAPTURE_VERIFIED",
-    "changed_files": [
       "engine/price_marketing_website.py",
-      "tools/price_marketing_website.py",
-      "business_setup/website/index.html",
-      "business_setup/website/app.js",
-      "business_setup/website/styles.css",
-      "business_setup/website/privacy.html",
-      "business_setup/website/README.md",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.js",
       "tests/test_price_marketing_website.py",
-      "tests/price_marketing_website_browser.py",
-      "business_setup/verification/website-capture-local.json",
+      "tests/price_marketing_service_pages_browser.py",
+      "business_setup/verification/website-services-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 25,
-    "browser_checks_passed": 10,
-    "verification_report": "business_setup/verification/website-capture-local.json",
-    "milestone": "website_capture / positioning_and_capture LOCAL_BROWSER_VERIFIED",
-    "next_action": "Stay on website_capture. Add service-detail pages and local enquiry-path acceptance; prepare launch handoff without publishing or inventing prices/results.",
+    "scope": "One website_capture workflow: service detail, explicit enquiry handoff, local QA and publication handoff.",
+    "completed_at_utc": "2026-10-24T17:34:15.667883+00:00"
+  },
+  "last_execution": {
+    "completed_at_utc": "2026-10-24T17:34:15.667883+00:00",
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "status": "LOCAL_SERVICE_JOURNEY_VERIFIED_PUBLIC_ACCEPTANCE_BLOCKED",
+    "changed_files": [
+      "engine/price_marketing_website.py",
+      "business_setup/website/index.html",
+      "business_setup/website/websites.html",
+      "business_setup/website/ai-workflows.html",
+      "business_setup/website/app.js",
+      "business_setup/website/styles.css",
+      "business_setup/website/README.md",
+      "tests/test_price_marketing_website.py",
+      "tests/price_marketing_service_pages_browser.py",
+      "business_setup/verification/website-services-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "tests_passed": 14,
+    "browser_checks_passed": 18,
+    "verification_report": "business_setup/verification/website-services-local.json",
+    "milestone": "website_capture / service_detail_and_launch_readiness LOCAL_BROWSER_VERIFIED",
+    "next_action": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -162,7 +177,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "e1de914820a6ee7b5720ab7b38ac381f5eb93719"
+    "last_verified_parent_commit": "b196f83ff08c6b262abba7886431cae24930416d"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -325,7 +340,7 @@
     "website_capture": {
       "id": "website_capture",
       "title": "AI Solutions website to durable owner review",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "goal": "Transform the existing local Price Marketing website toward AI/website service offers and replace the email-draft-only enquiry handoff with tested capture into the durable owner-review pipeline. Preserve live publication and model/client acceptance as separate gates.",
       "milestones": [
         {
@@ -341,8 +356,16 @@
         },
         {
           "id": "service_detail_and_launch_readiness",
-          "status": "PENDING",
-          "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization."
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization.",
+          "verified_now": "Two service pages and the service-to-enquiry-to-owner-disposition route passed 14 Python tests and 18 browser checks using fictional inputs. Publication route map prepared; selected-environment implementation/live acceptance remains blocked.",
+          "evidence": [
+            "business_setup/verification/website-services-local.json",
+            "business_setup/website/websites.html",
+            "business_setup/website/ai-workflows.html",
+            "business_setup/website/README.md",
+            "tests/price_marketing_service_pages_browser.py"
+          ]
         },
         {
           "id": "public_live_acceptance",
@@ -354,7 +377,7 @@
         {
           "id": "public_destination",
           "status": "OPEN",
-          "detail": "Public hosting/domain and destination ownership/access are not selected and verified; no public publication authorized by this checkpoint.",
+          "detail": "Riley must identify the intended public site/domain and ownership/access must be verified; public deployment requires applicable specific authorization.",
           "blocks": [
             "public_live_acceptance"
           ]
@@ -362,7 +385,7 @@
         {
           "id": "production_capture_controls",
           "status": "OPEN",
-          "detail": "Hosted durable storage/backups, production owner authentication, abuse controls and reviewed retention/deletion policy.",
+          "detail": "Implement and verify selected-environment HTTPS intake, durable hosted storage/backups, production owner authentication, public abuse controls and reviewed retention/deletion. The loopback preview cannot substitute.",
           "blocks": [
             "public_live_acceptance"
           ]
@@ -370,34 +393,45 @@
         {
           "id": "live_destination_handoff",
           "status": "OPEN",
-          "detail": "Selected real CRM/destination account access and actual public enquiry receipt/handoff verification.",
+          "detail": "Select and verify the real destination/CRM account, permitted fields/actions and named owner; test actual public enquiry receipts, duplicate/outage recovery and review handoff.",
+          "blocks": [
+            "public_live_acceptance"
+          ]
+        },
+        {
+          "id": "public_content_offer_readiness",
+          "status": "OPEN",
+          "detail": "Confirm owner-approved content, contact/privacy details and current marketing offer/checkout/fulfilment readiness before publication.",
           "blocks": [
             "public_live_acceptance"
           ]
         }
       ],
-      "next_action": "Stay on website_capture. Add service-detail pages and local enquiry-path acceptance; prepare launch handoff without publishing or inventing prices/results.",
+      "next_action": "Keep public launch BLOCKED pending the named destination/account/production acceptance gates. All current local website milestones are verified; proceed with one independent sales workflow next.",
       "evidence": [
         "business_setup/verification/website-capture-local.json",
         "business_setup/website/README.md",
-        "engine/price_marketing_website.py"
+        "engine/price_marketing_website.py",
+        "business_setup/verification/website-services-local.json"
       ],
       "local_acceptance": {
-        "status": "LOCAL_CAPTURE_VERIFIED",
-        "python_tests_this_execution": 25,
-        "browser_checks_this_execution": 10,
-        "report": "business_setup/verification/website-capture-local.json"
-      }
+        "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
+        "python_tests_this_execution": 14,
+        "browser_checks_this_execution": 18,
+        "report": "business_setup/verification/website-services-local.json",
+        "prior_capture_report": "business_setup/verification/website-capture-local.json"
+      },
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
     }
   },
   "business_transition": {
     "positioning_and_offers": {
-      "status": "LOCAL_WEBSITE_DRAFT_IMPLEMENTED",
-      "change": "AI workflow pilots and business websites lead the site; custom pricing and buyer/industry validation remain open."
+      "status": "LOCAL_SERVICE_PAGES_IMPLEMENTED_FOR_REVIEW",
+      "change": "Website and AI pilot scope, acceptance, inputs and maintenance descriptions are implemented; no final AI price, permanent niche or buyer demand is established."
     },
     "own_website_and_capture": {
-      "status": "LOCAL_CAPTURE_VERIFIED",
-      "change": "Actual local form-to-record-to-owner-review handoff tested. Offer detail pages remain next.",
+      "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
+      "change": "Homepage and two service pages lead to a preselected enquiry, durable record and private owner review. Concrete publication handoff prepared.",
       "live_status": "BLOCKED_NOT_PUBLISHED"
     },
     "client_website_service": {
@@ -411,12 +445,18 @@
     },
     "sales": {
       "status": "PREPARATION_ONLY",
-      "next": "Connect discovery/opportunity ownership/proposal/payment/intake records; no verified AI sale."
+      "next": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing."
     },
     "onboarding_delivery_support": {
       "status": "PREPARATION_ONLY",
       "evidence": "business_setup/client_operations/",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED"
     }
+  },
+  "next_workflow": {
+    "id": "sales",
+    "status": "READY_INDEPENDENT",
+    "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
+    "next_action": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing."
   }
 }
