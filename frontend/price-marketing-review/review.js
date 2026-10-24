@@ -7,7 +7,7 @@
   let token = '', records = [], selected = null, needsReload = false, saving = false, loadingDetail = false, detailRequest = 0;
   let control = null, controlNeedsReload = false, recoveryRun = null;
   let salesRecord = null, salesEnquiryId = null, salesNeedsReload = false;
-  let readinessPanel = null;
+  let readinessPanel = null, onboardingPanel = null;
   let discoveryBundle = null, discoveryEnquiryId = null, discoveryNeedsReload = false, discoveryDirty = false, viewedDraft = null, draftRequest = 0;
   const discoveryTextFields = ['problem','current_process','strengths','desired_outcome','baseline','systems_permissions','decision_budget_timing','unknowns','support_handoff'];
   const discoveryListFields = ['deliverables','exclusions','acceptance','client_inputs'];
@@ -47,6 +47,7 @@
     $('copy-proposal').disabled = !viewedDraft || viewedDraft.stale || saving || loadingDetail;
     $('proposal-history').disabled = saving || loadingDetail || !discoveryBundle?.draft_history.length;
     readinessPanel?.sync();
+    onboardingPanel?.sync();
   }
   function recoveryChoice() { const retry = $('recovery-decision').value === 'AUTHORIZE_RETRY'; $('recovery-attestation-label').hidden = !retry; $('recovery-attestation').required = retry; }
   async function loadControl(keepDraft = false) {
@@ -121,6 +122,7 @@
     }));
     renderDiscovery(data, keepDraft);
     readinessPanel?.render(data, keepDraft);
+    onboardingPanel?.render(data, keepDraft);
   }
   function evidenceChoice() {
     const recorded = $('disc-evidence_kind').value === 'OPERATOR_NOTES';
@@ -365,6 +367,10 @@
     finally { saving = false; busy(); }
   });
   readinessPanel = window.PriceReadiness({request,notice,
+    getContext:()=>({record:selected,opportunity:salesRecord,busy:saving||loadingDetail,requireReload:needsReload||salesNeedsReload||discoveryNeedsReload}),
+    setSaving:value=>{saving=value;busy();},
+    refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});
+  onboardingPanel = window.PriceOnboarding({request,notice,
     getContext:()=>({record:selected,opportunity:salesRecord,busy:saving||loadingDetail,requireReload:needsReload||salesNeedsReload||discoveryNeedsReload}),
     setSaving:value=>{saving=value;busy();},
     refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});

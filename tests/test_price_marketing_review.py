@@ -83,7 +83,7 @@ class OwnerReviewTests(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertNotIn(self.server.session_token.encode(), body)
         self.assertNotIn(b"alex@example.com", body)
-        for asset in ("/review.js", "/readiness.js", "/review.css"):
+        for asset in ("/review.js", "/readiness.js", "/onboarding.js", "/review.css"):
             self.assertEqual(self.request(path=asset, auth=False)[0], 200)
 
     def test_api_requires_token_and_local_host(self):
@@ -399,6 +399,59 @@ class OwnerReviewTests(unittest.TestCase):
             status,_,raw=self.request('POST','/api/opportunities/1/readiness',body=self.readiness_values(draft))
         self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw);self.assertNotIn(b'"saved": true',raw)
         self.assertIsNone(json.loads(self.request(path='/api/opportunities/1')[2])['sales_readiness']['latest'])
+
+    def project_values(self):
+        draft=self.readiness_ready()
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body=self.readiness_values(draft))[0],200)
+        bundle=json.loads(self.request(path='/api/opportunities/1')[2])['delivery_project'];basis=bundle['basis']
+        return dict(expected_revision=0,expected_opportunity_version=1,expected_enquiry_version=2,
+            readiness_id=basis['readiness_id'],readiness_sha256=basis['readiness_sha256'],proposal_id=basis['proposal_id'],
+            proposal_sha256=basis['proposal_sha256'],owner='Riley',plan=bundle['template'])
+
+    def test_project_http_save_replay_snapshot_and_parent_bundle_keep_delivery_blocked(self):
+        value=self.project_values();status,_,raw=self.request('POST','/api/opportunities/1/project',body=value)
+        self.assertEqual(status,200);result=json.loads(raw);self.assertFalse(result['delivery_started'])
+        row=result['project'];self.assertFalse(row['can_start_delivery']);self.assertFalse(row['client_acceptance_verified'])
+        self.assertTrue(json.loads(self.request('POST','/api/opportunities/1/project',body=value)[2])['duplicate'])
+        fetched=json.loads(self.request(path='/api/project-revisions/'+str(row['id']))[2])['revision']
+        self.assertEqual(fetched['plan'],row['plan']);self.assertEqual(fetched['proposal_sha256'],value['proposal_sha256'])
+        bundle=json.loads(self.request(path='/api/enquiries/1')[2])['delivery_project']
+        self.assertEqual(bundle['latest']['project_id'],row['project_id']);self.assertEqual(len(bundle['history']),1)
+
+    def test_project_private_routes_require_origin_auth_and_reject_start_flags(self):
+        value=self.project_values()
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body=value,auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body=value,headers={'Origin':None})[0],403)
+        self.assertEqual(self.request(path='/api/project-revisions/1',auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body={**value,'start':True})[0],400)
+        value['plan']['payment_verified']=True
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body=value)[0],400)
+        self.assertEqual(self.request('POST','/api/opportunities/1/start-delivery',body={})[0],404)
+        self.assertEqual(self.request('POST','/api/project-revisions/1/release',body={})[0],404)
+
+    def test_project_stale_context_and_conflicting_revisions_return_409(self):
+        value=self.project_values();wrong={**value,'readiness_sha256':'0'*64}
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body=wrong)[0],409)
+        self.request('POST','/api/opportunities/1/project',body=value)
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body={**value,'owner':'Other'})[0],409)
+        self.store.review(1,expected_version=2,disposition='CLOSED',owner='Riley',note='Fictional hold.')
+        row=json.loads(self.request(path='/api/project-revisions/1')[2])['revision']
+        self.assertTrue(row['stale']);self.assertFalse(row['can_start_delivery'])
+        self.assertEqual(self.request('POST','/api/opportunities/1/project',body={**value,'expected_revision':1})[0],409)
+
+    def test_project_database_outage_has_no_false_save_or_private_error_detail(self):
+        from engine.price_marketing_onboarding import OnboardingStore
+        value=self.project_values()
+        with patch.object(OnboardingStore,'save',side_effect=sqlite3.OperationalError('Private path')):
+            status,_,raw=self.request('POST','/api/opportunities/1/project',body=value)
+        self.assertEqual(status,503);self.assertNotIn(b'Private path',raw);self.assertNotIn(b'"saved": true',raw)
+        self.assertIsNone(json.loads(self.request(path='/api/enquiries/1')[2])['delivery_project']['latest'])
+
+    def test_project_missing_readiness_and_unknown_snapshot_are_visible(self):
+        self.discovery_ready()
+        bundle=json.loads(self.request(path='/api/opportunities/1')[2])['delivery_project']
+        self.assertIsNone(bundle['basis']);self.assertFalse(bundle['live_start_enabled'])
+        self.assertEqual(self.request(path='/api/project-revisions/999')[0],404)
 
 
 if __name__ == "__main__":

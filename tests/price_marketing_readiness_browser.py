@@ -110,7 +110,7 @@ def main():
                     expect(page.locator('#readiness-check-state')).to_contain_text('gates remain blocked')
                     assert len(readiness.bundle(1)['check_history'])==before+1
                     checks['interrupted_check_remains_visible_until_explicit_new_check']=True
-                    page.locator('.readiness-gates').screenshot(path=str(artifacts/'desktop-gates.png'))
+                    page.locator('#readiness-card .readiness-gates').screenshot(path=str(artifacts/'desktop-gates.png'))
 
                     page.locator('#readiness-unresolved').fill('Preserve this internal issue while reloading.')
                     store.review(1,expected_version=2,disposition='NEEDS_INFORMATION',owner='Other reviewer',note='Fictional source changed.')
@@ -129,7 +129,7 @@ def main():
                     phone=phone_context.new_page();phone.goto(server.session_url)
                     expect(phone.locator('#readiness-summary')).to_contain_text('Readiness revision 3')
                     assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                    phone.locator('.readiness-gates').screenshot(path=str(artifacts/'mobile-gates.png'))
+                    phone.locator('#readiness-card .readiness-gates').screenshot(path=str(artifacts/'mobile-gates.png'))
                     phone.locator('#readiness-form details').first.locator('summary').click()
                     expect(phone.locator('#ready-setup_fee_cents')).to_have_value('123.45')
                     phone.locator('#readiness-form').screenshot(path=str(artifacts/'mobile-form.png'))

@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution verified local sales readiness with fictional records and strictly simulated evidence. No live signature/payment/intake/client acceptance or separate scheduler execution is established."
+    "execution_note": "This execution verified local onboarding/delivery preparation with fictional records and strictly attributed simulated QA reports. No actual client production, commercial evidence, AI inference, acceptance or separate scheduler execution is established."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -23,99 +23,69 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "sales",
-    "title": "Reviewed enquiry through accountable sales preparation",
+    "id": "onboarding",
+    "title": "Reusable website and AI client-delivery preparation",
     "status": "BLOCKED",
-    "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
+    "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
+    "next_action": "Keep onboarding BLOCKED for actual client production and acceptance. Local reusable preparation is verified. Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
     "milestones": [
       {
-        "id": "opportunity_handoff",
+        "id": "draft_delivery_handoff",
         "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "An explicit owner action on a current READY_FOR_DISCOVERY enquiry creates one durable linked opportunity with owner, due date and next action; replay/restart/concurrency preserve one record and audit history. Holds and stale review prevent unsafe advancement.",
-        "verified_now": "14 core and 19 HTTP/review tests plus 9 sales and 11 owner-review browser checks passed. Fictional local records only; no real buyer interaction, provider inference, payment or sale.",
+        "acceptance": "Durable revisioned draft project binds exact proposal/readiness, responsibilities, bounded deliverables/acceptance, training and support; stale context stays held, restart and duplicate recovery preserve records.",
+        "verified_now": "16 onboarding and 34 private HTTP/review tests; 9 onboarding, 9 readiness, 8 discovery and 11 owner/recovery browser checks. Fictional local records only.",
         "evidence": [
-          "business_setup/verification/sales-handoff-local.json",
-          "engine/price_marketing_opportunities.py",
-          "tests/test_price_marketing_opportunities.py",
-          "tests/price_marketing_opportunities_browser.py"
+          "business_setup/verification/onboarding-local.json",
+          "engine/price_marketing_onboarding.py",
+          "tests/test_price_marketing_onboarding.py",
+          "tests/price_marketing_onboarding_browser.py"
         ]
       },
       {
-        "id": "discovery_and_proposal_evidence",
-        "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts.",
-        "verified_now": "14 discovery tests and 24 private HTTP/review tests passed, with 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Fictional input and simulated faults only; draft generation is deterministic and no live conversation, price, approval or sale is verified.",
-        "live_discovery_evidence": "NOT_INDEPENDENTLY_VERIFIED",
-        "proposal_approval": "NOT_APPROVED",
+        "id": "delivery_qa_handover",
+        "status": "LOCAL_PREPARATION_BROWSER_VERIFIED",
+        "acceptance": "Record scoped test evidence, client acceptance and training/support handover separately; tests cannot assert live agreement, payment, acceptance or launch.",
+        "verified_now": "Scoped website/AI QA reporting and training/support/maintenance/offboarding preparation persist with immutable history and explicit unverified attribution. No actual client QA, acceptance or training occurred.",
         "evidence": [
-          "business_setup/verification/sales-discovery-local.json",
-          "engine/price_marketing_discovery.py",
-          "tests/test_price_marketing_discovery.py",
-          "tests/price_marketing_discovery_browser.py"
+          "business_setup/verification/onboarding-local.json",
+          "business_setup/client_operations/connected-onboarding.md"
         ]
       },
       {
-        "id": "payment_and_intake_handoff",
-        "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value.",
-        "verified_now": "14 readiness and 29 private HTTP/review tests passed, plus 9 readiness, 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Actual local persistence and labeled fixture observations only. Live observation adapters and release remain blocked pending selected systems/access.",
-        "live_agreement": "NOT_VERIFIED",
-        "live_payment": "NOT_VERIFIED",
-        "live_intake": "NOT_VERIFIED",
-        "live_release": "NOT_IMPLEMENTED_OR_AUTHORIZED",
-        "evidence": [
-          "business_setup/verification/sales-readiness-local.json",
-          "engine/price_marketing_readiness.py",
-          "tests/test_price_marketing_readiness.py",
-          "tests/price_marketing_readiness_browser.py"
-        ]
-      },
-      {
-        "id": "commercial_acceptance",
+        "id": "live_client_start",
         "status": "BLOCKED",
-        "acceptance": "Actual permitted buyer interaction, agreed scope/price, applicable agreement and observed payment/intake evidence are verified separately."
+        "acceptance": "Actual agreed scope/price, independently verified prerequisites, minimum account permissions and applicable delivery authorization are required."
       }
     ],
+    "blocked_scope": "LIVE_CLIENT_START_AND_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "real_commercial_evidence",
+        "id": "actual_client_start_requirements",
         "status": "OPEN",
-        "detail": "No verified AI buyer discovery, approved AI price, signed scope, observed payment or client acceptance is supplied. Outgoing contact and financial actions remain unauthorized.",
+        "detail": "Actual buyer and final approved scope, price, required agreement/payment/intake evidence, selected evidence systems and verified permitted account access. Verified client facts/material rights, allowed data/actions, minimum account invitations and applicable delivery authorization before client-specific production.",
         "blocks": [
-          "commercial_acceptance"
+          "live_client_start"
         ]
       },
       {
-        "id": "selected_live_evidence_systems",
+        "id": "actual_client_delivery_acceptance",
         "status": "OPEN",
-        "detail": "Selected agreement/payment/intake systems, verified account access and permitted read-only observations; implement those specific live adapters and validate actual receipts, refunds and bindings.",
+        "detail": "Agreed real website/AI delivery and provider/destination QA, client acceptance, training/handover, support terms, release authorization and separately measured outcomes.",
         "blocks": [
-          "commercial_acceptance"
-        ]
-      },
-      {
-        "id": "actual_intake_and_release",
-        "status": "OPEN",
-        "detail": "Actual completed intake, rights/data/access evidence, applicable delivery authorization and real provider/system/client acceptance.",
-        "blocks": [
-          "commercial_acceptance"
+          "live_client_start"
         ]
       }
     ],
-    "next_action": "Keep sales BLOCKED for the precise live commercial/evidence/start requirements. Local preparation milestones are verified; proceed with one independent onboarding/reusable-delivery workflow next.",
     "evidence": [
-      "business_setup/verification/sales-handoff-local.json",
-      "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-discovery-local.json",
-      "business_setup/verification/sales-readiness-local.json"
+      "business_setup/verification/onboarding-local.json",
+      "business_setup/client_operations/connected-onboarding.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "python_tests_this_execution": 43,
+      "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
+      "python_tests_this_execution": 50,
       "browser_checks_this_execution": 37,
-      "report": "business_setup/verification/sales-readiness-local.json"
-    },
-    "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+      "report": "business_setup/verification/onboarding-local.json"
+    }
   },
   "queued_stages": [
     {
@@ -130,56 +100,59 @@
     },
     {
       "id": "onboarding",
-      "status": "READY_INDEPENDENT",
-      "dependency_note": "Local proposal/readiness preparation exists. Reusable draft delivery-process implementation is independent of missing real-client commercial evidence; actual client production remains blocked."
+      "status": "BLOCKED_LIVE_CLIENT_START",
+      "dependency_note": "Draft project/QA/handover preparation verified locally; real-client commercial, access, authorization, delivery and acceptance gates remain open."
     },
     {
       "id": "support",
-      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+      "status": "READY_INDEPENDENT",
+      "dependency_note": "Reusable support record preparation can proceed against local draft projects; actual SLA, incidents, live control and measured results need separate evidence."
     }
   ],
   "active_session": {
-    "owner": "price-ai-sales-readiness-20261024",
+    "owner": "price-ai-onboarding-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T22:29:25.020797+00:00",
-    "lease_expires_at_utc": "2026-10-24T23:24:25.020797+00:00",
+    "started_at_utc": "2026-10-24T23:29:25.727842+00:00",
+    "lease_expires_at_utc": "2026-10-25T00:24:25.727842+00:00",
+    "scope": "One onboarding workflow: proposal/readiness-bound draft delivery handoff; no actual client production.",
     "owned_paths": [
-      "engine/price_marketing_readiness.py",
+      "engine/price_marketing_onboarding.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/",
-      "tests/test_price_marketing_readiness.py",
+      "tests/test_price_marketing_onboarding.py",
       "tests/test_price_marketing_review.py",
-      "tests/price_marketing_readiness_browser.py",
-      "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-readiness-local.json",
-      "business_setup/ai_workflow_progress.json"
+      "tests/price_marketing_onboarding_browser.py",
+      "business_setup/client_operations/connected-onboarding.md",
+      "business_setup/verification/onboarding-local.json",
+      "business_setup/ai_workflow_progress.json",
+      "tests/price_marketing_readiness_browser.py"
     ],
-    "scope": "One sales workflow: proposal-bound local agreement/payment/intake readiness and strictly attributed evidence checks.",
-    "completed_at_utc": "2026-10-24T22:43:49.602536+00:00"
+    "completed_at_utc": "2026-10-24T23:39:09.955838+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T22:43:49.602536+00:00",
+    "completed_at_utc": "2026-10-24T23:39:09.955838+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+    "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_readiness.py",
+      "engine/price_marketing_onboarding.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.css",
       "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/readiness.js",
-      "tests/test_price_marketing_readiness.py",
+      "frontend/price-marketing-review/onboarding.js",
+      "tests/test_price_marketing_onboarding.py",
       "tests/test_price_marketing_review.py",
+      "tests/price_marketing_onboarding_browser.py",
       "tests/price_marketing_readiness_browser.py",
-      "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-readiness-local.json",
+      "business_setup/client_operations/connected-onboarding.md",
+      "business_setup/verification/onboarding-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 43,
+    "tests_passed": 50,
     "browser_checks_passed": 37,
-    "verification_report": "business_setup/verification/sales-readiness-local.json",
-    "milestone": "sales / payment_and_intake_handoff LOCAL_BROWSER_VERIFIED; sales BLOCKED_LIVE_ACCEPTANCE",
-    "next_action": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope.",
+    "verification_report": "business_setup/verification/onboarding-local.json",
+    "milestone": "onboarding / draft delivery handoff and QA/handover preparation LOCAL_VERIFIED; real client start/acceptance BLOCKED",
+    "next_action": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -191,7 +164,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "717f2377df072c041291b0250dc06161a312af21"
+    "last_verified_parent_commit": "35ef58c33b641ba120a4f67a36c2695f5d62f633"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -531,6 +504,71 @@
         "report": "business_setup/verification/sales-readiness-local.json"
       },
       "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+    },
+    "onboarding": {
+      "id": "onboarding",
+      "title": "Reusable website and AI client-delivery preparation",
+      "status": "BLOCKED",
+      "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
+      "next_action": "Keep onboarding BLOCKED for actual client production and acceptance. Local reusable preparation is verified. Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
+      "milestones": [
+        {
+          "id": "draft_delivery_handoff",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Durable revisioned draft project binds exact proposal/readiness, responsibilities, bounded deliverables/acceptance, training and support; stale context stays held, restart and duplicate recovery preserve records.",
+          "verified_now": "16 onboarding and 34 private HTTP/review tests; 9 onboarding, 9 readiness, 8 discovery and 11 owner/recovery browser checks. Fictional local records only.",
+          "evidence": [
+            "business_setup/verification/onboarding-local.json",
+            "engine/price_marketing_onboarding.py",
+            "tests/test_price_marketing_onboarding.py",
+            "tests/price_marketing_onboarding_browser.py"
+          ]
+        },
+        {
+          "id": "delivery_qa_handover",
+          "status": "LOCAL_PREPARATION_BROWSER_VERIFIED",
+          "acceptance": "Record scoped test evidence, client acceptance and training/support handover separately; tests cannot assert live agreement, payment, acceptance or launch.",
+          "verified_now": "Scoped website/AI QA reporting and training/support/maintenance/offboarding preparation persist with immutable history and explicit unverified attribution. No actual client QA, acceptance or training occurred.",
+          "evidence": [
+            "business_setup/verification/onboarding-local.json",
+            "business_setup/client_operations/connected-onboarding.md"
+          ]
+        },
+        {
+          "id": "live_client_start",
+          "status": "BLOCKED",
+          "acceptance": "Actual agreed scope/price, independently verified prerequisites, minimum account permissions and applicable delivery authorization are required."
+        }
+      ],
+      "blocked_scope": "LIVE_CLIENT_START_AND_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_start_requirements",
+          "status": "OPEN",
+          "detail": "Actual buyer and final approved scope, price, required agreement/payment/intake evidence, selected evidence systems and verified permitted account access. Verified client facts/material rights, allowed data/actions, minimum account invitations and applicable delivery authorization before client-specific production.",
+          "blocks": [
+            "live_client_start"
+          ]
+        },
+        {
+          "id": "actual_client_delivery_acceptance",
+          "status": "OPEN",
+          "detail": "Agreed real website/AI delivery and provider/destination QA, client acceptance, training/handover, support terms, release authorization and separately measured outcomes.",
+          "blocks": [
+            "live_client_start"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/onboarding-local.json",
+        "business_setup/client_operations/connected-onboarding.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
+        "python_tests_this_execution": 50,
+        "browser_checks_this_execution": 37,
+        "report": "business_setup/verification/onboarding-local.json"
+      }
     }
   },
   "business_transition": {
@@ -544,8 +582,9 @@
       "live_status": "BLOCKED_NOT_PUBLISHED"
     },
     "client_website_service": {
-      "status": "DELIVERY_PREPARATION",
-      "next": "Use the linked website proposal fields (deliverables, acceptance, client inputs, handover/care) as the scope starting point; repeatable delivery/onboarding still requires implementation and client-specific agreement."
+      "status": "LOCAL_REPEATABLE_DELIVERY_PREPARATION_VERIFIED",
+      "next": "Use agreed actual client scope and verify start requirements before client-specific production.",
+      "change": "Proposal/readiness-bound draft delivery projects now retain scope, owners, dependencies/dates, website/AI QA reports and training/support/offboarding requirements. No customer-specific website has been produced or accepted by this milestone."
     },
     "marketing_acquisition": {
       "status": "DRAFTS_PREPARED_UNPUBLISHED",
@@ -554,22 +593,23 @@
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope.",
+      "next": "Keep actual commercial acceptance blocked on approved client scope/price, agreement/payment/intake evidence, selected systems/access and delivery authorization. Reusable draft project preparation is now connected; independent support preparation is next.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery."
     },
     "onboarding_delivery_support": {
-      "status": "READY_FOR_INDEPENDENT_LOCAL_PREPARATION",
-      "evidence": "business_setup/client_operations/",
+      "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
+      "evidence": "business_setup/client_operations/connected-onboarding.md",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope."
+      "next": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
+      "change": "Durable draft projects and explicit QA/handover preparation are connected to exact sales scope. Actual delivery, acceptance, training and support agreement remain unverified."
     }
   },
   "next_workflow": {
-    "id": "onboarding",
-    "title": "Reusable website and AI client-delivery preparation",
+    "id": "support",
+    "title": "Owned support incidents through measured review and renewal preparation",
     "status": "READY_INDEPENDENT",
-    "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
-    "next_action": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope."
+    "goal": "Connect reusable client support intake, issue ownership, manual fallback, evidence and review/renewal preparation to exact website/AI project scope; no live coverage or commercial outcomes inferred.",
+    "next_action": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account."
   }
 }
