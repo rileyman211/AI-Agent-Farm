@@ -57,6 +57,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-032 | Referenced project policies must actually reach model context | Fourteen allowlisted policy/doc inputs and21 explicit stages; immutable source/staged/full-workflow bindings, complete per-call/final-QA blocks and drift fences;24 new policy tests | Host delivery verified with source/alias/restart/approval acceptance. No fabricated model inspections. Model capacity and semantic compliance remain separate; oversized input is refused |
 | ENG-033 | Windows tests and real performance evidence must work without hosted Commander quota | Source-only pinned-Git runner, PowerShell entrypoint, exact blob verification, guarded suite/smoke and sanitized aggregate report | Cloud pinned575-file runner passes1078 broad tests75.804s and smoke3.260s with cleanup;19 PC runner and7 performance-report acceptance methods included. Actual Windows, dependency bootstrap, installed source and live usefulness pending |
 | ENG-034 | Readiness must not arm work whose required local context already cannot fit | Loaded workflow/permission/policy preflight in `engine/readiness.py`; six acceptance methods in `tests/test_readiness_context_eligibility.py` | Fixed as a necessary context floor: default oversize, invalid settings and missing/unsafe metadata refuse before schedule/mission/model creation. Full dynamic admission and real quality remain separate; 57 focused, 1,084 broad tests and bounded five-role smoke pass |
+| ENG-035 | Runtime recipe catalogs must not exhaust context for roles unable to use them | SHIPPING-only enabled recipe bay in `engine/runner.py`; actual registry/admission/physical-output acceptance in `tests/test_role_recipe_context.py` | Fixed: saves 2,504–2,569 bytes in the minimal core fixture; five role prompts admit under unchanged limits, actual first stage writes research. Full enabled SHIPPING schemas and existing approval/host gates retained; 67 focused and 1,089 broad tests pass. Policy-heavy capacity and live usefulness remain open |
 
 ## Verification evidence
 
@@ -824,3 +825,58 @@ installation updated, publication made or sale observed. Earlier all-hourly-paus
 records above describe their historical snapshot and are superseded by this user's
 latest explicit one-hour choice. OpenSSH was seen installing after elevation, but
 no completed service or connection result establishes native access.
+
+
+## Completion-focus saved milestone
+
+[PR #59](https://github.com/rileyman211/AI-Agent-Farm/pull/59) merged as
+`c8cca153cc69c3d2d3cb40306ab6b1d6b3fb8538`; its tree equals the reviewed exact head
+`0bfc0d7adb3a48d1c252ac41283c1f6f15126207`. All seven frozen source/test/instruction files
+match the 1,084-test pinned candidate; only checkpoint/audit metadata differs.
+Normal merge rules and current exact PR revisions were checked; no hosted check
+was dispatched. The official signed main object was restored only after exact
+SHA/tree/parent verification. Next continuation branch:
+`codex/ultron-native-product-acceptance-20261024`, based on this verified main.
+One hourly current task is enabled and eight other hourly tasks are paused. Native
+capacity/decomposition, real-model usefulness and the approved path to a first
+observed sale remain open. Postmerge bookkeeping stays local until the next
+meaningful tested source milestone.
+
+
+## Runtime recipe-context admission milestone
+
+ENG-035 reproduces a gap hidden by ordinary test fixtures: `runtime.py` supplies
+`ActionRecipeRegistry`, while `EngineTests` normally leaves it unset. The old
+common prompt injected every recipe, including four disabled entries, into all
+five roles even though only SHIPPING can compile proposals. Against exact prior
+main `c8cca153cc69c3d2d3cb40306ab6b1d6b3fb8538`, the five new methods produce three
+failures and four errors. The minimal direct-Ollama core prompts were
+7,336/6,736/7,047/7,420/7,145 UTF-8 bytes for ORACLE/VECTOR/FORGE/WATCHDOG/SHIPPING;
+four exceeded the unchanged 6,912-byte conservative allowance.
+
+The repair supplies full enabled schemas only to SHIPPING. The same fixture now
+uses 4,767/4,167/4,478/4,851/4,641 bytes, saving 2,504–2,569 bytes per call. An
+actual engine step with the real catalog and real local admission policy now
+reaches a physical nonempty intelligence file through a deterministic simulation
+provider; no inference HTTP request is made. These are fixture measurements, not
+proof that accumulated upstream/workspace text or real model outputs fit.
+Required policy bytes/receipts, provider limits and role/approval/execution gates
+are unchanged. Disabled/unknown mission recipe selections still fail before
+mission creation; a non-SHIPPING proposal records a block and cannot compile, plan
+or execute. SHIPPING retains complete enabled field constraints and selected ID.
+
+One independent reviewer inspected the exact source and independently passed the
+five new methods in 0.082 seconds. Final related checks: **67 tests pass in
+14.467 seconds**. Frozen three-file source candidate
+`91a9cb6aba2d88a6e6def1ffca64d0c854f088d6` passes **1,089 broad tests in 76.919
+seconds** through the actual pinned-source runner. The bounded five-role HTTP
+smoke passed with QA revision, approval and local shipping; owned children were
+reaped, temporary state removed and installed fixture source/config preserved.
+Logs and the sanitized size measurements stay local under
+`/workspace/ultron-test-results/role-recipe-context-*`.
+
+ENG-028 remains open for the 21 mandatory-policy-heavy stages and dynamic mission
+context. Next is native read-only capacity evidence or tested decomposition for
+one existing vertical, then independently useful real-model buyer files. No
+background source was re-read, automation changed, paid inference used, Actions
+dispatched, installed/live runtime changed, publication made or sale observed.

@@ -37,6 +37,15 @@ are approximately 10,787–49,751 bytes even without ordinary workspace context.
 Those stages intentionally refuse the current default allocation. This is an
 operating gate, not a claim that a real tokenizer could not fit them.
 
+Core prompt admission is checked with the actual runtime recipe registry wired
+in. Only SHIPPING receives delivery-recipe schemas, and disabled recipes are
+excluded. Complete enabled field constraints and the Commander-selected recipe
+remain available to SHIPPING; host compilation and approval gates are unchanged.
+The minimal empty-workspace fixture now uses 4,167–4,851 bytes across the five
+roles, saving about 2.5 KB per call. This establishes only that fixture's input
+eligibility. Accumulated workspace/upstream text and the policy-heavy workflows
+still require full per-request admission; no real-model quality is certified.
+
 Before live use, calibrate the installed model/template on the actual hardware
 and choose a reviewed capacity or tested policy decomposition. Do not treat
 bytes/4 as exact, weaken required policy delivery, silently drop input, or expand
