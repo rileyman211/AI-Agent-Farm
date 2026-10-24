@@ -43,7 +43,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-018 | Payment-link and settlement replay must repair every local projection before fulfillment | `engine/payment_connector.py`, `engine/payment_router.py`, `tests/test_payment_connector.py` | Repaired identical-link replay, cash payment/status projection, legacy APPLIED repair and idempotent queue recovery; reject conflicting or reused payment evidence, nonfinite amounts and non-boolean live flags. Real provider/account validation remains separate |
 | ENG-019 | Canary completion must not absorb newer distinct failure evidence or duplicate interrupted launches | `engine/agent_supervisor.py` freezes fingerprint/job-ID evidence before enqueue; `engine/queueing.py` provides durable idempotency lookup; `tests/test_supervisor_canary_evidence.py` | Reproduced false recovery with real SQLite; new evidence invalidates the attempt durably, holds stay owned, legacy evidence fails closed, and an interrupted queue commit is adopted before a newer attempt |
 | ENG-020 | Repair launchers must honor the active production model and maintenance policy | Ten retired legacy BATs; `tools/configure_starnet_ollama_farm.py` CLI; `tests/test_retired_local_launchers.py`; [path guide](LOCAL_LAUNCHER_SAFETY.md) | Fixed in source: literal notices/exit2, no automatic handoff, migration refuses before discovery/writes. 26 focused tests and isolated simulation smoke pass; installed copies/native Windows unverified |
-| ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:maintenance`, `apply_update`, `recover_interrupted_update`; early `RuntimeSingletonLock` in `runtime.py`; `tests/test_updater_maintenance.py`; [maintenance guide](LOCAL_LAUNCHER_SAFETY.md) | Offline maintenance repair verified in cloud fixtures: active-job refusal, local-state exclusions, source/ancestry checks, transactional owned-file rollback and startup fencing after a crash. Legacy installation/protocol bootstrap, config-default reconciliation and native Windows acceptance remain open |
+| ENG-021 | Canonical updates must preserve active jobs and local configuration/checkpoints | `ULTRON_GET_LATEST_PYTHON.py:maintenance`, `apply_update`, `recover_interrupted_update`; early `RuntimeSingletonLock` in `runtime.py`; `tests/test_updater_maintenance.py`; [maintenance guide](LOCAL_LAUNCHER_SAFETY.md) | Offline maintenance repair verified in cloud fixtures: active-job refusal, local-state exclusions, source/ancestry checks, transactional owned-file rollback and startup fencing after a crash. ENG-036 also verifies explicit workflow-only reconciliation and recovery; legacy protocol, other configuration and native Windows acceptance remain open |
 | ENG-022 | Role/host file boundaries and approved packaging must follow physical files, not aliases | `engine/fs_safety.py`, `engine/workspace.py`, `engine/artifacts.py`, failure persistence in `engine/runner.py`; workspace/artifact boundary suites | Fixed for static/cooperative paths: reject aliases/special files, inventory/hash-bound staging, copied approval verification, ordinary-exception rollback and safe terminal-state persistence. 36 new acceptance cases, 81 focused and 877 broad tests pass |
 | ENG-023 | WATCHDOG must receive the current physical text behind its claimed inspection | `engine/review_context.py`; role-prioritized context, actual fs.read prompt delivery, final/phase guard and approval continuation in `engine/runner.py` | Fixed for bounded host request delivery: complete current required text plus separate binary metadata, preserved raw claims, durable proof/report/lineage and legacy/stale QA rerouting. 26 new acceptance cases, 106 focused and 903 broad tests pass. Model comprehension/provider retention remain separate acceptance |
 | ENG-024 | Cancellation and provider deadlines must prevent late execution/results | Stage admission/result/effect guards and durable cancellation in `engine/runner.py`; `engine/providers.py`; shared `engine/provider_lifecycle.py`; queue retry gates | Stage/provider repair verified: no pending writes/repairs/late success after accepted cancellation; active-line deadlines, one stop attempt with honest outcome, creation-only compatibility fallback, matching run IDs and restart-safe retry fences. 50 new cases, 157 focused and 953 broad tests pass. Remote terminal proof/reconciliation remains ENG-026; approved external-batch cancellation is verified under ENG-027 |
@@ -58,6 +58,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-033 | Windows tests and real performance evidence must work without hosted Commander quota | Source-only pinned-Git runner, PowerShell entrypoint, exact blob verification, guarded suite/smoke and sanitized aggregate report | Cloud pinned575-file runner passes1078 broad tests75.804s and smoke3.260s with cleanup;19 PC runner and7 performance-report acceptance methods included. Actual Windows, dependency bootstrap, installed source and live usefulness pending |
 | ENG-034 | Readiness must not arm work whose required local context already cannot fit | Loaded workflow/permission/policy preflight in `engine/readiness.py`; six acceptance methods in `tests/test_readiness_context_eligibility.py` | Fixed as a necessary context floor: default oversize, invalid settings and missing/unsafe metadata refuse before schedule/mission/model creation. Full dynamic admission and real quality remain separate; 57 focused, 1,084 broad tests and bounded five-role smoke pass |
 | ENG-035 | Runtime recipe catalogs must not exhaust context for roles unable to use them | SHIPPING-only enabled recipe bay in `engine/runner.py`; actual registry/admission/physical-output acceptance in `tests/test_role_recipe_context.py` | Fixed: saves 2,504–2,569 bytes in the minimal core fixture; five role prompts admit under unchanged limits, actual first stage writes research. Full enabled SHIPPING schemas and existing approval/host gates retained; 67 focused and 1,089 broad tests pass. Policy-heavy capacity and live usefulness remain open |
+| ENG-036 | Reviewed workflow definitions must reach unchanged installations without overwriting local configuration | Explicit --reconcile-workflows in canonical Python updater; exact Git defaults, workflow-only scope, shared transaction and retained compatible recovery bundle;22 new real-Git/OS/subprocess methods | Cloud verified:74 focused and1,111 broad tests pass. User edits/conflicts and unsafe paths refuse; packs/activation, permissions, policies/checkpoint/.env preserved. Native install, legacy bootstrap and other config reconciliation remain open |
 
 ## Verification evidence
 
@@ -880,3 +881,63 @@ context. Next is native read-only capacity evidence or tested decomposition for
 one existing vertical, then independently useful real-model buyer files. No
 background source was re-read, automation changed, paid inference used, Actions
 dispatched, installed/live runtime changed, publication made or sale observed.
+
+
+## Runtime recipe-context saved milestone
+
+[PR #60](https://github.com/rileyman211/AI-Agent-Farm/pull/60) merged as
+`a94a8da9e95b8cf2963ffdc56046630e95923f06`; its tree exactly matches reviewed head
+`18740991c1a5692fe896474daac4a4056b5e9355`. All three frozen source/test/guide files
+match the 1,089-test candidate; only checkpoint/audit metadata differs. Exact
+head/base, current clean mergeability and checks were inspected. The normal
+merge API enforced repository rules; no Actions workflow was dispatched. The
+official signed main object was restored after exact SHA/tree/parent verification.
+Next continuation branch: `codex/ultron-policy-capacity-vertical-20261024`, based
+on this verified main. ENG-028 native calibration or tested policy decomposition
+for one vertical remains next; this run made no automation or installed changes.
+Postmerge bookkeeping stays local until the next meaningful source milestone.
+
+
+## Explicit workflow reconciliation milestone
+
+ENG-036 closes one concrete ENG-021 source-to-installation bridge. Exact preceding
+main `a94a8da9e95b8cf2963ffdc56046630e95923f06` updates fixture application code but
+leaves a changed reviewed workflow on its old bytes. Ordinary updates still
+preserve all configuration; the new `--reconcile-workflows` option explicitly
+permits only `config/workflows/*.json` under the existing stopped/idle maintenance
+lock. Baseline and incoming defaults come from exact local Git blobs and verified
+ancestry, not caller-supplied hashes. The incoming inventory and complete bytes
+are bound to the target revision. Changed defaults require unchanged installed
+old bytes; new definitions require an absent destination. Upstream-unchanged user
+overrides are preserved without becoming source defaults. Stored workflow
+baselines survive application-only updates. Unknown history, source drift, local
+edits/deletions/collisions and upstream workflow removals refuse before writes.
+
+Accepted workflows share the application transaction, backups and rollback. A
+version-2 journal grants only the exact workflow paths; arbitrary config paths
+remain forbidden. An initial independent review found an ancestor Windows
+junction escape and the preserved older updater's incompatible recovery format.
+The lead fixed ancestor reparse fencing and added a durable hash-checked recovery
+bundle, then verified the final frozen source. A bounded subprocess recovers the
+old application/workflow bytes using that bundle after incoming source deletion.
+Corrupt recovery code or newer destination edits retain the startup marker.
+`--recover-only` never downloads/applies another revision. The installed updater
+protocol itself remains preserved; use the reviewed pinned checkout or retained
+compatible recovery interpreter. No automatic bootstrap or live restart occurs.
+
+Final focused checks: **74 tests pass in 3.122 seconds**, including22 new methods.
+Pinned three-file candidate `b728772226e3a2d1bf4fbd9bd05d8c01c1fc7512` passes
+**1,111 broad tests in 79.098 seconds** through the actual source-only runner;
+the bounded five-role HTTP/queue/supervisor smoke also passes with process reaping,
+temporary-state cleanup and installed fixture preservation. Initial independent
+related checks passed54 tests; supporting final re-review was unavailable, so no
+final independent approval is claimed. Logs remain local under
+`/workspace/ultron-test-results/workflow-reconciliation-*`.
+
+Native Windows/installed history/protocol/config compatibility, permissions and
+other policy/activation config reconciliation remain open. ENG-028 also remains
+open: final QA still requires complete pinned policies in one request, so merely
+splitting a research stage cannot resolve its context floor. Native calibration
+or tested multipart policy/QA coverage is needed for one existing vertical. No
+background sources, automation schedules, live runtime, models, external business
+actions, publication or payment were exercised by this milestone.

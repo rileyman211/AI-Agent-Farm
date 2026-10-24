@@ -86,6 +86,39 @@ the marker alone does not constitute recovery. These checks cover cooperative
 process maintenance and tested worker crashes, not arbitrary concurrent editors
 or power-loss durability.
 
+An explicit `--reconcile-workflows` option can additionally reconcile only
+`config/workflows/*.json`. It is off by default. Run the reviewed updater from
+a pinned checkout; the preserved older installed updater does not acquire this
+option automatically. This is source support, not a verified Windows deployment.
+
+The option reads baseline and incoming defaults from exact local Git objects,
+checks revision ancestry and verifies the incoming file inventory and bytes.
+Changed definitions are adopted only when the installed file still matches its
+verified old default; absent new definitions can be introduced. Local collisions,
+edits or deletions that conflict with upstream changes refuse the entire update
+before application/configuration writes. Upstream-unchanged local overrides are
+preserved and never promoted into source defaults. Recorded workflow baselines
+remain separate from application baselines and survive ordinary updates.
+Unknown history and upstream removals require separate reconciliation.
+
+Accepted workflow files share the application backup, write-ahead journal and
+rollback transaction. Version-2 recovery has an exact workflow-only scope;
+checkpoints, activation/pack settings, permissions, policies, credentials and other
+configuration remain excluded. Symlinks, hardlinks and ancestor Windows reparse
+points are refused. The transaction retains a compatible recovery interpreter
+and lock module under its backup's `workflow_recovery/` directory, with hashes
+recorded in the marker. Recovery works after the temporary incoming source is
+removed. A changed recovery bundle or newer edited destination keeps startup
+fenced instead of overwriting it. Retain the backup and marker until recovery
+has completed; an older updater cannot recover a version-2 workflow transaction.
+
+To recover only, use that retained interpreter (or the same reviewed checkout)
+with `--root <verified-install-root> --recover-only`. This mode never downloads
+or applies another update, including when there is no interrupted marker. It
+still requires the maintenance lock and idle runtime/job state. No feature here
+starts the runtime, enables a business lane or proves configuration/model/output
+compatibility on the user's computer.
+
 Review preserved configuration against the new source requirements before an
 explicit start. Existing launch approval and business-action gates still apply.
 The source/fixture acceptance and remaining boundaries are recorded under
