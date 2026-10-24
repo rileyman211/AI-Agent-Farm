@@ -7,6 +7,19 @@
   let token = '', records = [], selected = null, needsReload = false, saving = false, loadingDetail = false, detailRequest = 0;
   let control = null, controlNeedsReload = false, recoveryRun = null;
   let salesRecord = null, salesEnquiryId = null, salesNeedsReload = false;
+  let discoveryBundle = null, discoveryEnquiryId = null, discoveryNeedsReload = false, discoveryDirty = false, viewedDraft = null, draftRequest = 0;
+  const discoveryTextFields = ['problem','current_process','strengths','desired_outcome','baseline','systems_permissions','decision_budget_timing','unknowns','support_handoff'];
+  const discoveryListFields = ['deliverables','exclusions','acceptance','client_inputs'];
+  const noteLabels = [['current_process','Current process',1500],['strengths','Existing strengths',1000],['desired_outcome','Desired outcome — not a guarantee',1500],['baseline','Baseline, sample size and limits — leave unknown if unavailable',1000],['systems_permissions','Systems, access owner and permitted data/actions to confirm',1500],['decision_budget_timing','Decision maker, buyer budget and timing — not an approved fee',1000],['unknowns','Open questions and assumptions',1500]];
+  const scopeLabels = [['deliverables','Proposed deliverables'],['exclusions','Additional exclusions'],['acceptance','Proposed acceptance checks'],['client_inputs','Client inputs and responsibilities']];
+  function addDiscoveryField(parent, key, label, limit) {
+    const caption = document.createElement('label'); caption.className = 'field-label'; caption.htmlFor = 'disc-' + key; caption.textContent = label;
+    const input = document.createElement('textarea'); input.id = 'disc-' + key; input.rows = 3; input.maxLength = limit;
+    $(parent).append(caption, input);
+  }
+  noteLabels.forEach(([key,label,limit]) => addDiscoveryField('discovery-note-fields',key,label,limit));
+  scopeLabels.forEach(([key,label]) => addDiscoveryField('discovery-scope-fields',key,label + ' — one per line',4000));
+  addDiscoveryField('discovery-scope-fields','support_handoff','Proposed support, handover, limits and offboarding',1500);
   Object.assign(labels, {DISCOVERY_TO_ARRANGE:'Discovery to arrange', ON_HOLD:'On hold', CLOSED_NO_FIT:'Closed · not proceeding'});
   try {
     const supplied = new URLSearchParams(window.location.hash.slice(1)).get('session');
@@ -17,12 +30,21 @@
 
   function notice(message, error = false) { $('notice').textContent = message; $('notice').dataset.tone = error ? 'error' : 'ok'; $('notice').hidden = !message; }
   function salesNotice(message, error = false) { $('sales-notice').textContent = message; $('sales-notice').dataset.tone = error ? 'error' : 'ok'; $('sales-notice').hidden = !message; notice(message, error); }
+  function discoveryNotice(message, error = false) { $('discovery-notice').textContent = message; $('discovery-notice').dataset.tone = error ? 'error' : 'ok'; $('discovery-notice').hidden = !message; notice(message, error); }
   function node(tag, text, className) { const element = document.createElement(tag); if (text !== undefined) element.textContent = text; if (className) element.className = className; return element; }
   function pill(element, value) { element.textContent = friendly(value); element.dataset.tone = ['FAILED','UNCERTAIN','HELD_FOR_REVIEW','NEEDS_INFORMATION'].includes(value) ? 'warn' : ['NOT_RUN','CLOSED','STALE','LOCAL_UNVERIFIED'].includes(value) ? 'neutral' : 'ok'; }
   function busy() { $('save').disabled = !selected || saving || loadingDetail || needsReload; $('reload-record').hidden = !needsReload; $('processing-save').disabled = !control || saving || controlNeedsReload; $('reload-processing').hidden = !controlNeedsReload; $('recovery-save').disabled = !recoveryRun || saving || loadingDetail || needsReload;
     $('sales-save').disabled = !selected || saving || loadingDetail || needsReload || salesNeedsReload;
     $('opportunity-fields').disabled = saving || loadingDetail || needsReload || salesNeedsReload;
     $('reload-opportunity').hidden = !salesNeedsReload;
+    const blocked = !salesRecord || saving || loadingDetail || needsReload || salesNeedsReload || discoveryNeedsReload;
+    $('discovery-fields').disabled = blocked; $('save-discovery').disabled = blocked;
+    $('reload-discovery').hidden = !salesRecord; $('reload-discovery').disabled = saving || loadingDetail;
+    $('use-saved-discovery').disabled = blocked || !discoveryBundle?.latest_discovery;
+    const savedDiscovery = discoveryBundle?.latest_discovery;
+    $('prepare-proposal').disabled = blocked || discoveryDirty || !savedDiscovery || !salesRecord.source_ready || salesRecord.stage !== 'DISCOVERY_TO_ARRANGE' || savedDiscovery.opportunity_version !== salesRecord.version || savedDiscovery.source_enquiry_version !== selected.version;
+    $('copy-proposal').disabled = !viewedDraft || viewedDraft.stale || saving || loadingDetail;
+    $('proposal-history').disabled = saving || loadingDetail || !discoveryBundle?.draft_history.length;
   }
   function recoveryChoice() { const retry = $('recovery-decision').value === 'AUTHORIZE_RETRY'; $('recovery-attestation-label').hidden = !retry; $('recovery-attestation').required = retry; }
   async function loadControl(keepDraft = false) {
@@ -91,10 +113,54 @@
       $('sales-note').value = '';
     }
     $('opportunity-history').replaceChildren(...(data.opportunity_history || []).map(event => {
-      const item = node('li'); item.append(node('strong', friendly(event.event)), node('small', date(event.created_at) + ' · ' + event.actor),
-        node('p', event.detail.note || ''), node('p', event.detail.next_action + ' · due ' + event.detail.next_action_due_date));
+      const item = node('li'); item.append(node('strong', friendly(event.event)), node('small', date(event.created_at) + ' · ' + event.actor), node('p', event.detail.note || ''));
+      if (event.detail.next_action) item.append(node('p', event.detail.next_action + ' · due ' + event.detail.next_action_due_date));
       return item;
     }));
+    renderDiscovery(data, keepDraft);
+  }
+  function evidenceChoice() {
+    const recorded = $('disc-evidence_kind').value === 'OPERATOR_NOTES';
+    $('conversation-fields').hidden = !recorded; $('disc-participant').required = recorded; $('disc-conversation_date').required = recorded;
+  }
+  function displayDraft(draft) {
+    viewedDraft = draft || null;
+    $('proposal-text').value = draft?.body_text || '';
+    $('proposal-state').textContent = draft ? 'Draft ' + draft.id + ' · discovery revision ' + draft.discovery_revision + ' · ' + (draft.stale ? 'STALE — review and save current discovery before preparing another draft. ' : 'Current input snapshot. ') + 'Internal template · not approved, sent or quoted.' : 'No saved proposal draft. Save a proposed scope before preparing one.';
+  }
+  function renderDiscovery(data, keepDraft) {
+    const preserve = keepDraft && discoveryEnquiryId === selected.id;
+    discoveryBundle = data.sales_discovery || null; discoveryEnquiryId = selected.id; discoveryNeedsReload = false; draftRequest += 1;
+    $('discovery-card').hidden = !salesRecord;
+    const saved = discoveryBundle?.latest_discovery, values = saved?.discovery;
+    const stale = saved && (saved.opportunity_version !== salesRecord.version || saved.source_enquiry_version !== selected.version);
+    $('discovery-summary').textContent = saved ? 'Saved revision ' + saved.revision + ' · ' + friendly(saved.evidence_mode) + ' · ' + friendly(values.evidence_kind) + '. Conversation not independently verified.' + (stale ? ' Source or opportunity changed: review and save a new revision before preparing a draft.' : '') : 'No discovery saved. Start with preparation; unknown details can stay empty.';
+    if (!preserve) {
+      $('discovery-owner').value = saved?.owner || salesRecord?.owner || '';
+      discoveryTextFields.forEach(key => { $('disc-' + key).value = values?.[key] || ''; });
+      discoveryListFields.forEach(key => { $('disc-' + key).value = (values?.[key] || []).join('\n'); });
+      ['evidence_reference','participant','conversation_date'].forEach(key => { $('disc-' + key).value = values?.[key] || ''; });
+      $('disc-service_kind').value = values?.service_kind || 'WEBSITE'; $('disc-evidence_kind').value = values?.evidence_kind || 'PREPARATION';
+      discoveryDirty = false; $('discovery-notice').hidden = true;
+    } else discoveryDirty = true;
+    evidenceChoice();
+    $('discovery-history').replaceChildren(...(discoveryBundle?.discovery_history || []).map(row => {
+      const item = node('li'); item.append(node('strong', 'Revision ' + row.revision + ' · ' + friendly(row.evidence_kind)), node('small', row.owner + ' · ' + date(row.created_at))); return item;
+    }));
+    $('proposal-history').replaceChildren(...(discoveryBundle?.draft_history || []).map(row => {
+      const option = node('option', 'Draft ' + row.id + ' · discovery ' + row.discovery_revision + ' · ' + row.owner); option.value = row.id; return option;
+    }));
+    displayDraft(discoveryBundle?.latest_draft);
+  }
+  function discoveryPayload() {
+    const value = {};
+    discoveryTextFields.forEach(key => { value[key] = $('disc-' + key).value.trim(); });
+    discoveryListFields.forEach(key => { value[key] = $('disc-' + key).value.split('\n').map(item => item.trim()).filter(Boolean); });
+    value.service_kind = $('disc-service_kind').value; value.evidence_kind = $('disc-evidence_kind').value;
+    value.evidence_reference = $('disc-evidence_reference').value.trim();
+    value.participant = value.evidence_kind === 'OPERATOR_NOTES' ? $('disc-participant').value.trim() : '';
+    value.conversation_date = value.evidence_kind === 'OPERATOR_NOTES' ? $('disc-conversation_date').value : '';
+    return value;
   }
   function renderDetail(data, keepDraft = false) {
     selected = data.record; needsReload = false;
@@ -155,6 +221,75 @@
     if (selectFirst && !selected && records.length) await loadDetail(records[0].id);
     await loadSalesBoard();
   }
+  $('disc-evidence_kind').addEventListener('change', evidenceChoice);
+  for (const eventName of ['input','change']) $('discovery-form').addEventListener(eventName, () => { discoveryDirty = true; busy(); });
+  $('use-saved-discovery').addEventListener('click', () => {
+    renderDiscovery({sales_discovery:discoveryBundle}, false); busy();
+    discoveryNotice('The form now shows the latest loaded saved revision. Preparing a draft uses these saved fields.');
+  });
+  $('reload-discovery').addEventListener('click', async () => {
+    try { await loadDetail(selected.id, true); discoveryNotice('Latest evidence loaded. Your editing fields are preserved. Compare them, then use saved fields or save a reviewed revision.'); }
+    catch (error) { discoveryNotice(error.message, true); }
+  });
+  $('discovery-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!salesRecord || saving || loadingDetail || needsReload || salesNeedsReload || discoveryNeedsReload || !$('discovery-form').reportValidity()) return;
+    const enquiryId = selected.id, opportunityId = salesRecord.id;
+    const body = {expected_revision:discoveryBundle?.latest_discovery?.revision || 0, expected_opportunity_version:salesRecord.version,
+      expected_enquiry_version:selected.version, owner:$('discovery-owner').value.trim(), discovery:discoveryPayload()};
+    saving = true; busy(); discoveryNotice('Saving this discovery revision. Wait for confirmation.');
+    try {
+      const result = await request('/api/opportunities/' + opportunityId + '/discovery', body);
+      if (result.saved !== true || result.discovery?.opportunity_id !== opportunityId) throw new Error('Discovery save could not be confirmed.');
+      await loadDetail(enquiryId); await loadSalesBoard(); discoveryNotice('Discovery revision saved locally. No buyer conversation was independently verified.');
+    } catch (error) {
+      if (!error.status || error.status === 409 || error.status >= 500) { discoveryNeedsReload = true; discoveryNotice('Discovery save could not be confirmed, or its inputs changed. Reload saved evidence before another save. Your fields are preserved.', true); }
+      else discoveryNotice(error.message, true);
+    } finally { saving = false; busy(); }
+  });
+  $('prepare-proposal').addEventListener('click', async () => {
+    if ($('prepare-proposal').disabled) return;
+    const enquiryId = selected.id, opportunityId = salesRecord.id;
+    const body = {expected_discovery_revision:discoveryBundle.latest_discovery.revision, expected_opportunity_version:salesRecord.version,
+      expected_enquiry_version:selected.version, owner:$('discovery-owner').value.trim()};
+    saving = true; busy(); discoveryNotice('Preparing an internal template from the saved revision.');
+    try {
+      const result = await request('/api/opportunities/' + opportunityId + '/proposal-draft', body);
+      if (result.saved !== true || result.draft?.opportunity_id !== opportunityId) throw new Error('Draft save could not be confirmed.');
+      await loadDetail(enquiryId); await loadSalesBoard(); discoveryNotice('Internal draft saved. No AI was run. Nothing was approved, quoted or sent.');
+    } catch (error) {
+      if (!error.status || error.status === 409 || error.status >= 500) { discoveryNeedsReload = true; discoveryNotice('Draft save could not be confirmed, or its inputs changed. Reload saved evidence before trying again.', true); }
+      else discoveryNotice(error.message, true);
+    } finally { saving = false; busy(); }
+  });
+  $('proposal-history').addEventListener('change', async () => {
+    const ticket = ++draftRequest, opportunityId = salesRecord?.id;
+    try {
+      const data = await request('/api/proposal-drafts/' + $('proposal-history').value);
+      if (ticket !== draftRequest || salesRecord?.id !== opportunityId || data.draft?.opportunity_id !== opportunityId) return;
+      displayDraft(data.draft); busy();
+    } catch (error) { discoveryNotice(error.message, true); }
+  });
+  $('copy-proposal').addEventListener('click', async () => {
+    if ($('copy-proposal').disabled) return;
+    const draftId = viewedDraft.id, opportunityId = salesRecord.id;
+    saving = true; busy();
+    try {
+      const data = await request('/api/proposal-drafts/' + draftId);
+      if (data.draft?.opportunity_id !== opportunityId) throw new Error('Draft could not be checked.');
+      displayDraft(data.draft);
+      if (data.draft.stale) {
+        discoveryNeedsReload = true;
+        discoveryNotice('Saved draft is stale. Copy is held. Reload saved evidence before preparing another draft.', true);
+        return;
+      }
+      try { await navigator.clipboard.writeText(data.draft.body_text); discoveryNotice('Internal draft copied. This does not authorize sending or approve its scope or price.'); }
+      catch (_) { $('proposal-text').focus(); $('proposal-text').select(); discoveryNotice('Select and copy the internal draft text. Nothing was sent.'); }
+    } catch (_) {
+      discoveryNeedsReload = true;
+      discoveryNotice('Draft status could not be checked. Copy is held; reload saved evidence before continuing.', true);
+    } finally { saving = false; busy(); }
+  });
   $('opportunity-include-closed').addEventListener('change', () => loadSalesBoard().catch(error => notice(error.message, true)));
   $('reload-opportunity').addEventListener('click', async () => {
     try { await loadDetail(selected.id, true); await loadSalesBoard(); salesNotice('Latest opportunity and source loaded. Your unsaved next-action fields are preserved; compare them before saving.'); }

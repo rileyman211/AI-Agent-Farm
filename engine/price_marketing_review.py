@@ -14,6 +14,7 @@ from .httpauth import token_ok
 from .price_marketing_enquiries import EnquiryConflict, EnquiryError, EnquiryStore
 from .price_marketing_enquiry_model import EnquiryModelProcessor
 from .price_marketing_opportunities import OpportunityStore
+from .price_marketing_discovery import DiscoveryStore
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "frontend/price-marketing-review"
@@ -48,6 +49,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
     store = EnquiryStore(db_path)
     processor = EnquiryModelProcessor(store)
     opportunities = OpportunityStore(store)
+    discovery = DiscoveryStore(opportunities)
     session_token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -127,14 +129,19 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})", parsed.path)
                 if opportunity_match and not parsed.query:
                     opportunity_id = int(opportunity_match[1])
-                    return self.json_reply(200, {"opportunity": opportunities.get(opportunity_id), "history": opportunities.history(opportunity_id)})
+                    return self.json_reply(200, {"opportunity": opportunities.get(opportunity_id), "history": opportunities.history(opportunity_id),
+                                                 "sales_discovery": discovery.bundle(opportunity_id)})
+                draft_match = re.fullmatch(r"/api/proposal-drafts/([1-9][0-9]{0,9})", parsed.path)
+                if draft_match and not parsed.query:
+                    return self.json_reply(200, {"draft": discovery.draft(int(draft_match[1]))})
                 match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})", parsed.path)
                 if match and not parsed.query:
                     enquiry_id = int(match[1])
                     opportunity = opportunities.for_enquiry(enquiry_id)
                     return self.json_reply(200, {"record": store.get(enquiry_id), "history": store.history(enquiry_id),
                                                  "model_runs": processor.runs(enquiry_id), "opportunity": opportunity,
-                                                 "opportunity_history": opportunities.history(opportunity["id"]) if opportunity else []})
+                                                 "opportunity_history": opportunities.history(opportunity["id"]) if opportunity else [],
+                                                 "sales_discovery": discovery.bundle(opportunity["id"]) if opportunity else None})
                 self.error(404, "Review endpoint not found.")
             except EnquiryError as exc:
                 self.error(404, str(exc))
@@ -146,7 +153,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 return
             parsed = urlsplit(self.path)
             match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/(review|resolve-model|opportunity)", parsed.path)
-            opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/update", parsed.path)
+            opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/(update|discovery|proposal-draft)", parsed.path)
             is_control = parsed.path == '/api/processing'
             if (not match and not is_control and not opportunity_match) or parsed.query or parsed.scheme or parsed.netloc:
                 return self.error(404, "Review endpoint not found.")
@@ -164,7 +171,12 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                     return self.error(400, "Review request was incomplete.")
                 payload = json.loads(raw.decode("utf-8"))
                 sales_fields = {'expected_enquiry_version','owner','next_action','next_action_due_date','note'}
-                if opportunity_match:
+                discovery_fields = {'expected_opportunity_version','expected_enquiry_version','owner'}
+                if opportunity_match and opportunity_match[2] == 'discovery':
+                    fields = discovery_fields | {'expected_revision','discovery'}
+                elif opportunity_match and opportunity_match[2] == 'proposal-draft':
+                    fields = discovery_fields | {'expected_discovery_revision'}
+                elif opportunity_match:
                     fields = sales_fields | {'expected_version','stage'}
                 elif match and match[2] == 'opportunity':
                     fields = sales_fields
@@ -176,7 +188,13 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                     fields = {"expected_version", "disposition", "owner", "note"}
                 if not isinstance(payload, dict) or set(payload) != fields:
                     return self.error(400, "Review fields are missing or unsupported.")
-                if opportunity_match:
+                if opportunity_match and opportunity_match[2] == 'discovery':
+                    result = discovery.save(int(opportunity_match[1]), **payload)
+                    self.json_reply(200, {'discovery': result['record'], 'duplicate': result['duplicate'], 'saved': True, 'messages_sent': 0})
+                elif opportunity_match and opportunity_match[2] == 'proposal-draft':
+                    result = discovery.prepare(int(opportunity_match[1]), **payload)
+                    self.json_reply(200, {'draft': result['record'], 'duplicate': result['duplicate'], 'saved': True, 'messages_sent': 0, 'model_calls': 0})
+                elif opportunity_match:
                     opportunity = opportunities.update(int(opportunity_match[1]), **payload)
                     self.json_reply(200, {'opportunity': opportunity, 'saved': True, 'messages_sent': 0})
                 elif match and match[2] == 'opportunity':

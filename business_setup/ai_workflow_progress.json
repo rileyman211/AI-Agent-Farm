@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution implemented and verified local opportunity handoff with fictional records and simulated fault/provider fixtures. No live buyer/model/financial/customer action or separate scheduler execution is established."
+    "execution_note": "This execution implemented local discovery and deterministic internal proposal preparation with fictional records and simulated faults. No independent buyer/model/financial/client acceptance or separate scheduler execution is established."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -24,9 +24,9 @@
   },
   "current_workflow": {
     "id": "sales",
-    "title": "Owner-reviewed enquiry to accountable sales next action",
+    "title": "Reviewed enquiry through accountable sales preparation",
     "status": "IN_PROGRESS",
-    "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
+    "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
     "milestones": [
       {
         "id": "opportunity_handoff",
@@ -42,8 +42,17 @@
       },
       {
         "id": "discovery_and_proposal_evidence",
-        "status": "PENDING",
-        "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts."
+        "status": "LOCAL_BROWSER_VERIFIED",
+        "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts.",
+        "verified_now": "14 discovery tests and 24 private HTTP/review tests passed, with 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Fictional input and simulated faults only; draft generation is deterministic and no live conversation, price, approval or sale is verified.",
+        "live_discovery_evidence": "NOT_INDEPENDENTLY_VERIFIED",
+        "proposal_approval": "NOT_APPROVED",
+        "evidence": [
+          "business_setup/verification/sales-discovery-local.json",
+          "engine/price_marketing_discovery.py",
+          "tests/test_price_marketing_discovery.py",
+          "tests/price_marketing_discovery_browser.py"
+        ]
       },
       {
         "id": "payment_and_intake_handoff",
@@ -66,16 +75,17 @@
         ]
       }
     ],
-    "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
+    "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
     "evidence": [
       "business_setup/verification/sales-handoff-local.json",
-      "business_setup/client_operations/connected-sales.md"
+      "business_setup/client_operations/connected-sales.md",
+      "business_setup/verification/sales-discovery-local.json"
     ],
     "local_acceptance": {
-      "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
-      "python_tests_this_execution": 33,
-      "browser_checks_this_execution": 20,
-      "report": "business_setup/verification/sales-handoff-local.json"
+      "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
+      "python_tests_this_execution": 38,
+      "browser_checks_this_execution": 28,
+      "report": "business_setup/verification/sales-discovery-local.json"
     }
   },
   "queued_stages": [
@@ -99,46 +109,46 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-sales-handoff-20261024",
+    "owner": "price-ai-discovery-proposal-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T18:29:45.580124+00:00",
-    "lease_expires_at_utc": "2026-10-24T19:24:45.580124+00:00",
+    "started_at_utc": "2026-10-24T19:28:14.641985+00:00",
+    "lease_expires_at_utc": "2026-10-24T20:23:14.641985+00:00",
     "owned_paths": [
-      "engine/price_marketing_opportunities.py",
+      "engine/price_marketing_discovery.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/",
-      "tests/test_price_marketing_opportunities.py",
+      "tests/test_price_marketing_discovery.py",
       "tests/test_price_marketing_review.py",
-      "tests/price_marketing_opportunities_browser.py",
+      "tests/price_marketing_discovery_browser.py",
       "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-handoff-local.json",
+      "business_setup/verification/sales-discovery-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "scope": "One connected sales workflow: local accountable opportunity creation and next-action management.",
-    "completed_at_utc": "2026-10-24T18:40:41.400518+00:00"
+    "scope": "One sales workflow: versioned discovery evidence and immutable internal proposal drafts.",
+    "completed_at_utc": "2026-10-24T21:35:19.994339+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T18:40:41.400518+00:00",
+    "completed_at_utc": "2026-10-24T21:35:19.994339+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
+    "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
     "changed_files": [
-      "engine/price_marketing_opportunities.py",
+      "engine/price_marketing_discovery.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.css",
       "frontend/price-marketing-review/review.js",
-      "tests/test_price_marketing_opportunities.py",
+      "tests/test_price_marketing_discovery.py",
       "tests/test_price_marketing_review.py",
-      "tests/price_marketing_opportunities_browser.py",
+      "tests/price_marketing_discovery_browser.py",
       "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-handoff-local.json",
+      "business_setup/verification/sales-discovery-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 33,
-    "browser_checks_passed": 20,
-    "verification_report": "business_setup/verification/sales-handoff-local.json",
-    "milestone": "sales / opportunity_handoff LOCAL_BROWSER_VERIFIED",
-    "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
+    "tests_passed": 38,
+    "browser_checks_passed": 28,
+    "verification_report": "business_setup/verification/sales-discovery-local.json",
+    "milestone": "sales / discovery_and_proposal_evidence LOCAL_BROWSER_VERIFIED",
+    "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -150,7 +160,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "40094c4e253fded81d71c220f5975a2c0ed1294f"
+    "last_verified_parent_commit": "5795b4cf0cdcca1468fd59dc12e3424aca6dfb3d"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -398,9 +408,9 @@
     },
     "sales": {
       "id": "sales",
-      "title": "Owner-reviewed enquiry to accountable sales next action",
+      "title": "Reviewed enquiry through accountable sales preparation",
       "status": "IN_PROGRESS",
-      "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
+      "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
       "milestones": [
         {
           "id": "opportunity_handoff",
@@ -416,8 +426,17 @@
         },
         {
           "id": "discovery_and_proposal_evidence",
-          "status": "PENDING",
-          "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts."
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts.",
+          "verified_now": "14 discovery tests and 24 private HTTP/review tests passed, with 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Fictional input and simulated faults only; draft generation is deterministic and no live conversation, price, approval or sale is verified.",
+          "live_discovery_evidence": "NOT_INDEPENDENTLY_VERIFIED",
+          "proposal_approval": "NOT_APPROVED",
+          "evidence": [
+            "business_setup/verification/sales-discovery-local.json",
+            "engine/price_marketing_discovery.py",
+            "tests/test_price_marketing_discovery.py",
+            "tests/price_marketing_discovery_browser.py"
+          ]
         },
         {
           "id": "payment_and_intake_handoff",
@@ -440,16 +459,17 @@
           ]
         }
       ],
-      "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
+      "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
       "evidence": [
         "business_setup/verification/sales-handoff-local.json",
-        "business_setup/client_operations/connected-sales.md"
+        "business_setup/client_operations/connected-sales.md",
+        "business_setup/verification/sales-discovery-local.json"
       ],
       "local_acceptance": {
-        "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
-        "python_tests_this_execution": 33,
-        "browser_checks_this_execution": 20,
-        "report": "business_setup/verification/sales-handoff-local.json"
+        "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
+        "python_tests_this_execution": 38,
+        "browser_checks_this_execution": 28,
+        "report": "business_setup/verification/sales-discovery-local.json"
       }
     }
   },
@@ -465,7 +485,7 @@
     },
     "client_website_service": {
       "status": "DELIVERY_PREPARATION",
-      "next": "Reuse capture/acceptance bridge in a scoped delivery process; no client site accepted."
+      "next": "Use the linked website proposal fields (deliverables, acceptance, client inputs, handover/care) as the scope starting point; repeatable delivery/onboarding still requires implementation and client-specific agreement."
     },
     "marketing_acquisition": {
       "status": "DRAFTS_PREPARED_UNPUBLISHED",
@@ -473,10 +493,10 @@
       "buyer_demand": "UNVERIFIED"
     },
     "sales": {
-      "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
-      "next": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
-      "change": "Explicit reviewed-enquiry handoff, persistent opportunities, owners, due dates, holds, closure and audit are implemented in the private owner UI.",
-      "commercial_evidence": "UNVERIFIED: source tests and synthetic opportunities are not buyer demand, discovery attendance, agreement or sale."
+      "status": "LOCAL_DISCOVERY_DRAFTS_VERIFIED",
+      "next": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
+      "change": "Versioned operator discovery/proposed scope and immutable internal proposal drafts are connected to opportunities; stale data, lost receipts and current-state copy checks are handled.",
+      "commercial_evidence": "UNVERIFIED: preparation and operator-recorded notes/drafts are not independently verified demand, discovery, approved scope, agreement, payment or sale."
     },
     "onboarding_delivery_support": {
       "status": "PREPARATION_ONLY",

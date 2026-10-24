@@ -52,3 +52,35 @@ python tests/price_marketing_opportunities_browser.py
 ```
 
 Tests use fictional records. SYNTHETIC sources stay labeled synthetic; website preview inputs remain LOCAL_UNVERIFIED. Source code tests, an opportunity row and a Ready for discovery decision do not establish buyer demand or a customer conversation. The AI pilot has no approved final price; the restaurant/catering niche is still a hypothesis. No message, charge, publication, real AI behavior or client acceptance follows from this local handoff.
+
+## Discovery and internal proposal preparation
+
+Each opportunity now has **Discovery → proposal preparation** in the same private workspace. Start with **Preparation — no conversation recorded**. Enter the source/reference, the problem and what is known. Leave unavailable process, baseline, budget/timing or system permissions empty; missing details remain visibly unrecorded in the draft.
+
+If recording notes from a conversation, choose **Operator-recorded conversation notes — unverified** and supply a participant, a past/current calendar date in America/New_York and a meaningful reference. This stores the operator's claim and its provenance; it does not independently verify the conversation. Synthetic sources remain labeled simulated even when this option is selected. A record is not permission to contact anyone.
+
+Use the expandable scope fields for proposed deliverables, exclusions, acceptance, client inputs and support/handover. List one item per line (at most eight per list); the full structured record is bounded to 12,000 UTF-8 bytes. Incomplete discovery can be saved, but a draft requires deliverables, acceptance checks, client inputs and a support/handover scope. These are proposed inclusions for review, not approved commitments.
+
+**Save discovery revision** appends an immutable revision. Revisions retain the opportunity and enquiry versions read by the operator. After saving, **Prepare draft from saved revision** creates an internal deterministic template; it makes no model call. It carries the source attribution, preparation/operator-note basis, open questions, proposed scope and input-revision references. Fees remain **NOT QUOTED**; approval, agreement and payment remain unset. The draft does not supply the illustrative $1,750/$700 internal estimates as a rate, choose a permanent niche or advance the sales stage.
+
+Edits must be saved before preparing a draft. Older draft snapshots remain readable in the dropdown. A later discovery revision, opportunity change, source change or hold makes an earlier draft **STALE** without rewriting it. Preparing another draft requires current eligible source/opportunity state and a discovery revision reviewed against those versions. The copy action rechecks the saved draft against current source versions; a stale or unavailable check holds copying. Read-only history remains available. A copied current draft is still internal preparation and gives no authority to send it.
+
+If a discovery or draft receipt is missing, unreadable or stale, the UI preserves editing fields and requires **Reload saved evidence**. Compare the loaded revision/summary/history with those fields. **Use saved discovery fields** explicitly replaces only the discovery editing form with the latest loaded saved values. Save a new reviewed revision only when needed. There is no automatic write retry. Exact replays retain the original revision or draft snapshot and never overwrite newer work.
+
+Additional private routes:
+
+| Route | Purpose |
+| --- | --- |
+| POST `/api/opportunities/ID/discovery` | Save with `expected_revision` (zero initially), `expected_opportunity_version`, `expected_enquiry_version`, `owner`, and the exact structured `discovery` fields. |
+| POST `/api/opportunities/ID/proposal-draft` | Prepare with `expected_discovery_revision`, current opportunity/enquiry versions and `owner`. Returns zero model calls and no send/approval/payment capability. |
+| GET `/api/proposal-drafts/ID` | Read an immutable draft with a freshly computed stale flag. |
+| GET `/api/opportunities/ID` or `/api/enquiries/ID` | Also returns `sales_discovery`: latest discovery and draft plus up to 100 revision/snapshot history entries. All earlier rows remain in the local database. |
+
+Storage is `price_discovery_revisions` and `price_proposal_drafts` in the same SQLite file. Each write and its opportunity-history event commit together. No evidence reference is automatically fetched, no mailbox/calendar is connected, and no customer record is externally verified.
+
+```sh
+python -m unittest discover -s tests -p test_price_marketing_discovery.py -v
+python tests/price_marketing_discovery_browser.py
+```
+
+The next sales milestone is agreement/payment/intake readiness. Actual buyer validation, final scope/price approval, applicable agreement, observed payment, complete onboarding and real delivery/client acceptance still require their own evidence and applicable authorization. An internal draft cannot satisfy them.

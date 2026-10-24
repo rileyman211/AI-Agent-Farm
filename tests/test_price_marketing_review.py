@@ -12,6 +12,7 @@ from engine.price_marketing_enquiries import EnquiryStore
 from engine.price_marketing_enquiry_model import EnquiryModelProcessor
 from engine.price_marketing_review import create_server
 from engine.price_marketing_opportunities import OpportunityStore
+from engine.price_marketing_discovery import TEXT_FIELDS
 from engine.providers import ProviderResult
 
 
@@ -267,6 +268,73 @@ class OwnerReviewTests(unittest.TestCase):
         self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw)
         self.assertNotIn(b'"saved": true',raw)
         self.assertEqual(OpportunityStore(self.store).queue(),[])
+
+    def discovery_values(self):
+        value={key:'' for key in TEXT_FIELDS}
+        value.update(service_kind='WEBSITE',evidence_kind='PREPARATION',evidence_reference='Fictional source enquiry; no actual conversation.',
+            participant='',conversation_date='',problem='Review the enquiry journey.',deliverables=['One scoped website enquiry page.'],exclusions=[],
+            acceptance=['Required fields reach the named reviewer.'],client_inputs=['Approved service details.'],support_handoff='Walkthrough and care scope to agree.')
+        return dict(expected_revision=0,expected_opportunity_version=1,expected_enquiry_version=2,owner='Riley',discovery=value)
+
+    def draft_values(self):
+        return dict(expected_discovery_revision=1,expected_opportunity_version=1,expected_enquiry_version=2,owner='Riley')
+
+    def discovery_ready(self):
+        self.ready();self.request('POST','/api/enquiries/1/opportunity',body=self.opportunity())
+
+    def test_discovery_revision_and_internal_draft_http_path_persists_without_approval(self):
+        self.discovery_ready()
+        status,_,raw=self.request('POST','/api/opportunities/1/discovery',body=self.discovery_values())
+        self.assertEqual(status,200);self.assertEqual(json.loads(raw)['discovery']['revision'],1)
+        detail=json.loads(self.request(path='/api/enquiries/1')[2])
+        self.assertEqual(detail['sales_discovery']['latest_discovery']['discovery']['evidence_kind'],'PREPARATION')
+        status,_,raw=self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())
+        self.assertEqual(status,200);draft=json.loads(raw)['draft']
+        self.assertEqual(json.loads(raw)['model_calls'],0);self.assertEqual(draft['approval_status'],'NOT_APPROVED')
+        self.assertEqual(draft['price_status'],'NOT_QUOTED');self.assertFalse(draft['can_send'])
+        self.assertEqual(json.loads(self.request(path='/api/proposal-drafts/1')[2])['draft']['body_sha256'],draft['body_sha256'])
+        self.assertFalse(json.loads(self.request(path='/api/opportunities/1')[2])['opportunity']['sale_verified'])
+
+    def test_discovery_and_draft_private_access_origin_and_exact_fields(self):
+        self.discovery_ready()
+        for path,body in (('/api/opportunities/1/discovery',self.discovery_values()),('/api/opportunities/1/proposal-draft',self.draft_values())):
+            self.assertEqual(self.request('POST',path,body=body,auth=False)[0],401)
+            self.assertEqual(self.request('POST',path,body=body,headers={'Origin':'https://untrusted.example'})[0],403)
+            self.assertEqual(self.request('POST',path,body={**body,'approved':True})[0],400)
+        self.assertEqual(self.request(path='/api/proposal-drafts/1',auth=False)[0],401)
+        value=self.discovery_values();value['discovery']['final_price']=1750
+        self.assertEqual(self.request('POST','/api/opportunities/1/discovery',body=value)[0],400)
+        self.assertEqual(self.request('POST','/api/proposal-drafts/1/send',body={})[0],404)
+
+    def test_discovery_and_draft_replays_do_not_duplicate_history(self):
+        self.discovery_ready();value=self.discovery_values()
+        self.request('POST','/api/opportunities/1/discovery',body=value)
+        self.assertTrue(json.loads(self.request('POST','/api/opportunities/1/discovery',body=value)[2])['duplicate'])
+        self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())
+        self.assertTrue(json.loads(self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())[2])['duplicate'])
+        bundle=json.loads(self.request(path='/api/opportunities/1')[2])['sales_discovery']
+        self.assertEqual(len(bundle['discovery_history']),1);self.assertEqual(len(bundle['draft_history']),1)
+
+    def test_discovery_stale_inputs_and_partial_scope_never_become_current_approved_draft(self):
+        self.discovery_ready();value=self.discovery_values();value['discovery']['deliverables']=[]
+        self.request('POST','/api/opportunities/1/discovery',body=value)
+        self.assertEqual(self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())[0],400)
+        value=self.discovery_values();value['expected_revision']=1
+        self.request('POST','/api/opportunities/1/discovery',body=value)
+        self.assertEqual(self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())[0],409)
+        draft_values=self.draft_values();draft_values['expected_discovery_revision']=2
+        self.request('POST','/api/opportunities/1/proposal-draft',body=draft_values)
+        self.store.review(1,expected_version=2,disposition='CLOSED',owner='Riley',note='Source was closed.')
+        draft=json.loads(self.request(path='/api/proposal-drafts/1')[2])['draft']
+        self.assertTrue(draft['stale']);self.assertEqual(draft['approval_status'],'NOT_APPROVED')
+
+    def test_discovery_database_error_is_visible_without_false_success(self):
+        from engine.price_marketing_discovery import DiscoveryStore
+        self.discovery_ready()
+        with patch.object(DiscoveryStore,'save',side_effect=sqlite3.OperationalError('Private database detail')):
+            status,_,raw=self.request('POST','/api/opportunities/1/discovery',body=self.discovery_values())
+        self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw);self.assertNotIn(b'"saved": true',raw)
+        self.assertIsNone(json.loads(self.request(path='/api/opportunities/1')[2])['sales_discovery']['latest_discovery'])
 
 
 if __name__ == "__main__":
