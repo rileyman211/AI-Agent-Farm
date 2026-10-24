@@ -4,10 +4,10 @@
   "task_title": "ULTRON Completion Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-bounded-offer-review-20261024",
+  "engineering_branch": "codex/ultron-policy-review-integration-20261024",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-24T22:46:06.098183+00:00",
+  "last_engineering_run_at_utc": "2026-10-24T23:28:26.659561+00:00",
   "last_context_check_attempt_at_utc": "2026-10-24T01:28:37.946436+00:00",
   "last_context_check_completed_at_utc": "2026-10-24T01:29:50+00:00",
   "context_sources": {
@@ -316,13 +316,20 @@
       "id": "ENG-041",
       "status": "verified_local_review_artifact_owner_and_live_gates_open",
       "change": "Create one existing local promo-copy review packet with finished sales copy, FAQ/intake, useful fictional sample, fulfillment checklist, pricing/scope note and channel handoff. Add standalone offline builder/validator with exact source/catalog bindings, deterministic review ZIP, no-overwrite destinations, duplicate-catalog refusal and commercial gates fixed false.",
-      "verification": "36 focused tests PASS 2.549s, including9 new real-file/ZIP/CLI cases and actual runtime physical review contract without approval. Independent chat review found useful sample/no blocking content issue. Duplicate-service and dangling-link review findings were fixed and regression tested. Frozen candidate CLI build/readback matches archive SHA256 f6c06459d28cdec800764e12302dd611ded2de373eaac4567e5ceeab5a874130. Broad runtime suite not rerun; unchanged engine baseline remains separate."
+      "verification": "36 focused tests PASS 2.549s, including9 new real-file/ZIP/CLI cases and actual runtime physical review contract without approval. Independent chat review found useful sample/no blocking content issue. Duplicate-service and dangling-link review findings were fixed and regression tested. Frozen candidate CLI build/readback matches archive SHA256 f6c06459d28cdec800764e12302dd611ded2de373eaac4567e5ceeab5a874130. Broad runtime suite not rerun; unchanged engine baseline remains separate.",
+      "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/67"
+    },
+    {
+      "id": "ENG-042",
+      "status": "verified_offline_lossless_bounded_export_runtime_semantics_open",
+      "change": "Add executable source-only QA request exporter/verifier and usage/limit guide for existing promo-copy drafts. Complete outputs paired with every strict UTF8 policy fragment, whole-source/role/workflow/draft binding, conservative exact composed request admission, recomputation after restart, strict file inventory and no-overwrite destinations. No runtime/admission/approval changes.",
+      "verification": "60 focused tests PASS 5.129s,7 new acceptance methods; independent reviewer7 tests PASS0.780s and actual packet readback. Frozen candidate 8f67dfba4e70aacd1776a816515588a79c29787b CLI build+verify produce identical56-request packet, max6702/6912bytes, hash 89b7d7b30ed5132451b6c91d1de05f8ddfb62c2052226dec3a980c97ce632d82. Broad/runtime smoke not rerun; no provider/model/native execution."
     }
   ],
-  "current_item": "ENG-041 cloud verified: complete chat-authored local_promo_copy owner-review packet now exists, with seven finished drafts, fictional standard sample and reproducible offline ZIP/validator. Catalog prices49/129 remain configured facts; package quantities/revision terms remain owner-review proposals. All commercial approval/distribution/checkout/payment/delivery gates are false. Native/model acceptance and bounded policy/QA protocol remain open.",
+  "current_item": "ENG-042 cloud verified: lossless offline QA request exporter pairs all7 complete existing promo-copy drafts with every exact pinned policy fragment. All56 complete composed candidates fit unchanged default conservative admission (max6702/6912bytes); stale or forged packets fail readback. This closes mechanical export/coverage only. No provider called; runtime semantic aggregation, evidence/brief delivery, cross-file consistency, cancellation/recovery, native/model acceptance and all21 policy-heavy stage refusals remain open.",
   "next_actions": [
     "ENG-028: obtain installed exact-model metadata and read-only hardware/template evidence before choosing reviewed capacity. New advertised bound does not prove RAM/VRAM, tokenizer or retention; do not enlarge context automatically. All21 policy-heavy stages remain over default conservative input allowance.",
-    "If native evidence is unavailable, implement one bounded multipart policy/final-QA coverage protocol for service_offer_factory using its now-explicit seven required_text_outputs. Preserve complete pinned policy/byte coverage and drift/restart fences; do not bypass current full-context delivery/admission until an integrated replacement passes acceptance. Simple stage splitting/projection alone is insufficient.",
+    "Reuse ENG-042 exact offline request candidates to implement actual bounded policy/final-QA semantics for service_offer_factory: supply full source evidence/brief, handle fragment rule dependencies and cross-file consistency, fail-closed findings aggregation and mission/attempt/revision/drift/restart/cancellation/usage guards. The exported56requests establish mechanical coverage only. Do not bypass current full-context admission/review proofs until an integrated replacement passes real acceptance.",
     "Use pinned-Git native acceptance before any separately authorized deployment. Workflow-only offline reconciliation is cloud-verified; installed/legacy protocol, permissions and other policy/activation config reconciliation remain separate gates.",
     "After native/model acceptance, complete one representative real-model job and independently inspect useful physical buyer files, QA revisions, observed usage/latency and approved package; then progress one existing offer through approved distribution, checkout, observed payment and delivery.",
     "Keep current ULTRON task hourly and other eight hourly tasks paused; no new schedules, Desktop Commander polls, premature background scans or nested delegation.",
@@ -583,23 +590,24 @@
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "python -m unittest tests.test_service_offer_review_builder tests.test_service_offer_required_files tests.test_service_offer_authority tests.test_workflow_contracts -q",
-    "tests_run": 36,
-    "new_acceptance_tests": 9,
+    "command": "python -m unittest tests.test_service_offer_qa_requests tests.test_service_offer_review_builder tests.test_policy_context_delivery tests.test_service_offer_required_files tests.test_provider_context_admission -q",
+    "tests_run": 60,
+    "new_acceptance_tests": 7,
     "result": "PASS",
-    "duration_seconds": 2.549,
-    "scope": "Actual Markdown sources, catalog/workflow drift, source hashes, ZIP inventory/current bytes, honest draft gates, duplicate catalog ambiguity, dangling-link/user-file preservation, bounded terminal CLI and actual ReviewContext physical completeness without runtime approval.",
+    "duration_seconds": 5.129,
+    "scope": "Actual seven offer files paired with all pinned policy bytes; unchanged full-policy refusal, exact per-prompt admission, multilingual byte boundaries, restart/current-source recomputation, forged/changed/missing records, policy/workflow/role/all-output drift, bounded prewrite refusal and safe terminal destinations/CLI.",
     "broad_suite_rerun": false,
-    "broad_suite_decision": "Standalone offline artifact builder and draft sources; engine/provider/queue/config unchanged. Focused related contract tests plus real frozen-source CLI artifact build/readback cover this change. Previous1145 broad baseline remains pinned to its own main revision.",
+    "broad_suite_decision": "Offline request exporter only; runtime engine, provider, policy and workflow unchanged. Related admission/policy/physical-output tests cover unchanged runtime guards. Existing broad1145 baseline remains at its own prior main SHA.",
     "runtime_smoke_rerun": false,
-    "local_log_path": "/workspace/ultron-test-results/promo-copy-review/pinned-focused.log",
+    "local_log_path": "/workspace/ultron-test-results/multipart-offer-requests/focused-final.log",
     "windows_execution": "not_verified",
-    "artifact_path": "/workspace/ultron-test-results/promo-copy-review/packet-verified/REVIEW_PACKET.zip",
-    "artifact_sha256": "f6c06459d28cdec800764e12302dd611ded2de373eaac4567e5ceeab5a874130"
+    "artifact_path": "/workspace/ultron-test-results/multipart-offer-requests/verified-packet/QA_REQUEST_MANIFEST.json",
+    "artifact_sha256": "89b7d7b30ed5132451b6c91d1de05f8ddfb62c2052226dec3a980c97ce632d82",
+    "artifact_hash_kind": "SHA256 of canonical encoded sorted path-to-content-SHA256 mapping, including manifest; not ZIP hash"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "b38816561f7d0cb2e719c8922034658d7483468d",
+  "last_verified_engineering_commit": "d545868ca4aacdda77fbfa18b1d6a45723412907",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -609,8 +617,8 @@
   },
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "continuation_no_open_pr",
-  "merged_commit_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
-  "last_engineering_branch": "codex/ultron-policy-coverage-20261024",
+  "merged_commit_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
+  "last_engineering_branch": "codex/ultron-bounded-offer-review-20261024",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -666,15 +674,16 @@
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/66",
-    "pull_request_number": 66,
-    "head_sha": "8164d0107769e858890d84feafe06d3b8daab7f2",
-    "merged_commit_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
-    "engineering_branch": "codex/ultron-policy-coverage-20261024",
-    "merged_tree_equals_tested_head": true,
-    "source_equals_pinned_candidate_except_checkpoint_and_audit": true
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/67",
+    "pull_request_number": 67,
+    "head_sha": "4ef93506f9a1418fb1b3dcb3b6ef851cb0b6446c",
+    "merged_commit_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
+    "engineering_branch": "codex/ultron-bounded-offer-review-20261024",
+    "merged_tree_equals_reviewed_head": true,
+    "source_equals_frozen_focused_candidate_except_checkpoint_and_audit": true,
+    "broad_suite_rerun": false
   },
-  "branch_base_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
+  "branch_base_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -1008,45 +1017,52 @@
       "windows_execution": "not_verified",
       "artifact_path": "/workspace/ultron-test-results/promo-copy-review/packet-verified/REVIEW_PACKET.zip",
       "artifact_sha256": "f6c06459d28cdec800764e12302dd611ded2de373eaac4567e5ceeab5a874130"
+    },
+    "multipart_offer_requests": {
+      "command": "python -m unittest tests.test_service_offer_qa_requests tests.test_service_offer_review_builder tests.test_policy_context_delivery tests.test_service_offer_required_files tests.test_provider_context_admission -q",
+      "tests_run": 60,
+      "new_acceptance_tests": 7,
+      "result": "PASS",
+      "duration_seconds": 5.129,
+      "scope": "Actual seven offer files paired with all pinned policy bytes; unchanged full-policy refusal, exact per-prompt admission, multilingual byte boundaries, restart/current-source recomputation, forged/changed/missing records, policy/workflow/role/all-output drift, bounded prewrite refusal and safe terminal destinations/CLI.",
+      "broad_suite_rerun": false,
+      "broad_suite_decision": "Offline request exporter only; runtime engine, provider, policy and workflow unchanged. Related admission/policy/physical-output tests cover unchanged runtime guards. Existing broad1145 baseline remains at its own prior main SHA.",
+      "runtime_smoke_rerun": false,
+      "local_log_path": "/workspace/ultron-test-results/multipart-offer-requests/focused-final.log",
+      "windows_execution": "not_verified",
+      "artifact_path": "/workspace/ultron-test-results/multipart-offer-requests/verified-packet/QA_REQUEST_MANIFEST.json",
+      "artifact_sha256": "89b7d7b30ed5132451b6c91d1de05f8ddfb62c2052226dec3a980c97ce632d82",
+      "artifact_hash_kind": "SHA256 of canonical encoded sorted path-to-content-SHA256 mapping, including manifest; not ZIP hash"
     }
   },
   "verified_source_sha256": {
-    "service_offer_packets/local_promo_copy/REVIEW_README.md": "90e89815a5c02de65e2487cfcbdc6a22b2a4179c1580ee7a610674ef7178f827",
-    "service_offer_packets/local_promo_copy/output/channel_launch_packet.md": "6d2fe86202dc7ab073f928287a6f657d13a440e1ca0a20bac36e50edce7ca85c",
-    "service_offer_packets/local_promo_copy/output/faq_and_requirements.md": "41af44f53bf8c44fee5f3330ed5469cb8a073624abe77e78e412db33f8600f62",
-    "service_offer_packets/local_promo_copy/output/fulfillment_checklist.md": "a526d7bc8a3afcc68d5101dd4880dbb664a4ac908a25369d4875ac2887a94689",
-    "service_offer_packets/local_promo_copy/output/listing_or_sales_page_draft.md": "d9ccc83af7e2ed68d40baec254c53177acd73733e97a400eb6f6b49ff4463965",
-    "service_offer_packets/local_promo_copy/output/offer_sheet.md": "f405f236962a4dfdd351a4742013f807200918106220ea101e097c914ae2400f",
-    "service_offer_packets/local_promo_copy/output/pricing_test_note.md": "9d69ea692f221399ef7be5713e77fc9bcdab10d0a0ee2ae0106e75bb3fa169ec",
-    "service_offer_packets/local_promo_copy/output/sample_deliverable.md": "fdec511f011393073cd1f762542c3736f5610fb419d2f976c7dfad93cda5eefd",
-    "service_offer_packets/local_promo_copy/packet.json": "06c54b64525c16f69c93517205e4fc95b9081723ce3c8b33a70780de6dea9bbe",
-    "tools/build_service_offer_review.py": "69aa8ca8260f9050c66d05503ca89834b67e90adee48efcc7bae1e6b80ef2948",
-    "tests/test_service_offer_review_builder.py": "aea71669be155abbfa3e83a59f598b5da9ec41093b539dbbc4a9d644c173840a"
+    "tools/build_service_offer_qa_requests.py": "5c2bceb0d02173927c6aa3fe0b9115a02a3eb846d5dbd838600053b92da37883",
+    "tests/test_service_offer_qa_requests.py": "3df0c968aabeaa725285de50f87ffdc5fe30e6ef9b57757866fca3e9e4090ec2",
+    "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md": "f5f86cd80da7ba8a4bedb5962996bca554960b70f528cc76e12ebc4a82daa8b5"
   },
   "remote_revision_check": {
-    "verified_at_utc": "2026-10-24T22:46:06.098183+00:00",
-    "main_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
+    "verified_at_utc": "2026-10-24T23:28:26.659561+00:00",
+    "main_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
     "head_sha": null,
     "pull_request_number": null,
     "state": "backup_preflight_main_unchanged_branch_absent_no_open_pr",
     "source_drift_observed": false
   },
   "review_evidence": {
-    "mode": "One independent supporting agent read all7 drafts/metadata/README and reviewed the builder. Lead applied scope-label/authorship precision fixes and fixed reviewer-reproduced duplicate-catalog and dangling-destination issues with regressions. Final read-only review found no blocking content, preservation or integrity issue.",
-    "base_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
-    "focused_tests": 36,
-    "new_acceptance_methods": 9,
+    "mode": "Independent supporting reviewer read actual exporter/tests/docs and ran7 cases, checked56 requests/max6702/6912bytes; no blocking finding for explicitly offline scope. Lead added/tested per-member readback/total-size prewrite bounds. No nested agents.",
+    "base_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
+    "focused_tests": 60,
+    "new_acceptance_methods": 7,
     "broad_suite_rerun": false,
     "github_actions_dispatches": 0,
-    "content_authorship": "chat agents in cloud engineering session; no installed ULTRON/Ollama mission",
     "limitations": [
-      "Configured prices do not establish live listing prices. Proposed counts, revision allowance and final public copy need owner review.",
-      "The ZIP is a local review artifact; no owner approval, publication, checkout, observed payment or verified delivery.",
-      "Physical contract testing and independent chat review do not prove native runtime operation, useful ULTRON real-model execution or 24/7 hosting.",
-      "All21 policy-heavy stage budgets and bounded policy/final-QA replacement remain open."
+      "Mechanical lossless request coverage is not semantic QA or runtime review proof.",
+      "Fragments may split dependent rules; dynamic evidence/briefs and cross-file semantic aggregation are not implemented.",
+      "Runtime still requires whole policy on ordinary calls and one-request physical review proof; all21 policy-heavy stage refusals remain open.",
+      "No provider calls, native acceptance, owner approval, distribution, payment, delivery or sale."
     ]
   },
-  "last_merged_commit_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
+  "last_merged_commit_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2371,7 +2387,7 @@
     "last_delivery_observation": "User terminal reported missing Downloads archive; extraction and runner invocation never executed. Repository is private; anonymous codeload returned404. No credentials exposed, deployment or native test result claimed.",
     "current_agent_review_changes_in_existing_package": false,
     "package_scope_note": "Existing ZIP remains the verified f1d3532/995-test package; it does not contain this agent review patch. No Windows test result returned.",
-    "new_agent_review_main_sha": "b38816561f7d0cb2e719c8922034658d7483468d",
+    "new_agent_review_main_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
     "new_agent_review_requires_fresh_test_package": true,
     "source_runner": "tools/pc_acceptance.py",
     "powershell_entrypoint": "RUN_ULTRON_PC_ACCEPTANCE.ps1",
@@ -2380,8 +2396,8 @@
     "pinned_source_commit": "b38816561f7d0cb2e719c8922034658d7483468d",
     "source_only_runner_merged": true,
     "legacy_zip_source_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
-    "current_source_candidate_sha": "3c1d6bc609cd5be9a352f2c671074e5d96f35641",
-    "current_source_acceptance_note": "Latest milestone adds standalone offline offer review builder and nine focused tests; full native/current-source regression count not measured this run. Existing broad baseline retains its own verified main SHA. Installed source/config and real-model acceptance remain unverified.",
+    "current_source_candidate_sha": "8f67dfba4e70aacd1776a816515588a79c29787b",
+    "current_source_acceptance_note": "Latest source adds standalone offline multipart request exporter and7 focused acceptance methods; no Windows/native run or full current-source count measured. Existing broad baseline stays pinned to its own main. Full runtime policy/QA delivery gates remain unchanged.",
     "legacy_zip_evidence": {
       "package_path": "/workspace/ULTRON_PC_TEST_20261023.zip",
       "package_sha256": "02b851e5e4b25facc56f6cdfd254abda349f663356ff733dad7c79a8e84f9291",
@@ -2439,17 +2455,9 @@
     "prompt_and_task_verified": true
   },
   "last_milestone_changed_files": [
-    "service_offer_packets/local_promo_copy/REVIEW_README.md",
-    "service_offer_packets/local_promo_copy/output/channel_launch_packet.md",
-    "service_offer_packets/local_promo_copy/output/faq_and_requirements.md",
-    "service_offer_packets/local_promo_copy/output/fulfillment_checklist.md",
-    "service_offer_packets/local_promo_copy/output/listing_or_sales_page_draft.md",
-    "service_offer_packets/local_promo_copy/output/offer_sheet.md",
-    "service_offer_packets/local_promo_copy/output/pricing_test_note.md",
-    "service_offer_packets/local_promo_copy/output/sample_deliverable.md",
-    "service_offer_packets/local_promo_copy/packet.json",
-    "tools/build_service_offer_review.py",
-    "tests/test_service_offer_review_builder.py"
+    "tools/build_service_offer_qa_requests.py",
+    "tests/test_service_offer_qa_requests.py",
+    "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md"
   ],
   "context_eligibility_approaches": {
     "checked_at_utc": "2026-10-24T17:29:24.531277+00:00",
@@ -2496,6 +2504,28 @@
       "live_model_quality_verified": false
     },
     "independent_chat_review": "All7 drafts reviewed; useful standard-format fictional demo; no blocking content finding. This is not runtime WATCHDOG or owner approval.",
-    "next_owner_gate": "Review exact package scope/revision terms and public copy before any separately authorized channel, checkout, order or delivery work."
+    "next_owner_gate": "Review exact package scope/revision terms and public copy before any separately authorized channel, checkout, order or delivery work.",
+    "reviewed_source_main_sha": "d545868ca4aacdda77fbfa18b1d6a45723412907",
+    "source_bytes_equal_frozen_candidate": true
+  },
+  "multipart_offer_request_artifact": {
+    "status": "UNEXECUTED_PARTIAL_CONTEXT_REQUEST_CANDIDATES",
+    "binding_sha256": "9cb58d0881b207f984d9e95281446d14d297fbd40b83f8f4f231203316080abc",
+    "request_count": 56,
+    "max_prompt_utf8_bytes": 6702,
+    "input_allowance_utf8_bytes": 6912,
+    "packet_sha256": "89b7d7b30ed5132451b6c91d1de05f8ddfb62c2052226dec3a980c97ce632d82",
+    "runtime_qa_eligible": false,
+    "semantic_qa_passed": false,
+    "provider_called": false,
+    "owner_approved": false,
+    "artifact_directory": "/workspace/ultron-test-results/multipart-offer-requests/verified-packet",
+    "frozen_candidate_sha": "8f67dfba4e70aacd1776a816515588a79c29787b",
+    "request_file_bytes_total": 352264,
+    "manifest_bytes": 70814,
+    "full_policy_bytes": 7987,
+    "required_output_count": 7,
+    "source_coverage": "Each complete required output paired with all contiguous exact UTF8 policy bytes. Recomputed against current sources, not a claimed coverage ledger.",
+    "scope": "Offline unexecuted partial-context request candidates only; not mission/attempt-bound runtime receipts."
   }
 }
