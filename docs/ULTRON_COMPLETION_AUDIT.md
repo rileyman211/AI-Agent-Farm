@@ -61,6 +61,8 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-036 | Reviewed workflow definitions must reach unchanged installations without overwriting local configuration | Explicit --reconcile-workflows in canonical Python updater; exact Git defaults, workflow-only scope, shared transaction and retained compatible recovery bundle;22 new real-Git/OS/subprocess methods | Cloud verified:74 focused and1,111 broad tests pass. User edits/conflicts and unsafe paths refuse; packs/activation, permissions, policies/checkpoint/.env preserved. Native install, legacy bootstrap and other config reconciliation remain open |
 | ENG-037 | Declared context and model suitability must match the exact selected model | Fresh bounded /api/show gate, exact tag status and durable sanitized admission receipts;12 new loopback/StateStore/readiness methods | Cloud verified:52 focused and1,123 broad tests pass. Unknown metadata, noncompletion or oversized allocation refuses before generation/arming. Advertised facts are not hardware/tokenizer/retention/quality proof; native calibration and21policy-heavy stage budgets remain open |
 
+| ENG-038 | Model demand rankings must not redefine existing offer facts | Catalog validation in `engine/queueing.py`;7 real SQLite/compiled-pack/restart methods in `tests/test_service_offer_authority.py` | Cloud verified: host name/prices/channels only; malformed facts refuse, zero/optional prices persist and proposed optimization stays labeled. Configured catalog does not prove live listing, channel approval, publication, payment or sale |
+
 ## Verification evidence
 
 - Provider reconciliation milestone: **992 broad tests pass in 70.570 seconds**, **141 focused tests pass in 23.496 seconds**, including **29 new actual-engine/HTTP/SQLite acceptance methods**. Exact preceding source fails the original 28 methods with 45 assertion failures and no errors; a separate fixture reproduces and verifies repair of batch starvation. The final broad run follows fair rotation; the earlier 991-test success remains local. Frozen source, checkpoint and dashboard hashes stayed unchanged during tests. Five-role runtime smoke, including the actual read-only reconciliation HTTP route, passes in **3.527 seconds** with reaping and temporary-state cleanup.
@@ -998,3 +1000,28 @@ remain unverified. All21 policy-heavy stage prompts still require reviewed nativ
 capacity or tested multipart policy/QA coverage; nothing was truncated or grown.
 No installed runtime, model, activation/schedule, background source, publication
 or payment was changed or executed. All HTTP model calls were local fixtures.
+
+
+## Advertised model eligibility saved milestone
+
+[PR #63](https://github.com/rileyman211/AI-Agent-Farm/pull/63) merged as
+`96bd27275194b84e66ac02208efc0071cbdf1236`; its tree equals reviewed exact head
+`38d71b285864ca678aec8791650e1a2bc304e954`. All eight frozen source/test/guide files
+match the 1,123-test candidate; only checkpoint/audit metadata differs. Current
+head/base, clean mergeability and checks were inspected; normal merge rules were
+enforced without Actions dispatch. The official signed main object was restored
+after exact SHA/tree/parent verification. Next continuation branch:
+`codex/ultron-native-model-acceptance-20261024`, based on verified current main.
+No pending remote mutation, installed change, model download or live inference
+remains. Postmerge bookkeeping stays local until another meaningful source
+milestone. Native capacity and policy-heavy workflow acceptance remain open.
+
+## Existing-offer catalog authority milestone
+
+ENG-038 reproduces a concrete handoff defect on main `96bd27275194b84e66ac02208efc0071cbdf1236`: physical demand-ranking JSON could replace catalog identity, $100/$299 prices and configured channels with a fabricated service, $1/$2 and an unapproved channel. The queue still supplied the original hard limits, creating a contradictory offer brief.
+
+Host catalog name, finite nonnegative numeric prices and bounded channels now supply the queued facts exclusively. Missing/malformed required facts skip that service; they never fall back to model guesses. A valid next catalog service can proceed. Zero prices and absent optional premium remain distinct. Public signals and optimization ideas retain their source URLs and explicit unverified/proposed labels; catalog facts are explicitly not live-listing or channel-approval verification. Existing scope and approval boundaries remain.
+
+Seven new methods use actual ranking files, SQLite, compiled pack bytes and restart persistence. Exact old queue source fails46 assertions/subtests with0errors. Final51 focused tests pass in1.218s; frozen candidate `3eab32cb4c84167eb06b6724186e38c600f392db` passes1130 broad tests in81.206s. The pinned-source runner also passes bounded five-role HTTP simulation with child reaped, temporary state removed and installed fixture preserved. Logs remain local at `/workspace/ultron-test-results/service-offer-authority/`.
+
+ENG-028 remains separate: all21 policy-heavy stages exceed unchanged default input limits. Exploratory full-global/single-service policy sizing does not prove prompt admission or complete final-QA coverage; no policy was truncated, context grown or model downloaded. No real model, installed runtime, business lane, publication or payment was run. Native acceptance, useful real-model buyer output and approved offer distribution remain open.

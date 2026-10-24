@@ -4,10 +4,10 @@
   "task_title": "ULTRON Completion Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-vertical-context-acceptance-20261024",
+  "engineering_branch": "codex/ultron-native-model-acceptance-20261024",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-24T13:42:27.035077+00:00",
+  "last_engineering_run_at_utc": "2026-10-24T17:29:24.531277+00:00",
   "last_context_check_attempt_at_utc": "2026-10-24T01:28:37.946436+00:00",
   "last_context_check_completed_at_utc": "2026-10-24T01:29:50+00:00",
   "context_sources": {
@@ -288,10 +288,17 @@
       "id": "ENG-037",
       "status": "cloud_verified_native_calibration_open",
       "change": "After unchanged byte admission, require fresh bounded /api/show metadata for exact per-call selected model, completion capability and declared context <=advertised bound. Exact status tags use latest convention. Persist only sanitized capacity facts and reject invalid/unknown/oversized/deadline metadata with zero generation effects.",
-      "verification": "10initial loopback/engine cases against prior source fail15assertions/1error.12new methods now pass;52focused PASS0.730s,1123broad PASS79.565s and bounded five-role smoke with reaping. Real readiness doctor cannot arm when large workflow floor fits but selected model advertises smaller context."
+      "verification": "10initial loopback/engine cases against prior source fail15assertions/1error.12new methods now pass;52focused PASS0.730s,1123broad PASS79.565s and bounded five-role smoke with reaping. Real readiness doctor cannot arm when large workflow floor fits but selected model advertises smaller context.",
+      "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/63"
+    },
+    {
+      "id": "ENG-038",
+      "status": "cloud_verified_live_listing_and_sales_unverified",
+      "change": "Validate host catalog identity/prices/channels before selection; never promote model-ranked candidate fields to offer facts. Preserve zero prices, optional premium none, configured hard limits and evidence/proposal disclaimers. Skip invalid catalog entry without fabricating a fallback.",
+      "verification": "7 new SQLite/pack/restart methods, 46 failing baseline assertions/subtests on exact previous source;51 focused PASS1.218s; frozen broad suite and five-role HTTP simulation pass with cleanup."
     }
   ],
-  "current_item": "ENG-037 advertised model eligibility verified: fresh exact-selected-model metadata gates declared context/completion before generation and readiness arming; tag matching is exact. Back up reviewed milestone, then native hardware/calibrated context or tested multipart policy/QA coverage for one existing vertical.",
+  "current_item": "ENG-038 cloud verified: service demand rankings cannot overwrite host catalog name, current/premium prices or channels in queued offer briefs. Malformed catalog facts refuse or skip to next valid service; zero/optional prices, proposal labels and SQLite restart verified. Existing-offer handoff repaired; native/model capacity, useful real-model output, approved distribution and first sale remain open.",
   "next_actions": [
     "ENG-028: obtain installed exact-model metadata and read-only hardware/template evidence before choosing reviewed capacity. New advertised bound does not prove RAM/VRAM, tokenizer or retention; do not enlarge context automatically. All21 policy-heavy stages remain over default conservative input allowance.",
     "If native evidence is unavailable, implement tested multipart policy/QA coverage for one existing vertical; a simple research-stage split does not satisfy final-QA complete-policy receipts. Preserve all mandatory content, hashes, role and approval boundaries.",
@@ -554,20 +561,20 @@
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "python -m unittest tests.test_ollama_model_capacity tests.test_provider_context_admission tests.test_ollama_completion_acceptance tests.test_local_ollama_reliability tests.test_readiness tests.test_readiness_context_eligibility -q",
-    "tests_run": 52,
-    "new_acceptance_tests": 12,
+    "command": "python -m unittest tests.test_service_offer_authority tests.test_service_demand_factory tests.test_demand_role_handoffs tests.test_workflow_contracts tests.test_automation -q",
+    "tests_run": 51,
+    "new_acceptance_tests": 7,
     "result": "PASS",
-    "duration_seconds": 0.73,
-    "scope": "Actual loopback model metadata and generation endpoints; advertised-capacity/readiness refusal, exact tags/role overrides, fresh tag rechecks, bounded deadline/private-field redaction and StateStore zero-usage/effect recovery",
+    "duration_seconds": 1.218,
+    "scope": "Physical ranking JSON to real SQLite queue, actual WorkflowPackRegistry compilation and queue restart; catalog authority, malformed-fact refusal, zero/optional prices, next-valid selection and research/proposal boundaries.",
     "broad_suite_rerun": true,
-    "broad_suite_decision": "Shared direct-Ollama transport/status and durable context receipts change; run full pinned-source integration and five-role runtime simulation.",
-    "local_log_path": "/workspace/ultron-test-results/model-capacity-final-focused.log",
+    "broad_suite_decision": "Changed persistent queue-to-workflow consumer contract; verify neighboring workflows and pinned-source runtime integration.",
+    "local_log_path": "/workspace/ultron-test-results/service-offer-authority/focused.log",
     "windows_execution": "not_verified"
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
+  "last_verified_engineering_commit": "96bd27275194b84e66ac02208efc0071cbdf1236",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -577,8 +584,8 @@
   },
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "continuation_no_open_pr",
-  "merged_commit_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-  "last_engineering_branch": "codex/ultron-policy-capacity-vertical-20261024",
+  "merged_commit_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+  "last_engineering_branch": "codex/ultron-vertical-context-acceptance-20261024",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -634,15 +641,15 @@
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/62",
-    "pull_request_number": 62,
-    "head_sha": "0df8c30f7b61cc90e3f77c89f9e806d4b4426e62",
-    "merged_commit_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-    "engineering_branch": "codex/ultron-policy-capacity-vertical-20261024",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/63",
+    "pull_request_number": 63,
+    "head_sha": "38d71b285864ca678aec8791650e1a2bc304e954",
+    "merged_commit_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "engineering_branch": "codex/ultron-vertical-context-acceptance-20261024",
     "merged_tree_equals_tested_head": true,
     "source_equals_pinned_candidate_except_checkpoint_and_audit": true
   },
-  "branch_base_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
+  "branch_base_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -917,46 +924,48 @@
       "broad_suite_decision": "Shared direct-Ollama transport/status and durable context receipts change; run full pinned-source integration and five-role runtime simulation.",
       "local_log_path": "/workspace/ultron-test-results/model-capacity-final-focused.log",
       "windows_execution": "not_verified"
+    },
+    "service_offer_catalog_authority": {
+      "command": "python -m unittest tests.test_service_offer_authority tests.test_service_demand_factory tests.test_demand_role_handoffs tests.test_workflow_contracts tests.test_automation -q",
+      "tests_run": 51,
+      "new_acceptance_tests": 7,
+      "result": "PASS",
+      "duration_seconds": 1.218,
+      "scope": "Physical ranking JSON to real SQLite queue, actual WorkflowPackRegistry compilation and queue restart; catalog authority, malformed-fact refusal, zero/optional prices, next-valid selection and research/proposal boundaries.",
+      "broad_suite_rerun": true,
+      "broad_suite_decision": "Changed persistent queue-to-workflow consumer contract; verify neighboring workflows and pinned-source runtime integration.",
+      "local_log_path": "/workspace/ultron-test-results/service-offer-authority/focused.log",
+      "windows_execution": "not_verified"
     }
   },
   "verified_source_sha256": {
-    "engine/providers.py": "f7de33a495014ef7b7b35dab2cfc6a12267f427f5da6b927ce0af4eb4fe2b2dc",
-    "engine/runner.py": "b8e2a6140dee496b667d748038bab49f16757145f4273feadf27362312ba43c5",
-    "tests/ollama_fixture.py": "4149ada583c835fee31cf4aa2f53551b29c351822b3cf8900793f2fbe7e12656",
-    "tests/test_local_ollama_reliability.py": "3cb2f312735c9e6e6d0c96011cf4fc5d313f669cba8ac4a9967038972cfb033f",
-    "tests/test_ollama_completion_acceptance.py": "6bc2282b1e48b450f273a6be4d989a6ba7a4697651dd5a676c319a00e33f8765",
-    "tests/test_provider_context_admission.py": "06bb6cdabf97c8f0936a54c17298d6cb6331560345f99cb5bd41d943d2d2f00b",
-    "tests/test_ollama_model_capacity.py": "af230a945a999dc177917e3ea3a249215f302353ecd3e8e9c505c3c7676e8845",
-    "docs/POLICY_CONTEXT_AND_TERMINAL_ACCEPTANCE.md": "20f2ea40be81a777dce727c96b752fab5713490cf6d4881adcfac5f67ca1c3f8"
+    "engine/queueing.py": "1eefad59cc50f7011dc7e09cf20a623b4fb9a3c8b800320c9df0fe5f2b4a8ec6",
+    "tests/test_service_offer_authority.py": "b6bedc1bceb0205e857092a93e55fda2eca96a3069b74a65a1c66b4bc41edbcf"
   },
   "remote_revision_check": {
-    "verified_at_utc": "2026-10-24T12:35:38.059596+00:00",
-    "main_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-    "head_sha": "0df8c30f7b61cc90e3f77c89f9e806d4b4426e62",
-    "pull_request_number": 62,
-    "state": "merged",
-    "exact_tree_verified": true,
+    "verified_at_utc": "2026-10-24T17:29:24.531277+00:00",
+    "main_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "head_sha": null,
+    "pull_request_number": null,
+    "state": "backup_preflight_main_unchanged_branch_absent_no_open_pr",
     "source_drift_observed": false
   },
   "review_evidence": {
-    "mode": "Supporting implementer authored10 initial loopback/engine acceptance cases and independently reviewed lead production changes; lead added2 deadline/readiness integration cases and reviewed final frozen source/artifacts. No blocking finding.",
-    "base_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-    "focused_tests": 52,
-    "broad_tests": 1123,
-    "new_acceptance_methods": 12,
-    "supporting_related_tests": 43,
-    "supporting_related_seconds": 0.884,
+    "mode": "Supporting implementer supplied7 SQLite/compiled-brief/restart methods and reviewed lead production change without blocking finding; lead reviewed actual diff and added catalog/live-listing disclaimer assertion.",
+    "base_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "focused_tests": 51,
+    "broad_tests": 1130,
+    "new_acceptance_methods": 7,
     "github_actions_dispatches": 0,
-    "baseline_report": "/workspace/ultron-test-results/ollama-model-capacity-child-baseline.json",
-    "baseline_scope": "10initial methods against exact previous providers.py:15failed assertions and1error; remaining2cases added afterward",
-    "api_contract": "https://github.com/ollama/ollama/blob/main/docs/api.md#show-model-information",
+    "baseline_report": "/workspace/ultron-test-results/service-offer-authority/new-test-baseline.json",
+    "baseline_scope": "All7 initial methods against exact previous queue module:46 failing assertions/subtests,0errors.",
     "limitations": [
-      "Only server-advertised capacity/completion eligibility is checked; no native hardware/tokenizer/retention or useful-output proof.",
-      "Missing/legacy model metadata now refuses before generation; no automatic server/model/config upgrade.",
-      "All21 policy-heavy stage allocations and native installed acceptance remain unresolved."
+      "Catalog values are configured facts, not verified live listing prices or channel approval.",
+      "No business lane, model, installed runtime, publication or payment executed.",
+      "All21 policy-heavy stage limits and native/real-model useful-output acceptance remain open."
     ]
   },
-  "last_merged_commit_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
+  "last_merged_commit_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2187,6 +2196,22 @@
   "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
   "last_broad_verification": {
     "command": "Pinned Git candidate pc_acceptance.py --use-existing-python; guarded unittest discovery",
+    "tests_run": 1130,
+    "result": "PASS",
+    "duration_seconds": 81.206,
+    "scope": "583-file exact Git archive; isolated loopback-only suite and preserved installed fixture",
+    "candidate_sha": "3eab32cb4c84167eb06b6724186e38c600f392db",
+    "candidate_tree_sha": "b1c421ac834220ee4f94ab3734be709b3c138dce",
+    "base_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "local_log_path": "/workspace/ultron-test-results/service-offer-authority/cloud-validation/logs/full-regression-suite.log",
+    "local_summary_path": "/workspace/ultron-test-results/service-offer-authority/cloud-validation/ULTRON_TEST_SUMMARY.json",
+    "github_hosted_runner_used": false,
+    "native_windows_execution": false,
+    "source_hashes_preserved": true,
+    "installed_fixture_preserved": true
+  },
+  "previous_broad_verification": {
+    "command": "Pinned Git candidate pc_acceptance.py --use-existing-python; guarded unittest discovery",
     "tests_run": 1123,
     "result": "PASS",
     "duration_seconds": 79.565,
@@ -2199,25 +2224,9 @@
     "github_hosted_runner_used": false,
     "native_windows_execution": false,
     "source_hashes_preserved": true,
-    "installed_fixture_preserved": true
-  },
-  "previous_broad_verification": {
-    "command": "Pinned Git candidate pc_acceptance.py --use-existing-python; guarded unittest discovery",
-    "tests_run": 1111,
-    "result": "PASS",
-    "duration_seconds": 79.098,
-    "scope": "580-file exact Git archive; isolated loopback-only suite and preserved installed fixture",
-    "candidate_sha": "b728772226e3a2d1bf4fbd9bd05d8c01c1fc7512",
-    "candidate_tree_sha": "db1235f62b23fa86e735990dfa30ceca314382d1",
-    "base_sha": "a94a8da9e95b8cf2963ffdc56046630e95923f06",
-    "local_log_path": "/workspace/ultron-test-results/workflow-reconciliation-cloud-validation/logs/full-regression-suite.log",
-    "local_summary_path": "/workspace/ultron-test-results/workflow-reconciliation-cloud-validation/ULTRON_TEST_SUMMARY.json",
-    "github_hosted_runner_used": false,
-    "native_windows_execution": false,
-    "source_hashes_preserved": true,
     "installed_fixture_preserved": true,
-    "verified_main_sha": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-    "verified_tree_sha": "bc9fe5e38799851fc428c536c11e38be8d65912a"
+    "verified_main_sha": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "verified_tree_sha": "1664a3dd3784843ba434ee0d55a314746857328b"
   },
   "agent_contract_audit": {
     "workflow_count": 23,
@@ -2267,12 +2276,12 @@
     "scope": "Read-only installed preflight plus isolated native Windows regression/simulation; no model download, paid inference, live restart or production update.",
     "prepared_at_utc": "2026-10-23T05:23:55.023148+00:00",
     "expected_report_path": "%TEMP%\\ULTRON-PC-Acceptance-<id>\\ULTRON_TEST_SUMMARY.json",
-    "expected_regression_tests": 1123,
+    "expected_regression_tests": 1130,
     "dependency_policy": "Free pinned test dependencies in a disposable venv; no model download, inference, paid service, application credential inheritance, production update or restart.",
     "native_windows_execution_verified": false,
     "desktop_commander_usage_after_preference": 0,
-    "source_commit": "d635958aa6ef78bbaab761edbca5b9b309693ca8",
-    "source_tree": "bc9fe5e38799851fc428c536c11e38be8d65912a",
+    "source_commit": "96bd27275194b84e66ac02208efc0071cbdf1236",
+    "source_tree": "1664a3dd3784843ba434ee0d55a314746857328b",
     "delivery": "Use the chat ZIP attachment download and select the saved archive through a local PowerShell file chooser; verify SHA-256 before extraction. No assumed Downloads filename or Desktop Commander polling.",
     "final_artifact_verified_at_utc": "2026-10-23T05:30:16.170235+00:00",
     "last_delivery_observation_at_utc": "2026-10-23T06:10:08.661536+00:00",
@@ -2288,8 +2297,8 @@
     "pinned_source_commit": "2f1c0726a92540c0a8386d3297645feea06b6ada",
     "source_only_runner_merged": true,
     "legacy_zip_source_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
-    "current_source_candidate_sha": "98f0989505f318a9bc0daf5846abfca10960e517",
-    "current_source_acceptance_note": "PR62 merged source; use pinned-Git terminal acceptance. Explicit workflow reconciliation is source/fixture-verified only; installed protocol/config compatibility and deployment remain unverified. Legacy ZIP evidence does not identify this source.",
+    "current_source_candidate_sha": "3eab32cb4c84167eb06b6724186e38c600f392db",
+    "current_source_acceptance_note": "Pinned source passes cloud acceptance with catalog authority repair; actual installed Windows acceptance and live output remain unverified.",
     "legacy_zip_evidence": {
       "package_path": "/workspace/ULTRON_PC_TEST_20261023.zip",
       "package_sha256": "02b851e5e4b25facc56f6cdfd254abda349f663356ff733dad7c79a8e84f9291",
@@ -2298,7 +2307,7 @@
       "source_archive_sha256": "e2b21293266461ffb6b00f07217d061335288aafea990d4f1dcc9bd5217edf3e",
       "verified_source_files": 560
     },
-    "current_verified_candidate_file_count": 582
+    "current_verified_candidate_file_count": 583
   },
   "automation_cost_control": {
     "verified_at_utc": "2026-10-24T06:24:54.276624+00:00",
@@ -2347,8 +2356,13 @@
     "prompt_and_task_verified": true
   },
   "last_milestone_changed_files": [
-    "ULTRON_GET_LATEST_PYTHON.py",
-    "tests/test_workflow_reconciliation.py",
-    "docs/LOCAL_LAUNCHER_SAFETY.md"
-  ]
+    "engine/queueing.py",
+    "tests/test_service_offer_authority.py"
+  ],
+  "context_eligibility_approaches": {
+    "checked_at_utc": "2026-10-24T17:29:24.531277+00:00",
+    "status": "no_admission_or_policy_coverage_claim",
+    "evidence_path": "/workspace/ultron-test-results/service-offer-authority/policy-scope-sizing.json",
+    "finding": "All global policy fields plus one service compact to2705\u20132826bytes, but full runtime prompts still require native calibration or a tested multipart final-QA coverage protocol. Simple stage splitting/projection has not closed ENG-028; preserve all policy content and default limits."
+  }
 }

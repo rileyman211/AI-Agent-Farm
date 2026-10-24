@@ -3,6 +3,7 @@ from __future__ import annotations
 from .provider_lifecycle import pending_provider_runs
 
 import json
+import math
 import os
 import re
 import sqlite3
@@ -1111,6 +1112,37 @@ class AutomationQueue:
             ),
         }
 
+    @staticmethod
+    def _service_offer_catalog_params(policy: Dict[str, Any]) -> Dict[str, str]:
+        """Keep catalog facts separate from a model's demand/optimization proposals."""
+        name = policy.get('name')
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 240:
+            raise ValueError('invalid catalog name')
+        channels = policy.get('channels')
+        if not isinstance(channels, list) or not channels or any(
+            not isinstance(channel, str) or not channel.strip() for channel in channels
+        ):
+            raise ValueError('invalid catalog channels')
+        channel_text = ', '.join(channel.strip() for channel in channels)
+        if len(channel_text) > 500:
+            raise ValueError('catalog channels exceed offer parameter limit')
+
+        prices = {}
+        for field, param in (
+            ('current_public_price_usd', 'current_price'),
+            ('premium_custom_price_usd', 'premium_price'),
+        ):
+            value = policy.get(field)
+            if value is None and param == 'premium_price':
+                prices[param] = 'none'
+                continue
+            if type(value) not in (int, float) or len(str(value)) > 40:
+                raise ValueError(f'invalid catalog {field}')
+            if not math.isfinite(value) or value < 0:
+                raise ValueError(f'invalid catalog {field}')
+            prices[param] = str(value)
+        return {'service_name': name.strip(), 'channels': channel_text, **prices}
+
     def _queue_service_offer_followup(self, mission_id: str | None):
         mission = self._mission(mission_id)
         if not mission or str(mission.get('status') or '') != 'COMPLETE':
@@ -1188,16 +1220,24 @@ class AutomationQueue:
                 if delta is None or abs(float(delta)) < reopt_delta:
                     reasons.append(f'{sid}: already prepared and score change below {reopt_delta}')
                     continue
-            selected=(candidate,sid,score,sources,policy_services[sid])
+            policy = policy_services[sid]
+            try:
+                catalog_params = self._service_offer_catalog_params(policy)
+            except ValueError as exc:
+                reasons.append(f'{sid}: {exc}')
+                continue
+            selected=(candidate,sid,score,sources,policy,catalog_params)
             break
 
         if not selected:
             self.store.event('SERVICE_DEMAND','no service met the current auto-optimization gate',mission['id'],reasons=reasons[:12])
             return None
 
-        candidate,sid,score,sources,policy = selected
+        candidate,sid,score,sources,policy,catalog_params = selected
         evidence=(
             'DEMAND/SUPPLY SIGNALS ONLY; NOT SALES OR CONVERSION COUNTS.\n'
+            + 'MODEL-REPORTED SIGNALS; SOURCES NOT INDEPENDENTLY VERIFIED BY THIS HANDOFF.\n'
+            + 'NAME, PRICES AND CHANNELS ARE HOST CATALOG VALUES; LIVE LISTINGS AND CHANNEL APPROVAL ARE NOT VERIFIED HERE.\n'
             + str(candidate.get('evidence_summary') or '').strip() + '\n'
             + 'Visible competition: ' + str(candidate.get('visible_competition') or 'UNKNOWN') + '\n'
             + 'Visible price band: ' + str(candidate.get('visible_price_band') or 'UNKNOWN') + '\n'
@@ -1205,13 +1245,10 @@ class AutomationQueue:
         )
         params={
             'service_id':sid,
-            'service_name':str(candidate.get('service_name') or policy.get('name') or sid)[:240],
-            'current_price':str(candidate.get('current_price_usd') if candidate.get('current_price_usd') is not None else policy.get('current_public_price_usd')),
-            'premium_price':str(candidate.get('premium_price_usd') if candidate.get('premium_price_usd') is not None else policy.get('premium_custom_price_usd') or 'none'),
-            'channels':', '.join(str(x) for x in (candidate.get('channels') or policy.get('channels') or [])),
+            **catalog_params,
             'score':str(round(score,1)),
             'evidence':evidence[:12000],
-            'optimization_brief':str(candidate.get('optimization_brief') or candidate.get('differentiation') or policy.get('positioning') or '')[:5000],
+            'optimization_brief':('PROPOSED OPTIMIZATION; OWNER REVIEW REQUIRED.\n' + str(candidate.get('optimization_brief') or candidate.get('differentiation') or policy.get('positioning') or ''))[:5000],
             'hard_limits':'\n'.join('- '+str(x) for x in (policy.get('hard_limits') or []))[:5000],
         }
         job=self.enqueue(
