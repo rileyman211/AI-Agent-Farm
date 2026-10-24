@@ -1,11 +1,17 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from engine.packs import WorkflowPackRegistry
+from engine.permissions import CapabilityRegistry
+from engine.policy_context import PolicyContext
 from engine.providers import ProviderResult
 from engine.readiness import RevenueLaunchDoctor, ReadinessError
 from engine.state import StateStore
+from engine.workflows import WorkflowRegistry
 from tests.pack_fixture import enabled_pack_registry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +71,13 @@ class FakeHostWeb:
 
 
 class FakeAutomation:
-    def __init__(self): self.schedules=[]
+    def __init__(self):
+        self.schedules=[]
+        self.engine = SimpleNamespace(
+            workflows=WorkflowRegistry(ROOT/'config/workflows'),
+            permissions=CapabilityRegistry(ROOT/'config/agents.json'),
+            policy_context=PolicyContext(ROOT),
+        )
     def snapshot(self):
         return {'active':True,'max_concurrency':1,'jobs':[],'schedules':list(self.schedules)}
 
@@ -110,6 +122,8 @@ class RevenueReadinessTests(unittest.TestCase):
         self.assertFalse(web['ok'])
         self.assertEqual(d.provider.calls,0)
 
+    @patch.dict(os.environ, {'OLLAMA_NUM_CTX': '65536', 'OLLAMA_NUM_PREDICT': '4096',
+                            'OLLAMA_MIN_OUTPUT_RESERVE': '1024', 'OLLAMA_CONTEXT_OVERHEAD': '256'})
     def test_direct_ollama_with_host_web_can_probe_and_arm_without_model_browse_claim(self):
         provider=FakeOllama()
         host=FakeHostWeb(enabled=True,results=True)
@@ -137,6 +151,8 @@ class RevenueReadinessTests(unittest.TestCase):
         with self.assertRaises(ReadinessError):
             d.probe_web()
 
+    @patch.dict(os.environ, {'OLLAMA_NUM_CTX': '65536', 'OLLAMA_NUM_PREDICT': '4096',
+                            'OLLAMA_MIN_OUTPUT_RESERVE': '1024', 'OLLAMA_CONTEXT_OVERHEAD': '256'})
     def test_direct_ollama_probe_requires_nonempty_public_search_result(self):
         provider=FakeOllama()
         host=FakeHostWeb(enabled=True,results=False)
