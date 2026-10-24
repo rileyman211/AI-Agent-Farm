@@ -1,0 +1,196 @@
+"""No-inference acceptance for declared local-provider input allocations."""
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from engine.provider_context import ProviderContextError, admit_ollama_prompt
+from engine.providers import OllamaProvider, ProviderResultRejected
+from engine.state import StateStore
+from tests import test_engine
+
+
+class Response:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode('utf-8')
+
+
+class ProviderContextAdmissionTests(unittest.TestCase):
+    allocation = {'OLLAMA_NUM_CTX': '1024', 'OLLAMA_NUM_PREDICT': '256', 'OLLAMA_CONTEXT_OVERHEAD': '128', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}
+
+    def setUp(self):
+        env = patch.dict(os.environ, self.allocation)
+        env.start()
+        self.addCleanup(env.stop)
+
+    def fixture(self):
+        fixture = test_engine.EngineTests(methodName='runTest')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        return fixture
+
+    def test_exact_local_byte_budget_boundary_and_one_byte_over(self):
+        metadata = admit_ollama_prompt('x' * 640, 'fixture')
+        self.assertEqual(metadata['prompt_utf8_bytes'], 640)
+        self.assertEqual(metadata['max_prompt_utf8_bytes'], 640)
+        self.assertFalse(metadata['tokenizer_verified'])
+        self.assertFalse(metadata['provider_input_retention_verified'])
+        with self.assertRaises(ProviderContextError) as caught:
+            admit_ollama_prompt('x' * 641, 'fixture')
+        self.assertEqual(caught.exception.admission['prompt_utf8_bytes'], 641)
+        self.assertIn('Decompose', str(caught.exception))
+
+    def test_non_ascii_is_counted_as_utf8_bytes_not_characters(self):
+        self.assertEqual(admit_ollama_prompt('é' * 320, 'fixture')['prompt_utf8_bytes'], 640)
+        with self.assertRaises(ProviderContextError):
+            admit_ollama_prompt('é' * 321, 'fixture')
+
+    def test_invalid_unbounded_or_excessive_limits_never_send_http(self):
+        invalid = ['0', '-1', '-2', 'inf', 'nan', '1.5', '', '1048577', '9' * 5000]
+        for key in ('OLLAMA_NUM_CTX', 'OLLAMA_NUM_PREDICT', 'OLLAMA_MIN_OUTPUT_RESERVE'):
+            for value in invalid:
+                with self.subTest(key=key, value=value[:20]), patch.dict(os.environ, {key: value}), patch('engine.providers.urlopen') as request:
+                    with self.assertRaises(ProviderContextError):
+                        OllamaProvider().generate('small prompt')
+                    request.assert_not_called()
+        for value in ('-1', 'nan', '1048577'):
+            with self.subTest(overhead=value), patch.dict(os.environ, {'OLLAMA_CONTEXT_OVERHEAD': value}), patch('engine.providers.urlopen') as request:
+                with self.assertRaises(ProviderContextError):
+                    OllamaProvider().generate('small prompt')
+                request.assert_not_called()
+
+    def test_output_and_template_reserves_cannot_consume_the_input_allocation(self):
+        for output, overhead in [('1024', '0'), ('896', '128'), ('900', '128')]:
+            with self.subTest(output=output, overhead=overhead), patch.dict(os.environ, {'OLLAMA_NUM_PREDICT': output, 'OLLAMA_CONTEXT_OVERHEAD': overhead}), patch('engine.providers.urlopen') as request:
+                with self.assertRaisesRegex(ProviderContextError, 'leaves no input budget'):
+                    OllamaProvider().generate('x')
+                request.assert_not_called()
+
+    def test_admitted_request_keeps_prompt_model_limits_and_refusal_flags(self):
+        observed = []
+        def request(req, timeout):
+            observed.append(json.loads(req.data))
+            return Response({'response': '{"summary":"fixture","writes":[]}', 'done': True, 'done_reason': 'stop', 'prompt_eval_count': 3, 'eval_count': 2})
+        text = 'é' * 320
+        with patch('engine.providers.urlopen', request):
+            result = OllamaProvider().generate(text, context={'model': 'fixture-model'})
+        self.assertEqual(observed[0]['prompt'], text)
+        self.assertEqual(observed[0]['model'], 'fixture-model')
+        self.assertEqual(observed[0]['options']['num_ctx'], 1024)
+        self.assertEqual(observed[0]['options']['num_predict'], 256)
+        self.assertIs(observed[0]['truncate'], False)
+        self.assertIs(observed[0]['shift'], False)
+        self.assertEqual(result.metadata['context_admission']['prompt_utf8_bytes'], 640)
+        self.assertEqual((result.input_tokens, result.output_tokens), (3, 2))
+
+    def test_repair_and_commander_calls_cannot_bypass_admission(self):
+        for context in ({'compact_json_repair': True}, {'agent': 'COMMANDER'}, {'model': 'other-model'}):
+            with self.subTest(context=context), patch('engine.providers.urlopen') as request:
+                with self.assertRaises(ProviderContextError):
+                    OllamaProvider().generate('x' * 641, context=context)
+                request.assert_not_called()
+
+    def test_effective_output_cap_reduces_only_when_needed_and_never_below_minimum(self):
+        with patch.dict(os.environ, {'OLLAMA_MIN_OUTPUT_RESERVE': '64'}):
+            receipt = admit_ollama_prompt('x' * 800, 'fixture')
+            self.assertEqual(receipt['requested_num_predict'], 256)
+            self.assertEqual(receipt['num_predict'], 96)
+            self.assertEqual(receipt['minimum_output_reserve'], 64)
+            self.assertTrue(receipt['output_cap_reduced'])
+            self.assertEqual(receipt['max_prompt_utf8_bytes'], 832)
+            edge = admit_ollama_prompt('é' * 416, 'fixture')
+            self.assertEqual(edge['num_predict'], 64)
+            with self.assertRaises(ProviderContextError):
+                admit_ollama_prompt('é' * 417, 'fixture')
+
+    def test_requested_output_below_configured_minimum_is_not_increased(self):
+        with patch.dict(os.environ, {'OLLAMA_NUM_PREDICT': '32'}):
+            receipt = admit_ollama_prompt('x' * 100, 'fixture')
+        self.assertEqual(receipt['minimum_output_reserve'], 32)
+        self.assertEqual(receipt['num_predict'], 32)
+        self.assertFalse(receipt['output_cap_reduced'])
+
+    def test_oversized_real_engine_request_has_no_provider_usage_or_effects_after_restart(self):
+        fixture = self.fixture()
+        fixture.engine.provider = OllamaProvider()
+        mission = fixture.engine.create_mission('Oversized context fixture', 'x' * 8000, run_mode='manual')
+        with patch('engine.providers.urlopen') as request:
+            outcome = fixture.engine.step(mission['id'])
+            request.assert_not_called()
+        self.assertIn('CONTEXT_ADMISSION_BLOCKED', outcome.get('error', ''))
+        self.assertEqual(mission['status'], 'FAILED')
+        self.assertEqual(mission['tokens_used'], 0)
+        self.assertFalse(mission['steps'][-1].get('provider_calls'))
+        self.assertEqual(fixture.store.state['metrics']['tool_writes'], 0)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        recovered = StateStore(fixture.store.path, test_engine.default_state)
+        saved = next(x for x in recovered.state['missions'] if x['id'] == mission['id'])
+        self.assertEqual(saved['tokens_used'], 0)
+        self.assertIn('CONTEXT_ADMISSION_BLOCKED', saved['error'])
+        receipt = saved['steps'][-1]['context_admission_block']
+        self.assertGreater(receipt['prompt_utf8_bytes'], receipt['max_prompt_utf8_bytes'])
+        self.assertFalse(receipt['provider_input_retention_verified'])
+        self.assertFalse(saved['steps'][-1].get('provider_calls'))
+
+    def test_default_config_admits_all_current_empty_role_prompts_with_bounded_output(self):
+        fixture = self.fixture()
+        mission = fixture.engine.create_mission('Default context probe', 'Local fixture only.', run_mode='manual')
+        probes = {}
+        defaults = {'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096', 'OLLAMA_CONTEXT_OVERHEAD': '256', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}
+        for role in ('oracle', 'vector', 'forge', 'watchdog', 'shipper'):
+            stage = {'id': 'probe', 'label': 'PROBE'}
+            prompt = fixture.engine._build_prompt(role, mission, stage, '(no workspace files)')
+            with patch.dict(os.environ, defaults), patch('engine.providers.urlopen') as request:
+                receipt = admit_ollama_prompt(prompt, 'qwen3:8b')
+                self.assertGreaterEqual(receipt['num_predict'], 1024)
+                self.assertLessEqual(receipt['num_predict'], 4096)
+                self.assertLessEqual(receipt['prompt_utf8_bytes'] + receipt['num_predict'] + receipt['template_token_reserve'], 8192)
+                request.assert_not_called()
+            probes[role] = receipt
+        self.assertEqual(len(probes), 5)
+        self.assertTrue(any(p['output_cap_reduced'] for p in probes.values()))
+
+    def test_actual_engine_default_request_reaches_provider_with_explicit_bounded_cap(self):
+        fixture = self.fixture()
+        fixture.engine.provider = OllamaProvider()
+        mission = fixture.engine.create_mission('Ordinary default context', 'Local fixture only.', run_mode='manual')
+        requests = []
+        def request(req, timeout):
+            body = json.loads(req.data)
+            requests.append(body)
+            return Response({'response': json.dumps({'summary': 'Fixture result', 'writes': [{'path': 'intelligence/admitted.md', 'content': 'Physical fixture result'}]}), 'done': True, 'done_reason': 'stop', 'prompt_eval_count': 37, 'eval_count': 11})
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096', 'OLLAMA_CONTEXT_OVERHEAD': '256', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}), patch('engine.providers.urlopen', request):
+            outcome = fixture.engine.step(mission['id'])
+        self.assertNotIn('error', outcome, outcome)
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]['options']['num_ctx'], 8192)
+        self.assertGreaterEqual(requests[0]['options']['num_predict'], 1024)
+        self.assertLessEqual(requests[0]['options']['num_predict'], 4096)
+        self.assertTrue((fixture.workspace.root(mission['id']) / 'intelligence/admitted.md').is_file())
+        receipt = mission['steps'][-1]['provider_metadata']['context_admission']
+        self.assertEqual(receipt['requested_num_predict'], 4096)
+        self.assertTrue(receipt['output_cap_reduced'])
+        self.assertEqual(mission['tokens_used'], 48)
+        recovered = StateStore(fixture.store.path, test_engine.default_state)
+        saved = next(x for x in recovered.state['missions'] if x['id'] == mission['id'])
+        durable = saved['steps'][-1]['provider_calls'][-1]['context_admission']
+        self.assertTrue(durable['output_cap_reduced'])
+        self.assertEqual(durable['num_ctx'], 8192)
+        self.assertNotIn('model', durable)
+
+    def test_rejected_generation_retains_admission_receipt_and_observed_usage(self):
+        with patch('engine.providers.urlopen', return_value=Response({'response': '{}', 'done': True, 'done_reason': 'length', 'prompt_eval_count': 37, 'eval_count': 11})):
+            with self.assertRaises(ProviderResultRejected) as caught:
+                OllamaProvider().generate('admitted short fixture')
+        result = caught.exception.observed_result
+        self.assertEqual(result.metadata['context_admission']['policy'], 'conservative_utf8_byte_budget_v1')
+        self.assertEqual((result.input_tokens, result.output_tokens), (37, 11))

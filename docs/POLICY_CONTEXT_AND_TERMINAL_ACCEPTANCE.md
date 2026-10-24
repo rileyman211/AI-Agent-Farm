@@ -1,0 +1,109 @@
+# Policy delivery, local context budgets and terminal acceptance
+
+## Implemented host behavior
+
+Referenced project policies are selected from an explicit fourteen-file host
+allowlist using the trusted loaded workflow contract. Twenty-one current stages
+name those policies. Mission creation validates bounded, readable source files
+before writing mission state, snapshots them under `input/_ultron_policy/`, and
+records source/staged hashes and the full workflow contract hash in host metadata.
+Ordinary user inputs and role write permissions remain unchanged.
+
+Every relevant provider call, including repairs, receives complete selected
+policy text. Final QA receives all policies pinned for that workflow. These
+blocks have separate receipts and do not compete with the ordinary 24-file,
+12,000-character preview. Source, snapshot, manifest or workflow drift blocks
+generation, stale result effects, approval and shipping. Observed provider usage
+is retained even when a changed policy invalidates the returned content.
+
+Host inclusion proves preparation of the request text. It does not establish
+network dispatch, provider retention, model comprehension or semantic compliance.
+Model inspection claims remain separate. Missing legacy mission policy inputs
+require a new mission; they are not silently adopted or overwritten.
+
+## Context admission and the remaining operating gate
+
+Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
+is not exact tokenization. Defaults remain `OLLAMA_NUM_CTX=8192` and requested
+`OLLAMA_NUM_PREDICT=4096`. The minimum output reserve defaults to 1024, with 256
+units of template headroom. The effective output ceiling decreases only when
+needed to fit those declared bounds and is explicitly recorded. Input is never
+truncated and context is never automatically enlarged. Explicit incomplete,
+non-stop and empty completions remain rejected with observed usage retained.
+
+The default conservative input allowance is therefore 6912 bytes. All five
+empty core-role prompts fit, but the twenty-one policy-bearing stage prompts
+are approximately 10,787–49,751 bytes even without ordinary workspace context.
+Those stages intentionally refuse the current default allocation. This is an
+operating gate, not a claim that a real tokenizer could not fit them.
+
+Before live use, calibrate the installed model/template on the actual hardware
+and choose a reviewed capacity or tested policy decomposition. Do not treat
+bytes/4 as exact, weaken required policy delivery, silently drop input, or expand
+memory/model use automatically. Current Ollama source supports `truncate:false`
+and `shift:false`; these are additional safeguards, not evidence that an unknown
+installed legacy server honors them. StarNet/OpenAI input capacity remains
+provider-specific acceptance; this local guard does not certify those transports.
+
+## Source-only Windows acceptance
+
+Use a new temporary checkout of an exact full reviewed commit, authenticated
+with the PC's existing Git credentials. The engineering report supplies the
+revision. This requires Git and Python 3.10 or newer. No Downloads ZIP, Desktop
+Commander, GitHub Actions, persistent polling or SSH connection is required.
+
+Inside that pinned checkout, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit $ReviewedCommit
+```
+
+`$ReviewedCommit` must be the complete forty-character commit supplied with the
+verified milestone, not a branch name or abbreviated revision. The script checks
+HEAD and tracked-source cleanliness. The runner archives immutable Git objects,
+verifies every extracted file's blob hash and exact file inventory, and tests a
+second isolated copy. Existing or overlapping work directories are refused.
+Untracked user files are preserved and excluded from the archived test source.
+
+The default run creates a temporary virtual environment and installs only the
+pinned free test dependencies. Python tests are restricted to loopback networking;
+the only internet phase is dependency installation. The existing bounded
+`tools/cloud_runtime_smoke.py` verifies simulated roles, queue/supervisor behavior,
+revision, approval and local packaging, with runtime cleanup. Windows additionally
+executes only verified retired notice BAT files and parses PowerShell source.
+
+Installed source/configuration and state observations are read-only. The default
+installation observation is `F:\Documents\Ultron\ULTRON_CURRENT\src`; absence or
+version mismatch is reported, not repaired. Test success does not install the
+source, start a model, launch business work or restart the live runtime. Changed
+installed source/configuration or unreaped test children prevents a PASS; the
+runner never restores over newer user work. Results and logs remain local under
+the printed temporary work directory.
+
+The summary includes aggregate installed-agent records through
+`tools/agent_performance_report.py`. Simulation, recorded provider and unknown
+cohorts remain separate. Missing timing/counters are identified; prompts, output
+text, mission IDs, contacts and error bodies are not exported. These aggregates
+are operational evidence, not independent usefulness, revenue or uptime grades.
+
+## OpenSSH and task usage
+
+OpenSSH is optional for local acceptance. A server installation does not by itself
+give this cloud chat a connection: authenticated access and a reachable network
+path are also required. The current cloud has no configured VPN/TCP grants.
+Do not open a public router port or introduce a paid tunnel to bypass that gap.
+
+`Add-WindowsCapability` requires an Administrator PowerShell window. To open one:
+
+```powershell
+Start-Process powershell.exe -Verb RunAs
+```
+
+In the new window, install the Windows optional feature and check its service.
+Do not restart Windows or the ULTRON runtime merely to test source changes.
+
+The latest user instruction pauses other hourly prompts to conserve usage. The
+verified ChatGPT inventory contains eight hourly tasks, all already paused,
+including the separate ULTRON Engineering Operator. No task was re-enabled. The
+two existing daily PriceMarketing tasks remain active because the request was
+specific to hourly prompts. This is not an inspection of Windows Task Scheduler.

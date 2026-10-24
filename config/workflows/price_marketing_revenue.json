@@ -27,7 +27,7 @@
       "id": "revision_strategy",
       "agent_id": "vector",
       "label": "CONVERSION EDITOR / REVISION PLAN",
-      "instructions": "Read the research, offer strategy, output/outreach_draft_v1.md, and Price Marketing outreach/vertical/revision configs. Create plans/revision_notes.md only. Specify what must change to make the message more specific, concise, vertical-relevant, and centered on one concrete first project and one CTA. Select the best allowed channel. Cold email must remain HOLD while the postal-address gate is unresolved. Do not add facts. Include PROVENANCE:."
+      "instructions": "Read the research, offer strategy, output/outreach_draft_v1.md, and the supplied config/price_marketing_outreach.json policy. Follow this workflow's revision criteria. Use only supplied verified landing-page/channel facts; absent vertical policy or landing-page data remains unknown. Create plans/revision_notes.md only. Specify what must change to make the message more specific, concise, vertical-relevant, and centered on one concrete first project and one CTA. Select the best allowed channel. Cold email must remain HOLD while the postal-address gate is unresolved. Do not add facts. Include PROVENANCE:."
     },
     {
       "id": "conversion_revision",
