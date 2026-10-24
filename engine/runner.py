@@ -4872,6 +4872,18 @@ class WorkflowEngine:
         if bool(getattr(self.host_tools, 'web_enabled', False)) and 'network' not in allowed.get('deny', []):
             tools += ['web.search', 'web.fetch', 'jobfeed.search', 'ats.search']
         tool_availability = json.dumps({'power_tier': power_tier, 'tools': tools}, separators=(',', ':'))
+        recipe_note = ''
+        if agent_id == 'shipper':
+            # Only SHIPPING can compile recipes. Other roles do not need the
+            # connector schemas, and disabled recipes are unavailable to every
+            # role. Keep complete enabled field constraints for delivery.
+            recipes = ([row for row in self.action_recipes.list() if row.get('enabled')]
+                       if self.action_recipes else None)
+            recipe_note = (
+                '\nACTION RECIPE BAY:\n'
+                + (json.dumps(recipes, indent=2) if recipes is not None else '(unavailable)')
+                + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}"
+            )
         return (
             AGENT_PROMPTS[agent_id]
             + f"\n\nMISSION TITLE: {mission['title']}"
@@ -4889,7 +4901,7 @@ class WorkflowEngine:
             + f"\nCOMMANDER POWER TIER: {power_tier}"
             + "\nHOST TOOL AVAILABILITY (this stage): " + tool_availability
             + '\nHOST TOOL CONTRACT: Request necessary listed tools in host_actions as JSON objects; every request remains subject to path, role, grant and safety checks at execution. An empty tools list means no host tool access for this stage. NORMAL power does not grant filesystem or shell tools. Workspace snapshots and validated writes[] remain the ordinary role interface. If enabled, web.search takes {"tool":"web.search","query":"...","limit":8}, web.fetch takes {"tool":"web.fetch","url":"https://..."}, and fs.read takes {"tool":"fs.read","path":"workspace:output/example.md"}. Never claim a tool ran until a successful HOST TOOL RESULT is returned. Native provider tools are separate from this host list and may not exist. For SHIPPING, prefer the listed action_recipes; a proposal never authorizes execution.'
-            + ("\nACTION RECIPE BAY:\n" + (json.dumps(self.action_recipes.list(), indent=2) if self.action_recipes else '(unavailable)') + f"\nCOMMANDER-SELECTED DELIVERY RECIPE: {mission.get('delivery_recipe_id') or '(none)'}")
+            + recipe_note
             + worker_note
             + provider_note
             + "\nSTRUCTURED OUTPUT RELIABILITY: Return exactly one compact valid JSON object. No markdown fences or prose outside JSON. Keep summaries short, avoid unnecessary duplication, and keep each write focused so the response can finish cleanly before model/output limits."
