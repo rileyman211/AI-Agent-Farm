@@ -130,7 +130,10 @@ class ProviderContextAdmissionTests(unittest.TestCase):
     def test_oversized_real_engine_request_has_no_provider_usage_or_effects_after_restart(self):
         fixture = self.fixture()
         fixture.engine.provider = OllamaProvider()
-        mission = fixture.engine.create_mission('Oversized context fixture', 'x' * 8000, run_mode='manual')
+        # A fitting floor at creation does not authorize a larger dynamic brief,
+        # nor survive a later reduction in the configured allocation.
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192'}):
+            mission = fixture.engine.create_mission('Oversized context fixture', 'x' * 8000, run_mode='manual')
         with patch('engine.providers.urlopen') as request:
             outcome = fixture.engine.step(mission['id'])
             request.assert_not_called()
@@ -170,7 +173,6 @@ class ProviderContextAdmissionTests(unittest.TestCase):
     def test_actual_engine_default_request_reaches_provider_with_explicit_bounded_cap(self):
         fixture = self.fixture()
         fixture.engine.provider = OllamaProvider()
-        mission = fixture.engine.create_mission('Ordinary default context', 'Local fixture only.', run_mode='manual')
         requests = []
         def request(req, timeout):
             if req.full_url.endswith('/api/show'):
@@ -179,6 +181,7 @@ class ProviderContextAdmissionTests(unittest.TestCase):
             requests.append(body)
             return Response({'response': json.dumps({'summary': 'Fixture result', 'writes': [{'path': 'intelligence/admitted.md', 'content': 'Physical fixture result'}]}), 'done': True, 'done_reason': 'stop', 'prompt_eval_count': 37, 'eval_count': 11})
         with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096', 'OLLAMA_CONTEXT_OVERHEAD': '256', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}), patch('engine.providers.urlopen', request):
+            mission = fixture.engine.create_mission('Ordinary default context', 'Local fixture only.', run_mode='manual')
             outcome = fixture.engine.step(mission['id'])
         self.assertNotIn('error', outcome, outcome)
         self.assertEqual(len(requests), 1)

@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
-from .provider_context import ProviderContextError
+from .provider_context import ProviderContextError, admit_ollama_prompt, workflow_context_floors
 from .power import PowerBroker
 from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
@@ -367,6 +367,22 @@ class WorkflowEngine:
         inputs = list(inputs or [])
         self.policy_context.validate_user_inputs(inputs)
         prepared_policies = self.policy_context.prepare(workflow)
+        if str(getattr(self.provider, 'name', '')).lower() == 'ollama':
+            # Refuse an already-impossible workflow before allocating any mission
+            # state or workspace. This lower bound makes no network/model call;
+            # fitting floors do not replace full dynamic request admission.
+            model = str(getattr(self.provider, 'model', '') or 'unknown')
+            admit_ollama_prompt('', model)
+            for stage_id, minimum in workflow_context_floors(workflow, prepared_policies, AGENT_PROMPTS):
+                try:
+                    admit_ollama_prompt(minimum, model)
+                except ProviderContextError as exc:
+                    raise ProviderContextError(
+                        f'CONTEXT_ADMISSION_BLOCKED: required context floor for {workflow_id}/{stage_id} '
+                        'refused before mission creation. ' + str(exc),
+                        {**exc.admission, 'phase': 'mission_preflight', 'workflow_id': workflow_id,
+                         'stage_id': stage_id, 'minimum_context_only': True},
+                    ) from exc
         run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
         token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
         stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)

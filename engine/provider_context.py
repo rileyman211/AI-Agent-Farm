@@ -81,3 +81,23 @@ def admit_ollama_prompt(prompt, model, *, env=None):
             'This byte policy is not an exact tokenizer measurement.', admission,
         )
     return admission
+
+
+def workflow_context_floors(workflow, prepared_policies, agent_prompts):
+    """Yield mandatory role/stage/policy text, never a complete request estimate.
+
+    Readiness and mission creation share this necessary lower bound. Dynamic
+    workspace, tool results, headers and per-role model eligibility still need
+    the ordinary per-request checks. Final QA must receive every pinned policy.
+    """
+    if len(workflow['stages']) > 128:
+        raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: workflow exceeds bounded context assessment')
+    for stage in workflow['stages']:
+        selected = []
+        if prepared_policies is not None:
+            selected = (list(prepared_policies.content) if stage['id'] == 'qa' else
+                        prepared_policies.manifest['stage_paths'].get(stage['id'], []))
+        yield stage['id'], '\n'.join([
+            agent_prompts[stage['agent_id']], str(stage.get('instructions') or ''),
+            *(prepared_policies.content[path].decode('utf-8') for path in selected),
+        ])
