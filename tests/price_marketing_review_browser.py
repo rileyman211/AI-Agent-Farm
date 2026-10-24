@@ -52,6 +52,15 @@ def main():
         processor = EnquiryModelProcessor(store)
         processor.process(record["id"], provider)
         processor.process(second["id"], provider)
+        recovery_record = store.ingest(dict(source='synthetic_browser_acceptance',event_id='browser-recovery',
+            business_name='Example Recovery Desk (fictional)',contact_name='Taylor Demo',email='taylor@example.com',
+            message='Please organize our catering enquiries.',contact_permission=True,sensitive_data=False,data_kind='SYNTHETIC'))['record']
+        class FailureProvider(FixtureProvider):
+            def generate(self,*_args,**_kwargs):
+                self.calls += 1
+                raise TimeoutError('Synthetic recovery browser fixture')
+        failure = FailureProvider()
+        processor.process(recovery_record['id'],failure)
         server = create_server(store.path, 0)
         worker = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
         worker.start()
@@ -145,6 +154,39 @@ def main():
                     phone.screenshot(path=str(artifacts / "mobile.png"), full_page=True)
                     checks["mobile_filter_selection_and_permission_hold"] = True
 
+                    page.locator('#processing-owner').fill('Riley')
+                    page.locator('#processing-reason').fill('Synthetic pause and restart acceptance')
+                    page.locator('#processing-save').click()
+                    expect(page.locator('#processing-state')).to_have_text('Processing paused')
+                    page.reload()
+                    expect(page.locator('#processing-state')).to_have_text('Processing paused')
+                    page.locator('#processing-reason').fill('Synthetic operator permits processing again')
+                    page.locator('#processing-save').click()
+                    expect(page.locator('#processing-state')).to_have_text('Processing allowed')
+                    assert not processor.processing_control()['paused']
+                    checks['pause_control_persists_and_resume_does_not_dispatch'] = True
+
+                    page.locator('#search').fill('Recovery Desk')
+                    page.locator('.queue-item').click()
+                    expect(page.locator('#model-status')).to_have_text('Processing failed')
+                    page.locator('#recovery-decision').select_option('AUTHORIZE_RETRY')
+                    page.locator('#recovery-evidence').fill('fixture: provider attempt ended and no usable result remains')
+                    page.locator('#recovery-note').fill('Permit one explicit retry; do not start it from this screen.')
+                    page.locator('#recovery-attestation').check()
+                    page.screenshot(path=str(artifacts / 'recovery.png'),full_page=True)
+                    page.locator('#recovery-save').click()
+                    expect(page.locator('#model-status')).to_have_text('Retry permitted · not started')
+                    assert failure.calls == 1
+                    checks['recovery_permission_records_evidence_without_inference'] = True
+                    page.locator('#recovery-evidence').fill('fixture: owner chooses manual fallback instead')
+                    page.locator('#recovery-note').fill('Continue the enquiry review manually.')
+                    page.locator('#recovery-save').click()
+                    expect(page.locator('#model-status')).to_have_text('Continue manually')
+                    expect(page.locator('#recovery-card')).to_be_hidden()
+                    assert failure.calls == 1
+                    assert processor.runs(recovery_record['id'])[0]['attempt_history'][0]['status'] == 'FAILED'
+                    checks['manual_fallback_preserves_attempt_history'] = True
+
                     locked = browser.new_context()
                     locked_page = locked.new_page()
                     locked_page.goto(server.session_url.split("#", 1)[0])
@@ -161,7 +203,7 @@ def main():
             server.server_close()
             worker.join(timeout=5)
     result = {"scope":"SYNTHETIC_LOCAL_BROWSER_ACCEPTANCE", "checks":checks, "javascript_errors":errors,
-              "real_model_calls":0, "messages_sent":0, "screenshots":[str(artifacts / "desktop.png"),str(artifacts / "mobile.png")],
+              "real_model_calls":0, "messages_sent":0, "screenshots":[str(artifacts / "desktop.png"),str(artifacts / "mobile.png"),str(artifacts / 'recovery.png')],
               "owned_server_stopped":not worker.is_alive()}
     (artifacts / "browser-checks.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result))

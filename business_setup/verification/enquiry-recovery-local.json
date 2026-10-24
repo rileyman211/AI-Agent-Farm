@@ -1,0 +1,139 @@
+{
+  "checked_at_utc": "2026-10-24T13:50:05.299302+00:00",
+  "workflow": "enquiry_to_owner_review",
+  "scope": "LOCAL_SYNTHETIC_RECOVERY_ACCEPTANCE",
+  "branch": "codex/price-ai-enquiry-review-20261024",
+  "tested_parent_commit": "e373a6882484dfc71a9d321a08c88c901fc10187",
+  "checks": [
+    {
+      "command": "python -m unittest discover -s tests -p \"test_price_marketing_enquir*.py\" -v",
+      "passed": true,
+      "tests": 42,
+      "observed_duration_seconds": 0.586
+    },
+    {
+      "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+      "passed": true,
+      "tests": 13,
+      "observed_duration_seconds": 6.669
+    },
+    {
+      "command": "node --check frontend/price-marketing-review/review.js",
+      "passed": true
+    },
+    {
+      "command": "python tests/price_marketing_review_browser.py",
+      "passed": true,
+      "browser_checks": {
+        "desktop_original_proposal_attribution_and_text_rendering": true,
+        "browser_decision_persisted": true,
+        "stale_review_requires_reload_and_preserves_note": true,
+        "uncertain_save_is_not_automatically_retried": true,
+        "unreadable_success_requires_reconciliation": true,
+        "mobile_filter_selection_and_permission_hold": true,
+        "pause_control_persists_and_resume_does_not_dispatch": true,
+        "recovery_permission_records_evidence_without_inference": true,
+        "manual_fallback_preserves_attempt_history": true,
+        "fresh_browser_without_session_sees_no_records": true,
+        "no_extra_provider_calls_or_javascript_errors": true
+      },
+      "javascript_errors": []
+    }
+  ],
+  "verified_behaviors": [
+    "Persisted pause blocks new provider claims while intake and human review remain available.",
+    "Already claimed results arriving while paused are held; resume does not dispatch or release them.",
+    "Retries require fresh exact-request/attempt/version evidence and explicit operator attestation.",
+    "Retry permission alone performs no inference and can be revoked through manual fallback.",
+    "At most three attempts are accepted; every earlier attempt and consumed authorization remains inspectable.",
+    "Concurrent callers consume one retry claim; a late prior receipt cannot overwrite its replacement.",
+    "A human decision invalidates stale retry authorization.",
+    "Historical runs migrate into individual attempts without losing their original result.",
+    "Browser/API/CLI controls preserve session/origin checks, audit history and manual handling."
+  ],
+  "attempt_limit": 3,
+  "evidence_boundary": "Recovery references are recorded operator attestations, not independently verified provider outcomes.",
+  "artifacts": [
+    {
+      "path": "engine/price_marketing_enquiry_recovery.py",
+      "sha256": "efdcd4c95780d6f8b9ac78fe24f0e2d7d0782848adaa706c5496854c46bb4c88"
+    },
+    {
+      "path": "engine/price_marketing_enquiry_model.py",
+      "sha256": "6a3c6a364f04c83318dc2864bb46a69330dbe48253936fdf8809af68958fef87"
+    },
+    {
+      "path": "engine/price_marketing_review.py",
+      "sha256": "7c1a8d5df041985b5005a32378aa7308c5429f77c6af15caa334fad00625e856"
+    },
+    {
+      "path": "tools/price_marketing_enquiries.py",
+      "sha256": "03fcdd80f90a683cb7d8920ba1f4b3797ecb9291b6f88590edda1fb297f02603"
+    },
+    {
+      "path": "frontend/price-marketing-review/index.html",
+      "sha256": "601112adbb20259a2e1a03ed54bb7d9397499e693e0b80e1d1e2f474dddf680b"
+    },
+    {
+      "path": "frontend/price-marketing-review/review.css",
+      "sha256": "39fc3580b3ecaeea7055fcc7a543a3339afd83f3dae06286a243276dacc2bff6"
+    },
+    {
+      "path": "frontend/price-marketing-review/review.js",
+      "sha256": "e80bc3466560196b2318c511e1e5eb7ff79d494f502ccfaee272b49e83e26643"
+    },
+    {
+      "path": "tests/test_price_marketing_enquiry_recovery.py",
+      "sha256": "62d8394a4b5e42c704f993ce5af47bb530c38b4122dfca4a0a67468526b5a069"
+    },
+    {
+      "path": "tests/test_price_marketing_review.py",
+      "sha256": "40603236b3df24af6591cc0a7de52b676f28d26407984da49745fcff75e372fd"
+    },
+    {
+      "path": "tests/price_marketing_review_browser.py",
+      "sha256": "9d5a61dd742bb9e97f4760f21fd2be699a4b5986dbb0484cf90f3951fe6e881c"
+    },
+    {
+      "path": "business_setup/client_operations/connected-enquiries.md",
+      "sha256": "905ac158028075ac3ecf332dc6950e1487a1b4a5b777cba25741258de9ed9fc0"
+    }
+  ],
+  "visual_review": "Desktop recovery and mobile screenshots were inspected; no horizontal overflow was reported by browser acceptance.",
+  "workspace_local_visual_artifacts": [
+    {
+      "path": "review_artifacts/price-marketing-owner-review/desktop.png",
+      "sha256": "d1efd84ac59ffaf7274e5538690e9bffd00f3e45eeda952d0ef0755cf2122187",
+      "storage": "Workspace-local only; reproducible using the committed browser acceptance script."
+    },
+    {
+      "path": "review_artifacts/price-marketing-owner-review/mobile.png",
+      "sha256": "aaafa156b8877d0be1dda0b9b33e0e754c7cc72c53052227c83ff973667571ba",
+      "storage": "Workspace-local only; reproducible using the committed browser acceptance script."
+    },
+    {
+      "path": "review_artifacts/price-marketing-owner-review/recovery.png",
+      "sha256": "7a1af99db6af6382981f01c95284b4657bc1ebebb1f3451a81cc3262db07d2d5",
+      "storage": "Workspace-local only; reproducible using the committed browser acceptance script."
+    }
+  ],
+  "local_provider_readiness": {
+    "checked_at_utc": "2026-10-24T13:48:08.015856+00:00",
+    "endpoint": "http://127.0.0.1:11434/api/tags",
+    "method": "GET",
+    "model_calls": 0,
+    "outcome": "UNAVAILABLE",
+    "error_type": "URLError"
+  },
+  "owned_test_servers_stopped": true,
+  "real_model_calls": 0,
+  "live_client_connector_calls": 0,
+  "messages_sent": 0,
+  "payments_recorded": 0,
+  "remaining_live_gates": [
+    "Available permitted model and real-model quality acceptance.",
+    "Selected and verified real enquiry source/destination and permitted data/actions.",
+    "Live deployment, agreed client acceptance and observed business outcomes."
+  ],
+  "boundary": "Local fixture checks verify implementation and recovery only. They do not establish an operating AI service, a live client connection, deployment, payment or customer acceptance."
+}

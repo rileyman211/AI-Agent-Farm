@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This chat execution implemented and verified the local owner browser review. Synthetic browser tests and a saved schedule do not establish real model inference, live client operation or a separate recorded automation execution."
+    "execution_note": "This chat execution verified local pause and bounded recovery with labeled fixtures. No real inference, live client action or separate scheduler execution is established by these checks."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -25,7 +25,7 @@
   "current_workflow": {
     "id": "enquiry_to_owner_review",
     "title": "Connected enquiry intake to persistent owner review",
-    "status": "IN_PROGRESS",
+    "status": "BLOCKED",
     "goal": "Validate and deduplicate an incoming enquiry, save a durable record, prepare a grounded AI-assisted result, and place it in a persistent human review queue with visible failure handling.",
     "milestones": [
       {
@@ -52,7 +52,7 @@
         "id": "persistent_owner_review",
         "status": "LOCAL_BROWSER_VERIFIED",
         "acceptance": "A usable persistent queue or UI shows the original enquiry, proposed result, review state and accountable owner. Reviewing an item does not send a message.",
-        "verified_now": "Responsive browser and CLI review show original request, model proposals/holds, explicit run attribution, versioned decisions and audit history. Desktop/mobile interactions and uncertain-save recovery passed.",
+        "verified_now": "Browser and CLI review now include processing pause, individual attempt history and explicit recovery decisions. Saving a control or recovery decision invokes no model and sends nothing.",
         "evidence": [
           "business_setup/verification/enquiry-review-local.json",
           "tests/test_price_marketing_review.py",
@@ -61,15 +61,19 @@
       },
       {
         "id": "recovery_and_fallback",
-        "status": "IN_PROGRESS",
+        "status": "LOCAL_RECOVERY_VERIFIED",
         "acceptance": "Timeouts, malformed input and destination failure are visible; retries are bounded and deduplicated; restart recovery, pause controls and a manual fallback are documented and verified.",
-        "verified_now": "Existing durable processing recovery plus browser stale/uncertain/unreadable-save handling verified. Operational pause and explicit bounded processing resolution/retry remain open."
+        "verified_now": "Persisted pause/resume, bounded explicitly permitted retries, per-attempt history, stale/late result fencing and manual fallback verified through synthetic core/API/CLI/browser tests.",
+        "evidence": [
+          "business_setup/verification/enquiry-recovery-local.json",
+          "tests/test_price_marketing_enquiry_recovery.py"
+        ]
       },
       {
         "id": "local_integrated_acceptance",
         "status": "LOCAL_FIXTURE_VERIFIED",
         "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance.",
-        "verified_now": "39 Python tests plus 8 desktop/mobile browser scenarios passed using fictional records and explicit provider fixtures; no real model or live client integration was claimed."
+        "verified_now": "55 local Python tests and 11 desktop/mobile browser checks passed across intake, fixture extraction, review and controlled recovery. Real-model/live acceptance is separate."
       },
       {
         "id": "live_connector_acceptance",
@@ -129,6 +133,14 @@
       {
         "path": "business_setup/verification/enquiry-review-local.json",
         "establishes": "39-test local Python acceptance, 8 browser scenarios, inspected screenshots and stopped test servers."
+      },
+      {
+        "path": "engine/price_marketing_enquiry_recovery.py",
+        "establishes": "Persisted processing control and operator-attested bounded retry/manual fallback, with individual attempt history; no inference or send operation."
+      },
+      {
+        "path": "business_setup/verification/enquiry-recovery-local.json",
+        "establishes": "55-test Python and 11-check browser local acceptance; fresh local model-readiness failure; no real inference or client action."
       }
     ],
     "blockers": [
@@ -151,19 +163,27 @@
       {
         "id": "real_model_access",
         "status": "OPEN",
-        "detail": "Bounded GET readiness probe could not reach http://127.0.0.1:11434/api/tags (URLError). No real inference was attempted. Verify an available permitted model before real-model acceptance.",
+        "detail": "Fresh bounded local readiness GET could not reach http://127.0.0.1:11434/api/tags (URLError, 2026-10-24T13:48:08.015856+00:00). No real inference was attempted; verify an available permitted model before real-model acceptance.",
         "blocks": [
           "real_model_acceptance",
           "live_connector_acceptance"
         ]
       }
     ],
-    "next_action": "Add a persisted operational processing-pause control enforced before provider dispatch and visible in the owner UI, then an explicit bounded resolution/retry path for failed or uncertain processing. Preserve run history and never blindly redispatch an unresolved attempt. Verify with fixtures while real-model and live source/destination access remain blocked."
+    "next_action": "Keep this workflow BLOCKED for real-model quality/access, selected live source/destination permissions and client acceptance. Local implementation requirements have synthetic acceptance evidence. Continue one independent website_capture workflow next; do not mark this workflow live or complete.",
+    "blocked_scope": "LIVE_ACCEPTANCE_ONLY",
+    "local_acceptance": {
+      "status": "LOCAL_FIXTURE_VERIFIED",
+      "python_tests": 55,
+      "browser_checks": 11,
+      "report": "business_setup/verification/enquiry-recovery-local.json"
+    }
   },
   "queued_stages": [
     {
       "id": "website_capture",
-      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+      "status": "READY_INDEPENDENT",
+      "dependency_note": "Local website/capture preparation can proceed while real-model and client-system acceptance of the first workflow remain blocked."
     },
     {
       "id": "sales",
@@ -179,43 +199,50 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-enquiry-browser-20261024",
+    "owner": "price-ai-enquiry-recovery-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T12:33:28.983475+00:00",
-    "lease_expires_at_utc": "2026-10-24T13:18:28.983475+00:00",
+    "started_at_utc": "2026-10-24T13:33:21.966859+00:00",
+    "lease_expires_at_utc": "2026-10-24T14:23:21.966859+00:00",
     "owned_paths": [
+      "engine/price_marketing_enquiry_recovery.py",
+      "engine/price_marketing_enquiry_model.py",
       "engine/price_marketing_review.py",
-      "tools/price_marketing_review.py",
+      "tools/price_marketing_enquiries.py",
       "frontend/price-marketing-review/",
-      "tests/test_price_marketing_review.py",
-      "business_setup/client_operations/connected-enquiries.md",
-      "business_setup/verification/enquiry-review-local.json",
-      "business_setup/ai_workflow_progress.json"
-    ],
-    "scope": "One active enquiry-to-owner-review workflow; localhost owner UI and local acceptance only.",
-    "completed_at_utc": "2026-10-24T12:45:57.136807+00:00"
-  },
-  "last_execution": {
-    "completed_at_utc": "2026-10-24T12:45:57.136807+00:00",
-    "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_BROWSER_REVIEW_VERIFIED",
-    "changed_files": [
-      "engine/price_marketing_review.py",
-      "tools/price_marketing_review.py",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.css",
-      "frontend/price-marketing-review/review.js",
+      "tests/test_price_marketing_enquiry_recovery.py",
       "tests/test_price_marketing_review.py",
       "tests/price_marketing_review_browser.py",
       "business_setup/client_operations/connected-enquiries.md",
-      "business_setup/verification/enquiry-review-local.json",
+      "business_setup/verification/enquiry-recovery-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 39,
-    "browser_checks_passed": 8,
-    "verification_report": "business_setup/verification/enquiry-review-local.json",
-    "milestone": "persistent_owner_review LOCAL_BROWSER_VERIFIED; full business workflow remains IN_PROGRESS",
-    "next_action": "Add a persisted operational processing-pause control enforced before provider dispatch and visible in the owner UI, then an explicit bounded resolution/retry path for failed or uncertain processing. Preserve run history and never blindly redispatch an unresolved attempt. Verify with fixtures while real-model and live source/destination access remain blocked.",
+    "scope": "One active enquiry workflow; persisted pause and operator-controlled bounded recovery with synthetic acceptance only.",
+    "completed_at_utc": "2026-10-24T13:50:05.299302+00:00"
+  },
+  "last_execution": {
+    "completed_at_utc": "2026-10-24T13:50:05.299302+00:00",
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "status": "LOCAL_RECOVERY_VERIFIED_LIVE_GATES_BLOCKED",
+    "changed_files": [
+      "engine/price_marketing_enquiry_recovery.py",
+      "engine/price_marketing_enquiry_model.py",
+      "engine/price_marketing_review.py",
+      "tools/price_marketing_enquiries.py",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "frontend/price-marketing-review/review.js",
+      "tests/test_price_marketing_enquiry_recovery.py",
+      "tests/test_price_marketing_review.py",
+      "tests/price_marketing_review_browser.py",
+      "business_setup/client_operations/connected-enquiries.md",
+      "business_setup/verification/enquiry-recovery-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "tests_passed": 55,
+    "browser_checks_passed": 11,
+    "verification_report": "business_setup/verification/enquiry-recovery-local.json",
+    "milestone": "recovery_and_fallback LOCAL_RECOVERY_VERIFIED; enquiry workflow BLOCKED_LIVE_ACCEPTANCE",
+    "next_action": "Activate only website_capture, inspect the existing website and canonical offers, then implement the smallest local website-to-durable-record bridge with truthful success/error handling. Reuse existing records/review APIs and preserve the blocked enquiry workflow checkpoint.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -227,6 +254,171 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "072635fc8ca035167df7b9754628822129d7a174"
+    "last_verified_parent_commit": "e373a6882484dfc71a9d321a08c88c901fc10187"
+  },
+  "workflow_checkpoints": {
+    "enquiry_to_owner_review": {
+      "id": "enquiry_to_owner_review",
+      "title": "Connected enquiry intake to persistent owner review",
+      "status": "BLOCKED",
+      "goal": "Validate and deduplicate an incoming enquiry, save a durable record, prepare a grounded AI-assisted result, and place it in a persistent human review queue with visible failure handling.",
+      "milestones": [
+        {
+          "id": "durable_intake",
+          "status": "LOCAL_VERIFIED",
+          "acceptance": "A valid enquiry creates one durable record; duplicate delivery creates no duplicate record or work; records survive restart.",
+          "evidence": [
+            "business_setup/verification/enquiry-workflow-local.json",
+            "tests/test_price_marketing_enquiries.py"
+          ]
+        },
+        {
+          "id": "model_assisted_processing",
+          "status": "LOCAL_CONTRACT_VERIFIED",
+          "acceptance": "A bounded model interface extracts or summarizes enquiry details and prepares drafts grounded in approved facts. Fake-provider tests remain explicitly simulated until separately verified with a real permitted provider. Unsupported or uncertain output is held for review.",
+          "real_model_acceptance": "BLOCKED",
+          "verified_now": "Existing local-provider adapter is explicitly invoked; source-checked excerpts, holds, usage/attribution and durable run claims verified with labeled fixtures only.",
+          "evidence": [
+            "business_setup/verification/enquiry-model-local.json",
+            "tests/test_price_marketing_enquiry_model.py"
+          ]
+        },
+        {
+          "id": "persistent_owner_review",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "A usable persistent queue or UI shows the original enquiry, proposed result, review state and accountable owner. Reviewing an item does not send a message.",
+          "verified_now": "Browser and CLI review now include processing pause, individual attempt history and explicit recovery decisions. Saving a control or recovery decision invokes no model and sends nothing.",
+          "evidence": [
+            "business_setup/verification/enquiry-review-local.json",
+            "tests/test_price_marketing_review.py",
+            "tests/price_marketing_review_browser.py"
+          ]
+        },
+        {
+          "id": "recovery_and_fallback",
+          "status": "LOCAL_RECOVERY_VERIFIED",
+          "acceptance": "Timeouts, malformed input and destination failure are visible; retries are bounded and deduplicated; restart recovery, pause controls and a manual fallback are documented and verified.",
+          "verified_now": "Persisted pause/resume, bounded explicitly permitted retries, per-attempt history, stale/late result fencing and manual fallback verified through synthetic core/API/CLI/browser tests.",
+          "evidence": [
+            "business_setup/verification/enquiry-recovery-local.json",
+            "tests/test_price_marketing_enquiry_recovery.py"
+          ]
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_FIXTURE_VERIFIED",
+          "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance.",
+          "verified_now": "55 local Python tests and 11 desktop/mobile browser checks passed across intake, fixture extraction, review and controlled recovery. Real-model/live acceptance is separate."
+        },
+        {
+          "id": "live_connector_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "The selected real enquiry source and destination, permitted provider and account access are verified; agreed acceptance cases pass with actual connector receipts and authorized data. Local simulation cannot satisfy this gate."
+        }
+      ],
+      "evidence": [
+        {
+          "path": "business_setup/client_operations/demo.py",
+          "establishes": "Existing deterministic synthetic-only offline demonstration; no live client connector or model integration."
+        },
+        {
+          "path": "business_setup/website/app.js",
+          "establishes": "Existing browser demonstration uses prewritten scenarios; enquiry flow prepares an email draft."
+        },
+        {
+          "path": "business_setup/commercial/positioning-and-offer.md",
+          "establishes": "Proposed bounded pilot and acceptance scenarios; live service and customer validation remain open."
+        },
+        {
+          "path": "engine/price_marketing_enquiries.py",
+          "establishes": "Local durable intake and versioned owner review now retain model proposal/status fields; inference is explicit in the separate processor."
+        },
+        {
+          "path": "tools/price_marketing_enquiries.py",
+          "establishes": "One-shot intake/review CLI plus explicit process, model-runs and recover-model-runs actions."
+        },
+        {
+          "path": "business_setup/client_operations/connected-enquiries.md",
+          "establishes": "Working local try-it instructions, input/review contract and remaining acceptance boundaries."
+        },
+        {
+          "path": "business_setup/verification/enquiry-workflow-local.json",
+          "establishes": "Recorded 13-test local synthetic acceptance and source hashes."
+        },
+        {
+          "path": "engine/price_marketing_enquiry_model.py",
+          "establishes": "Implemented explicit model extraction into persisted owner review, with source checks, run attribution and no-send boundary."
+        },
+        {
+          "path": "business_setup/verification/enquiry-model-local.json",
+          "establishes": "29-test local provider-fixture evidence; no real model inference and no reachable local model service in the readiness probe."
+        },
+        {
+          "path": "engine/price_marketing_review.py",
+          "establishes": "Loopback-only session-authenticated owner-review HTTP API over the existing durable store; no inference or send endpoints."
+        },
+        {
+          "path": "frontend/price-marketing-review/index.html",
+          "establishes": "Responsive owner UI showing original enquiry, proposal/holds, model attribution, versioned review and history."
+        },
+        {
+          "path": "tools/price_marketing_review.py",
+          "establishes": "Explicit local browser launcher, separate from ULTRON and the older desktop preview ZIP."
+        },
+        {
+          "path": "business_setup/verification/enquiry-review-local.json",
+          "establishes": "39-test local Python acceptance, 8 browser scenarios, inspected screenshots and stopped test servers."
+        },
+        {
+          "path": "engine/price_marketing_enquiry_recovery.py",
+          "establishes": "Persisted processing control and operator-attested bounded retry/manual fallback, with individual attempt history; no inference or send operation."
+        },
+        {
+          "path": "business_setup/verification/enquiry-recovery-local.json",
+          "establishes": "55-test Python and 11-check browser local acceptance; fresh local model-readiness failure; no real inference or client action."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_system_selection",
+          "status": "OPEN",
+          "detail": "The actual enquiry source, destination, permitted account access and real provider have not been selected and verified for this workflow.",
+          "blocks": [
+            "live_connector_acceptance"
+          ]
+        },
+        {
+          "id": "live_business_evidence",
+          "status": "OPEN",
+          "detail": "No deployment, paid AI engagement, client acceptance or customer outcome has been verified by this setup.",
+          "blocks": [
+            "live_business_completion"
+          ]
+        },
+        {
+          "id": "real_model_access",
+          "status": "OPEN",
+          "detail": "Fresh bounded local readiness GET could not reach http://127.0.0.1:11434/api/tags (URLError, 2026-10-24T13:48:08.015856+00:00). No real inference was attempted; verify an available permitted model before real-model acceptance.",
+          "blocks": [
+            "real_model_acceptance",
+            "live_connector_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Keep this workflow BLOCKED for real-model quality/access, selected live source/destination permissions and client acceptance. Local implementation requirements have synthetic acceptance evidence. Continue one independent website_capture workflow next; do not mark this workflow live or complete.",
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_FIXTURE_VERIFIED",
+        "python_tests": 55,
+        "browser_checks": 11,
+        "report": "business_setup/verification/enquiry-recovery-local.json"
+      }
+    }
+  },
+  "next_workflow": {
+    "id": "website_capture",
+    "status": "READY_INDEPENDENT",
+    "goal": "Transform the existing local Price Marketing website toward AI/website service offers and replace the email-draft-only enquiry handoff with tested capture into the durable owner-review pipeline. Preserve live publication and model/client acceptance as separate gates.",
+    "next_action": "Activate only website_capture, inspect the existing website and canonical offers, then implement the smallest local website-to-durable-record bridge with truthful success/error handling. Reuse existing records/review APIs and preserve the blocked enquiry workflow checkpoint."
   }
 }

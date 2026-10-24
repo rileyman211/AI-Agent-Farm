@@ -39,6 +39,23 @@ def main(argv: list[str] | None = None) -> int:
     runs = commands.add_parser("model-runs", help="Read attributed model history without calling a provider")
     runs.add_argument("id", type=int)
     commands.add_parser("recover-model-runs", help="Hold expired processing claims without retrying inference")
+    commands.add_parser('processing-control', help='Read persisted processing pause state and history')
+    control = commands.add_parser('set-processing', help='Pause or allow new processing claims; never starts a model')
+    control.add_argument('--paused', choices=['true','false'], required=True)
+    control.add_argument('--version', type=int, required=True)
+    control.add_argument('--owner', required=True)
+    control.add_argument('--note', required=True)
+    resolve = commands.add_parser('resolve-model', help='Record manual fallback or permit one bounded retry')
+    resolve.add_argument('id', type=int)
+    resolve.add_argument('--run-id', type=int, required=True)
+    resolve.add_argument('--attempt', type=int, required=True)
+    resolve.add_argument('--version', type=int, required=True)
+    resolve.add_argument('--request-sha256', required=True)
+    resolve.add_argument('--disposition', choices=['CONTINUE_MANUALLY','AUTHORIZE_RETRY'], required=True)
+    resolve.add_argument('--owner', required=True)
+    resolve.add_argument('--note', required=True)
+    resolve.add_argument('--evidence', required=True)
+    resolve.add_argument('--prior-attempt-resolved', action='store_true')
     args = parser.parse_args(argv)
     try:
         payload = None
@@ -68,6 +85,16 @@ def main(argv: list[str] | None = None) -> int:
                 result = {"run": processor.process(args.id, local_ollama_provider(args.model))}
             elif args.command == "model-runs":
                 result = {"runs": processor.runs(args.id)}
+            elif args.command == 'processing-control':
+                result = {'control': processor.processing_control()}
+            elif args.command == 'set-processing':
+                result = {'control': processor.set_processing_paused(paused=args.paused == 'true',
+                    expected_version=args.version, owner=args.owner, note=args.note)}
+            elif args.command == 'resolve-model':
+                result = {'run': processor.resolve_run(args.id, run_id=args.run_id, expected_attempt=args.attempt,
+                    expected_version=args.version, request_sha256=args.request_sha256, disposition=args.disposition,
+                    owner=args.owner, note=args.note, evidence_reference=args.evidence,
+                    prior_attempt_resolved=args.prior_attempt_resolved)}
             else:
                 result = {"recovered": processor.recover_expired()}
         print(json.dumps(result, indent=2, ensure_ascii=False))

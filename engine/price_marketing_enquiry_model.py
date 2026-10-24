@@ -12,6 +12,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from .price_marketing_enquiries import EnquiryConflict, EnquiryError, EnquiryStore, _text
+from .price_marketing_enquiry_recovery import EnquiryRecovery, MAX_MODEL_ATTEMPTS
 
 
 POLICY = "price-enquiry-excerpts-v1"
@@ -97,6 +98,7 @@ class EnquiryModelProcessor:
                     completed_at TEXT
                 );
             """)
+        self.recovery = EnquiryRecovery(store)
 
     @staticmethod
     def _public(row):
@@ -104,14 +106,28 @@ class EnquiryModelProcessor:
         item.pop("claim_sha256")
         item["proposal"] = json.loads(item.pop("proposal_json"))
         item["usage"] = json.loads(item.pop("usage_json"))
+        item["resolution"] = json.loads(item.pop("resolution_json"))
         item.update(can_send=False, requires_human_review=True)
         return item
 
     def runs(self, enquiry_id: int):
         self.store.get(enquiry_id)
         with self.store._db() as db:
-            return [self._public(r) for r in db.execute(
-                "SELECT * FROM price_enquiry_model_runs WHERE enquiry_id=? ORDER BY id", (enquiry_id,))]
+            result = []
+            for row in db.execute("SELECT * FROM price_enquiry_model_runs WHERE enquiry_id=? ORDER BY id", (enquiry_id,)):
+                item = self._public(row)
+                item['attempt_history'] = self.recovery.attempts(db, row['id'])
+                result.append(item)
+            return result
+
+    def processing_control(self):
+        return self.recovery.control()
+
+    def set_processing_paused(self, **values):
+        return self.recovery.set_paused(**values)
+
+    def resolve_run(self, enquiry_id: int, **values):
+        return self._public(self.recovery.resolve(enquiry_id, **values))
 
     def process(self, enquiry_id: int, provider, *, allow_non_synthetic: bool = False):
         name = _text(provider.name, "provider", 80, required=True)
@@ -135,36 +151,53 @@ class EnquiryModelProcessor:
             if previous:
                 if previous["request_sha256"] != request_hash:
                     raise EnquiryConflict("an existing model run requires manual resolution before a different request")
-                return self._public(previous)
+                if previous['status'] != 'RETRY_AUTHORIZED':
+                    return self._public(previous)
+                if previous['attempt_count'] >= MAX_MODEL_ATTEMPTS:
+                    raise EnquiryConflict('retry limit reached; use the manual fallback')
             current = db.execute("SELECT * FROM price_enquiries WHERE id=?", (enquiry_id,)).fetchone()
             if current["version"] != record["version"] or current["status"] != "AWAITING_REVIEW":
                 raise EnquiryConflict("enquiry changed or already has a human decision; reload before processing")
+            if previous and previous['record_version'] != current['version']:
+                raise EnquiryConflict('retry authorization is stale; resolve it before further processing')
             held = bool(record["review_issues"])
+            if not held and self.recovery.paused(db):
+                raise EnquiryConflict('model processing is paused; intake and owner review remain available')
             status = "HELD_FOR_REVIEW" if held else "RUNNING"
             mode = "NOT_CALLED" if held else "SIMULATED_FIXTURE" if simulated else "PROVIDER_CALL_ATTEMPTED"
-            cursor = db.execute(
-                """INSERT INTO price_enquiry_model_runs(enquiry_id,record_version,provider,model,evidence_mode,
-                   request_sha256,claim_sha256,status,error_code,created_at,expires_at,completed_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (enquiry_id, record["version"] + 1, name, model, mode, request_hash, _sha(claim), status,
-                 "INTAKE_REVIEW_REQUIRED" if held else "", now.isoformat(),
-                 (now + timedelta(seconds=timeout + 15)).isoformat(), now.isoformat() if held else None),
-            )
-            run_id = cursor.lastrowid
+            expires = (now + timedelta(seconds=timeout + 15)).isoformat()
+            if previous:
+                run_id = previous['id']
+                db.execute("""UPDATE price_enquiry_model_runs SET record_version=?,evidence_mode=?,claim_sha256=?,
+                    status=?,proposal_json='null',error_code='',usage_json='{}',expires_at=?,completed_at=NULL,
+                    attempt_count=attempt_count+1 WHERE id=?""",
+                    (record['version'] + 1, mode, _sha(claim), status, expires, run_id))
+            else:
+                cursor = db.execute(
+                    """INSERT INTO price_enquiry_model_runs(enquiry_id,record_version,provider,model,evidence_mode,
+                       request_sha256,claim_sha256,status,error_code,created_at,expires_at,completed_at,attempt_count)
+                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (enquiry_id, record["version"] + 1, name, model, mode, request_hash, _sha(claim), status,
+                     "INTAKE_REVIEW_REQUIRED" if held else "", now.isoformat(), expires,
+                     now.isoformat() if held else None, 0 if held else 1),
+                )
+                run_id = cursor.lastrowid
             db.execute("UPDATE price_enquiries SET model_status=?,model_run_id=?,model_proposal_json='null',version=version+1,updated_at=? WHERE id=?",
                        (status, run_id, now.isoformat(), enquiry_id))
+            self.recovery.sync_attempt(db, run_id, now.isoformat())
             self.store._event(db, enquiry_id, "MODEL_HELD" if held else "MODEL_STARTED", "model_processor",
                               {"run_id": run_id, "evidence_mode": mode}, now.isoformat())
             if held:
                 return self._public(db.execute("SELECT * FROM price_enquiry_model_runs WHERE id=?", (run_id,)).fetchone())
         # Never hold a database transaction across inference. A persisted claim
         # prevents a concurrent caller or restart from calling the provider twice.
-        proposal, error, usage = None, "", {}
+        proposal, error, usage, response_observed = None, "", {}, False
         try:
             response = provider.generate(prompt, context={"model": model})
         except Exception:
             status, error = "FAILED", "PROVIDER_ERROR"
         else:
+            response_observed = True
             try:
                 proposal = validate_extraction(response.text, record["enquiry"]["message"])
                 status = "HELD_FOR_REVIEW" if proposal["uncertainties"] else "READY_FOR_REVIEW"
@@ -187,9 +220,12 @@ class EnquiryModelProcessor:
                 status, error, proposal = "UNCERTAIN", "PROCESSING_DEADLINE_EXPIRED", None
             elif current["version"] != run["record_version"] or current["status"] != "AWAITING_REVIEW":
                 status, error, proposal = "STALE", "OWNER_DECISION_CHANGED", None
-            mode = "SIMULATED_FIXTURE" if simulated else "PROVIDER_RESPONSE_OBSERVED" if not error or error.startswith("MODEL_OUTPUT_") else "PROVIDER_OUTCOME_UNVERIFIED"
+            elif proposal is not None and self.recovery.paused(db):
+                status, error = 'HELD_FOR_REVIEW', 'PROCESSING_PAUSED'
+            mode = "SIMULATED_FIXTURE" if simulated else "PROVIDER_RESPONSE_OBSERVED" if response_observed else "PROVIDER_OUTCOME_UNVERIFIED"
             db.execute("UPDATE price_enquiry_model_runs SET status=?,evidence_mode=?,proposal_json=?,error_code=?,usage_json=?,completed_at=? WHERE id=?",
                        (status, mode, json.dumps(proposal), error, json.dumps(usage), now.isoformat(), run_id))
+            self.recovery.sync_attempt(db, run_id)
             db.execute("UPDATE price_enquiries SET model_status=?,model_proposal_json=?,version=version+1,updated_at=? WHERE id=? AND model_run_id=?",
                        (status, json.dumps(proposal), now.isoformat(), enquiry_id, run_id))
             self.store._event(db, enquiry_id, "MODEL_RESULT_RECORDED", "model_processor",
@@ -204,6 +240,7 @@ class EnquiryModelProcessor:
             rows = db.execute("SELECT * FROM price_enquiry_model_runs WHERE status='RUNNING' AND expires_at<=? ORDER BY id LIMIT 500", (now,)).fetchall()
             for run in rows:
                 db.execute("UPDATE price_enquiry_model_runs SET status='UNCERTAIN',error_code='PROCESSING_INTERRUPTED',completed_at=? WHERE id=?", (now, run["id"]))
+                self.recovery.sync_attempt(db, run['id'])
                 db.execute("UPDATE price_enquiries SET model_status='UNCERTAIN',model_proposal_json='null',version=version+1,updated_at=? WHERE id=? AND model_run_id=?",
                            (now, run["enquiry_id"], run["id"]))
                 self.store._event(db, run["enquiry_id"], "MODEL_INTERRUPTED", "model_processor", {"run_id": run["id"]}, now)

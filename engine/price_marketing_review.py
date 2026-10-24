@@ -114,6 +114,8 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
             if not self.allowed(api=True):
                 return
             try:
+                if parsed.path == '/api/processing' and not parsed.query:
+                    return self.json_reply(200, {'control': processor.processing_control()})
                 if parsed.path == "/api/enquiries":
                     query = parse_qs(parsed.query, keep_blank_values=True)
                     if set(query) - {"include_closed"} or query.get("include_closed", ["false"]) not in (["true"], ["false"]):
@@ -134,8 +136,9 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
             if not self.allowed(api=True, mutation=True):
                 return
             parsed = urlsplit(self.path)
-            match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/review", parsed.path)
-            if not match or parsed.query or parsed.scheme or parsed.netloc:
+            match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/(review|resolve-model)", parsed.path)
+            is_control = parsed.path == '/api/processing'
+            if (not match and not is_control) or parsed.query or parsed.scheme or parsed.netloc:
                 return self.error(404, "Review endpoint not found.")
             if self.headers.get("Content-Type", "").split(";", 1)[0].strip() != "application/json":
                 return self.error(415, "Review decisions require JSON.")
@@ -150,13 +153,24 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 if len(raw) != length:
                     return self.error(400, "Review request was incomplete.")
                 payload = json.loads(raw.decode("utf-8"))
-                if not isinstance(payload, dict) or set(payload) != {"expected_version", "disposition", "owner", "note"}:
+                fields = ({'paused','expected_version','owner','note'} if is_control else
+                    {'run_id','expected_attempt','expected_version','request_sha256','disposition','owner','note','evidence_reference','prior_attempt_resolved'}
+                    if match[2] == 'resolve-model' else {"expected_version", "disposition", "owner", "note"})
+                if not isinstance(payload, dict) or set(payload) != fields:
                     return self.error(400, "Review fields are missing or unsupported.")
-                record = store.review(int(match[1]), **payload)
-                self.json_reply(200, {"record": record, "saved": True, "messages_sent": 0})
+                if is_control:
+                    self.json_reply(200, {'control': processor.set_processing_paused(**payload), 'saved': True})
+                elif match[2] == 'resolve-model':
+                    run = processor.resolve_run(int(match[1]), **payload)
+                    self.json_reply(200, {'run': run, 'record': store.get(int(match[1])), 'saved': True, 'model_calls': 0})
+                else:
+                    record = store.review(int(match[1]), **payload)
+                    self.json_reply(200, {"record": record, "saved": True, "messages_sent": 0})
             except EnquiryConflict as exc:
                 self.error(409, str(exc))
-            except (EnquiryError, UnicodeError, ValueError, RecursionError):
+            except EnquiryError as exc:
+                self.error(400, str(exc))
+            except (UnicodeError, ValueError, RecursionError):
                 self.error(400, "Review fields are invalid. Check the owner, note, decision and version.")
             except (sqlite3.Error, OSError):
                 self.error(503, "Save could not be confirmed. Reload the record before trying again.")

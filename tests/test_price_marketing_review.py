@@ -154,6 +154,41 @@ class OwnerReviewTests(unittest.TestCase):
             create_server(self.path, self.server.server_port)
         self.assertEqual(self.request(path="/health", auth=False)[0], 200)
 
+    def test_processing_pause_api_persists_and_rejects_stale_or_nonboolean_changes(self):
+        control = json.loads(self.request(path='/api/processing')[2])['control']
+        body = dict(paused=True, expected_version=control['version'], owner='Riley', note='HTTP pause acceptance')
+        self.assertEqual(self.request('POST','/api/processing',body=body)[0],200)
+        self.assertTrue(EnquiryModelProcessor(EnquiryStore(self.path)).processing_control()['paused'])
+        self.assertEqual(self.request('POST','/api/processing',body=body)[0],409)
+        body['expected_version'] += 1; body['paused'] = 'false'
+        self.assertEqual(self.request('POST','/api/processing',body=body)[0],400)
+        self.assertEqual(EnquiryModelProcessor(self.store).runs(1),[])
+
+    def test_recovery_permission_is_saved_without_inference_and_can_choose_manual_fallback(self):
+        class Failure(FixtureProvider):
+            def generate(self, *_args, **_kwargs):
+                self.calls += 1
+                raise TimeoutError('Synthetic HTTP provider interruption')
+        provider = Failure(); processor = EnquiryModelProcessor(self.store); run = processor.process(1,provider)
+        body = dict(run_id=run['id'], expected_attempt=1, expected_version=self.store.get(1)['version'],
+            request_sha256=run['request_sha256'], disposition='AUTHORIZE_RETRY', owner='Riley', note='Check completed',
+            evidence_reference='fixture: attempt ended and has no usable result', prior_attempt_resolved=True)
+        status,_,raw = self.request('POST','/api/enquiries/1/resolve-model',body=body)
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(raw)['model_calls'],0)
+        self.assertEqual(json.loads(raw)['run']['status'],'RETRY_AUTHORIZED')
+        self.assertEqual(provider.calls,1)
+        body.update(disposition='CONTINUE_MANUALLY',expected_version=self.store.get(1)['version'],prior_attempt_resolved=False)
+        self.assertEqual(self.request('POST','/api/enquiries/1/resolve-model',body=body)[0],200)
+        self.assertEqual(processor.runs(1)[0]['status'],'RESOLVED_MANUALLY')
+        self.assertEqual(len(processor.runs(1)[0]['attempt_history']),1)
+
+    def test_processing_control_requires_session_and_matching_origin(self):
+        body = dict(paused=True,expected_version=1,owner='Riley',note='Synthetic access test')
+        self.assertEqual(self.request('POST','/api/processing',body=body,auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/processing',body=body,headers={'Origin':'https://untrusted.example'})[0],403)
+        self.assertFalse(EnquiryModelProcessor(self.store).processing_control()['paused'])
+
 
 if __name__ == "__main__":
     unittest.main()

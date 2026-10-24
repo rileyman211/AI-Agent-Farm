@@ -12,7 +12,7 @@ into the same owner-review record. Model processing is never triggered by intake
 or by reading the queue.
 
 **Still open:** real-model quality/access acceptance, source/destination
-adapters, live account/provider acceptance, operational pause/recovery controls,
+adapters, live account/provider acceptance,
 deployment and real client acceptance. Both CLI and local browser review are available.
 No customer message can be sent by this module, including after a review decision.
 
@@ -93,6 +93,8 @@ The screen provides:
 - Owner, next step and decision note, saved with version checks and audit history.
 - A reload path after a conflicting or unconfirmed save. Unsaved notes are preserved;
   an uncertain save is never retried automatically.
+- Persisted processing pause controls, individual attempt history, and owner-recorded
+  manual fallback or permission for a bounded retry.
 
 Choose a record, review its context, enter a next-action note, and select **Save
 decision**. This updates the local database. It does not send, process a model,
@@ -133,10 +135,11 @@ are customer statements, not independently verified facts. Uncertain or out-of-s
 results remain held for human review. All proposals require a person to review them;
 no model result approves a lead or sends a response.
 
-Each enquiry has one durable model-run claim. Repeating the same action returns the
-existing run, including a failure or an interrupted run; it never silently calls a
-provider again. A different model/request conflicts until manual resolution is
-implemented. Publishing a proposal advances the record version, so review must use
+Each enquiry has one logical model run with durable individual attempt history.
+Repeating processing returns the existing outcome unless an owner has explicitly
+permitted one retry. There are at most three attempts in total. A different
+model/request still conflicts; retry permission applies to the exact same request.
+Publishing a proposal advances the record version, so review must use
 the latest `version`. A human decision made during processing is preserved and the
 later model proposal is discarded as stale.
 
@@ -147,9 +150,56 @@ for manual review, run one bounded recovery action:
 python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 recover-model-runs
 ```
 
-Recovery records `UNCERTAIN` without retrying inference. Manual retry/resolution,
-an operational pause control and live connector recovery remain unfinished. This
-is not a continuously monitored service.
+Recovery records `UNCERTAIN` without retrying inference. This is not a continuously
+monitored service; inspection and recovery are explicit actions.
+
+## Pause processing and resolve an interrupted attempt
+
+Use **Model processing** in the browser to pause or allow new processing claims.
+Record an owner and reason. The control and its history survive restart. Intake
+and owner review remain available while paused. A pause does not cancel a claim
+that was already accepted; if its valid result arrives while paused, that result
+is held for review. Allowing processing never automatically starts or releases work.
+
+The same control is available through the CLI:
+
+```text
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 processing-control
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 set-processing --paused true --version 1 --owner Riley --note "Pause processing for an outcome check."
+```
+
+Use the current control `version` from the first command; stale changes are rejected.
+To allow processing, use `--paused false` with the latest version and a new reason.
+Neither command calls a provider.
+
+For a failed or uncertain run, the browser's **Processing recovery** card offers:
+
+- **Continue manually:** record your next action and evidence reference. This
+  preserves previous attempt history and prevents this logical run being restarted.
+  The enquiry still needs its normal owner-review decision.
+- **Permit one retry:** first inspect the actual previous outcome, confirm the prior
+  attempt ended and no usable result remains, and record where you checked it.
+  This is an operator attestation, not independent provider verification. A timeout
+  alone is insufficient evidence. Permission is bound to the exact request, attempt,
+  and enquiry version. A subsequent human decision invalidates the permission.
+
+Permission does not invoke inference. The existing explicit `process` command must
+be used separately, with the same model and data authorization. A persisted claim
+allows only one caller to consume that permission; concurrent callers share the
+attempt. Earlier attempts and their authorization remain inspectable. After three
+attempts, use the manual fallback. An old late result cannot overwrite a newer claim.
+
+For CLI recovery, read the current run ID, attempt count, request hash and enquiry
+version using `model-runs` and `show`. Supply those exact values:
+
+```text
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 resolve-model 1 --run-id RUN_ID --attempt ATTEMPT --version RECORD_VERSION --request-sha256 REQUEST_HASH --disposition CONTINUE_MANUALLY --owner Riley --note "Handle the enquiry manually." --evidence "Reference to the checked outcome."
+```
+
+For `AUTHORIZE_RETRY`, the additional `--prior-attempt-resolved` flag records the
+explicit outcome check. Do not substitute illustrative values or a missing response
+for an actual outcome check. These controls do not enable customer sends, accept
+payments, authorize new spend, or establish real-model/client acceptance.
 
 ## Acceptance evidence and next slice
 
@@ -179,6 +229,7 @@ loopback server, checks desktop/mobile interactions and stale/unconfirmed saves,
 captures screenshots under `review_artifacts/price-marketing-owner-review/`, and
 stops its server. It performs no real inference or customer communication.
 
-Next: add an explicit operational pause control and a documented, bounded manual
-resolution/retry path for failed or uncertain processing. Keep real-model evaluation,
-source/destination access and client sign-off as separate open gates.
+The local intake/model/review/recovery path now has implementation and synthetic
+acceptance evidence. Real-model evaluation, selected live source/destination access,
+deployment and client sign-off remain open. Continue the independent website-capture
+work while those live gates are blocked; do not mark this workflow live or complete.
