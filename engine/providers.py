@@ -447,14 +447,26 @@ class OllamaProvider(BaseProvider):
         except (HTTPError, URLError, TimeoutError, socket.timeout) as exc:
             raise RuntimeError(f'Ollama unavailable at {self.url}: {exc}') from exc
         text = str(payload.get('response', '')).strip()
-        if not text:
-            raise RuntimeError('Ollama response was empty')
-        return ProviderResult(
+        result = ProviderResult(
             text=text,
             input_tokens=int(payload.get('prompt_eval_count', 0) or 0),
             output_tokens=int(payload.get('eval_count', 0) or 0),
-            metadata={'provider': self.name, 'model': selected_model, 'transport': 'generate'},
+            metadata={
+                'provider': self.name, 'model': selected_model, 'transport': 'generate',
+                **{key: payload[key] for key in ('done', 'done_reason') if key in payload},
+            },
         )
+        # A balanced JSON envelope is not proof that the generation finished.
+        # Reject explicit incomplete/unknown completion receipts before the engine
+        # can apply writes, tools or QA decisions; retain every observed token.
+        # Older compatible endpoints may omit these fields altogether.
+        if 'done' in payload and payload['done'] is not True:
+            raise ProviderResultRejected('Ollama generation did not report completion', result)
+        if 'done_reason' in payload and payload['done_reason'] != 'stop':
+            raise ProviderResultRejected('Ollama generation did not finish normally: ' + str(payload['done_reason']), result)
+        if not text:
+            raise ProviderResultRejected('Ollama response was empty', result)
+        return result
 
 
 class StarNetProvider(BaseProvider):

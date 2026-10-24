@@ -15,14 +15,21 @@
       "id": "rank",
       "agent_id": "vector",
       "label": "SERVICE DEMAND + MARGIN RANKING",
-      "instructions": "Read intelligence/service_demand_research.md and config/service_demand_monitor.json. Rank all five services using demand signal, competition opportunity, fulfillment fit, margin/speed, differentiation and proof readiness. Preserve existing live prices as current facts; price changes are recommendations only. Keep service boundaries distinct: $35 Quick Marketing Audit must stay materially smaller than the $100 Local SEO/GBP Audit; Promo Copy is writing-only; Same-Day Promo Pack is graphic output; AI Workflow Audit is diagnosis/specification unless separately scoped. Write plans/service_demand_strategy.md and output/service_demand_rankings.json. JSON object must include checked_at,candidates,recommendation. Each candidate: service_id,service_name,score_0_100,decision (OPTIMIZE_NOW|OPTIMIZE_NEXT|MONITOR|HOLD),evidence_urls (2+ distinct URLs for OPTIMIZE_NOW),evidence_summary,visible_competition,visible_price_band,current_price_usd,premium_price_usd,channels,differentiation,optimization_brief. recommendation: top_service_id,why_now. Never claim what sells most without real order evidence."
+      "instructions": "Read intelligence/service_demand_research.md and config/service_demand_monitor.json. Rank all five services using demand signal, competition opportunity, fulfillment fit, margin/speed, differentiation and proof readiness. Preserve existing live prices as current facts; price changes are recommendations only. Keep service boundaries distinct: $35 Quick Marketing Audit must stay materially smaller than the $100 Local SEO/GBP Audit; Promo Copy is writing-only; Same-Day Promo Pack is graphic output; AI Workflow Audit is diagnosis/specification unless separately scoped. Write plans/service_demand_strategy.md and plans/service_demand_rankings.json. JSON object must include checked_at,candidates,recommendation. Each candidate: service_id,service_name,score_0_100,decision (OPTIMIZE_NOW|OPTIMIZE_NEXT|MONITOR|HOLD),evidence_urls (2+ distinct URLs for OPTIMIZE_NOW),evidence_summary,visible_competition,visible_price_band,current_price_usd,premium_price_usd,channels,differentiation,optimization_brief. recommendation: top_service_id,why_now. Never claim what sells most without real order evidence. Keep ranking JSON under plans/; FORGE separately materializes the local output artifact without changing the ranking."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "LOCAL RANKING ARTIFACT HANDOFF",
+      "instructions": "Read plans/service_demand_rankings.json and plans/service_demand_strategy.md plus the supporting intelligence. Create output/service_demand_rankings.json by copying the complete current ranking JSON unchanged. Do not rerank, invent candidates, alter prices, change decisions, add evidence, or make external calls. If the source is missing or malformed, report the blocker rather than fabricating a replacement. This is a local artifact handoff only; no publication, outreach, account changes or spend."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
       "label": "SERVICE DEMAND EVIDENCE QA",
-      "instructions": "Verify intelligence/service_demand_research.md, plans/service_demand_strategy.md and output/service_demand_rankings.json. FAIL/REVISE if an OPTIMIZE_NOW service lacks 2 distinct public URLs, reviews/result counts are turned into sales, prices are silently changed, offer boundaries are blurred, fulfillment promises exceed ULTRON capability, copied competitor text appears, or any automatic publication/outreach/spend/account action is proposed. Validate JSON shape, score range 0-100, all five service IDs present, and at most one recommendation.top_service_id. On pass write qa/service_demand_monitor_report.md. This read-only workflow may complete locally without human approval.",
+      "instructions": "Verify intelligence/service_demand_research.md, plans/service_demand_strategy.md, plans/service_demand_rankings.json and output/service_demand_rankings.json. FAIL/REVISE if an OPTIMIZE_NOW service lacks 2 distinct public URLs, reviews/result counts are turned into sales, prices are silently changed, offer boundaries are blurred, fulfillment promises exceed ULTRON capability, copied competitor text appears, or any automatic publication/outreach/spend/account action is proposed. Validate JSON shape, score range 0-100, all five service IDs present, and at most one recommendation.top_service_id. On pass write qa/service_demand_monitor_report.md. This read-only workflow may complete locally without human approval. Confirm output/service_demand_rankings.json matches every JSON value in plans/service_demand_rankings.json; REVISE missing, malformed or altered handoff content. Inspect and name both ranking paths.",
       "on_revise": "research"
     }
-  ]
+  ],
+  "version": 2
 }

@@ -4,10 +4,10 @@
   "task_title": "ULTRON Engineering Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-windows-acceptance-20261023",
+  "engineering_branch": "codex/ultron-terminal-acceptance-followup-20261023",
   "baseline_main_sha": "3ec6657a46f392e545ff02346bab046e7356e390",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-23T05:23:55.023148+00:00",
+  "last_engineering_run_at_utc": "2026-10-24T00:11:27.877686+00:00",
   "last_context_check_attempt_at_utc": "2026-10-22T13:18:25.423657+00:00",
   "last_context_check_completed_at_utc": "2026-10-22T13:19:43.954978+00:00",
   "context_sources": {
@@ -178,17 +178,33 @@
     {
       "id": "ENG-029-cloud-preparation",
       "change": "Make disposable runtime cleanup use Windows termination, retain a kill fallback for unsupported signals and reap timeout cases. Join revenue test fixture workers before deleting state/SQLite files. Prepare terminal-only Windows acceptance package without Desktop Commander polling.",
-      "verification": "Exact old cleanup AST reproduces an unsupported Windows interrupt leaving its fixture child unreaped. Six cleanup/isolation tests and14 combined cleanup/revenue tests PASS in11.028s. Packaged loopback-only execution passes995 broad tests in73.205s and five-role HTTP smoke in3.400s, with owned processes reaped and fixture installation preserved. Native Windows, dependency bootstrap and installed runtime remain pending user terminal execution."
+      "verification": "Exact old cleanup AST reproduces an unsupported Windows interrupt leaving its fixture child unreaped. Six cleanup/isolation tests and14 combined cleanup/revenue tests PASS in11.028s. Packaged loopback-only execution passes995 broad tests in73.205s and five-role HTTP smoke in3.400s, with owned processes reaped and fixture installation preserved. Native Windows, dependency bootstrap and installed runtime remain pending user terminal execution.",
+      "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/56"
+    },
+    {
+      "id": "ENG-030",
+      "change": "Revise all five role prompts; restore ORACLE/VECTOR read-only handoffs, request the missing revenue v1 draft, correct missing revision-policy references and memory wording, advertise current host tools and enforce SHIPPING network denial before broker execution.",
+      "verification": "Six new acceptance methods pass, tracing physical production/strategy/rewrite/critique and preserving role write/meta boundaries. Full source:1016 broad PASS75.735s; five-role simulation PASS3.278s with reaping/cleanup. No native/live model result claimed."
+    },
+    {
+      "id": "ENG-031",
+      "change": "Route demand ranking through VECTOR plans -> FORGE output -> WATCHDOG; reject altered/missing/malformed/non-object/nonfinite JSON handoffs using canonical typed comparison.",
+      "verification": "Exact prior workflow configs fail both actual engine rank stages on out-of-scope VECTOR output writes. Six new actual-engine/host-gate tests pass, including semantic PASS downgrade, value-type distinction and passive_build routing. Existing queue output paths and plans-only VECTOR writes preserved."
+    },
+    {
+      "id": "ENG-028-output-completion",
+      "status": "output_completion_verified_input_capacity_open",
+      "change": "Reject explicit Ollama incomplete/non-stop/empty results before effects or QA while preserving observed usage across restart; legacy omitted completion fields remain compatible.",
+      "verification": "Nine new loopback acceptance methods;40 focused provider/usage checks PASS1.359s. Prior source accepts length-limited QA and loses48 observed tokens for empty output. Input-capacity admission remains a separately reproduced gap."
     }
   ],
-  "current_item": "ENG-007/ENG-029: collect native Windows terminal acceptance results from the prepared isolated test package; preserve installed source/jobs. Continue ENG-028 provider context-capacity engineering afterward.",
+  "current_item": "ENG-030/031 agent prompt, permission/handoff and Ollama completion repairs verified in cloud; prepare reviewed meaningful GitHub backup. ENG-028 input capacity and ENG-032 project-policy delivery remain open; Windows/live output quality unverified.",
   "next_actions": [
-    "ENG-007/ENG-029: collect native Windows terminal acceptance results from the prepared isolated test package; preserve installed source/jobs. Continue ENG-028 provider context-capacity engineering afterward.",
-    "ENG-028: verify provider-specific input/context capacity against host-delivered QA/role context; repair demonstrated truncation or rejection gaps using local/free paths without paid inference.",
-    "Continue semantic role/stage/pack/swarm acceptance across121 stage-role pairs/23 pools; static routing is not live model suitability",
+    "ENG-032: deliver bounded explicitly allowed immutable project-policy snapshots under input/ with source hashes; NORMAL roles cannot read a project reference merely because its name appears in a prompt.",
+    "ENG-028: implement defensible per-model input capacity/output reserve admission without automatic model download or paid inference; output completion/usage rejection is now verified.",
+    "Obtain real installed Windows source/test summary and a sanitized live mission sample before assigning agent performance grades. Preserve active jobs; use terminal without Desktop Commander polling.",
     "ENG-021: validate separate offline legacy protocol/source-baseline bootstrap and config-default reconciliation without bypassing unknown installation/refusal gates",
     "ENG-014: trace authorized external lease consumer, provider/account identity and independently verified receipts without business execution",
-    "Audit payment request-hash/account binding and installed Windows paths when needed; preserve paused business lanes",
     "ENG-026 remaining acceptance: provider-supported request identity lookup for unknown creation, verified scope migration for legacy/changed credentials and external account binding; do not guess identities or clear uncertainty."
   ],
   "pending_remote_calls": [],
@@ -432,6 +448,11 @@
       "path": "docs/USER_ACTION_QUEUE.md",
       "sha256": "c25510acdabcc2d641bca1095e40532431035e2117191f02a684d2f8512b21c7",
       "review_status": "inventoried_not_fully_audited"
+    },
+    {
+      "path": "docs/AGENT_REVIEW_2026_10_23.md",
+      "sha256": "3d34c1c0e38391f17b555ea5254eacb5c1f4e4749cfb8d5d881a3b22ecbddd21",
+      "review_status": "evidence_backed_role_review_and_official_free_tool_comparison"
     }
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
@@ -449,7 +470,7 @@
   },
   "pull_request_url": null,
   "pull_request_number": null,
-  "last_verified_engineering_commit": "37e7d2671dc8115498d4dd065eda7c933d699063",
+  "last_verified_engineering_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
   "standing_engineering_authorization": {
     "routine_code_and_config_changes": true,
     "github_setup_branches_commits_pushes_and_prs": true,
@@ -458,9 +479,9 @@
     "preserve_repository_rules_and_user_work": true
   },
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
-  "pull_request_state": "local_engineering",
+  "pull_request_state": "local_verified_preparing_draft",
   "merged_commit_sha": null,
-  "last_engineering_branch": "codex/ultron-provider-status-recovery-20261022",
+  "last_engineering_branch": "codex/ultron-windows-acceptance-20261023",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -494,25 +515,40 @@
     "runtime_reaped": true,
     "temporary_state_removed": true,
     "qa_revision_count": 1,
-    "duration_seconds": 3.4,
+    "duration_seconds": 3.278,
     "github_calls_during_test": 0,
     "windows_required": false,
     "safety_regressions_passed": 6,
-    "local_report_path": "/workspace/ultron-test-results/windows-terminal-cloud-validation-final/ULTRON_TEST_SUMMARY.json",
+    "local_report_path": "/workspace/ultron-test-results/agent-review-cloud-validation/ULTRON_TEST_SUMMARY.json",
     "live_model_quality_verified": false,
     "permanent_hosting_verified": false,
-    "provider_reconciliation_http_contract_verified": true
+    "provider_reconciliation_http_contract_verified": true,
+    "bounded_runtime": true,
+    "checks": {
+      "approval_gate_observed": true,
+      "approved_local_shipping": true,
+      "core_role_handoff": true,
+      "host_qa_pass": true,
+      "isolated_startup_empty": true,
+      "provider_reconciliation_read_only": true,
+      "queue_active": true,
+      "simulation_health": true,
+      "supervisor_active": true
+    },
+    "external_python_network": "loopback_only",
+    "github_calls": 0,
+    "ok": true
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/55",
-    "pull_request_number": 55,
-    "head_sha": "840e72c404f2cb99f45b33c2c06c20ad159dae6e",
-    "merged_commit_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
-    "engineering_branch": "codex/ultron-provider-status-recovery-20261022",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/56",
+    "pull_request_number": 56,
+    "head_sha": "50f2f8b9853303f6e193802db3f1a94deec53240",
+    "merged_commit_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "engineering_branch": "codex/ultron-windows-acceptance-20261023",
     "merged_tree_equals_tested_head": true
   },
-  "branch_base_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
+  "branch_base_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -536,6 +572,18 @@
       "status": "known_native_run_reconciliation_verified_unknown_identity_and_external_acceptance_pending",
       "evidence": "Existing GET /v1/runs/{run_id} now reconciles known native runs under the saved exact endpoint/credential scope. Unknown creation, sync IDs, legacy missing scope, changed credentials and unavailable/mismatched reads remain fenced; status proof cannot replay queue work or accept late output.",
       "next_action": "Require provider-supported request-ID lookup and verified scope/account migration evidence before recovering unknown/legacy identities. Do not infer account identity or permit a caller-attested terminal result."
+    },
+    {
+      "id": "ENG-028",
+      "status": "input_capacity_open_output_completion_rejection_verified",
+      "evidence": "Actual loopback engine accepts77518 prompt chars with declared64 context tokens; no tokenizer-aware admission. Explicit incomplete/non-stop/empty output now rejected with observed usage retained.",
+      "next_action": "Implement calibrated per-model input capacity and output reserve admission or explicit decomposition blocker; no automatic context enlargement."
+    },
+    {
+      "id": "ENG-032",
+      "status": "project_policy_context_delivery_missing",
+      "evidence": "20 stages name15 existing project config/doc files; NORMAL role snapshots do not automatically supply those files and do not grant host fs.read.",
+      "next_action": "Add bounded allowlisted immutable policy inputs with source hashes and explicit freshness rules; never copy secrets or broaden machine access."
     }
   ],
   "focused_verification": {
@@ -706,6 +754,19 @@
       "local_log_path": "/workspace/ultron-test-results/windows-terminal-focused.log",
       "initial_packaged_run": "995 tests; one pre-existing fixture cleanup race deleting active worker state. tests/test_revenue.py now cancels/joins only its own fixture workers before deletion. Final995 pass.",
       "boundary": "Three platform/termination fixtures and actual Linux subprocess/loopback execution. No native Windows, local model, live runtime update or restart."
+    },
+    "agent_prompt_completion_handoffs": {
+      "tests": 21,
+      "new_acceptance_methods": 21,
+      "result": "PASS",
+      "seconds": 0.911,
+      "log_path": "/workspace/ultron-test-results/agent-review-final-acceptance.log",
+      "prior_source_evidence": [
+        "/workspace/ultron-test-results/agent-prompts-baseline.log",
+        "/workspace/ultron-test-results/agent-prompt-demand-baseline.json",
+        "/workspace/ultron-test-results/ollama-completion-baseline.log"
+      ],
+      "earlier_focused_command_limit": "One combined command included nonexistent tests.test_active_cash_offers; this was a test selection error, not a source regression. Final21 focused and full1016 actual discovery tests PASS."
     }
   },
   "verified_source_sha256": {
@@ -714,7 +775,7 @@
     "runtime.py": "152711181e6f1d73d3b4bae07c6bdade79f2c918ab4e439d08c500902477a8a3",
     "engine/queueing.py": "a3a01084fd60cbfef8929879502d065ab2f4b487ecda7874def58741e9d5df61",
     "engine/agent_supervisor.py": "8c3522ea4f3c31be5cbbd06bdca242c0fc9e84b9eebbb1b1ddbb849dd55d9559",
-    "engine/runner.py": "a8fd291bb8f0443e6e6e6b98d9aede689a0c8d0288b6615cdd720be403a13cc3",
+    "engine/runner.py": "8f881d604857fb6c2d3022b88e68af2ed3f37214d2bff1ff30ef3f65bc3b33d5",
     "engine/source_identity.py": "76caf314638ffa19ade5a60f92c1ead3c86c21f90f881ed9534d552eae8f6841",
     "engine/payment_router.py": "008a6b8097742fbe48747b55217518354c63a883f66f5d663663409802b98594",
     "engine/payment_connector.py": "27e3800255c327890ff038a1dbd87406d5835bc78da49acd3a56db668d3baaf6",
@@ -748,7 +809,7 @@
     "tests/test_engine.py": "ff8c6391abfa90ffe67244311fccdc1ab2938155fcd7b6463ed4653fb956097f",
     "tests/test_connectors.py": "5d74e972da04090261ad10d319b6fd543e864955af8cb41c48e0330909a77ed3",
     "tests/test_watchdog_context_evidence.py": "fd37d426ea5522708d8685795797bb8fdf8ce59100ef3b8776e04df0a3c9c6ad",
-    "engine/providers.py": "1496c127a81bfab43b241b13b7d9050b46148d36f4630ff019bca9995c506713",
+    "engine/providers.py": "3b532533c989913f46aea7dc711bc568d5c4bdbb75ff7e0a9a8d718ed24463f5",
     "engine/provider_lifecycle.py": "ad34d2ed18b366917389970892d2215a051282cc2b79f64aad6b1371d195ac85",
     "tests/test_runner_cancellation_usage.py": "40906551b8b9d7097174a1d37b8329cf6764d4bb4e7181706b4040cd85109508",
     "tests/test_starnet_deadlines.py": "eb61bd7c3b5764a03a8f3456e2d69b96f446b7a6d9343b78a92c6aaaab09b1de",
@@ -758,29 +819,40 @@
     "tests/test_provider_reconciliation.py": "29f5f07ce8068cfdeb5a12212a1d77b7acf197d10d71ca9f37308977b6047486",
     "tools/cloud_runtime_smoke.py": "142eece7e2237b29c926267ef62a944be5b33765cf700d5bbfc1461c9d4a1a9c",
     "tests/test_cloud_runtime_smoke.py": "00dcee25a28c0c6ff90bd61b4456beddb2e770a9367e497f74a97c8cc08cc96f",
-    "tests/test_revenue.py": "f468e3e154c432bdbe0206e5ed48329ca513f4856b09c440ee4b7eb49482aa4c"
+    "tests/test_revenue.py": "f468e3e154c432bdbe0206e5ed48329ca513f4856b09c440ee4b7eb49482aa4c",
+    "config/agents.json": "e86f376c671e29e441825022f70a1e1c9ca30857d4f0309257922e5c4e9d504e",
+    "config/price_marketing_outreach.json": "54ab6e285eb9ccee57114824a9708356b3392e1664adecd921d73c4133ec1ffa",
+    "config/workflows/price_marketing_revenue.json": "3cad2489f933632441d8fe0cf7304b66facd5b5b756cd3e876f2974b7af8590e",
+    "config/workflows/etsy_demand_monitor.json": "1c86ab9dd9be66cc6c4a8bd19c4b30d7a55229d334c8e757510426a1a8195b57",
+    "config/workflows/service_demand_monitor.json": "4afc886e3aa68b3a5b21e4eded238905919902734b2cdd0d78fdab8bfdf35ad7",
+    "engine/quality.py": "bf0abe9eacc949490c7a6fbaf1d00393f8884cbbafc76a5c538d0cf90fda9979",
+    "tests/test_agent_prompt_handoffs.py": "73a06950ee2da41a0597c81c24338ec1448ff325ff8f035a1d571af84844fbc2",
+    "tests/test_demand_role_handoffs.py": "efcdb9e83d65d963613272b424c2bd23e00fb1d25062e1450f19b05268ee56c4",
+    "tests/test_ollama_completion_acceptance.py": "edf46f13b269735f7639243d058ae150c4a9766c54fa3c134cc20f77ead98d56"
   },
   "remote_revision_check": {
-    "main_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
-    "method": "One batched authenticated main/engineering branch/open-PR check before verified test-preparation backup",
+    "main_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "method": "Batched backup preflight; current main exact base, engineering branch absent and no duplicate open PR",
     "continuation_branch_existed": false,
     "existing_open_pr_count": 0,
-    "checked_at_utc": "2026-10-23T05:24:38.126731+00:00"
+    "checked_at_utc": "2026-10-24T00:11:27.877686+00:00"
   },
   "review_evidence": {
-    "mode": "Root source/diff/artifact review plus actual packaged cloud execution; no independent reviewer used this run",
-    "base_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
-    "focused_tests": 14,
-    "broad_tests": 995,
-    "new_acceptance_tests": 3,
+    "mode": "Independent read-only final agent review plus root source/diff/artifact review; independent reviewer also ran all21 new acceptance tests",
+    "base_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "focused_tests": 21,
+    "broad_tests": 1016,
+    "new_acceptance_tests": 21,
+    "verdict": "No merge blocker found",
     "github_actions_dispatches": 0,
     "limitations": [
-      "Native Windows kernel/CMD/PowerShell acceptance and dependency bootstrap await local terminal execution.",
-      "Tests execute an isolated copy and simulation; installed source/version and live-model performance remain separate results.",
-      "User requested terminal execution to conserve Desktop Commander usage; no further device polling."
+      "Provider input capacity lacks admission; loopback77518char/64context-token probe proves missing admission, not real tokenizer retention.",
+      "Twenty stages reference project policies/docs not automatically delivered to NORMAL roles; ENG032 remains open.",
+      "No installed Windows/live mission records, live model quality, uptime or deployment verified.",
+      "Existing Windows test ZIP remains pinned to f1d3532 before this patch."
     ]
   },
-  "last_merged_commit_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
+  "last_merged_commit_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
   "execution_spec_inventory": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1307,8 +1379,8 @@
     {
       "path": "config/agents.json",
       "kind": "configuration",
-      "sha256": "3fc57d7323b0f64cfc10c261bfb4b967a4e2434f252c34cc36b75f680ac13809",
-      "review_status": "role_stage_pool_routing_traced_physical_boundaries_ENG022_verified_semantic_acceptance_pending_ENG023_024_025"
+      "sha256": "e86f376c671e29e441825022f70a1e1c9ca30857d4f0309257922e5c4e9d504e",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "config/application_pipeline.json",
@@ -1481,8 +1553,8 @@
     {
       "path": "config/price_marketing_outreach.json",
       "kind": "configuration",
-      "sha256": "fb5316ba6f3539992e4e9d790293face6a3bf26ee7b7962e8dd543c624a67117",
-      "review_status": "inventoried_semantic_acceptance_pending"
+      "sha256": "54ab6e285eb9ccee57114824a9708356b3392e1664adecd921d73c4133ec1ffa",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "config/prospect_finder.json",
@@ -1613,8 +1685,8 @@
     {
       "path": "config/workflows/etsy_demand_monitor.json",
       "kind": "workflow",
-      "sha256": "37cfe038917be075b2fa2e938a16dcc9160c1e783982eb302e4da8546581a7c5",
-      "review_status": "role_stage_pool_routing_traced_physical_boundaries_ENG022_verified_semantic_acceptance_pending_ENG023_024_025"
+      "sha256": "1c86ab9dd9be66cc6c4a8bd19c4b30d7a55229d334c8e757510426a1a8195b57",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "config/workflows/etsy_production.json",
@@ -1667,8 +1739,8 @@
     {
       "path": "config/workflows/price_marketing_revenue.json",
       "kind": "workflow",
-      "sha256": "90cb7d41dfa236304e21f3f78363fba8e1f27f82bf4eea40a468debd7e16bdf1",
-      "review_status": "role_stage_pool_routing_traced_physical_boundaries_ENG022_verified_semantic_acceptance_pending_ENG023_024_025"
+      "sha256": "3cad2489f933632441d8fe0cf7304b66facd5b5b756cd3e876f2974b7af8590e",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "config/workflows/price_marketing_scout.json",
@@ -1679,8 +1751,8 @@
     {
       "path": "config/workflows/service_demand_monitor.json",
       "kind": "workflow",
-      "sha256": "196d169f7864f5bd27388ab1b32e4a553921c4c789cf665c76fa0ccdcac07041",
-      "review_status": "role_stage_pool_routing_traced_physical_boundaries_ENG022_verified_semantic_acceptance_pending_ENG023_024_025"
+      "sha256": "4afc886e3aa68b3a5b21e4eded238905919902734b2cdd0d78fdab8bfdf35ad7",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "config/workflows/service_offer_factory.json",
@@ -1709,8 +1781,8 @@
     {
       "path": "engine/runner.py",
       "kind": "effective_instruction_source",
-      "sha256": "a8fd291bb8f0443e6e6e6b98d9aede689a0c8d0288b6615cdd720be403a13cc3",
-      "review_status": "QA_context_ENG023_cancellation_usage_ENG024_025_approved_batch_ENG027_known_provider_recovery_ENG026_verified_other_semantics_pending"
+      "sha256": "8f881d604857fb6c2d3022b88e68af2ed3f37214d2bff1ff30ef3f65bc3b33d5",
+      "review_status": "ENG030_031_reviewed_focused_cloud_acceptance_verified_live_semantic_acceptance_partial"
     },
     {
       "path": "install_dependencies_windows.bat",
@@ -1923,9 +1995,23 @@
       "review_status": "inventoried_semantic_acceptance_pending"
     }
   ],
-  "execution_inventory_note": "Inventoried sources plus scoped acceptance only. All121 stage-role pairs reach23 pools. ENG022/023 physical/context boundaries and ENG024/025 cancellation/deadline/observed-usage bridges verified. ENG026 remote reconciliation and approved connector-batch cancellation remain; model quality/complete semantic behavior remain unverified. Historical business lanes remain inactive.",
+  "execution_inventory_note": "All123 current stage-role pairs across23 workflows map to23 specialization pools. ENG030/031 prompt/read-scope/demand handoffs and output-completion rejection verified with1016 broad tests. ENG028 input capacity and ENG032 project-policy delivery remain open; actual model quality/native deployment unverified. Business schedules remain unchanged.",
   "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
   "last_broad_verification": {
+    "command": "Isolated copied source: guarded python -m unittest discover -s tests -v",
+    "tests_run": 1016,
+    "result": "PASS",
+    "duration_seconds": 75.735,
+    "base_sha": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "scope": "564-file source copy; application credentials excluded, loopback-only test networking, fixture installation preserved",
+    "local_log_path": "/workspace/ultron-test-results/agent-review-cloud-validation/logs/full-regression-suite.log",
+    "local_summary_path": "/workspace/ultron-test-results/agent-review-cloud-validation/ULTRON_TEST_SUMMARY.json",
+    "github_hosted_runner_used": false,
+    "native_windows_execution": false,
+    "source_hashes_preserved": true,
+    "installed_fixture_preserved": true
+  },
+  "previous_broad_verification": {
     "command": "Packaged isolated terminal runner: guarded python -m unittest discover -s tests -v",
     "tests_run": 995,
     "result": "PASS",
@@ -1936,24 +2022,12 @@
     "native_windows_execution": false,
     "source_hashes_preserved": true,
     "installed_fixture_preserved": true,
-    "base_sha": "37e7d2671dc8115498d4dd065eda7c933d699063"
-  },
-  "previous_broad_verification": {
-    "command": "sh run_tests_mac_linux.sh",
-    "tests_run": 992,
-    "result": "PASS",
-    "duration_seconds": 70.57,
-    "scope": "Frozen final provider reconciliation, fair batching and provider/engine/SQLite queue/runtime API integration source",
-    "local_log_path": "/workspace/ultron-test-results/provider-reconciliation-suite.log",
-    "checkpoint_and_dashboard_preserved": true,
-    "source_hashes_preserved": true,
-    "github_hosted_runner_used": false,
-    "base_sha": "aa11095a10b70e17be478d3333eeced9c85f5676",
-    "verified_main_sha": "37e7d2671dc8115498d4dd065eda7c933d699063"
+    "base_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
+    "verified_main_sha": "f1d3532b89fe57dafaba8555358655bcd5238640"
   },
   "agent_contract_audit": {
     "workflow_count": 23,
-    "stage_role_pairs": 121,
+    "stage_role_pairs": 123,
     "configured_pools_reached": 23,
     "role_default_fallbacks": 0,
     "configured_models": [
@@ -1964,21 +2038,23 @@
     "role_stage_counts": {
       "oracle": 25,
       "vector": 24,
-      "forge": 23,
+      "forge": 25,
       "watchdog": 28,
       "shipper": 21
     },
     "routing_evidence": "/workspace/ultron-test-results/agent-role-routing-audit.json",
     "provider_boundary": "Ollama honors worker model; OpenAI uses configured OPENAI_MODEL; StarNet resolves configured role targets. Actual provider model metadata is separate from intended worker_model. No live-model suitability test.",
-    "semantic_stage_acceptance": "not_complete",
+    "semantic_stage_acceptance": "partial_focused_physical_handoffs_verified_live_quality_unverified",
     "next_verified_gaps": [
+      "ENG-032",
       "ENG-028",
       "full_semantic_stage_acceptance",
       "ENG-026_unknown_identity_and_live_provider_acceptance"
     ],
     "qa_context_probe": "/workspace/ultron-test-results/watchdog-context-baseline.json",
     "qa_context_status": "ENG023 request-delivery/completeness/freshness and approval continuation verified; provider retention/semantic quality remain separate acceptance",
-    "provider_recovery_status": "Known native request scope/identity, read-only terminal proof, manual recovery handoff, queue/restart non-replay and bounded fair batching verified in fixtures; unknown identity/account/live-provider acceptance remains open."
+    "provider_recovery_status": "Known native request scope/identity, read-only terminal proof, manual recovery handoff, queue/restart non-replay and bounded fair batching verified in fixtures; unknown identity/account/live-provider acceptance remains open.",
+    "review_document": "docs/AGENT_REVIEW_2026_10_23.md"
   },
   "git_transport_status": {
     "cli_https_auth": "unavailable_after_successful_PR51_merge_on_fetch",
@@ -1989,7 +2065,7 @@
     "last_backup_pr": 53
   },
   "computer_acceptance": {
-    "status": "terminal_package_verified_in_cloud_awaiting_native_windows_run",
+    "status": "delivery_pending_user_download_no_native_tests_ran",
     "source_base_sha": "37e7d2671dc8115498d4dd065eda7c933d699063",
     "installed_root_unverified": "F:\\Documents\\Ultron\\ULTRON_CURRENT\\src",
     "live_execution_authorized": false,
@@ -2000,6 +2076,19 @@
     "expected_regression_tests": 995,
     "dependency_policy": "Free pinned test dependencies in a disposable venv; no model download, inference, paid service, application credential inheritance, production update or restart.",
     "native_windows_execution_verified": false,
-    "desktop_commander_usage_after_preference": 0
+    "desktop_commander_usage_after_preference": 0,
+    "source_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "source_tree": "9ede0b05583fbb45347bfc6134198c7f0957c8e2",
+    "package_sha256": "02b851e5e4b25facc56f6cdfd254abda349f663356ff733dad7c79a8e84f9291",
+    "package_bytes": 1472175,
+    "package_source_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
+    "source_archive_sha256": "e2b21293266461ffb6b00f07217d061335288aafea990d4f1dcc9bd5217edf3e",
+    "verified_source_files": 560,
+    "delivery": "Use the chat ZIP attachment download and select the saved archive through a local PowerShell file chooser; verify SHA-256 before extraction. No assumed Downloads filename or Desktop Commander polling.",
+    "final_artifact_verified_at_utc": "2026-10-23T05:30:16.170235+00:00",
+    "last_delivery_observation_at_utc": "2026-10-23T06:10:08.661536+00:00",
+    "last_delivery_observation": "User terminal reported missing Downloads archive; extraction and runner invocation never executed. Repository is private; anonymous codeload returned404. No credentials exposed, deployment or native test result claimed.",
+    "current_agent_review_changes_in_existing_package": false,
+    "package_scope_note": "Existing ZIP remains the verified f1d3532/995-test package; it does not contain this agent review patch. No Windows test result returned."
   }
 }

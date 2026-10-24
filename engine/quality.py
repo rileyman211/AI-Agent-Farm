@@ -168,6 +168,35 @@ class QualityGate:
         nonempty = all(int(x.get('size', 0)) > 0 for x in output) if output else False
         self._check(checks, 'outputs_nonempty', nonempty, 'all output files contain bytes' if nonempty else 'one or more output files are empty')
 
+        demand_prefix = {
+            'etsy_demand_monitor': 'etsy',
+            'service_demand_monitor': 'service',
+        }.get(str(mission.get('workflow_id') or ''))
+        if demand_prefix:
+            # VECTOR owns plans and FORGE owns output. A production handoff must
+            # preserve the actual ranking, not merely create a similarly named file.
+            import json as _json
+            handoff_ok = False
+            try:
+                canonical = []
+                for prefix in ('plans', 'output'):
+                    path = f'{prefix}/{demand_prefix}_demand_rankings.json'
+                    body = _json.loads(self.workspace._resolve(mission_id, path).read_text(encoding='utf-8'))
+                    if not isinstance(body, dict):
+                        raise ValueError('ranking must be a JSON object')
+                    # Canonical JSON preserves boolean/number distinctions that
+                    # Python object equality would otherwise treat as identical.
+                    canonical.append(_json.dumps(body, sort_keys=True, separators=(',', ':'), allow_nan=False))
+                handoff_ok = canonical[0] == canonical[1]
+            except (OSError, ValueError, TypeError, RuntimeError):
+                pass
+            self._check(
+                checks, 'demand_ranking_handoff', handoff_ok,
+                'local output ranking matches the current strategy ranking JSON'
+                if handoff_ok else
+                'ranking handoff is missing, malformed or differs between plans and output; rebuild from the current ranking plan',
+            )
+
         input_checks = self.workspace.verify_inputs(mission_id, mission.get('input_files', []))
         inputs_ok = all(x.get('ok') for x in input_checks) if input_checks else True
         self._check(checks, 'input_integrity', inputs_ok, 'original staged input hashes still match' if inputs_ok else 'one or more staged inputs changed after intake')

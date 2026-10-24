@@ -21,13 +21,13 @@
       "id": "sales_pack",
       "agent_id": "forge",
       "label": "ASSET BUILDER / A+B+C + PITCH KIT",
-      "instructions": "Create output/asset_a_service_sheet.md, output/asset_b_media_concept.md, output/asset_c_personalized_pitch.md, output/walk_in_script.md, and output/follow_up_draft.md. Use ONE verified non-insulting observation and ONE selected live offer from the audit. Allowed CTAs only: $29 Starter https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c ; $35 Quick Audit https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200 ; $49 Same-Day Promo Pack https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201 . Do not mention the other offers unless the prospect asks. Do not promote the disabled $49 Restaurant Growth Kit, disabled $149 Custom tier, or legacy $19. output/follow_up_draft.md MUST contain Initial Email, Day-3 Follow-up, Day-7 Final Follow-up. Keep messages concise, specific and low-pressure. Only claim a personalized preview if the file physically exists and passed QA. Commercial cold send remains human-approved. Use pricemarketing727@gmail.com. Every Markdown file contains PROVENANCE:. Never fabricate imagery, testimonials, owners, schedules, products, pricing, review data, results, demand, urgency or scarcity. Current visual/production standard: docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md. Output Markdown A/B/C spec and pitch kit as required by this workflow, and clearly record which photographs are owner-authorized vs licensed stock vs illustrative-only. Do not claim PDFs/photos are complete when only written specs are made. Any later PDF build must follow editorial A/B/C real-photo guidance, save three separate PDFs, visually proof them, and retain C strictly INTERNAL. Current live $29/$35/$49 offering/scope overrides any old price named by an example A."
+      "instructions": "Create output/asset_a_service_sheet.md, output/asset_b_media_concept.md, output/asset_c_personalized_pitch.md, output/walk_in_script.md, output/follow_up_draft.md, and output/outreach_draft_v1.md. The v1 draft is the exact first-touch message consumed by revision_strategy and conversion_revision; it must use the same verified facts and one selected offer, not an additional outreach action. Use ONE verified non-insulting observation and ONE selected live offer from the audit. Allowed CTAs only: $29 Starter https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c ; $35 Quick Audit https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200 ; $49 Same-Day Promo Pack https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201 . Do not mention the other offers unless the prospect asks. Do not promote the disabled $49 Restaurant Growth Kit, disabled $149 Custom tier, or legacy $19. output/follow_up_draft.md MUST contain Initial Email, Day-3 Follow-up, Day-7 Final Follow-up. Keep messages concise, specific and low-pressure. Only claim a personalized preview if the file physically exists and passed QA. Commercial cold send remains human-approved. Use pricemarketing727@gmail.com. Every Markdown file contains PROVENANCE:. Never fabricate imagery, testimonials, owners, schedules, products, pricing, review data, results, demand, urgency or scarcity. Current visual/production standard: docs/PRICE_MARKETING_ASSET_MASTER_V2026_10_08.md. Output Markdown A/B/C spec and pitch kit as required by this workflow, and clearly record which photographs are owner-authorized vs licensed stock vs illustrative-only. Do not claim PDFs/photos are complete when only written specs are made. Any later PDF build must follow editorial A/B/C real-photo guidance, save three separate PDFs, visually proof them, and retain C strictly INTERNAL. Current live $29/$35/$49 offering/scope overrides any old price named by an example A."
     },
     {
       "id": "revision_strategy",
       "agent_id": "vector",
       "label": "CONVERSION EDITOR / REVISION PLAN",
-      "instructions": "Read the research, offer strategy, draft v1, and Price Marketing outreach/vertical/revision configs. Create plans/revision_notes.md only. Specify what must change to make the message more specific, concise, vertical-relevant, and centered on one concrete first project and one CTA. Select the best allowed channel. Cold email must remain HOLD while the postal-address gate is unresolved. Do not add facts. Include PROVENANCE:."
+      "instructions": "Read the research, offer strategy, output/outreach_draft_v1.md, and Price Marketing outreach/vertical/revision configs. Create plans/revision_notes.md only. Specify what must change to make the message more specific, concise, vertical-relevant, and centered on one concrete first project and one CTA. Select the best allowed channel. Cold email must remain HOLD while the postal-address gate is unresolved. Do not add facts. Include PROVENANCE:."
     },
     {
       "id": "conversion_revision",
@@ -39,13 +39,13 @@
       "id": "adversarial_critique",
       "agent_id": "oracle",
       "label": "ADVERSARIAL SALES CRITIC",
-      "instructions": "Read the available evidence and critique the revised outreach. Create intelligence/preapproval_critique.md. Try to disprove every factual claim; flag generic wording, weak personalization, wrong offer/landing page, pressure/spam tone, unsupported preview claims, or channel-compliance issues. Give MUST_FIX and KEEP sections. Do not invent replacements. Include PROVENANCE:."
+      "instructions": "Read the available evidence and critique output/outreach_revised_v2.md against plans/sales_strategy.md and plans/revision_notes.md. Create intelligence/preapproval_critique.md. Try to disprove every factual claim; flag generic wording, weak personalization, wrong offer/landing page, pressure/spam tone, unsupported preview claims, or channel-compliance issues. Give MUST_FIX and KEEP sections. Do not invent replacements. Include PROVENANCE:."
     },
     {
       "id": "approval_packet",
       "agent_id": "forge",
       "label": "FINALIZER / HUMAN APPROVAL PACKET",
-      "instructions": "Read config/price_marketing_revision_system.json plus all research/strategy/v1/v2/critique files. Address every valid MUST_FIX item without adding new unsupported claims. Create output/final_outreach.md and output/approval_packet.md. The approval packet must contain prospect, vertical, selected_channel, verified_observation, one_concrete_first_project, selected_offer_or_scope, exact final_message, destination_or_contact_path, landing_page, source_urls, v1_to_final_change_summary, risk_flags, and send_status. send_status must be READY_FOR_HUMAN_APPROVAL or HOLD with a reason. Never mark SENT. Include PROVENANCE:."
+      "instructions": "Read all research/strategy/v1/v2/critique files and supplied config/price_marketing_outreach.json policy. Apply this workflow's revision and adversarial-review criteria; do not assume an unavailable project policy was supplied. Address every valid MUST_FIX item without adding new unsupported claims. Create output/final_outreach.md and output/approval_packet.md. The approval packet must contain prospect, vertical, selected_channel, verified_observation, one_concrete_first_project, selected_offer_or_scope, exact final_message, destination_or_contact_path, landing_page, source_urls, v1_to_final_change_summary, risk_flags, and send_status. send_status must be READY_FOR_HUMAN_APPROVAL or HOLD with a reason. Never mark SENT. Include PROVENANCE:."
     },
     {
       "id": "qa",
@@ -61,5 +61,5 @@
       "label": "COMMANDER-APPROVED SALES PACKAGE / LOCAL DELIVERY"
     }
   ],
-  "version": 6
+  "version": 7
 }

@@ -50,8 +50,11 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-025 | Failed provider generations must retain observed usage and stop retries at limits | `_generate_stage_result` and `_record_stage_result`; `ProviderResultRejected`; budget-aware StarNet retry | Every observed result is saved before parsing/effects/rejection, including syntax/scope/required-file repairs, known failed native results and retry usage. Exact/exceeded budgets block further calls. Real StateStore reconstruction preserves counters without double accounting; unknown remote usage is not invented |
 | ENG-026 | Unresolved remote provider requests need verified status and identity reconciliation | `engine/providers.py`, `engine/provider_lifecycle.py`, `WorkflowEngine.reconcile_provider_runs`, queue recovery hold and runtime mission endpoint; [recovery contract](PROVIDER_RUN_RECOVERY.md) | Known native runs verified in loopback/state/SQLite acceptance: exact access-scope binding before POST, strict read-only status proof, bounded fair batches, no late output or automatic replay, durable manual review. 29 new cases, 141 focused and 992 broad tests pass. Unknown creation, legacy/changed scope, external account identity and live-provider acceptance remain open |
 | ENG-027 | Approved connector batches must stop further actions, retain every observed receipt and avoid concurrent/restart replay | `ExternalActionBroker.execute_plan` admission and receipt hooks; durable `external_execution` ownership and engine control/restart guards; `tests/test_external_batch_cancellation.py` | Verified in actual-engine/loopback fixtures: cancellation, uncertain results or receipt-write failures stop further admissions; concurrent controls cannot ship/resume/reapprove an active batch; interrupted batches require review. 10 new acceptance cases, 99 focused and 963 broad tests pass. Admitted remote effects are not reversed; unknown effects remain fenced |
-| ENG-028 | Host-delivered QA/role context must fit the actual provider input contract | Existing `ReviewContext` bounds host delivery; provider-specific input/context capacity and truncation behavior require acceptance | Next audit serialization, configured capacity and rejection paths with local/free fixtures. Request inclusion does not establish provider retention or semantic understanding |
+| ENG-028 | Host-delivered QA/role context must fit the actual provider input contract | `OllamaProvider` now rejects explicit incomplete/non-stop/empty results with observed usage retained; nine new loopback/engine acceptance methods | Output completion repair verified; input admission remains open. A 77,518-character/64-context-token loopback probe proves missing admission, not real tokenizer retention. Do not enlarge context automatically |
 | ENG-029 | Native Windows test preparation must stop/reap owned test runtimes and preserve installation state | `_reap_test_runtime` in `tools/cloud_runtime_smoke.py`, six smoke safety tests, joined revenue fixture workers and an isolated terminal test package | Cloud preparation verified: unsupported interrupt and timeout cleanup; 14 focused and 995 broad tests pass. User requested PowerShell to conserve Desktop Commander usage. Actual Windows/CMD/PowerShell and installed-version results await the local terminal report |
+| ENG-030 | Prompts, role inputs and actual tools must agree | Five role prompts, mission-local read access, exact revenue v1 handoff, existing revision-policy references, current host tool listing and audited SHIPPING network denial; `tests/test_agent_prompt_handoffs.py` | Six new acceptance methods verified; read expansion preserves role writes/meta restrictions. Memory wording now distinguishes completed/internal runs from human-approved shipping. Full live output quality remains unmeasured |
+| ENG-031 | Demand ranking must cross role boundaries without invented changes | VECTOR plans → FORGE existing output filename → WATCHDOG; typed canonical JSON host gate; `tests/test_demand_role_handoffs.py` | Both exact prior workflow configs reproduce rank failures; six new actual-engine/host-gate cases pass. All 1,016 broad tests and bounded five-role smoke pass with cleanup; no business lane enabled |
+| ENG-032 | Referenced project policies must actually reach model context | Twenty stages name fifteen existing config/doc references; NORMAL workspace snapshots do not automatically supply project files or host fs.read | Open: implement bounded allowlisted immutable policy inputs with source hashes/freshness rules. Current handoff fixtures prove file routing, not policy compliance |
 
 ## Verification evidence
 
@@ -119,7 +122,7 @@ The swarm declares 23 specialized pools and 152 logical slots with physical conc
 | `core_handoff` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | verified_production, automation_handoff_pack, resource_revision |
 | `direct_digital_product` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | digital_product_pilot |
 | `direct_employer_application` | oracle:verify_role → vector:fit_plan → forge:build → watchdog:qa → shipper:ship | direct_employer_application_pack |
-| `etsy_demand_monitor` | oracle:research → vector:rank → watchdog:qa | etsy_demand_monitor |
+| `etsy_demand_monitor` | oracle:research → vector:rank → forge:build → watchdog:qa | etsy_demand_monitor |
 | `etsy_production` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | etsy_product_factory |
 | `fiverr_etsy_launch` | oracle:research → vector:strategy → forge:build → watchdog:qa → shipper:ship | fiverr_etsy_launch |
 | `fiverr_profile_quick_services` | oracle:research → vector:strategy → forge:build → watchdog:qa → shipper:ship | fiverr_profile_quick_services |
@@ -130,7 +133,7 @@ The swarm declares 23 specialized pools and 152 logical slots with physical conc
 | `price_marketing_fulfillment` | oracle:recon → vector:route → forge:build → watchdog:qa → shipper:ship | pm_brand_refresh, pm_lead_generation_pro, pm_growth_engine_suite, pm_market_leader |
 | `price_marketing_revenue` | oracle:prospect_research → vector:opportunity_audit → forge:sales_pack → vector:revision_strategy → forge:conversion_revision → oracle:adversarial_critique → forge:approval_packet → watchdog:qa → shipper:ship | price_marketing_prospect |
 | `price_marketing_scout` | oracle:discover → vector:screen → oracle:second_pass → forge:shortlist → watchdog:qa → shipper:ship | price_marketing_scout |
-| `service_demand_monitor` | oracle:research → vector:rank → watchdog:qa | service_demand_monitor |
+| `service_demand_monitor` | oracle:research → vector:rank → forge:build → watchdog:qa | service_demand_monitor |
 | `service_offer_factory` | vector:route → forge:build → watchdog:qa → shipper:ship | service_offer_factory |
 | `short_video_media_farm` | oracle:research → vector:strategy → forge:production → watchdog:qa → shipper:ship | short_video_media_farm |
 
@@ -635,3 +638,64 @@ ENG-007 installed-version/native Windows acceptance remains pending the local
 terminal report. No Windows execution, paid model, model download, production
 update, live restart or Actions dispatch is claimed. ENG-028 context capacity
 remains the next source-engineering item after this user-prioritized acceptance.
+
+
+## Windows test cleanup saved milestone
+
+[PR #56](https://github.com/rileyman211/AI-Agent-Farm/pull/56) merged as `f1d3532b89fe57dafaba8555358655bcd5238640`; its tree exactly matches tested/reviewed head `50f2f8b9853303f6e193802db3f1a94deec53240`. The packaged cloud run passes995 tests and the five-role simulation with cleanup. Native Windows acceptance remains for the user-run terminal package. The next local branch is `codex/ultron-terminal-acceptance-followup-20261023`; user terminal preference and ENG-028 continuation remain checkpointed. No Actions workflow was dispatched. Postmerge metadata stays local until the next meaningful code milestone.
+
+The terminal package `/workspace/ULTRON_PC_TEST_20261023.zip` is ready and verified against all560 source blobs of merged `f1d3532b89fe57dafaba8555358655bcd5238640`. Its SHA-256 and source archive identity are saved in the local checkpoint. Native results await the user's PowerShell summary. Independent ENG-028 cloud engineering can continue while that report is pending; do not consume Desktop Commander calls.
+
+
+Windows terminal delivery correction: the user reported that the assumed
+Downloads archive did not exist, so neither extraction nor native tests ran.
+The original cloud-path link did not establish delivery to the PC. The unchanged
+verified ZIP remains available locally; the next user steps must download it,
+select its actual location and verify its SHA-256 before execution. The repository
+is private, so an anonymous GitHub archive URL is not a usable replacement.
+No Desktop Commander call, production change or new Windows result occurred.
+
+
+## Evidence-backed agent review and prompt/handoff repair
+
+The user requested a deeper performance review and free terminal alternatives.
+The [role-by-role review](AGENT_REVIEW_2026_10_23.md) distinguishes observed source
+failures from unmeasured live output quality. All five roles,23 pools and23
+workflows were inspected; the two repaired demand workflows add FORGE handoffs
+for123 current stage-role pairs. The152 slots remain logical, not continuously
+running agents. Existing995-test evidence included deliberate refusals and fake
+factory engines, so it never established live agent productivity.
+
+Exact prior demand configurations fail both actual engine rank stages on
+VECTOR's prohibited output write. The repaired paths preserve plans-only writes,
+existing queue filenames and local-only QA completion. The host rejects changed,
+missing, malformed, non-object and nonfinite ranking copies. ORACLE/VECTOR can
+read required upstream mission files without gaining output writes or host-meta
+access. Revenue production now requests its required v1 draft; dangling revision
+references resolve to current source. SHIPPING network denials are host-enforced
+and audited before broker execution. Role prompts require evidence, scoped
+physical handoffs, precise revision findings, truthful receipts and missing-input
+blockers. Memory wording no longer implies internal completion had human approval.
+
+Ollama now rejects explicit incomplete/non-stop and empty completions before
+effects or QA acceptance, while retaining observed usage. Real-engine fixtures
+show previous length-limited QA acceptance and lost48 tokens for an empty
+response. Legacy endpoints omitting completion fields remain compatible.
+
+Final validation:21 new acceptance methods PASS in0.911s;1,016 broad tests PASS
+in75.735s from an isolated564-file source copy. The bounded simulation-only
+HTTP/queue/supervisor/five-role/revision/approval/local-ZIP smoke PASS in3.278s.
+Owned processes were reaped, runtime temporary state removed, and fixture
+installation bytes preserved. All11 changed source/test hashes match that copy.
+An independent reviewer found no merge blocker and reran the21 new tests.
+No Actions workflow, paid inference, Desktop Commander or installed update was
+used. One earlier focused command named an absent test module; final focused
+and discovered broad checks pass. Routine evidence remains under the local
+`/workspace/ultron-test-results/agent-review-` prefix.
+
+ENG-028 input capacity and ENG-032 project-policy delivery remain verified gaps;
+Windows/native version and real output-quality acceptance remain open. The
+existing Windows ZIP is still pinned to the prior f1d3532/995-test source. The
+free-tool comparison cites official documentation: PowerShell now, OpenSSH for
+a configured terminal bridge, or local MCP with a compatible local client.
+Free software alone does not connect this chat to the PC.
