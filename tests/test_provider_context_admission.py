@@ -8,11 +8,14 @@ from engine.provider_context import ProviderContextError, admit_ollama_prompt
 from engine.providers import OllamaProvider, ProviderResultRejected
 from engine.state import StateStore
 from tests import test_engine
+from tests.ollama_fixture import MODEL_METADATA
 
 
 class Response:
     def __init__(self, payload):
         self.payload = payload
+        self.data = json.dumps(payload).encode('utf-8')
+        self.offset = 0
 
     def __enter__(self):
         return self
@@ -20,8 +23,11 @@ class Response:
     def __exit__(self, *args):
         return False
 
-    def read(self):
-        return json.dumps(self.payload).encode('utf-8')
+    def read(self, size=None):
+        size = len(self.data) - self.offset if size is None else size
+        chunk = self.data[self.offset:self.offset + size]
+        self.offset += len(chunk)
+        return chunk
 
 
 class ProviderContextAdmissionTests(unittest.TestCase):
@@ -78,6 +84,8 @@ class ProviderContextAdmissionTests(unittest.TestCase):
     def test_admitted_request_keeps_prompt_model_limits_and_refusal_flags(self):
         observed = []
         def request(req, timeout):
+            if req.full_url.endswith('/api/show'):
+                return Response(MODEL_METADATA)
             observed.append(json.loads(req.data))
             return Response({'response': '{"summary":"fixture","writes":[]}', 'done': True, 'done_reason': 'stop', 'prompt_eval_count': 3, 'eval_count': 2})
         text = 'é' * 320
@@ -165,6 +173,8 @@ class ProviderContextAdmissionTests(unittest.TestCase):
         mission = fixture.engine.create_mission('Ordinary default context', 'Local fixture only.', run_mode='manual')
         requests = []
         def request(req, timeout):
+            if req.full_url.endswith('/api/show'):
+                return Response(MODEL_METADATA)
             body = json.loads(req.data)
             requests.append(body)
             return Response({'response': json.dumps({'summary': 'Fixture result', 'writes': [{'path': 'intelligence/admitted.md', 'content': 'Physical fixture result'}]}), 'done': True, 'done_reason': 'stop', 'prompt_eval_count': 37, 'eval_count': 11})
@@ -188,7 +198,7 @@ class ProviderContextAdmissionTests(unittest.TestCase):
         self.assertNotIn('model', durable)
 
     def test_rejected_generation_retains_admission_receipt_and_observed_usage(self):
-        with patch('engine.providers.urlopen', return_value=Response({'response': '{}', 'done': True, 'done_reason': 'length', 'prompt_eval_count': 37, 'eval_count': 11})):
+        with patch('engine.providers.urlopen', side_effect=[Response(MODEL_METADATA), Response({'response': '{}', 'done': True, 'done_reason': 'length', 'prompt_eval_count': 37, 'eval_count': 11})]):
             with self.assertRaises(ProviderResultRejected) as caught:
                 OllamaProvider().generate('admitted short fixture')
         result = caught.exception.observed_result

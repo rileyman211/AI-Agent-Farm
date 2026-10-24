@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import socket
 import time
 import uuid
@@ -397,6 +398,7 @@ class OpenAIProvider(BaseProvider):
 
 class OllamaProvider(BaseProvider):
     name = 'ollama'
+    MODEL_METADATA_BYTES = 262144
 
     def __init__(self):
         self.model = os.environ.get('OLLAMA_MODEL', 'llama3.2')
@@ -406,20 +408,95 @@ class OllamaProvider(BaseProvider):
         except Exception:
             self.timeout = 150
 
+    @staticmethod
+    def _model_tag(value):
+        name = str(value or '').strip()
+        return name + ':latest' if name and ':' not in name.rsplit('/', 1)[-1] else name
+
+    def _read_model_metadata(self, response, deadline):
+        parts, size = [], 0
+        reader = getattr(response, 'read1', response.read)
+        while True:
+            if time.monotonic() >= deadline:
+                raise TimeoutError('model metadata deadline exceeded')
+            chunk = reader(min(16384, self.MODEL_METADATA_BYTES + 1 - size))
+            if time.monotonic() >= deadline:
+                raise TimeoutError('model metadata deadline exceeded')
+            if not chunk:
+                return b''.join(parts)
+            size += len(chunk)
+            if size > self.MODEL_METADATA_BYTES:
+                raise ValueError('model metadata exceeds bound')
+            parts.append(chunk)
+
+    def _verify_model_context(self, model, admission):
+        """Check advertised eligibility, without loading/generating/pulling a model.
+
+        Re-read the selected tag for each call: tags can change between calls.
+        This is server metadata, not hardware, tokenizer or retention evidence.
+        """
+        from .provider_context import MAX_DECLARED_CONTEXT, ProviderContextError
+
+        admission['model_metadata_checked'] = False
+        request = Request(self.url.rsplit('/api/', 1)[0] + '/api/show',
+                          data=json.dumps({'model': model, 'verbose': False}).encode('utf-8'),
+                          method='POST', headers={'Content-Type': 'application/json'})
+        try:
+            deadline = time.monotonic() + 3
+            with urlopen(request, timeout=3) as response:
+                raw = self._read_model_metadata(response, deadline)
+            payload = json.loads(raw.decode('utf-8'))
+            info = payload.get('model_info') if isinstance(payload, dict) else None
+            architecture = info.get('general.architecture') if isinstance(info, dict) else None
+            if not isinstance(architecture, str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}', architecture):
+                raise ValueError('missing architecture')
+            capacity = info.get(architecture + '.context_length')
+            capabilities = payload.get('capabilities')
+            if (not isinstance(capacity, int) or isinstance(capacity, bool)
+                    or not 1 <= capacity <= MAX_DECLARED_CONTEXT
+                    or not isinstance(capabilities, list)
+                    or not all(isinstance(value, str) for value in capabilities)):
+                raise ValueError('unknown model capacity or capabilities')
+        except Exception:
+            # Metadata may contain private system/template text. Never retain it
+            # or include response/error bodies in receipts or diagnostics.
+            raise ProviderContextError(
+                'CONTEXT_ADMISSION_BLOCKED: selected model metadata is unavailable, invalid or oversized. '
+                'No generation request was sent; inspect the local model/server metadata.', admission,
+            ) from None
+        admission.update(advertised_model_context=capacity, model_metadata_checked=True,
+                         completion_capability_advertised='completion' in capabilities)
+        if 'completion' not in capabilities:
+            raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: selected model does not advertise completion capability. '
+                                       'No generation request was sent.', admission)
+        if admission['num_ctx'] > capacity:
+            raise ProviderContextError(
+                f"CONTEXT_ADMISSION_BLOCKED: declared num_ctx={admission['num_ctx']} exceeds the selected model's "
+                f"advertised context={capacity}. No limit was changed or generation request sent. "
+                'Metadata does not prove hardware capacity, tokenizer behavior or input retention.', admission)
+
     def status(self) -> Dict[str, Any]:
         try:
             tags_url = self.url.rsplit('/api/', 1)[0] + '/api/tags'
             req = Request(tags_url, method='GET')
+            deadline = time.monotonic() + 3
             with urlopen(req, timeout=3) as resp:
-                payload = json.loads(resp.read().decode('utf-8', 'replace') or '{}')
+                raw = self._read_model_metadata(resp, deadline)
+            payload = json.loads(raw.decode('utf-8') or '{}')
             models = [str(x.get('name') or '') for x in (payload.get('models') or []) if isinstance(x, dict)]
+            present = bool(self._model_tag(self.model)) and any(
+                self._model_tag(m) == self._model_tag(self.model) for m in models)
+            admission = admit_ollama_prompt('', self.model)
+            if present:
+                self._verify_model_context(self.model, admission)
             return {
-                'ok': any(m == self.model or m.startswith(self.model + ':') for m in models) or self.model in models,
+                'ok': present,
                 'provider': self.name,
                 'model': self.model,
                 'models': models,
                 'base_url': self.url,
                 'projection': 'direct local Ollama JSON-mode inference',
+                'context_admission': admission,
             }
         except Exception as exc:
             return {'ok': False, 'provider': self.name, 'model': self.model, 'base_url': self.url, 'error': str(exc)}
@@ -428,6 +505,7 @@ class OllamaProvider(BaseProvider):
         context = context or {}
         selected_model = str(context.get('model') or self.model).strip() or self.model
         admission = admit_ollama_prompt(prompt, selected_model)
+        self._verify_model_context(selected_model, admission)
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and
         # prevents truncated prose/markdown from being mistaken for an action payload.

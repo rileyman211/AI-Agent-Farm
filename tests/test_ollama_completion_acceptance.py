@@ -9,6 +9,7 @@ from unittest.mock import patch
 from engine.providers import OllamaProvider, ProviderResultRejected
 from engine.state import StateStore
 from tests import test_engine
+from tests.ollama_fixture import MODEL_METADATA
 
 
 class OllamaCompletionAcceptanceTests(unittest.TestCase):
@@ -24,8 +25,13 @@ class OllamaCompletionAcceptanceTests(unittest.TestCase):
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
-                fixture.requests.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
-                body = json.dumps(fixture.payload).encode('utf-8')
+                request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if self.path == '/api/show':
+                    payload = MODEL_METADATA
+                else:
+                    fixture.requests.append(request)
+                    payload = fixture.payload
+                body = json.dumps(payload).encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(body)))
