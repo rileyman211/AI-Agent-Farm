@@ -94,6 +94,83 @@ class RevenueLaunchDoctor:
             ts = ts.replace(tzinfo=timezone.utc)
         return (now - ts).total_seconds() <= max(1, int(hours)) * 3600, probe
 
+    def _local_context_viability(self, pack_rows):
+        """Refuse a known-impossible local workflow without generating a mission.
+
+        Role instructions and mandatory policy text form only a lower bound:
+        title, brief, dynamic instructions, ordinary workspace and upstream text
+        still need the provider's complete per-request admission later.
+        """
+        from .policy_context import PolicyContext
+        from .provider_context import ProviderContextError, admit_ollama_prompt
+        from .runner import AGENT_PROMPTS
+        from .workflows import WorkflowRegistry
+
+        report = {'ok': False, 'checked_stages': 0, 'blocked_stages': [],
+                  'minimum_context_only': True,
+                  'provider_input_retention_verified': False,
+                  'detail': 'Required local workflow context has not been assessed'}
+        try:
+            model = str(getattr(self.provider, 'model', '') or 'unknown')
+            # Reject invalid/unbounded allocation settings before reading policies.
+            allocation = admit_ollama_prompt('', model)
+            report['max_prompt_utf8_bytes'] = allocation['max_prompt_utf8_bytes']
+            engine = getattr(self.automation, 'engine', None)
+            workflows = getattr(engine, 'workflows', None)
+            permissions = getattr(engine, 'permissions', None)
+            policies = getattr(engine, 'policy_context', None)
+            if not isinstance(workflows, WorkflowRegistry) or not isinstance(policies, PolicyContext) or permissions is None:
+                raise ValueError('loaded execution context unavailable')
+            workflow_ids = set()
+            for pack in pack_rows:
+                if not isinstance(pack, dict) or not isinstance(pack.get('workflow_id'), str) or not pack['workflow_id'].strip():
+                    raise ValueError('required workflow binding unavailable')
+                workflow_ids.add(pack['workflow_id'])
+            for workflow_id in sorted(workflow_ids):
+                workflow = workflows.validate_for_execution(workflow_id, permissions)
+                if len(workflow['stages']) > 128:
+                    raise ValueError('workflow exceeds bounded readiness assessment')
+                prepared = policies.prepare(workflow)
+                for stage in workflow['stages']:
+                    selected = []
+                    if prepared is not None:
+                        selected = (list(prepared.content) if stage['id'] == 'qa' else
+                                    prepared.manifest['stage_paths'].get(stage['id'], []))
+                    minimum = '\n'.join([
+                        AGENT_PROMPTS[stage['agent_id']], str(stage.get('instructions') or ''),
+                        *(prepared.content[path].decode('utf-8') for path in selected),
+                    ])
+                    report['checked_stages'] += 1
+                    try:
+                        admit_ollama_prompt(minimum, model)
+                    except ProviderContextError as exc:
+                        report['blocked_stages'].append({
+                            'workflow_id': workflow_id, 'stage_id': stage['id'],
+                            'minimum_prompt_utf8_bytes': len(minimum.encode('utf-8')),
+                            'max_prompt_utf8_bytes': exc.admission.get('max_prompt_utf8_bytes', 0),
+                        })
+            if report['blocked_stages']:
+                first = report['blocked_stages'][0]
+                report['detail'] = (
+                    f"{len(report['blocked_stages'])} stage context floor(s) exceed the declared local allowance; "
+                    f"{first['workflow_id']}/{first['stage_id']} needs at least "
+                    f"{first['minimum_prompt_utf8_bytes']} UTF-8 bytes versus {first['max_prompt_utf8_bytes']}. "
+                    'Decompose required context or explicitly review calibrated capacity before arming. '
+                    'No limit was increased or model request made by this check.'
+                )
+                report['blocked_stages'] = report['blocked_stages'][:64]
+            else:
+                report.update(ok=True, detail=(
+                    'Required role/stage/policy context floors fit the declared local allocation. '
+                    'Full dynamic requests still require provider admission; model retention and quality are unverified.'
+                ))
+        except ProviderContextError as exc:
+            report['detail'] = 'Declared local context configuration is invalid: ' + str(exc)
+        except Exception as exc:
+            # Do not expose policy contents or incidental provider/engine metadata.
+            report['detail'] = 'Required local workflow context could not be assessed (' + type(exc).__name__ + ')'
+        return report
+
     def snapshot(self) -> Dict[str, Any]:
         try:
             provider_status = self.provider.status()
@@ -113,6 +190,7 @@ class RevenueLaunchDoctor:
         ollama_mode = provider_name == 'ollama'
         host_web_ready = bool(self.host_tools is not None and getattr(self.host_tools, 'web_enabled', False))
         evidence_provider_ready = starnet_mode or (ollama_mode and host_web_ready)
+        local_context = self._local_context_viability((scout_pack, prospect_pack)) if ollama_mode else None
         checks = [
             self._check(
                 'provider_mode',
@@ -151,6 +229,12 @@ class RevenueLaunchDoctor:
             self._check('live_research', 'Revenue OS live-research mode enabled', bool(getattr(self.revenue, 'live_research', False)), 'Live Scout hardline'),
             self._check('scout_pack', 'Live Scout workflow pack enabled', scout_pack_ok, (scout_pack or {}).get('label') or 'missing/disabled'),
             self._check('prospect_pack', 'Prospect production pack enabled', prospect_pack_ok, (prospect_pack or {}).get('label') or 'missing/disabled'),
+            self._check(
+                'local_context', 'Required local workflow context is eligible',
+                bool(local_context.get('ok')) if ollama_mode else True,
+                local_context['detail'] if ollama_mode else 'not assessed by the direct Ollama context policy',
+                required=ollama_mode,
+            ),
             self._check('render_stack', 'PDF + 300-DPI PNG renderer installed', render_ok, 'reportlab + PyMuPDF'),
             self._check('automation', 'Durable automation queue running', bool(auto.get('active')), f"concurrency={auto.get('max_concurrency', 'n/a')}"),
             self._check('data_write', 'Local durable state writable', data_writable, str(self.path.parent)),
@@ -168,6 +252,7 @@ class RevenueLaunchDoctor:
             'ready_to_probe': ready_to_probe,
             'ready_to_arm': ready_to_arm,
             'provider': provider_status,
+            'local_context': local_context,
             'web_probe': probe,
             'launch_profile': self._state.get('launch_profile'),
             'scout_schedules': schedules,

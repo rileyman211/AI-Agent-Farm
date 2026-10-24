@@ -102,8 +102,11 @@ Start-Process powershell.exe -Verb RunAs
 In the new window, install the Windows optional feature and check its service.
 Do not restart Windows or the ULTRON runtime merely to test source changes.
 
-The latest user instruction pauses other hourly prompts to conserve usage. The
-verified ChatGPT inventory contains eight hourly tasks, all already paused,
-including the separate ULTRON Engineering Operator. No task was re-enabled. The
-two existing daily PriceMarketing tasks remain active because the request was
-specific to hourly prompts. This is not an inspection of Windows Task Scheduler.
+The user subsequently selected one-hour execution for this ULTRON completion
+task only. It is enabled as ULTRON Completion Operator; the other hourly tasks
+stay paused, including the newly discovered Build AI Solutions Business task.
+Daily-task state is preserved separately. The agent instructions cap chat work
+at one critical-path item and at most two active agents including the lead, with
+scoped checkpoint reads and no repeated context/device/PR polling. A 20–30 minute
+session target is an instruction, not a platform-enforced billing limit. This is
+not an inspection of Windows Task Scheduler.

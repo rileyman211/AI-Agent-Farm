@@ -1,0 +1,90 @@
+# ULTRON completion work
+
+The current goal is a verified usable ULTRON vertical and one existing offer ready
+for approved selling. Engineering tests, native operation, offer readiness,
+publication, payment and delivery are separate evidence states. Never invent a
+sale, a completed installation, or continuously running agents.
+
+## Work cadence and scope
+
+- The user selected one hourly ULTRON completion task. Keep other hourly tasks
+  paused; do not create duplicate schedules or reactivate business/job-search lanes.
+  The current task is `6ad862f40d048191bf3280897ddb1250` (ULTRON Completion Operator).
+- Canonical repository: `rileyman211/AI-Agent-Farm`; cloud checkout:
+  `/workspace/AI-Agent-Farm`. Known installed path, still requiring native proof:
+  `F:\Documents\Ultron\ULTRON_CURRENT\src`. Prefer local terminal acceptance;
+  do not consume Desktop Commander calls for recurring status checks.
+- Start from `config/ultron_engineering_state.json` and
+  `docs/ULTRON_COMPLETION_AUDIT.md`. Reuse the recorded branch and local work.
+  Parse only current branch/base, current item, next actions, pending calls,
+  context-budget timestamp and latest verification. Read the matching ledger rows.
+  Do not dump the complete historical checkpoint, inventories or audit each run.
+- Choose one critical-path blocker per session and a concrete acceptance check.
+  Reproduce it, repair it, verify real artifacts and leave a durable next step.
+  Do not restart a broad audit, spawn new product ideas or count another plan as
+  implementation progress.
+- Aim for 20–30 minutes of productive work per scheduled run. Finish an already
+  justified bounded check and checkpoint; do not start another unrelated item.
+  This is a work instruction, not a platform-enforced runtime or billing cap.
+- If a prior session is still active, do not edit concurrently or launch duplicate
+  work. Resolve pending side-effecting calls before retrying. Preserve newer work.
+- After two unsuccessful approaches to the same blocker, record the evidence and
+  exact missing bridge. Continue independent authorized critical-path work; do not
+  repeat unchanged failures, PC polls or provider calls.
+
+## Agents in this chat
+
+Use at most two active engineering agents including the lead. The lead normally
+implements and integrates; use one supporting implementer or independent reviewer
+only for a distinct useful task. Supporting agents do not spawn more agents.
+Source review should happen against an actual candidate, not another abstract
+plan. This controls chat delegation; the five ULTRON mission roles remain intact.
+
+For a ULTRON mission, keep a single outcome through the existing handoffs:
+
+1. **ORACLE:** collect only facts needed for the acceptance check; preserve sources
+   and unknowns. No endless research lists or invented demand.
+2. **VECTOR:** define exact stage files, acceptance criteria and blockers. Preserve
+   required multi-file contracts while keeping the mission scope fixed.
+3. **FORGE:** produce physically usable deliverables and resolve QA findings.
+   Outlines and placeholders do not replace required finished customer files.
+4. **WATCHDOG:** inspect actual content, usefulness, provenance and required files.
+   Give specific corrections; test counts and model self-reports do not prove quality.
+5. **SHIPPING:** package only approved current bytes. Distinguish local package,
+   approved publication, observed payment and verified fulfillment.
+
+Do not treat 152 logical worker slots as 152 running models or assign separate
+hourly prompts to each role. Do not increase physical concurrency or download
+models without the required authorization and native evidence.
+
+## Completion order
+
+Close the nearest verified blocker to a usable vertical: truthful readiness and
+context eligibility; native/source acceptance and safe configuration reconciliation;
+one real representative model mission; physical customer-ready package; then one
+existing offer's approved sales channel, checkout and delivery acceptance.
+When Windows is unavailable, advance an independent cloud acceptance criterion.
+Do not let a PC access problem become a claim that source work is impossible.
+
+The sales target is one existing offer with verified buyer files and a legitimate
+approved route to customers. Do not create another store or product merely to
+show activity. Separate offer readiness, actual distribution, checkout, payment
+and delivery. Every external publication, send, purchase, fee, account/terms action
+or financial change still requires its specific authorization. This instruction
+does not authorize outreach or reactivate paused revenue schedules.
+
+## Cost and evidence
+
+Use the existing cloud workspace. Focused tests first; a broad suite only for
+integration changes or unresolved failures. Use `tools/cloud_runtime_smoke.py`
+for bounded isolated simulation and reap all test processes. No routine Actions
+dispatches, artifact uploads, metadata-only hourly commits or PR polling.
+
+Background Gmail/Calendar/Drive/Notion/Slack reads are capped to once per rolling
+24 hours using the checkpoint's persisted attempt timestamp. Reuse saved context.
+Do not repeat the separate daily PriceMarketing tasks. Keep logs/checkpoints local
+and batch reviewed verified changes into GitHub backups.
+
+Report a closed acceptance gate, meaningful tested repair, useful artifact or an
+indispensable new decision. Leave unchanged blockers quiet. No sale promise or
+uninterrupted-execution promise is supported by a schedule.

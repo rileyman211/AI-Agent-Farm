@@ -4,9 +4,9 @@ Initial audit: 2026-10-21T07:44:48.467624+00:00. Baseline GitHub main: `3ec6657a
 
 ## Operating contract
 
-ULTRON engineering continues in this chat. The latest cost-control inventory confirms all eight visible hourly ChatGPT tasks are paused, including the separate engineering schedule; do not re-enable them. Two daily PriceMarketing tasks remain active. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
+ULTRON engineering continues in this chat. The latest explicit user choice is one hourly ULTRON Completion Operator task. Its existing task was resumed with a bounded completion prompt; all eight other visible hourly tasks are paused, including the newly discovered Build AI Solutions Business task. Daily automation state is preserved; only Etsy Demand & Traffic Scout was enabled in the latest inventory. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
 
-The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` in the active local checkout; it records the continuation branch and the preceding merged milestone. Routine checkpoint updates stay local until a meaningful verified code backup. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. A second due scan persisted its attempt at 2026-10-22T13:18:25Z and completed at 13:19:43Z, with a bounded six-hour overlap from the preceding success; all five sources returned no relevant results. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
+The **ULTRON Completion Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` in the active local checkout; it records the continuation branch and the preceding merged milestone. Routine checkpoint updates stay local until a meaningful verified code backup. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. A second due scan persisted its attempt at 2026-10-22T13:18:25Z and completed at 13:19:43Z, with a bounded six-hour overlap from the preceding success; all five sources returned no relevant results. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
 
 ## Cloud testing and GitHub usage policy
 
@@ -16,7 +16,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 - Run `python tools/cloud_runtime_smoke.py` for a bounded, disposable, simulation-only HTTP/runtime check. The harness uses copied working code, fresh mutable state, disabled automatic business lanes and no provider credentials. It terminates the test process and does not install a permanent service.
 - Keep routine logs and checkpoints in the workspace. Batch verified milestones into GitHub backups; avoid hourly metadata commits, repeated API polling and artifact uploads.
 - All GitHub Actions workflows are manual-only under this policy. They remain available for a deliberate platform-specific check, but routine cloud tests never dispatch them.
-- The separate hourly engineering task is verified paused; current chat work does not re-enable it. ORACLE, VECTOR, FORGE, WATCHDOG and SHIPPING are mission-driven roles; 152 logical slots do not mean 152 running models. Queue and supervisor threads remain active only while their runtime process is alive.
+- Only the existing ULTRON completion task is enabled hourly under the latest explicit user choice. Other hourly tasks stay paused. See [the exact active prompt](ULTRON_COMPLETION_OPERATOR_PROMPT.md) and [repository work instructions](../AGENTS.md). ORACLE, VECTOR, FORGE, WATCHDOG and SHIPPING are mission-driven roles; 152 logical slots do not mean 152 running models. Queue and supervisor threads remain active only while their runtime process is alive.
 - A bounded simulated test establishes orchestration behavior, not real-model quality, permanent 24/7 hosting or execution between scheduled task runs. No live cloud model/provider has been verified in this environment.
 
 ## Acceptance ledger
@@ -56,6 +56,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-031 | Demand ranking must cross role boundaries without invented changes | VECTOR plans → FORGE existing output filename → WATCHDOG; typed canonical JSON host gate; `tests/test_demand_role_handoffs.py` | Both exact prior workflow configs reproduce rank failures; six new actual-engine/host-gate cases pass. All 1,016 broad tests and bounded five-role smoke pass with cleanup; no business lane enabled |
 | ENG-032 | Referenced project policies must actually reach model context | Fourteen allowlisted policy/doc inputs and21 explicit stages; immutable source/staged/full-workflow bindings, complete per-call/final-QA blocks and drift fences;24 new policy tests | Host delivery verified with source/alias/restart/approval acceptance. No fabricated model inspections. Model capacity and semantic compliance remain separate; oversized input is refused |
 | ENG-033 | Windows tests and real performance evidence must work without hosted Commander quota | Source-only pinned-Git runner, PowerShell entrypoint, exact blob verification, guarded suite/smoke and sanitized aggregate report | Cloud pinned575-file runner passes1078 broad tests75.804s and smoke3.260s with cleanup;19 PC runner and7 performance-report acceptance methods included. Actual Windows, dependency bootstrap, installed source and live usefulness pending |
+| ENG-034 | Readiness must not arm work whose required local context already cannot fit | Loaded workflow/permission/policy preflight in `engine/readiness.py`; six acceptance methods in `tests/test_readiness_context_eligibility.py` | Fixed as a necessary context floor: default oversize, invalid settings and missing/unsafe metadata refuse before schedule/mission/model creation. Full dynamic admission and real quality remain separate; 57 focused, 1,084 broad tests and bounded five-role smoke pass |
 
 ## Verification evidence
 
@@ -763,3 +764,63 @@ needed changing or was resumed. Windows Task Scheduler was not inspected.
 OpenSSH last visible install attempt failed for lack of elevation; installation,
 authentication and a reachable PC connection remain unverified. Local acceptance
 does not require SSH connectivity.
+
+
+## Policy/context and terminal saved milestone
+
+[PR #58](https://github.com/rileyman211/AI-Agent-Farm/pull/58) merged as
+`2f1c0726a92540c0a8386d3297645feea06b6ada`; its tree exactly matches reviewed
+head `26ce443aaf50b43a9c8cc556b266422392f2b20c`. All17 frozen source/test/guide
+files match the pinned1078-test candidate; only checkpoint/audit metadata differs.
+The official signed main object was restored after exact SHA verification. No
+Actions workflow was dispatched. The next local branch is
+`codex/ultron-native-context-calibration-20261024`. Native capacity/decomposition,
+installed Windows acceptance and real usefulness remain open. All8 visible hourly
+ChatGPT tasks stay paused; no scheduler was resumed. Routine postmerge metadata
+stays local until another meaningful code milestone.
+
+
+## Completion cadence and readiness eligibility milestone
+
+The user selected **1 hour** for the current task. The existing task
+`6ad862f40d048191bf3280897ddb1250` is now **ULTRON Completion Operator**, enabled
+with its existing thread and an hourly recurrence. Eight other visible hourly
+tasks are paused; Build AI Solutions Business was the one newly paused task.
+Daily tasks were preserved. The exact active prompt is
+[ULTRON_COMPLETION_OPERATOR_PROMPT.md](ULTRON_COMPLETION_OPERATOR_PROMPT.md), SHA256
+`ae804d5428468a41d8bb3faab35e3850ee46241cb3e60652d8a7789c744211c1`.
+
+[AGENTS.md](../AGENTS.md) now limits engineering to one critical-path item per run,
+scoped checkpoint/ledger reads, at most two active chat agents including the lead,
+and no nested delegation. A 20–30-minute work target is an instruction, not a
+platform-enforced duration or billing cap. Repeated unchanged blockers are recorded
+after two unsuccessful approaches; separate role/hourly loops are not created.
+All five mission prompts now emphasize usable physical customer outputs, concrete
+QA corrections, and separate package/publication/payment/delivery evidence.
+
+ENG-034 reproduces false readiness on prior main `2f1c072`: a healthy fake provider
+and fresh host-web receipt let the old doctor arm a fixture scout schedule even
+though its required role/stage/policy context floor exceeded the unchanged local
+allowance. The new doctor reads loaded execution metadata and full required policy
+text, checks a necessary lower bound before arming and fails closed on invalid
+limits or missing/unsafe metadata. Reports contain IDs and byte counts, not private
+policy bodies. No mission is written, model called, context enlarged or schedule
+created by the preflight. Passing this floor does not certify future dynamic input
+fit, provider retention or useful real-model output.
+
+Final source candidate `23ea54de4833b869ab3855b91ba7a2eaab69ad0f` has seven frozen
+source/test/instruction files. **57 focused tests pass in 2.205 seconds**. Its actual
+578-file pinned-source runner passes **1,084 broad tests in 78.001 seconds**, then
+the bounded five-role HTTP/queue/supervisor smoke in **3.758 seconds**. The smoke
+exercised QA revision, approval and local shipping with isolated state; owned
+processes were reaped, temporary state removed and installed fixture source/config
+preserved. Logs remain local under `/workspace/ultron-test-results/`.
+
+The next acceptance gate is native capacity calibration or tested policy
+decomposition, then one representative real-model mission and useful buyer files
+for one existing offer. No background context source was re-read before its daily
+budget, Actions dispatched, paid inference used, live runtime restarted, Windows
+installation updated, publication made or sale observed. Earlier all-hourly-paused
+records above describe their historical snapshot and are superseded by this user's
+latest explicit one-hour choice. OpenSSH was seen installing after elevation, but
+no completed service or connection result establishes native access.
