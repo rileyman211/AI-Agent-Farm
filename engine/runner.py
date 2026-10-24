@@ -1052,11 +1052,13 @@ class WorkflowEngine:
         receipt = {'policy': value['policy']}
         for key in ('prompt_utf8_bytes', 'num_ctx', 'requested_num_predict', 'num_predict',
                     'effective_num_predict', 'configured_min_output_reserve',
-                    'minimum_output_reserve', 'template_token_reserve', 'max_prompt_utf8_bytes'):
+                    'minimum_output_reserve', 'template_token_reserve', 'max_prompt_utf8_bytes',
+                    'advertised_model_context'):
             number = value.get(key)
             if isinstance(number, int) and not isinstance(number, bool) and number >= 0:
                 receipt[key] = number
-        for key in ('output_cap_reduced', 'tokenizer_verified', 'provider_input_retention_verified'):
+        for key in ('output_cap_reduced', 'tokenizer_verified', 'provider_input_retention_verified',
+                    'model_metadata_checked', 'completion_capability_advertised'):
             if isinstance(value.get(key), bool):
                 receipt[key] = value[key]
         return receipt

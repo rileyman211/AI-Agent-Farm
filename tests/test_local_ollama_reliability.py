@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from engine.providers import OllamaProvider
 from engine.hosttools import _public_http_url, HostToolError
+from tests.ollama_fixture import MODEL_METADATA
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,13 +14,18 @@ ROOT = Path(__file__).resolve().parents[1]
 class _Resp:
     def __init__(self, payload):
         self.payload = payload
+        self.data = json.dumps(payload).encode('utf-8')
+        self.offset = 0
         self.headers = {'Content-Type': 'application/json'}
     def __enter__(self):
         return self
     def __exit__(self, *args):
         return False
-    def read(self):
-        return json.dumps(self.payload).encode('utf-8')
+    def read(self, size=None):
+        size = len(self.data) - self.offset if size is None else size
+        chunk = self.data[self.offset:self.offset + size]
+        self.offset += len(chunk)
+        return chunk
     def geturl(self):
         return 'http://127.0.0.1:11434/api/generate'
 
@@ -28,6 +34,8 @@ class LocalOllamaReliabilityTests(unittest.TestCase):
     def test_ollama_provider_requests_native_json_mode(self):
         seen = {}
         def fake_urlopen(req, timeout=0):
+            if req.full_url.endswith('/api/show'):
+                return _Resp(MODEL_METADATA)
             seen['body'] = json.loads(req.data.decode('utf-8'))
             return _Resp({'response':'{"summary":"ok","writes":[]}', 'prompt_eval_count':3, 'eval_count':4})
         with patch.dict(os.environ, {'OLLAMA_MODEL':'qwen3:1.7b','OLLAMA_TEMPERATURE':'0.1','OLLAMA_NUM_CTX':'8192','OLLAMA_NUM_PREDICT':'4096'}, clear=False), \
@@ -43,6 +51,8 @@ class LocalOllamaReliabilityTests(unittest.TestCase):
     def test_ollama_provider_allows_swarm_per_call_model_routing(self):
         seen = {}
         def fake_urlopen(req, timeout=0):
+            if req.full_url.endswith('/api/show'):
+                return _Resp(MODEL_METADATA)
             seen['body'] = json.loads(req.data.decode('utf-8'))
             return _Resp({'response':'{"summary":"ok","writes":[]}', 'prompt_eval_count':1, 'eval_count':1})
         with patch.dict(os.environ, {'OLLAMA_MODEL':'qwen3:8b'}, clear=False), patch('engine.providers.urlopen', fake_urlopen):

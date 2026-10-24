@@ -59,6 +59,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-034 | Readiness must not arm work whose required local context already cannot fit | Loaded workflow/permission/policy preflight in `engine/readiness.py`; six acceptance methods in `tests/test_readiness_context_eligibility.py` | Fixed as a necessary context floor: default oversize, invalid settings and missing/unsafe metadata refuse before schedule/mission/model creation. Full dynamic admission and real quality remain separate; 57 focused, 1,084 broad tests and bounded five-role smoke pass |
 | ENG-035 | Runtime recipe catalogs must not exhaust context for roles unable to use them | SHIPPING-only enabled recipe bay in `engine/runner.py`; actual registry/admission/physical-output acceptance in `tests/test_role_recipe_context.py` | Fixed: saves 2,504–2,569 bytes in the minimal core fixture; five role prompts admit under unchanged limits, actual first stage writes research. Full enabled SHIPPING schemas and existing approval/host gates retained; 67 focused and 1,089 broad tests pass. Policy-heavy capacity and live usefulness remain open |
 | ENG-036 | Reviewed workflow definitions must reach unchanged installations without overwriting local configuration | Explicit --reconcile-workflows in canonical Python updater; exact Git defaults, workflow-only scope, shared transaction and retained compatible recovery bundle;22 new real-Git/OS/subprocess methods | Cloud verified:74 focused and1,111 broad tests pass. User edits/conflicts and unsafe paths refuse; packs/activation, permissions, policies/checkpoint/.env preserved. Native install, legacy bootstrap and other config reconciliation remain open |
+| ENG-037 | Declared context and model suitability must match the exact selected model | Fresh bounded /api/show gate, exact tag status and durable sanitized admission receipts;12 new loopback/StateStore/readiness methods | Cloud verified:52 focused and1,123 broad tests pass. Unknown metadata, noncompletion or oversized allocation refuses before generation/arming. Advertised facts are not hardware/tokenizer/retention/quality proof; native calibration and21policy-heavy stage budgets remain open |
 
 ## Verification evidence
 
@@ -941,3 +942,59 @@ splitting a research stage cannot resolve its context floor. Native calibration
 or tested multipart policy/QA coverage is needed for one existing vertical. No
 background sources, automation schedules, live runtime, models, external business
 actions, publication or payment were exercised by this milestone.
+
+
+## Workflow reconciliation saved milestone
+
+[PR #62](https://github.com/rileyman211/AI-Agent-Farm/pull/62) merged as
+`d635958aa6ef78bbaab761edbca5b9b309693ca8`; its tree equals reviewed exact head
+`0df8c30f7b61cc90e3f77c89f9e806d4b4426e62`. All three frozen source/test/guide files
+match the 1,111-test candidate; only checkpoint/audit metadata differs. Current
+head/base, clean mergeability and checks were inspected; normal merge rules were
+enforced without Actions dispatch. The official signed main object was restored
+after exact SHA/tree/parent verification. Next continuation branch:
+`codex/ultron-vertical-context-acceptance-20261024`, based on this verified main.
+No pending remote mutation or live installation change remains. Postmerge
+bookkeeping stays local until the next meaningful tested source milestone.
+
+
+## Advertised selected-model eligibility milestone
+
+ENG-037 reproduces a missing ENG-028 guard on prior main
+`d635958aa6ef78bbaab761edbca5b9b309693ca8`: declared context alone could admit a
+65,536 allocation even when the selected model advertises8,192. Status also
+accepted any installed size tag for an untagged name, although Ollama resolves
+an omitted tag to `:latest`. Official upstream `/api/show` metadata documents
+the architecture-specific context length and completion capability.
+
+Unchanged byte admission still runs first and sends zero HTTP for invalid or
+oversized input. Then a fresh exact-selected-model metadata request is bounded
+by bytes, socket timeout and monotonic read deadline. Invalid/unknown/legacy
+metadata, missing completion capability or declared context above the advertised
+bound refuses before `/api/generate`. Per-role overrides use that exact model.
+No positive tag cache can become stale across calls. Exact status tag resolution
+also handles namespaced models and registry ports correctly. Templates, system
+prompts, Modelfiles and license text are not exported; only numeric advertised
+bounds and capability/check booleans are retained across actual stage refusal
+and StateStore restart. No generation usage, writes or approval is invented.
+A real readiness-doctor fixture proves an otherwise-fitting workflow floor
+cannot mask model ineligibility and arm recurring work.
+
+The supporting implementer supplied10initial loopback/engine methods; against
+exact previous provider source they yield15failed assertions and1error. Lead
+added2 deadline/readiness cases; **52 focused tests pass in0.730seconds**. Final
+production review found no blocking issue and43related tests passed independently
+in0.884seconds. Frozen eight-file candidate
+`98f0989505f318a9bc0daf5846abfca10960e517` passes **1,123 broad tests in79.565
+seconds** through the actual pinned-source runner. Its bounded five-role HTTP
+smoke passes with owned processes reaped, temporary state removed and installed
+fixture source/config preserved. Logs remain local under
+`/workspace/ultron-test-results/model-capacity-*` and
+`/workspace/ultron-test-results/ollama-model-capacity-*`.
+
+This establishes server-advertised eligibility only. Native hardware capacity,
+exact tokenizer/template overhead, actual retention and real output usefulness
+remain unverified. All21 policy-heavy stage prompts still require reviewed native
+capacity or tested multipart policy/QA coverage; nothing was truncated or grown.
+No installed runtime, model, activation/schedule, background source, publication
+or payment was changed or executed. All HTTP model calls were local fixtures.

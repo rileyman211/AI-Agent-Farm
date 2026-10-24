@@ -54,6 +54,25 @@ and `shift:false`; these are additional safeguards, not evidence that an unknown
 installed legacy server honors them. StarNet/OpenAI input capacity remains
 provider-specific acceptance; this local guard does not certify those transports.
 
+After local byte admission, direct Ollama now reads the exact selected model's
+metadata with `POST /api/show` and `verbose:false`. Each call requires a valid
+advertised architecture/context length and completion capability; declared
+`num_ctx` above that advertised bound is refused before `/api/generate`.
+Metadata requests have bounded bytes, a network timeout and a monotonic read
+deadline. Invalid/missing/legacy metadata fails closed. No prompt, model pull,
+generation or automatic allocation change is part of the metadata check.
+
+The provider re-reads each selected tag, including per-role overrides, because
+tags can change. Status requires the exact tag: an omitted tag means `:latest`,
+not whichever size variant happens to be installed. Receipts retain only numeric
+advertised bounds and capability/check booleans; model templates, system prompts,
+Modelfiles and license text are not exported. These facts survive stage refusal
+and state recovery without inventing generation usage. They establish only what
+the server advertised, not usable RAM/VRAM, exact tokenization, retained input or
+real-model quality. The 21 policy-heavy stage budgets remain separate acceptance.
+
+API contract: [official Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md#show-model-information).
+
 ## Source-only Windows acceptance
 
 Use a new temporary checkout of an exact full reviewed commit, authenticated
