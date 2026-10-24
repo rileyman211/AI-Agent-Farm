@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "service_id": "local_promo_copy",
+  "catalog_binding_sha256": "2b7249171108b7c3f6fe4619046534ba4d7a9a83972d2a1bd69e2a28a51ee3d6",
+  "status": "DRAFT_FOR_OWNER_REVIEW",
+  "proposed_scope": {
+    "standard": {
+      "social_captions": 3,
+      "google_business_post_drafts": 1,
+      "ctas": 3,
+      "revision_rounds": 1
+    },
+    "premium": {
+      "sequence_days": 7,
+      "social_captions": 7,
+      "google_business_post_drafts": 2,
+      "ctas": 7,
+      "revision_rounds": 1
+    }
+  },
+  "scope_terms_status": "PROPOSED_UNAPPROVED",
+  "turnaround": "Agreed only after a complete brief and capacity review; no rush commitment.",
+  "source_files_sha256": {
+    "REVIEW_README.md": "90e89815a5c02de65e2487cfcbdc6a22b2a4179c1580ee7a610674ef7178f827",
+    "output/channel_launch_packet.md": "6d2fe86202dc7ab073f928287a6f657d13a440e1ca0a20bac36e50edce7ca85c",
+    "output/faq_and_requirements.md": "41af44f53bf8c44fee5f3330ed5469cb8a073624abe77e78e412db33f8600f62",
+    "output/fulfillment_checklist.md": "a526d7bc8a3afcc68d5101dd4880dbb664a4ac908a25369d4875ac2887a94689",
+    "output/listing_or_sales_page_draft.md": "d9ccc83af7e2ed68d40baec254c53177acd73733e97a400eb6f6b49ff4463965",
+    "output/offer_sheet.md": "f405f236962a4dfdd351a4742013f807200918106220ea101e097c914ae2400f",
+    "output/pricing_test_note.md": "9d69ea692f221399ef7be5713e77fc9bcdab10d0a0ee2ae0106e75bb3fa169ec",
+    "output/sample_deliverable.md": "fdec511f011393073cd1f762542c3736f5610fb419d2f976c7dfad93cda5eefd"
+  }
+}
