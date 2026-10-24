@@ -102,7 +102,7 @@ class RevenueLaunchDoctor:
         still need the provider's complete per-request admission later.
         """
         from .policy_context import PolicyContext
-        from .provider_context import ProviderContextError, admit_ollama_prompt
+        from .provider_context import ProviderContextError, admit_ollama_prompt, workflow_context_floors
         from .runner import AGENT_PROMPTS
         from .workflows import WorkflowRegistry
 
@@ -128,24 +128,14 @@ class RevenueLaunchDoctor:
                 workflow_ids.add(pack['workflow_id'])
             for workflow_id in sorted(workflow_ids):
                 workflow = workflows.validate_for_execution(workflow_id, permissions)
-                if len(workflow['stages']) > 128:
-                    raise ValueError('workflow exceeds bounded readiness assessment')
                 prepared = policies.prepare(workflow)
-                for stage in workflow['stages']:
-                    selected = []
-                    if prepared is not None:
-                        selected = (list(prepared.content) if stage['id'] == 'qa' else
-                                    prepared.manifest['stage_paths'].get(stage['id'], []))
-                    minimum = '\n'.join([
-                        AGENT_PROMPTS[stage['agent_id']], str(stage.get('instructions') or ''),
-                        *(prepared.content[path].decode('utf-8') for path in selected),
-                    ])
+                for stage_id, minimum in workflow_context_floors(workflow, prepared, AGENT_PROMPTS):
                     report['checked_stages'] += 1
                     try:
                         admit_ollama_prompt(minimum, model)
                     except ProviderContextError as exc:
                         report['blocked_stages'].append({
-                            'workflow_id': workflow_id, 'stage_id': stage['id'],
+                            'workflow_id': workflow_id, 'stage_id': stage_id,
                             'minimum_prompt_utf8_bytes': len(minimum.encode('utf-8')),
                             'max_prompt_utf8_bytes': exc.admission.get('max_prompt_utf8_bytes', 0),
                         })

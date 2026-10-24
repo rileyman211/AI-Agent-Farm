@@ -37,6 +37,16 @@ are approximately 10,787–49,751 bytes even without ordinary workspace context.
 Those stages intentionally refuse the current default allocation. This is an
 operating gate, not a claim that a real tokenizer could not fit them.
 
+Direct Ollama mission creation now shares the revenue readiness check's required
+role/stage/policy context floor. Every stage is checked, including later QA with
+all pinned policies, before mission state, workspace files or model activity.
+A refused queued launch records a failed job without a mission ID and does not
+relaunch that job after restart. Fitting this floor is only a necessary condition:
+dynamic briefs, workspace content, tool results and exact selected-model metadata
+still require full per-request admission. No allocation is increased or input
+removed by this preflight; existing simulation and other provider contracts retain
+their own admission behavior.
+
 Core prompt admission is checked with the actual runtime recipe registry wired
 in. Only SHIPPING receives delivery-recipe schemas, and disabled recipes are
 excluded. Complete enabled field constraints and the Commander-selected recipe

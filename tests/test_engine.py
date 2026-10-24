@@ -1,8 +1,10 @@
 import base64
 import json
+import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from engine.artifacts import ArtifactStore
@@ -347,13 +349,16 @@ class EngineTests(unittest.TestCase):
             self.store, self.workflows, self.permissions, self.artifacts, self.workspace,
             provider, 'ollama', memory=self.memory, evidence=self.evidence, host_tools=host_tools
         )
-        mission = engine.create_mission(
-            'bounded scout',
-            'Find one evidence-backed local prospect.',
-            'price_marketing_scout',
-            'manual',
-            workflow_pack={'pack_id':'price_marketing_scout'},
-        )
+        # Isolate the host-web contract with synthetic capacity. This fake
+        # provider does not measure any real model's context or hardware.
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '65536'}):
+            mission = engine.create_mission(
+                'bounded scout',
+                'Find one evidence-backed local prospect.',
+                'price_marketing_scout',
+                'manual',
+                workflow_pack={'pack_id':'price_marketing_scout'},
+            )
         result = engine.step(mission['id'])
         self.assertFalse(result['terminal'])
         current = next(m for m in self.store.state['missions'] if m['id'] == mission['id'])
