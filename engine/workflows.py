@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Dict, Any, List
 
 
@@ -40,6 +40,26 @@ class WorkflowRegistry:
                 for key in ("id", "agent_id", "label")
             ):
                 raise ValueError(f"workflow {source} requires stage id, agent_id and label")
+            if 'required_text_outputs' in stage or 'require_output_provenance' in stage:
+                if stage['agent_id'] != 'watchdog':
+                    raise ValueError(f"workflow {source} output review contract requires watchdog")
+                required = stage.get('required_text_outputs', [])
+                if 'required_text_outputs' in stage and (
+                    not isinstance(required, list) or not 1 <= len(required) <= 24
+                ):
+                    raise ValueError(f"workflow {source} required text outputs must be a bounded nonempty list")
+                if not isinstance(required, list) or any(
+                    not isinstance(path, str) or not path.startswith('output/')
+                    or len(path) > 240 or str(PurePosixPath(path)) != path
+                    or '..' in PurePosixPath(path).parts
+                    or any(ord(char) < 32 or char in '\\:<>\"|?*' for char in path)
+                    or not PurePosixPath(path).suffix
+                    for path in required
+                ) or len(set(required)) != len(required):
+                    raise ValueError(f"workflow {source} required text outputs contain unsafe or duplicate paths")
+                provenance = stage.get('require_output_provenance', False)
+                if type(provenance) is not bool or (provenance and not required):
+                    raise ValueError(f"workflow {source} output provenance requires a boolean and declared text outputs")
         ids = [s["id"] for s in stages]
         if len(ids) != len(set(ids)):
             raise ValueError(f"duplicate stage id in {source}")

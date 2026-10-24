@@ -22,6 +22,16 @@
       "agent_id": "watchdog",
       "on_revise": "build",
       "label": "SERVICE OFFER QA",
+      "required_text_outputs": [
+        "output/offer_sheet.md",
+        "output/listing_or_sales_page_draft.md",
+        "output/faq_and_requirements.md",
+        "output/sample_deliverable.md",
+        "output/fulfillment_checklist.md",
+        "output/pricing_test_note.md",
+        "output/channel_launch_packet.md"
+      ],
+      "require_output_provenance": true,
       "instructions": "Inspect all required outputs against supplied evidence, current price, hard limits and config/service_demand_monitor.json. Reject unsupported outcomes, fake clients/results, copied competitor wording, cross-service scope creep, impossible turnaround, unverified asset claims, or recommendation language presented as already-live pricing. Write qa/service_offer_factory_report.md. Stop at owner approval."
     },
     {

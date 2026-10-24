@@ -26,7 +26,9 @@ class ReviewContext:
         self.mission_id = mission_id
         self.stage = stage
         self.prefix = {'research_qa': 'intelligence/', 'scope_qa': 'plans/'}.get(stage['id'], 'output/')
-        self.explicit = sorted(set(
+        self.required_text = set(stage.get('required_text_outputs', []))
+        self.require_provenance = stage.get('require_output_provenance', False)
+        self.explicit = sorted(self.required_text | set(
             path.rstrip('.,;:') for path in re.findall(
                 r'(?:input|intelligence|plans|output)/[A-Za-z0-9_./-]+', str(stage.get('instructions') or '')
             ) if Path(path.rstrip('.,;:')).suffix.lower() in TEXT_EXTENSIONS
@@ -39,6 +41,11 @@ class ReviewContext:
                                     not row['path'].startswith(self.prefix), row['path']))
         remaining = REVIEW_TOTAL_CHARS
         parts = []
+        if self.required_text:
+            contract = 'HOST REQUIRED TEXT OUTPUTS: ' + json.dumps(sorted(self.required_text))
+            if self.require_provenance:
+                contract += '\nEach declared file requires first-line PROVENANCE: source details, followed by a nonempty deliverable body.'
+            parts.append(contract)
         self._initial = {}
         for row in files[:REVIEW_FILES]:
             shown = str(row.get('preview') or '')[:min(REVIEW_FILE_CHARS, remaining)]
@@ -61,6 +68,8 @@ class ReviewContext:
         self.snapshot = '\n\n'.join(parts) or '(workspace contains no readable files yet)'
         self.receipt = {'version': 1, 'mission_id': mission_id, 'stage_id': stage['id'], 'files': list(self._initial.values()),
                         'omitted_file_count': omitted, 'max_files': REVIEW_FILES,
+                        'required_text_outputs': sorted(self.required_text),
+                        'require_output_provenance': self.require_provenance,
                         'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
         self.last_prompt = None
         self._policy_block = ''
@@ -107,6 +116,9 @@ class ReviewContext:
                        for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
                 return False
             review = cls(workspace, mission['id'], stage)
+            if (receipt.get('required_text_outputs', []) != sorted(review.required_text)
+                    or receipt.get('require_output_provenance', False) is not review.require_provenance):
+                return False
             review.receipt = json.loads(json.dumps(receipt))
             return review.validate((step.get('qa') or {}).get('inspected_paths', []))['ok']
         except (RuntimeError, OSError, ValueError, KeyError, TypeError, PermissionError):
@@ -155,9 +167,17 @@ class ReviewContext:
                 failures.append(path + ': absent, unseen or changed since context delivery')
             elif row['kind'] == 'unreadable_text':
                 failures.append(path + ': text file is not valid readable UTF-8')
+            elif path in self.required_text and row['kind'] != 'text':
+                failures.append(path + ': declared output must be readable text, not binary metadata')
             elif row['kind'] == 'text' and (not shown['complete'] or path not in claims):
                 failures.append(path + ': complete text delivery and explicit inspection are required')
             elif row['kind'] == 'text':
+                if path in self.required_text and self.require_provenance:
+                    text = self.workspace.read_text(self.mission_id, 'watchdog', path, limit=row['text_chars'] + 1)
+                    first, _, body = text.partition('\n')
+                    if not first.startswith('PROVENANCE:') or not first[len('PROVENANCE:'):].strip() or not body.strip():
+                        failures.append(path + ': requires first-line PROVENANCE with source details and a nonempty deliverable body')
+                        continue
                 verified.append(path)
             else:
                 binaries.append(path)
