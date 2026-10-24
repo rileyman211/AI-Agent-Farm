@@ -32,6 +32,13 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--disposition", choices=sorted(STATUSES), required=True)
     review.add_argument("--owner", required=True)
     review.add_argument("--note", required=True)
+    process = commands.add_parser("process", help="Explicitly extract evidence with an existing local model")
+    process.add_argument("id", type=int)
+    process.add_argument("--model", required=True)
+    process.add_argument("--allow-local-model", action="store_true")
+    runs = commands.add_parser("model-runs", help="Read attributed model history without calling a provider")
+    runs.add_argument("id", type=int)
+    commands.add_parser("recover-model-runs", help="Hold expired processing claims without retrying inference")
     args = parser.parse_args(argv)
     try:
         payload = None
@@ -48,9 +55,21 @@ def main(argv: list[str] | None = None) -> int:
             result = {"records": store.queue(include_closed=args.include_closed, limit=args.limit)}
         elif args.command == "show":
             result = {"record": store.get(args.id), "history": store.history(args.id)}
-        else:
+        elif args.command == "review":
             result = {"record": store.review(args.id, expected_version=args.version,
                       disposition=args.disposition, owner=args.owner, note=args.note)}
+        else:
+            from engine.price_marketing_enquiry_model import EnquiryModelProcessor, local_ollama_provider
+
+            processor = EnquiryModelProcessor(store)
+            if args.command == "process":
+                if not args.allow_local_model:
+                    raise EnquiryError("process requires --allow-local-model; no provider was called")
+                result = {"run": processor.process(args.id, local_ollama_provider(args.model))}
+            elif args.command == "model-runs":
+                result = {"runs": processor.runs(args.id)}
+            else:
+                result = {"recovered": processor.recover_expired()}
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (EnquiryError, UnicodeError, OSError, json.JSONDecodeError, sqlite3.Error) as exc:
         print("Local enquiry action failed: " + str(exc), file=sys.stderr)

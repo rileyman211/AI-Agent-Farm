@@ -1,0 +1,71 @@
+{
+  "checked_at_utc": "2026-10-24T11:38:30.276349+00:00",
+  "workflow": "enquiry_to_owner_review",
+  "scope": "LOCAL_PROVIDER_FIXTURE_ACCEPTANCE_ONLY",
+  "branch": "codex/price-ai-enquiry-review-20261024",
+  "tested_parent_commit": "b6dddce5f1320f351b444ede4ff9dd74d719ab93",
+  "checks": [
+    {
+      "command": "python -m unittest discover -s tests -p \"test_price_marketing_enquir*.py\" -v",
+      "passed": true,
+      "tests": 29,
+      "observed_duration_seconds": 0.81
+    }
+  ],
+  "verified_behaviors": [
+    "Existing intake records and human decisions survive model-column migration.",
+    "Model extraction proposals and attribution persist alongside the original enquiry.",
+    "Only exact source excerpts and defined uncertainty codes are accepted; unsupported output is held.",
+    "Concurrent processing/restart returns one persistent claim instead of calling a provider twice.",
+    "Provider exceptions are sanitized and recorded without automatically retrying.",
+    "New proposals invalidate older review versions; a human decision during processing is preserved.",
+    "Interrupted completion does not publish a partial proposal; expired claims become UNCERTAIN without redispatch.",
+    "CLI processing requires explicit opt-in and an existing local model; read/review commands never call it."
+  ],
+  "provider_evidence": "All inference responses in these tests use FixtureProvider and are labeled SIMULATED_FIXTURE. The real adapter was configured/tested without inference.",
+  "local_provider_readiness": {
+    "endpoint": "http://127.0.0.1:11434/api/tags",
+    "method": "GET",
+    "outcome": "UNAVAILABLE",
+    "error_type": "URLError",
+    "model_calls": 0
+  },
+  "artifacts": [
+    {
+      "path": "engine/price_marketing_enquiries.py",
+      "sha256": "0f21cad12f1612d58c46db2fa2d18d3ea7b5aa03f796c3c00e07909f96418737"
+    },
+    {
+      "path": "engine/price_marketing_enquiry_model.py",
+      "sha256": "206607b816f42c215eee44dc387077d01e136c023a9e94060d096f2edf43b22f"
+    },
+    {
+      "path": "tools/price_marketing_enquiries.py",
+      "sha256": "77b14e4212b01a0d2f45de9a7e342ca98ab16e998dbdbd5d3d604ab06b635477"
+    },
+    {
+      "path": "tests/test_price_marketing_enquiry_model.py",
+      "sha256": "3a5efc0353234c511040f8fd710bfe44779e01b845e2b3e260d307f6e57b36de"
+    },
+    {
+      "path": "tests/test_price_marketing_enquiries.py",
+      "sha256": "f15de1961d2b163778ea7e2cd30edab43d3ff2caf8bb92d51750557b61023bec"
+    },
+    {
+      "path": "business_setup/client_operations/connected-enquiries.md",
+      "sha256": "038bff129626378b586e03b09eb3f6dc77477a9211e9a0ca154a9044ad773370"
+    }
+  ],
+  "real_model_calls": 0,
+  "live_client_connector_calls": 0,
+  "messages_sent": 0,
+  "payments_recorded": 0,
+  "remaining": [
+    "Real-model quality and access acceptance.",
+    "Browser owner review interface.",
+    "Explicit authorized retry/resolution and operational pause controls.",
+    "Source/destination adapters, deployed workflow and actual client acceptance."
+  ],
+  "prior_evidence": "enquiry-workflow-local.json is the historical intake-only baseline; this report hashes the updated sources.",
+  "boundary": "A tested provider interface and simulated responses do not establish real model quality, live client integration, deployment, payment or customer outcomes."
+}

@@ -28,7 +28,7 @@ FIELDS = {
     "contact_permission", "sensitive_data", "data_kind",
 }
 STATUSES = {"AWAITING_REVIEW", "NEEDS_INFORMATION", "READY_FOR_DISCOVERY", "CLOSED"}
-TRUTH = "Local intake/review only; no live connector, model result, send, payment or client acceptance is verified."
+TRUTH = "Local intake/review; model fields describe attributed runs only. No live connector, send, payment or client acceptance is verified."
 
 
 def _now() -> str:
@@ -124,6 +124,16 @@ class EnquiryStore:
                 CREATE INDEX IF NOT EXISTS price_enquiries_queue
                     ON price_enquiries(status,id);
             """)
+            # Upgrade existing local intake databases without replacing records.
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(price_enquiries)")}
+            for name, declaration in (
+                ("model_status", "TEXT NOT NULL DEFAULT 'NOT_RUN'"),
+                ("model_run_id", "INTEGER"),
+                ("model_proposal_json", "TEXT NOT NULL DEFAULT 'null'"),
+            ):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE price_enquiries ADD COLUMN {name} {declaration}")
 
     def _db(self):
         db = connect(self.path, timeout=5)
@@ -136,7 +146,8 @@ class EnquiryStore:
         item = dict(row)
         item["enquiry"] = json.loads(item.pop("payload_json"))
         item["review_issues"] = json.loads(item.pop("issues_json"))
-        item.update(model_status="NOT_RUN", can_send=False, truth_boundary=TRUTH)
+        item["model_proposal"] = json.loads(item.pop("model_proposal_json"))
+        item.update(can_send=False, truth_boundary=TRUTH)
         return item
 
     @staticmethod

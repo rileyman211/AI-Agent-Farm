@@ -1,4 +1,4 @@
-# Connected enquiry workflow — first implementation
+# Connected enquiry workflow — local intake and model review
 
 This implementation saves an enquiry into a local SQLite database, places it in
 a persistent owner-review queue, and records a human decision with audit history.
@@ -6,8 +6,11 @@ It runs once per command and exits. It does not start ULTRON or add a timer.
 
 **Implemented:** durable intake, event deduplication, missing-detail/permission
 flags, named owner, review dispositions, stale-review protection and audit history.
+Explicit model processing now saves attributed, source-checked extraction proposals
+into the same owner-review record. Model processing is never triggered by intake
+or by reading the queue.
 
-**Still open:** model-assisted processing, browser review UI, source/destination
+**Still open:** real-model quality/access acceptance, browser review UI, source/destination
 adapters, live account/provider acceptance, operational pause/recovery controls,
 deployment and real client acceptance. The CLI is the first review interface.
 No customer message can be sent by this module, including after a review decision.
@@ -62,18 +65,69 @@ local workspace, not a deployed, authenticated or multi-client CRM.
   SQLite contention waits at most five seconds per connection; there is no retry
   loop or automatic external action.
 
+## Explicit model processing
+
+The `process` action uses the existing local Ollama adapter at
+`http://127.0.0.1:11434/api/generate`, with a 30-second socket timeout and an
+explicit model name. It does not download a model, start Ollama, or use a remote
+endpoint from the environment. Only run this after choosing an already available,
+authorized local model. No real model call was performed in this implementation's
+acceptance tests.
+
+For a synthetic record that is still awaiting review, the separate, opt-in action is:
+
+```text
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 process 1 --model YOUR_EXISTING_LOCAL_MODEL --allow-local-model
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 model-runs 1
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 show 1
+```
+
+Run processing before the earlier `review` example, or use a fresh synthetic record.
+Missing details, absent contact permission and sensitive-data flags hold processing
+without calling the provider. This CLI does not enable model processing for
+`LOCAL_UNVERIFIED` records; real data requires separate verified authorization and
+integration work.
+
+The model selects exact excerpts from the request. Host validation rejects invented
+quotes, extra fields, malformed JSON and unsupported uncertainty codes. Excerpts
+are customer statements, not independently verified facts. Uncertain or out-of-scope
+results remain held for human review. All proposals require a person to review them;
+no model result approves a lead or sends a response.
+
+Each enquiry has one durable model-run claim. Repeating the same action returns the
+existing run, including a failure or an interrupted run; it never silently calls a
+provider again. A different model/request conflicts until manual resolution is
+implemented. Publishing a proposal advances the record version, so review must use
+the latest `version`. A human decision made during processing is preserved and the
+later model proposal is discarded as stale.
+
+To inspect after an interrupted process, read `model-runs`. To mark expired claims
+for manual review, run one bounded recovery action:
+
+```text
+python tools/price_marketing_enquiries.py --db data/price_marketing_enquiries_demo.sqlite3 recover-model-runs
+```
+
+Recovery records `UNCERTAIN` without retrying inference. Manual retry/resolution,
+an operational pause control and live connector recovery remain unfinished. This
+is not a continuously monitored service.
+
 ## Acceptance evidence and next slice
 
 ```text
-python -m unittest discover -s tests -p test_price_marketing_enquiries.py -v
+python -m unittest discover -s tests -p "test_price_marketing_enquir*.py" -v
 ```
 
 The tests use temporary SQLite files and fictional records. They cover restart,
 concurrent delivery, event conflicts, missing details, strict permission flags,
 interrupted writes, stale review decisions and a separate-process CLI journey.
-Passing them establishes local intake/review behavior, not live AI or deployment.
+Provider-contract tests use explicitly named fixture providers and record
+`SIMULATED_FIXTURE`; they cover unsupported output, in-flight replay, provider
+failure, interrupted completion, stale results and recovery without redispatch.
+Passing them establishes local integration behavior, not real-model quality,
+live account access or deployment.
 
-Next: connect a bounded model/provider interface to this persisted record and save
-an explicitly attributed extraction/draft for human review. Preserve the original
-request, hold unsupported output, and keep provider-fixture evidence separate from
-an actual permitted model run.
+Next: provide the owner with a browser interface showing the original request,
+model proposal, holds, run attribution/history and versioned review actions. Keep
+real-model evaluation, source/destination access and client sign-off as separate
+open gates.

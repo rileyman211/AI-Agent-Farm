@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This implementation was executed in the current chat. Scheduler enablement or a schedule alone does not establish a separate recorded automation run."
+    "execution_note": "This chat execution implemented and locally verified the model interface with labeled fixtures. A schedule or provider interface does not prove a separate automation run, actual inference or live service."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -39,25 +39,32 @@
       },
       {
         "id": "model_assisted_processing",
-        "status": "NOT_STARTED",
-        "acceptance": "A bounded model interface extracts or summarizes enquiry details and prepares drafts grounded in approved facts. Fake-provider tests remain explicitly simulated until separately verified with a real permitted provider. Unsupported or uncertain output is held for review."
+        "status": "LOCAL_CONTRACT_VERIFIED",
+        "acceptance": "A bounded model interface extracts or summarizes enquiry details and prepares drafts grounded in approved facts. Fake-provider tests remain explicitly simulated until separately verified with a real permitted provider. Unsupported or uncertain output is held for review.",
+        "real_model_acceptance": "BLOCKED",
+        "verified_now": "Existing local-provider adapter is explicitly invoked; source-checked excerpts, holds, usage/attribution and durable run claims verified with labeled fixtures only.",
+        "evidence": [
+          "business_setup/verification/enquiry-model-local.json",
+          "tests/test_price_marketing_enquiry_model.py"
+        ]
       },
       {
         "id": "persistent_owner_review",
         "status": "IN_PROGRESS",
         "acceptance": "A usable persistent queue or UI shows the original enquiry, proposed result, review state and accountable owner. Reviewing an item does not send a message.",
-        "verified_now": "Persistent CLI queue, owner, original request, versioned decisions and audit history; model proposals and browser UI remain open."
+        "verified_now": "CLI queue now shows original request, persisted model proposal/status, attribution through model-runs and versioned review decisions. Browser review UI remains open."
       },
       {
         "id": "recovery_and_fallback",
         "status": "IN_PROGRESS",
         "acceptance": "Timeouts, malformed input and destination failure are visible; retries are bounded and deduplicated; restart recovery, pause controls and a manual fallback are documented and verified.",
-        "verified_now": "Atomic record/audit rollback, restart persistence and bounded database contention; provider recovery and operational pause/manual fallback remain open."
+        "verified_now": "Atomic writes, restart persistence, in-flight deduplication, sanitized failure, stale/late result fencing and explicit expired-claim recovery verified. Authorized manual retry/resolution and pause control remain open."
       },
       {
         "id": "local_integrated_acceptance",
-        "status": "IN_PROGRESS",
-        "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance."
+        "status": "LOCAL_FIXTURE_VERIFIED",
+        "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance.",
+        "verified_now": "29 synthetic/local tests passed across durable intake, fixture processing, owner review and interrupted-run recovery. Browser and real-provider/live acceptance remain separate."
       },
       {
         "id": "live_connector_acceptance",
@@ -80,11 +87,11 @@
       },
       {
         "path": "engine/price_marketing_enquiries.py",
-        "establishes": "Actual local durable intake and versioned owner-review implementation; no model or network calls."
+        "establishes": "Local durable intake and versioned owner review now retain model proposal/status fields; inference is explicit in the separate processor."
       },
       {
         "path": "tools/price_marketing_enquiries.py",
-        "establishes": "Runnable one-action CLI: ingest, queue, show and review."
+        "establishes": "One-shot intake/review CLI plus explicit process, model-runs and recover-model-runs actions."
       },
       {
         "path": "business_setup/client_operations/connected-enquiries.md",
@@ -93,6 +100,14 @@
       {
         "path": "business_setup/verification/enquiry-workflow-local.json",
         "establishes": "Recorded 13-test local synthetic acceptance and source hashes."
+      },
+      {
+        "path": "engine/price_marketing_enquiry_model.py",
+        "establishes": "Implemented explicit model extraction into persisted owner review, with source checks, run attribution and no-send boundary."
+      },
+      {
+        "path": "business_setup/verification/enquiry-model-local.json",
+        "establishes": "29-test local provider-fixture evidence; no real model inference and no reachable local model service in the readiness probe."
       }
     ],
     "blockers": [
@@ -111,9 +126,18 @@
         "blocks": [
           "live_business_completion"
         ]
+      },
+      {
+        "id": "real_model_access",
+        "status": "OPEN",
+        "detail": "Bounded GET readiness probe could not reach http://127.0.0.1:11434/api/tags (URLError). No real inference was attempted. Verify an available permitted model before real-model acceptance.",
+        "blocks": [
+          "real_model_acceptance",
+          "live_connector_acceptance"
+        ]
       }
     ],
-    "next_action": "Add a bounded model/provider interface that reads the persisted original enquiry, stores an attributed extraction or grounded draft, holds uncertain output, and keeps fixture evidence separate from a real permitted model run. Preserve versioned owner review and the no-send boundary."
+    "next_action": "Build a localhost-only browser owner-review interface over the existing persisted records: original request, source excerpts, holds, provider attribution/history and versioned human decisions. Preserve the no-send boundary; keep real-model/provider and client source/destination acceptance blocked until access is verified."
   },
   "queued_stages": [
     {
@@ -134,39 +158,39 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-enquiry-local-20261024",
+    "owner": "price-ai-enquiry-model-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T07:36:00.040337+00:00",
-    "lease_expires_at_utc": "2026-10-24T08:21:00.040337+00:00",
+    "started_at_utc": "2026-10-24T11:32:14.932437+00:00",
+    "lease_expires_at_utc": "2026-10-24T12:17:14.932437+00:00",
     "owned_paths": [
       "engine/price_marketing_enquiries.py",
+      "engine/price_marketing_enquiry_model.py",
       "tools/price_marketing_enquiries.py",
-      "tests/test_price_marketing_enquiries.py",
+      "tests/test_price_marketing_enquiry_model.py",
       "business_setup/client_operations/connected-enquiries.md",
-      "business_setup/client_operations/connected-enquiry-sample.json",
-      "business_setup/verification/enquiry-workflow-local.json",
+      "business_setup/verification/enquiry-model-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "scope": "One active enquiry-to-owner-review workflow; no farm launch, external connector calls or customer sends.",
-    "completed_at_utc": "2026-10-24T07:41:02.525531+00:00"
+    "scope": "One active enquiry-to-owner-review workflow; model adapter and simulated local acceptance only.",
+    "completed_at_utc": "2026-10-24T11:38:30.276349+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T07:41:02.525531+00:00",
+    "completed_at_utc": "2026-10-24T11:38:30.276349+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_IMPLEMENTATION_VERIFIED",
+    "status": "LOCAL_PROVIDER_CONTRACT_VERIFIED",
     "changed_files": [
       "engine/price_marketing_enquiries.py",
+      "engine/price_marketing_enquiry_model.py",
       "tools/price_marketing_enquiries.py",
-      "tests/test_price_marketing_enquiries.py",
+      "tests/test_price_marketing_enquiry_model.py",
       "business_setup/client_operations/connected-enquiries.md",
-      "business_setup/client_operations/connected-enquiry-sample.json",
-      "business_setup/verification/enquiry-workflow-local.json",
+      "business_setup/verification/enquiry-model-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 13,
-    "verification_report": "business_setup/verification/enquiry-workflow-local.json",
-    "milestone": "durable_intake LOCAL_VERIFIED; persistent owner review CLI implemented",
-    "next_action": "Add a bounded model/provider interface that reads the persisted original enquiry, stores an attributed extraction or grounded draft, holds uncertain output, and keeps fixture evidence separate from a real permitted model run. Preserve versioned owner review and the no-send boundary.",
+    "tests_passed": 29,
+    "verification_report": "business_setup/verification/enquiry-model-local.json",
+    "milestone": "model_assisted_processing LOCAL_CONTRACT_VERIFIED with labeled provider fixtures; real model acceptance BLOCKED",
+    "next_action": "Build a localhost-only browser owner-review interface over the existing persisted records: original request, source excerpts, holds, provider attribution/history and versioned human decisions. Preserve the no-send boundary; keep real-model/provider and client source/destination acceptance blocked until access is verified.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -177,6 +201,7 @@
     "review_status": "DRAFT_PR_OPEN",
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
+    "last_verified_parent_commit": "b6dddce5f1320f351b444ede4ff9dd74d719ab93"
   }
 }
