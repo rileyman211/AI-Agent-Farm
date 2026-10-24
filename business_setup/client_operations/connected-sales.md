@@ -84,3 +84,36 @@ python tests/price_marketing_discovery_browser.py
 ```
 
 The next sales milestone is agreement/payment/intake readiness. Actual buyer validation, final scope/price approval, applicable agreement, observed payment, complete onboarding and real delivery/client acceptance still require their own evidence and applicable authorization. An internal draft cannot satisfy them.
+
+## Proposal-bound agreement, payment and intake readiness
+
+After an internal proposal exists, **Agreement · payment · client intake** appears in the same private workspace. Choose the saved proposal snapshot and enter proposed commercial terms and intake/evidence references. Unknown amounts can remain blank. The UI accepts exact decimal amounts; the API stores integer cents. No $1,750/$700 default is inserted, and recording proposed amounts does not approve or publish a rate. Entering zero monthly support is an explicit proposed choice, not a subscription.
+
+The readiness revision is bound to the exact proposal ID and body hash. A separate commercial hash binds that proposal to the proposed legal/client approver, pricing/terms references, amounts, currency and payment schedule. The intake hash also binds the proposed intake/rights/data/access record to that commercial snapshot. These hashes identify what was recorded; they do not verify that the client agreed to it.
+
+The intake fields carry the existing intake template's key prerequisites: client/agency owner, objective and baseline, approved business facts/material rights/permitted data references, account access reference, retention/deletion, manual fallback, support scope and an intake source reference. Missing fields and unresolved issues remain visible. These are local preparation and operator claims, not a completed verified client intake.
+
+**Save readiness revision** appends immutable history. **Check saved readiness** records an explicit one-shot check of that saved revision. The default observation port is disconnected, so agreement, payment and intake remain blocked even if every field is filled. The browser cannot supply an observer, a paid/verified flag or an evidence mode. It has no charge, signature, send or start-delivery route, and this store is not connected to the old payment router/fulfillment queue.
+
+`EvidencePort.observe(gate, reference, binding_sha256)` is a bounded contract for separately implemented observation adapters. Current accepted modes are NOT_CONNECTED and explicitly SIMULATED_FIXTURE. Unit fixtures exercise reference/binding/status, payment amount/currency and refund mismatches; satisfying a fixture scenario sets only `simulation_complete`. Live `payment_verified`, `agreement_verified`, `intake_verified` and `can_start_delivery` remain false. Actual observer adapter implementation depends on the selected agreement/payment/intake systems, verified account access and permitted data/actions; no live adapter or release path is configured by this work.
+
+Each check claims a UUIDv4 check key before any source call, releases its database transaction while observing, then journals the result and history. Exact replays reuse the recorded claim/result and never redispatch it. Source/opportunity/discovery/proposal/readiness changes stale a check; a newer check also supersedes older results. An interrupted RUNNING claim stays visible as running/unconfirmed and is not automatically retried. Inspect the source and history, then use a fresh explicit check only when appropriate. No check signs terms, collects money or starts jobs.
+
+If a save/check response is lost, use **Reload saved readiness** to reconcile its revision/check history. Editing fields are preserved. **Use saved fields** explicitly replaces those fields with the latest loaded record. There are no automatic write retries or background checks. Readiness and check history display up to 100 entries each; all earlier stored rows remain in SQLite.
+
+Additional private routes:
+
+| Route | Purpose |
+| --- | --- |
+| POST `/api/opportunities/ID/readiness` | Save with `expected_revision`, current opportunity/enquiry versions, `proposal_id`, exact `proposal_sha256`, `owner` and strict structured `readiness` fields. |
+| POST `/api/opportunities/ID/readiness-check` | Explicit check with saved `expected_revision`, `owner` and UUIDv4 `check_key`; no provider/mode/approval parameter is accepted. |
+| GET `/api/opportunities/ID` or `/api/enquiries/ID` | Also returns `sales_readiness`: current revision, missing fields, stale flag, latest check and bounded histories. |
+
+Storage is `price_sales_readiness` and `price_readiness_checks` in the same local SQLite file. Startup/imports do not connect an external account or start a watcher/farm. Evidence ports must use bounded read-only calls when a real adapter is later authorized; live account bindings, signature/contract scope, provider receipt authenticity, refunds and actual client intake/access still require verification in that environment. Existing legacy receipt tables or a Payment Link alone cannot satisfy these new gates.
+
+```sh
+python -m unittest discover -s tests -p test_price_marketing_readiness.py -v
+python tests/price_marketing_readiness_browser.py
+```
+
+Sales preparation is locally implemented through this readiness record. Live acceptance stays blocked on real buyer validation, final approved scope/price/terms, the actual agreement, independently observed payment and completed client intake/access. Separate authorization and real provider/system/client acceptance are still required before live delivery. The next independent local workflow is reusable onboarding and website/AI delivery preparation, with its actual start gate kept locked.

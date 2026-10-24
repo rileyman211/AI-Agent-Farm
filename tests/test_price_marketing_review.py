@@ -13,6 +13,7 @@ from engine.price_marketing_enquiry_model import EnquiryModelProcessor
 from engine.price_marketing_review import create_server
 from engine.price_marketing_opportunities import OpportunityStore
 from engine.price_marketing_discovery import TEXT_FIELDS
+from engine.price_marketing_readiness import COMMERCIAL_TEXT, MONEY_FIELDS, INTAKE_TEXT
 from engine.providers import ProviderResult
 
 
@@ -82,7 +83,7 @@ class OwnerReviewTests(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertNotIn(self.server.session_token.encode(), body)
         self.assertNotIn(b"alex@example.com", body)
-        for asset in ("/review.js", "/review.css"):
+        for asset in ("/review.js", "/readiness.js", "/review.css"):
             self.assertEqual(self.request(path=asset, auth=False)[0], 200)
 
     def test_api_requires_token_and_local_host(self):
@@ -335,6 +336,69 @@ class OwnerReviewTests(unittest.TestCase):
             status,_,raw=self.request('POST','/api/opportunities/1/discovery',body=self.discovery_values())
         self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw);self.assertNotIn(b'"saved": true',raw)
         self.assertIsNone(json.loads(self.request(path='/api/opportunities/1')[2])['sales_discovery']['latest_discovery'])
+
+    def readiness_ready(self):
+        self.discovery_ready()
+        self.request('POST','/api/opportunities/1/discovery',body=self.discovery_values())
+        return json.loads(self.request('POST','/api/opportunities/1/proposal-draft',body=self.draft_values())[2])['draft']
+
+    def readiness_values(self,draft):
+        commercial={key:'' for key in COMMERCIAL_TEXT};commercial.update({key:None for key in MONEY_FIELDS});commercial['currency']='USD'
+        intake={key:'' for key in INTAKE_TEXT};intake.update(allowed_data_categories=[],excluded_data_categories=[])
+        return dict(expected_revision=0,expected_opportunity_version=1,expected_enquiry_version=2,proposal_id=draft['id'],
+            proposal_sha256=draft['body_sha256'],owner='Riley',readiness=dict(commercial=commercial,intake=intake,unresolved_items=''))
+
+    def test_readiness_http_record_binds_exact_proposal_and_check_keeps_live_gates_closed(self):
+        import uuid
+        draft=self.readiness_ready();value=self.readiness_values(draft)
+        status,_,raw=self.request('POST','/api/opportunities/1/readiness',body=value)
+        self.assertEqual(status,200);record=json.loads(raw)['readiness']
+        self.assertEqual(record['proposal_sha256'],draft['body_sha256']);self.assertFalse(record['can_start_delivery'])
+        self.assertIn('commercial.amount_due_cents',record['missing_fields'])
+        check=dict(expected_revision=1,owner='Riley',check_key=str(uuid.uuid4()))
+        status,_,raw=self.request('POST','/api/opportunities/1/readiness-check',body=check)
+        self.assertEqual(status,200);result=json.loads(raw)
+        self.assertFalse(result['delivery_started']);self.assertFalse(result['check']['payment_verified'])
+        self.assertEqual(result['check']['result']['evidence_mode'],'NOT_CONNECTED')
+        bundle=json.loads(self.request(path='/api/enquiries/1')[2])['sales_readiness']
+        self.assertEqual(bundle['latest_check']['id'],result['check']['id']);self.assertFalse(bundle['live_release_enabled'])
+
+    def test_readiness_routes_require_auth_origin_and_reject_live_claim_flags(self):
+        draft=self.readiness_ready();value=self.readiness_values(draft)
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body=value,auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body=value,headers={'Origin':'https://untrusted.example'})[0],403)
+        value['readiness']['commercial']['payment_verified']=True
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body=value)[0],400)
+        self.assertEqual(self.request('POST','/api/opportunities/1/start-delivery',body={})[0],404)
+
+    def test_readiness_and_check_replay_do_not_create_duplicate_history(self):
+        import uuid
+        draft=self.readiness_ready();value=self.readiness_values(draft)
+        self.request('POST','/api/opportunities/1/readiness',body=value)
+        self.assertTrue(json.loads(self.request('POST','/api/opportunities/1/readiness',body=value)[2])['duplicate'])
+        check=dict(expected_revision=1,owner='Riley',check_key=str(uuid.uuid4()))
+        self.request('POST','/api/opportunities/1/readiness-check',body=check)
+        self.assertTrue(json.loads(self.request('POST','/api/opportunities/1/readiness-check',body=check)[2])['duplicate'])
+        bundle=json.loads(self.request(path='/api/opportunities/1')[2])['sales_readiness']
+        self.assertEqual(len(bundle['history']),1);self.assertEqual(len(bundle['check_history']),1)
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness-check',body={**check,'observer':'LIVE'})[0],400)
+
+    def test_readiness_stale_source_and_wrong_proposal_are_held(self):
+        draft=self.readiness_ready();value=self.readiness_values(draft);value['proposal_sha256']='0'*64
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body=value)[0],409)
+        self.request('POST','/api/opportunities/1/readiness',body=self.readiness_values(draft))
+        self.store.review(1,expected_version=2,disposition='CLOSED',owner='Riley',note='Hold this fixture source.')
+        record=json.loads(self.request(path='/api/enquiries/1')[2])['sales_readiness']['latest']
+        self.assertTrue(record['stale']);self.assertFalse(record['agreement_verified'])
+        self.assertEqual(self.request('POST','/api/opportunities/1/readiness',body={**self.readiness_values(draft),'expected_revision':1})[0],409)
+
+    def test_readiness_database_error_never_returns_success_or_delivery_permission(self):
+        from engine.price_marketing_readiness import ReadinessStore
+        draft=self.readiness_ready()
+        with patch.object(ReadinessStore,'save',side_effect=sqlite3.OperationalError('Private database detail')):
+            status,_,raw=self.request('POST','/api/opportunities/1/readiness',body=self.readiness_values(draft))
+        self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw);self.assertNotIn(b'"saved": true',raw)
+        self.assertIsNone(json.loads(self.request(path='/api/opportunities/1')[2])['sales_readiness']['latest'])
 
 
 if __name__ == "__main__":

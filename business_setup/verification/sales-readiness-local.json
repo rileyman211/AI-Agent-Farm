@@ -1,0 +1,173 @@
+{
+  "verified_at_utc": "2026-10-24T22:43:49.602536+00:00",
+  "workflow": "sales",
+  "milestone": "payment_and_intake_handoff",
+  "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+  "business_change": [
+    "Added immutable proposal-bound readiness revisions carrying proposed terms, exact integer-cent amounts, intake/rights/data/access references and unresolved issues.",
+    "Commercial snapshot and intake hashes bind the recorded terms and intake to the exact proposal body hash; references and typed claims remain unverified.",
+    "Explicit idempotent evidence checks persist claims/results, release the database transaction while observing and expose interrupted or superseded checks without auto retry.",
+    "A disconnected default and strict simulated evidence interface exercise agreement/payment/intake rules; amount/currency/reference/binding/refund mismatches stay held. No live observer adapter or delivery release is implemented.",
+    "The private UI now shows missing requirements, separate evidence status, exact decimal input, revision/check history and lost-response reconciliation. The old payment/fulfillment runtime is not imported or started."
+  ],
+  "verification": {
+    "python": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_readiness.py -v",
+        "passed": 14,
+        "observed_seconds": 0.193,
+        "scope": "Actual SQLite persistence, concurrency, restart/claim recovery with explicitly simulated evidence/faults. No provider payment verified."
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+        "passed": 29,
+        "observed_seconds": 14.7,
+        "scope": "Actual private HTTP/SQLite; fictional records, simulated database faults/provider fixtures; no signature/charge/start route."
+      }
+    ],
+    "syntax": [
+      "node --check frontend/price-marketing-review/readiness.js",
+      "node --check frontend/price-marketing-review/review.js",
+      "python -m py_compile engine/price_marketing_readiness.py engine/price_marketing_review.py"
+    ],
+    "browser": [
+      {
+        "scope": "LOCAL_READINESS_FICTIONAL_INPUTS",
+        "checks": {
+          "partial_record_binds_proposal_without_assumed_price_or_verified_gates": true,
+          "proposed_amounts_are_exact_cents_and_entered_references_stay_unverified": true,
+          "explicit_evidence_check_records_disconnected_sources_without_release": true,
+          "lost_revision_receipt_preserves_fields_and_reconciles_one_record": true,
+          "lost_check_acknowledgement_is_read_back_without_redispatch": true,
+          "interrupted_check_remains_visible_until_explicit_new_check": true,
+          "changed_source_holds_stale_record_without_discarding_edits": true,
+          "mobile_readiness_persists_exact_values_without_overflow": true,
+          "no_javascript_errors_model_calls_price_approval_or_commercial_completion": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "charge_or_delivery_actions": 0,
+        "live_commercial_evidence_verified": false,
+        "owned_server_stopped": true
+      },
+      {
+        "scope": "LOCAL_DISCOVERY_PROPOSAL_FICTIONAL_INPUTS",
+        "checks": {
+          "preparation_scope_saves_without_inventing_conversation": true,
+          "template_draft_is_unpriced_unapproved_source_snapshot_and_safe_text": true,
+          "unsaved_edits_block_preparation_and_old_snapshots_remain_readable_stale": true,
+          "stale_parent_requires_reload_preserves_edits_and_reviewed_revision": true,
+          "lost_discovery_receipt_reconciles_one_revision_without_auto_retry": true,
+          "lost_draft_receipt_reconciles_existing_snapshot_and_copy_is_preparation_only": true,
+          "source_closure_stales_draft_and_holds_preparation_controls": true,
+          "mobile_persistence_no_overflow_or_javascript_errors_and_no_live_evidence": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "conversation_payment_or_sale_verified": false,
+        "owned_server_stopped": true
+      },
+      {
+        "scope": "LOCAL_SALES_HANDOFF_FICTIONAL_INPUTS",
+        "checks": {
+          "explicit_creation_with_owner_due_date_and_safe_text": true,
+          "browser_restart_reload_retains_one_linked_record": true,
+          "stale_source_requires_reload_preserves_fields_and_allows_hold": true,
+          "lost_update_receipt_is_reconciled_without_automatic_write_retry": true,
+          "closure_and_persistent_closed_board_filter": true,
+          "review_gate_and_lost_creation_receipt_reconcile_existing_link": true,
+          "optout_source_cannot_be_promoted_by_ready_label_alone": true,
+          "mobile_board_opens_persistent_opportunity_without_overflow": true,
+          "no_javascript_errors_model_processing_or_commercial_evidence": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payment_or_sale_evidence": "NONE",
+        "owned_server_stopped": true
+      },
+      {
+        "scope": "SYNTHETIC_LOCAL_BROWSER_ACCEPTANCE",
+        "checks": {
+          "desktop_original_proposal_attribution_and_text_rendering": true,
+          "browser_decision_persisted": true,
+          "stale_review_requires_reload_and_preserves_note": true,
+          "uncertain_save_is_not_automatically_retried": true,
+          "unreadable_success_requires_reconciliation": true,
+          "mobile_filter_selection_and_permission_hold": true,
+          "pause_control_persists_and_resume_does_not_dispatch": true,
+          "recovery_permission_records_evidence_without_inference": true,
+          "manual_fallback_preserves_attempt_history": true,
+          "fresh_browser_without_session_sees_no_records": true,
+          "no_extra_provider_calls_or_javascript_errors": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "messages_sent": 0,
+        "screenshots": [
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/desktop.png",
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/mobile.png",
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/recovery.png"
+        ],
+        "owned_server_stopped": true
+      }
+    ],
+    "browser_checks_passed": 37,
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-readiness/desktop-gates.png",
+      "review_artifacts/price-marketing-readiness/mobile-gates.png",
+      "review_artifacts/price-marketing-readiness/mobile-form.png"
+    ],
+    "screenshot_storage": "Workspace-local only; not uploaded to GitHub.",
+    "diff_review": "Core store, existing payment/intake contracts, API and UI inspected. Exact staged source/hash checks run before commit."
+  },
+  "source_sha256": {
+    "engine/price_marketing_readiness.py": "d1a8f8cc7fba132bcb90350f06ffbf5f0924c6fab4425b1735e30d12f680b813",
+    "engine/price_marketing_review.py": "f4bc72f47c1c8e4e8087266d7f0dc3d558bdb0c4473650343eb0929caba55931",
+    "frontend/price-marketing-review/index.html": "21ac3e4c8acd0b3b2d5dfe37af2061b003a2b0b72f1ada82552dcaed606c8d7f",
+    "frontend/price-marketing-review/review.css": "e83d8b9988c98e1bbb8df30431c4034327d007e20e8d0547cb67ff4c8d0f0294",
+    "frontend/price-marketing-review/review.js": "aaf447354995b4f880bd9fdca73d5261c3feadd7ab805aed286738571bf94c3c",
+    "frontend/price-marketing-review/readiness.js": "0c535441a7f37dfdfb99edab9c6d9fb3763f7ed49ce8bd5563e922eaeda999de",
+    "tests/test_price_marketing_readiness.py": "7db3999fee092fa7e738548bb3dbea561791cbd9e6ec0369b7f74630382f2db6",
+    "tests/test_price_marketing_review.py": "788bc5d975155c3ec77e43531c92a6251ca3a23bafc9e5724f1b3601166391b6",
+    "tests/price_marketing_readiness_browser.py": "a05adbd1f5402f31e1dbb8bafe0320b924d607ace9558c0d1303a584f8fc3059",
+    "business_setup/client_operations/connected-sales.md": "fadb0ec8d6a132c32b6a62a958a8d637238c8b5cd6e2c9941183f8940d4501b4"
+  },
+  "source_parent_commit": "717f2377df072c041291b0250dc06161a312af21",
+  "boundaries": {
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "signatures_or_terms_accepted": 0,
+    "charges_or_new_paid_services": 0,
+    "delivery_jobs_started": 0,
+    "new_schedules_or_agent_loops": 0,
+    "public_deployment": false,
+    "live_agreement_verified": false,
+    "live_payment_verified": false,
+    "live_intake_verified": false,
+    "client_acceptance_verified": false,
+    "sale_or_measured_outcome_verified": false
+  },
+  "current_limits": [
+    "The accepted evidence modes are NOT_CONNECTED and SIMULATED_FIXTURE only. Live observation adapters and release integration depend on selected systems, verified access and permitted data/actions; they are not implemented/configured.",
+    "All live verified/release flags remain false. A complete fixture can satisfy simulation_complete only; entered references, Payment Links and old receipt rows cannot satisfy these gates.",
+    "Readiness does not approve a final AI price or publish an offer. Proposed amounts are explicitly operator-entered; $1,750/$700 is not an automatic rate.",
+    "Local intake fields are preparation, not independent proof of client authority, rights, permissions, working account access or actual completed onboarding.",
+    "Displayed histories are bounded to 100 records; earlier rows remain stored. Interrupted RUNNING checks require manual review, never redispatch."
+  ],
+  "remaining_live_requirements": [
+    "Actual buyer validation and final owner/client-approved scope, price, payment terms and legal/commercial agreement tied to the commercial snapshot.",
+    "Selected agreement/payment/intake systems, verified account access and permitted read-only observations; implement those specific live adapters and validate actual receipts, refunds and bindings.",
+    "Actual completed intake, rights/data/access evidence, applicable delivery authorization and real provider/system/client acceptance.",
+    "Website public destination/production controls/publication and real-model/live-client acceptance remain separately BLOCKED."
+  ],
+  "next_independent_workflow": {
+    "id": "onboarding",
+    "title": "Reusable website and AI client-delivery preparation",
+    "status": "READY_INDEPENDENT",
+    "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
+    "next_action": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope."
+  }
+}

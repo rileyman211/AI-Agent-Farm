@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution implemented local discovery and deterministic internal proposal preparation with fictional records and simulated faults. No independent buyer/model/financial/client acceptance or separate scheduler execution is established."
+    "execution_note": "This execution verified local sales readiness with fictional records and strictly simulated evidence. No live signature/payment/intake/client acceptance or separate scheduler execution is established."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -25,7 +25,7 @@
   "current_workflow": {
     "id": "sales",
     "title": "Reviewed enquiry through accountable sales preparation",
-    "status": "IN_PROGRESS",
+    "status": "BLOCKED",
     "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
     "milestones": [
       {
@@ -56,8 +56,19 @@
       },
       {
         "id": "payment_and_intake_handoff",
-        "status": "PENDING",
-        "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value."
+        "status": "LOCAL_BROWSER_VERIFIED",
+        "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value.",
+        "verified_now": "14 readiness and 29 private HTTP/review tests passed, plus 9 readiness, 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Actual local persistence and labeled fixture observations only. Live observation adapters and release remain blocked pending selected systems/access.",
+        "live_agreement": "NOT_VERIFIED",
+        "live_payment": "NOT_VERIFIED",
+        "live_intake": "NOT_VERIFIED",
+        "live_release": "NOT_IMPLEMENTED_OR_AUTHORIZED",
+        "evidence": [
+          "business_setup/verification/sales-readiness-local.json",
+          "engine/price_marketing_readiness.py",
+          "tests/test_price_marketing_readiness.py",
+          "tests/price_marketing_readiness_browser.py"
+        ]
       },
       {
         "id": "commercial_acceptance",
@@ -73,20 +84,38 @@
         "blocks": [
           "commercial_acceptance"
         ]
+      },
+      {
+        "id": "selected_live_evidence_systems",
+        "status": "OPEN",
+        "detail": "Selected agreement/payment/intake systems, verified account access and permitted read-only observations; implement those specific live adapters and validate actual receipts, refunds and bindings.",
+        "blocks": [
+          "commercial_acceptance"
+        ]
+      },
+      {
+        "id": "actual_intake_and_release",
+        "status": "OPEN",
+        "detail": "Actual completed intake, rights/data/access evidence, applicable delivery authorization and real provider/system/client acceptance.",
+        "blocks": [
+          "commercial_acceptance"
+        ]
       }
     ],
-    "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
+    "next_action": "Keep sales BLOCKED for the precise live commercial/evidence/start requirements. Local preparation milestones are verified; proceed with one independent onboarding/reusable-delivery workflow next.",
     "evidence": [
       "business_setup/verification/sales-handoff-local.json",
       "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-discovery-local.json"
+      "business_setup/verification/sales-discovery-local.json",
+      "business_setup/verification/sales-readiness-local.json"
     ],
     "local_acceptance": {
-      "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
-      "python_tests_this_execution": 38,
-      "browser_checks_this_execution": 28,
-      "report": "business_setup/verification/sales-discovery-local.json"
-    }
+      "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+      "python_tests_this_execution": 43,
+      "browser_checks_this_execution": 37,
+      "report": "business_setup/verification/sales-readiness-local.json"
+    },
+    "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
   },
   "queued_stages": [
     {
@@ -96,12 +125,13 @@
     },
     {
       "id": "sales",
-      "status": "ACTIVE",
+      "status": "BLOCKED_LIVE_ACCEPTANCE",
       "dependency_note": "Existing local owner-review records and dispositions are verified. Local sales-record implementation can proceed while website/provider/live-client gates remain open."
     },
     {
       "id": "onboarding",
-      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+      "status": "READY_INDEPENDENT",
+      "dependency_note": "Local proposal/readiness preparation exists. Reusable draft delivery-process implementation is independent of missing real-client commercial evidence; actual client production remains blocked."
     },
     {
       "id": "support",
@@ -109,46 +139,47 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-discovery-proposal-20261024",
+    "owner": "price-ai-sales-readiness-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T19:28:14.641985+00:00",
-    "lease_expires_at_utc": "2026-10-24T20:23:14.641985+00:00",
+    "started_at_utc": "2026-10-24T22:29:25.020797+00:00",
+    "lease_expires_at_utc": "2026-10-24T23:24:25.020797+00:00",
     "owned_paths": [
-      "engine/price_marketing_discovery.py",
+      "engine/price_marketing_readiness.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/",
-      "tests/test_price_marketing_discovery.py",
+      "tests/test_price_marketing_readiness.py",
       "tests/test_price_marketing_review.py",
-      "tests/price_marketing_discovery_browser.py",
+      "tests/price_marketing_readiness_browser.py",
       "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-discovery-local.json",
+      "business_setup/verification/sales-readiness-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "scope": "One sales workflow: versioned discovery evidence and immutable internal proposal drafts.",
-    "completed_at_utc": "2026-10-24T21:35:19.994339+00:00"
+    "scope": "One sales workflow: proposal-bound local agreement/payment/intake readiness and strictly attributed evidence checks.",
+    "completed_at_utc": "2026-10-24T22:43:49.602536+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T21:35:19.994339+00:00",
+    "completed_at_utc": "2026-10-24T22:43:49.602536+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
+    "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_discovery.py",
+      "engine/price_marketing_readiness.py",
       "engine/price_marketing_review.py",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.css",
       "frontend/price-marketing-review/review.js",
-      "tests/test_price_marketing_discovery.py",
+      "frontend/price-marketing-review/readiness.js",
+      "tests/test_price_marketing_readiness.py",
       "tests/test_price_marketing_review.py",
-      "tests/price_marketing_discovery_browser.py",
+      "tests/price_marketing_readiness_browser.py",
       "business_setup/client_operations/connected-sales.md",
-      "business_setup/verification/sales-discovery-local.json",
+      "business_setup/verification/sales-readiness-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 38,
-    "browser_checks_passed": 28,
-    "verification_report": "business_setup/verification/sales-discovery-local.json",
-    "milestone": "sales / discovery_and_proposal_evidence LOCAL_BROWSER_VERIFIED",
-    "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
+    "tests_passed": 43,
+    "browser_checks_passed": 37,
+    "verification_report": "business_setup/verification/sales-readiness-local.json",
+    "milestone": "sales / payment_and_intake_handoff LOCAL_BROWSER_VERIFIED; sales BLOCKED_LIVE_ACCEPTANCE",
+    "next_action": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -160,7 +191,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "5795b4cf0cdcca1468fd59dc12e3424aca6dfb3d"
+    "last_verified_parent_commit": "717f2377df072c041291b0250dc06161a312af21"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -409,7 +440,7 @@
     "sales": {
       "id": "sales",
       "title": "Reviewed enquiry through accountable sales preparation",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
       "milestones": [
         {
@@ -440,8 +471,19 @@
         },
         {
           "id": "payment_and_intake_handoff",
-          "status": "PENDING",
-          "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value."
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value.",
+          "verified_now": "14 readiness and 29 private HTTP/review tests passed, plus 9 readiness, 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Actual local persistence and labeled fixture observations only. Live observation adapters and release remain blocked pending selected systems/access.",
+          "live_agreement": "NOT_VERIFIED",
+          "live_payment": "NOT_VERIFIED",
+          "live_intake": "NOT_VERIFIED",
+          "live_release": "NOT_IMPLEMENTED_OR_AUTHORIZED",
+          "evidence": [
+            "business_setup/verification/sales-readiness-local.json",
+            "engine/price_marketing_readiness.py",
+            "tests/test_price_marketing_readiness.py",
+            "tests/price_marketing_readiness_browser.py"
+          ]
         },
         {
           "id": "commercial_acceptance",
@@ -457,20 +499,38 @@
           "blocks": [
             "commercial_acceptance"
           ]
+        },
+        {
+          "id": "selected_live_evidence_systems",
+          "status": "OPEN",
+          "detail": "Selected agreement/payment/intake systems, verified account access and permitted read-only observations; implement those specific live adapters and validate actual receipts, refunds and bindings.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
+        },
+        {
+          "id": "actual_intake_and_release",
+          "status": "OPEN",
+          "detail": "Actual completed intake, rights/data/access evidence, applicable delivery authorization and real provider/system/client acceptance.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
         }
       ],
-      "next_action": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
+      "next_action": "Keep sales BLOCKED for the precise live commercial/evidence/start requirements. Local preparation milestones are verified; proceed with one independent onboarding/reusable-delivery workflow next.",
       "evidence": [
         "business_setup/verification/sales-handoff-local.json",
         "business_setup/client_operations/connected-sales.md",
-        "business_setup/verification/sales-discovery-local.json"
+        "business_setup/verification/sales-discovery-local.json",
+        "business_setup/verification/sales-readiness-local.json"
       ],
       "local_acceptance": {
-        "status": "LOCAL_DISCOVERY_PROPOSAL_PREPARATION_VERIFIED",
-        "python_tests_this_execution": 38,
-        "browser_checks_this_execution": 28,
-        "report": "business_setup/verification/sales-discovery-local.json"
-      }
+        "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+        "python_tests_this_execution": 43,
+        "browser_checks_this_execution": 37,
+        "report": "business_setup/verification/sales-readiness-local.json"
+      },
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
     }
   },
   "business_transition": {
@@ -493,15 +553,23 @@
       "buyer_demand": "UNVERIFIED"
     },
     "sales": {
-      "status": "LOCAL_DISCOVERY_DRAFTS_VERIFIED",
-      "next": "Stay on sales and implement payment_and_intake_handoff. Inspect the existing agreement/payment/intake contracts, then add local versioned readiness bound to a specific proposal snapshot/hash, with separate agreement, observed-payment and completed-intake evidence. Preparation, typed claims, fixture receipts and quoted value must not satisfy live gates. Do not charge, send, start watchers/farm services or alter external accounts.",
-      "change": "Versioned operator discovery/proposed scope and immutable internal proposal drafts are connected to opportunities; stale data, lost receipts and current-state copy checks are handled.",
-      "commercial_evidence": "UNVERIFIED: preparation and operator-recorded notes/drafts are not independently verified demand, discovery, approved scope, agreement, payment or sale."
+      "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+      "next": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope.",
+      "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
+      "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery."
     },
     "onboarding_delivery_support": {
-      "status": "PREPARATION_ONLY",
+      "status": "READY_FOR_INDEPENDENT_LOCAL_PREPARATION",
       "evidence": "business_setup/client_operations/",
-      "client_acceptance_and_measured_outcomes": "UNVERIFIED"
+      "client_acceptance_and_measured_outcomes": "UNVERIFIED",
+      "next": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope."
     }
+  },
+  "next_workflow": {
+    "id": "onboarding",
+    "title": "Reusable website and AI client-delivery preparation",
+    "status": "READY_INDEPENDENT",
+    "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
+    "next_action": "Activate only onboarding. Inspect the existing intake/kickoff/acceptance/support artifacts and the implemented proposal/readiness contracts. Build a durable draft delivery-project handoff linked to the exact scope/readiness revision, with named client/agency owners, deliverable acceptance and training/support requirements. Keep the project DRAFT/BLOCKED and reject live start while agreement/payment/intake/access and applicable authorization remain unverified; do not build or publish a customer-specific site outside agreed scope."
   }
 }

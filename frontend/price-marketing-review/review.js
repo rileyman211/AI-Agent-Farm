@@ -7,6 +7,7 @@
   let token = '', records = [], selected = null, needsReload = false, saving = false, loadingDetail = false, detailRequest = 0;
   let control = null, controlNeedsReload = false, recoveryRun = null;
   let salesRecord = null, salesEnquiryId = null, salesNeedsReload = false;
+  let readinessPanel = null;
   let discoveryBundle = null, discoveryEnquiryId = null, discoveryNeedsReload = false, discoveryDirty = false, viewedDraft = null, draftRequest = 0;
   const discoveryTextFields = ['problem','current_process','strengths','desired_outcome','baseline','systems_permissions','decision_budget_timing','unknowns','support_handoff'];
   const discoveryListFields = ['deliverables','exclusions','acceptance','client_inputs'];
@@ -45,6 +46,7 @@
     $('prepare-proposal').disabled = blocked || discoveryDirty || !savedDiscovery || !salesRecord.source_ready || salesRecord.stage !== 'DISCOVERY_TO_ARRANGE' || savedDiscovery.opportunity_version !== salesRecord.version || savedDiscovery.source_enquiry_version !== selected.version;
     $('copy-proposal').disabled = !viewedDraft || viewedDraft.stale || saving || loadingDetail;
     $('proposal-history').disabled = saving || loadingDetail || !discoveryBundle?.draft_history.length;
+    readinessPanel?.sync();
   }
   function recoveryChoice() { const retry = $('recovery-decision').value === 'AUTHORIZE_RETRY'; $('recovery-attestation-label').hidden = !retry; $('recovery-attestation').required = retry; }
   async function loadControl(keepDraft = false) {
@@ -118,6 +120,7 @@
       return item;
     }));
     renderDiscovery(data, keepDraft);
+    readinessPanel?.render(data, keepDraft);
   }
   function evidenceChoice() {
     const recorded = $('disc-evidence_kind').value === 'OPERATOR_NOTES';
@@ -361,6 +364,10 @@
     } catch (error) { if (!error.status || error.status === 409 || error.status >= 500) { needsReload = true; notice('Recovery could not be confirmed. Reload the latest record before trying again. Your note is preserved.', true); } else notice(error.message, true); }
     finally { saving = false; busy(); }
   });
+  readinessPanel = window.PriceReadiness({request,notice,
+    getContext:()=>({record:selected,opportunity:salesRecord,busy:saving||loadingDetail,requireReload:needsReload||salesNeedsReload||discoveryNeedsReload}),
+    setSaving:value=>{saving=value;busy();},
+    refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});
   busy();
   if (!token) notice('Open the private session link printed by the local launcher to load your review queue.', true);
   else Promise.all([loadControl(), loadQueue(true)]).catch(error => notice(error.message, true));
