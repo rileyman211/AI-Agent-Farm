@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "updated_date": "2026-10-24",
+  "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
+  "authority": {
+    "source": "User requested an hourly prompt in this chat, with one agent on one connected workflow at a time.",
+    "scope": "Complete the full business transition one active connected workflow at a time. The enquiry workflow is the first implementation. This request supersedes the prior no-hourly preference for this task only.",
+    "scheduler_status": "CREATED_ENABLED",
+    "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
+    "automation_title": "Build AI Solutions Business",
+    "automation_timezone": "America/New_York",
+    "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
+    "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
+    "execution_note": "This implementation was executed in the current chat. Scheduler enablement or a schedule alone does not establish a separate recorded automation run."
+  },
+  "execution_policy": {
+    "maximum_active_workflows": 1,
+    "dependent_workflows_require_current_workflow_pass": true,
+    "independent_workflow_may_proceed_when_current_is_externally_blocked": true,
+    "blocked_work_must_not_be_marked_complete": true,
+    "external_blockers_remain_open": true,
+    "continue_independent_work_within_current_workflow": true,
+    "no_external_send_or_financial_action_authorized_by_checkpoint": true
+  },
+  "current_workflow": {
+    "id": "enquiry_to_owner_review",
+    "title": "Connected enquiry intake to persistent owner review",
+    "status": "IN_PROGRESS",
+    "goal": "Validate and deduplicate an incoming enquiry, save a durable record, prepare a grounded AI-assisted result, and place it in a persistent human review queue with visible failure handling.",
+    "milestones": [
+      {
+        "id": "durable_intake",
+        "status": "LOCAL_VERIFIED",
+        "acceptance": "A valid enquiry creates one durable record; duplicate delivery creates no duplicate record or work; records survive restart.",
+        "evidence": [
+          "business_setup/verification/enquiry-workflow-local.json",
+          "tests/test_price_marketing_enquiries.py"
+        ]
+      },
+      {
+        "id": "model_assisted_processing",
+        "status": "NOT_STARTED",
+        "acceptance": "A bounded model interface extracts or summarizes enquiry details and prepares drafts grounded in approved facts. Fake-provider tests remain explicitly simulated until separately verified with a real permitted provider. Unsupported or uncertain output is held for review."
+      },
+      {
+        "id": "persistent_owner_review",
+        "status": "IN_PROGRESS",
+        "acceptance": "A usable persistent queue or UI shows the original enquiry, proposed result, review state and accountable owner. Reviewing an item does not send a message.",
+        "verified_now": "Persistent CLI queue, owner, original request, versioned decisions and audit history; model proposals and browser UI remain open."
+      },
+      {
+        "id": "recovery_and_fallback",
+        "status": "IN_PROGRESS",
+        "acceptance": "Timeouts, malformed input and destination failure are visible; retries are bounded and deduplicated; restart recovery, pause controls and a manual fallback are documented and verified.",
+        "verified_now": "Atomic record/audit rollback, restart persistence and bounded database contention; provider recovery and operational pause/manual fallback remain open."
+      },
+      {
+        "id": "local_integrated_acceptance",
+        "status": "IN_PROGRESS",
+        "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance."
+      },
+      {
+        "id": "live_connector_acceptance",
+        "status": "BLOCKED",
+        "acceptance": "The selected real enquiry source and destination, permitted provider and account access are verified; agreed acceptance cases pass with actual connector receipts and authorized data. Local simulation cannot satisfy this gate."
+      }
+    ],
+    "evidence": [
+      {
+        "path": "business_setup/client_operations/demo.py",
+        "establishes": "Existing deterministic synthetic-only offline demonstration; no live client connector or model integration."
+      },
+      {
+        "path": "business_setup/website/app.js",
+        "establishes": "Existing browser demonstration uses prewritten scenarios; enquiry flow prepares an email draft."
+      },
+      {
+        "path": "business_setup/commercial/positioning-and-offer.md",
+        "establishes": "Proposed bounded pilot and acceptance scenarios; live service and customer validation remain open."
+      },
+      {
+        "path": "engine/price_marketing_enquiries.py",
+        "establishes": "Actual local durable intake and versioned owner-review implementation; no model or network calls."
+      },
+      {
+        "path": "tools/price_marketing_enquiries.py",
+        "establishes": "Runnable one-action CLI: ingest, queue, show and review."
+      },
+      {
+        "path": "business_setup/client_operations/connected-enquiries.md",
+        "establishes": "Working local try-it instructions, input/review contract and remaining acceptance boundaries."
+      },
+      {
+        "path": "business_setup/verification/enquiry-workflow-local.json",
+        "establishes": "Recorded 13-test local synthetic acceptance and source hashes."
+      }
+    ],
+    "blockers": [
+      {
+        "id": "real_system_selection",
+        "status": "OPEN",
+        "detail": "The actual enquiry source, destination, permitted account access and real provider have not been selected and verified for this workflow.",
+        "blocks": [
+          "live_connector_acceptance"
+        ]
+      },
+      {
+        "id": "live_business_evidence",
+        "status": "OPEN",
+        "detail": "No deployment, paid AI engagement, client acceptance or customer outcome has been verified by this setup.",
+        "blocks": [
+          "live_business_completion"
+        ]
+      }
+    ],
+    "next_action": "Add a bounded model/provider interface that reads the persisted original enquiry, stores an attributed extraction or grounded draft, holds uncertain output, and keeps fixture evidence separate from a real permitted model run. Preserve versioned owner review and the no-send boundary."
+  },
+  "queued_stages": [
+    {
+      "id": "website_capture",
+      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+    },
+    {
+      "id": "sales",
+      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+    },
+    {
+      "id": "onboarding",
+      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+    },
+    {
+      "id": "support",
+      "status": "QUEUED_AFTER_CURRENT_WORKFLOW_PASS"
+    }
+  ],
+  "active_session": {
+    "owner": "price-ai-enquiry-local-20261024",
+    "status": "COMPLETED",
+    "started_at_utc": "2026-10-24T07:36:00.040337+00:00",
+    "lease_expires_at_utc": "2026-10-24T08:21:00.040337+00:00",
+    "owned_paths": [
+      "engine/price_marketing_enquiries.py",
+      "tools/price_marketing_enquiries.py",
+      "tests/test_price_marketing_enquiries.py",
+      "business_setup/client_operations/connected-enquiries.md",
+      "business_setup/client_operations/connected-enquiry-sample.json",
+      "business_setup/verification/enquiry-workflow-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "scope": "One active enquiry-to-owner-review workflow; no farm launch, external connector calls or customer sends.",
+    "completed_at_utc": "2026-10-24T07:41:02.525531+00:00"
+  },
+  "last_execution": {
+    "completed_at_utc": "2026-10-24T07:41:02.525531+00:00",
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "status": "LOCAL_IMPLEMENTATION_VERIFIED",
+    "changed_files": [
+      "engine/price_marketing_enquiries.py",
+      "tools/price_marketing_enquiries.py",
+      "tests/test_price_marketing_enquiries.py",
+      "business_setup/client_operations/connected-enquiries.md",
+      "business_setup/client_operations/connected-enquiry-sample.json",
+      "business_setup/verification/enquiry-workflow-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "tests_passed": 13,
+    "verification_report": "business_setup/verification/enquiry-workflow-local.json",
+    "milestone": "durable_intake LOCAL_VERIFIED; persistent owner review CLI implemented",
+    "next_action": "Add a bounded model/provider interface that reads the persisted original enquiry, stores an attributed extraction or grounded draft, holds uncertain output, and keeps fixture evidence separate from a real permitted model run. Preserve versioned owner review and the no-send boundary.",
+    "live_business_gates": "NOT_VERIFIED",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
+  },
+  "source_control": {
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "baseline_commit": "af0460c27e2872d48a68b50d95bdca40568c911e",
+    "remote_main_inspected": "a94a8da9e95b8cf2963ffdc56046630e95923f06",
+    "review_status": "DRAFT_PR_OPEN",
+    "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
+    "pull_request_number": 61,
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
+  }
+}
