@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution implemented and verified local service pages and enquiry handoff using fictional inputs. No real inference, publication, customer action or separate scheduler execution is established."
+    "execution_note": "This execution implemented and verified local opportunity handoff with fictional records and simulated fault/provider fixtures. No live buyer/model/financial/customer action or separate scheduler execution is established."
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -23,90 +23,60 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "website_capture",
-    "title": "AI Solutions website to durable owner review",
-    "status": "BLOCKED",
-    "goal": "Transform the existing local Price Marketing website toward AI/website service offers and replace the email-draft-only enquiry handoff with tested capture into the durable owner-review pipeline. Preserve live publication and model/client acceptance as separate gates.",
+    "id": "sales",
+    "title": "Owner-reviewed enquiry to accountable sales next action",
+    "status": "IN_PROGRESS",
+    "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
     "milestones": [
       {
-        "id": "positioning_and_capture",
+        "id": "opportunity_handoff",
         "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "AI workflow and client website offers lead the existing local site; validated form submissions persist once in the existing owner queue, with truthful receipt, consent, failure and restart behavior.",
-        "verified_now": "12 website HTTP/database tests, 13 owner-review regression tests and 10 local browser checks passed. No live model, CRM, deployment or customer action.",
+        "acceptance": "An explicit owner action on a current READY_FOR_DISCOVERY enquiry creates one durable linked opportunity with owner, due date and next action; replay/restart/concurrency preserve one record and audit history. Holds and stale review prevent unsafe advancement.",
+        "verified_now": "14 core and 19 HTTP/review tests plus 9 sales and 11 owner-review browser checks passed. Fictional local records only; no real buyer interaction, provider inference, payment or sale.",
         "evidence": [
-          "business_setup/verification/website-capture-local.json",
-          "tests/test_price_marketing_website.py",
-          "tests/price_marketing_website_browser.py"
+          "business_setup/verification/sales-handoff-local.json",
+          "engine/price_marketing_opportunities.py",
+          "tests/test_price_marketing_opportunities.py",
+          "tests/price_marketing_opportunities_browser.py"
         ]
       },
       {
-        "id": "service_detail_and_launch_readiness",
-        "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization.",
-        "verified_now": "Two service pages and the service-to-enquiry-to-owner-disposition route passed 14 Python tests and 18 browser checks using fictional inputs. Publication route map prepared; selected-environment implementation/live acceptance remains blocked.",
-        "evidence": [
-          "business_setup/verification/website-services-local.json",
-          "business_setup/website/websites.html",
-          "business_setup/website/ai-workflows.html",
-          "business_setup/website/README.md",
-          "tests/price_marketing_service_pages_browser.py"
-        ]
+        "id": "discovery_and_proposal_evidence",
+        "status": "PENDING",
+        "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts."
       },
       {
-        "id": "public_live_acceptance",
+        "id": "payment_and_intake_handoff",
+        "status": "PENDING",
+        "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value."
+      },
+      {
+        "id": "commercial_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Selected deployment destination, persistence, spam controls, account access and actual public enquiry delivery are verified separately."
+        "acceptance": "Actual permitted buyer interaction, agreed scope/price, applicable agreement and observed payment/intake evidence are verified separately."
       }
     ],
     "blockers": [
       {
-        "id": "public_destination",
+        "id": "real_commercial_evidence",
         "status": "OPEN",
-        "detail": "Riley must identify the intended public site/domain and ownership/access must be verified; public deployment requires applicable specific authorization.",
+        "detail": "No verified AI buyer discovery, approved AI price, signed scope, observed payment or client acceptance is supplied. Outgoing contact and financial actions remain unauthorized.",
         "blocks": [
-          "public_live_acceptance"
-        ]
-      },
-      {
-        "id": "production_capture_controls",
-        "status": "OPEN",
-        "detail": "Implement and verify selected-environment HTTPS intake, durable hosted storage/backups, production owner authentication, public abuse controls and reviewed retention/deletion. The loopback preview cannot substitute.",
-        "blocks": [
-          "public_live_acceptance"
-        ]
-      },
-      {
-        "id": "live_destination_handoff",
-        "status": "OPEN",
-        "detail": "Select and verify the real destination/CRM account, permitted fields/actions and named owner; test actual public enquiry receipts, duplicate/outage recovery and review handoff.",
-        "blocks": [
-          "public_live_acceptance"
-        ]
-      },
-      {
-        "id": "public_content_offer_readiness",
-        "status": "OPEN",
-        "detail": "Confirm owner-approved content, contact/privacy details and current marketing offer/checkout/fulfilment readiness before publication.",
-        "blocks": [
-          "public_live_acceptance"
+          "commercial_acceptance"
         ]
       }
     ],
-    "next_action": "Keep public launch BLOCKED pending the named destination/account/production acceptance gates. All current local website milestones are verified; proceed with one independent sales workflow next.",
+    "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
     "evidence": [
-      "business_setup/verification/website-capture-local.json",
-      "business_setup/website/README.md",
-      "engine/price_marketing_website.py",
-      "business_setup/verification/website-services-local.json"
+      "business_setup/verification/sales-handoff-local.json",
+      "business_setup/client_operations/connected-sales.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
-      "python_tests_this_execution": 14,
-      "browser_checks_this_execution": 18,
-      "report": "business_setup/verification/website-services-local.json",
-      "prior_capture_report": "business_setup/verification/website-capture-local.json"
-    },
-    "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+      "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
+      "python_tests_this_execution": 33,
+      "browser_checks_this_execution": 20,
+      "report": "business_setup/verification/sales-handoff-local.json"
+    }
   },
   "queued_stages": [
     {
@@ -116,7 +86,7 @@
     },
     {
       "id": "sales",
-      "status": "READY_INDEPENDENT",
+      "status": "ACTIVE",
       "dependency_note": "Existing local owner-review records and dispositions are verified. Local sales-record implementation can proceed while website/provider/live-client gates remain open."
     },
     {
@@ -129,43 +99,46 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-service-pages-20261024",
+    "owner": "price-ai-sales-handoff-20261024",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T17:27:14.205689+00:00",
-    "lease_expires_at_utc": "2026-10-24T18:17:14.205689+00:00",
+    "started_at_utc": "2026-10-24T18:29:45.580124+00:00",
+    "lease_expires_at_utc": "2026-10-24T19:24:45.580124+00:00",
     "owned_paths": [
-      "business_setup/website/",
-      "engine/price_marketing_website.py",
-      "tests/test_price_marketing_website.py",
-      "tests/price_marketing_service_pages_browser.py",
-      "business_setup/verification/website-services-local.json",
+      "engine/price_marketing_opportunities.py",
+      "engine/price_marketing_review.py",
+      "frontend/price-marketing-review/",
+      "tests/test_price_marketing_opportunities.py",
+      "tests/test_price_marketing_review.py",
+      "tests/price_marketing_opportunities_browser.py",
+      "business_setup/client_operations/connected-sales.md",
+      "business_setup/verification/sales-handoff-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "scope": "One website_capture workflow: service detail, explicit enquiry handoff, local QA and publication handoff.",
-    "completed_at_utc": "2026-10-24T17:34:15.667883+00:00"
+    "scope": "One connected sales workflow: local accountable opportunity creation and next-action management.",
+    "completed_at_utc": "2026-10-24T18:40:41.400518+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T17:34:15.667883+00:00",
+    "completed_at_utc": "2026-10-24T18:40:41.400518+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_SERVICE_JOURNEY_VERIFIED_PUBLIC_ACCEPTANCE_BLOCKED",
+    "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
     "changed_files": [
-      "engine/price_marketing_website.py",
-      "business_setup/website/index.html",
-      "business_setup/website/websites.html",
-      "business_setup/website/ai-workflows.html",
-      "business_setup/website/app.js",
-      "business_setup/website/styles.css",
-      "business_setup/website/README.md",
-      "tests/test_price_marketing_website.py",
-      "tests/price_marketing_service_pages_browser.py",
-      "business_setup/verification/website-services-local.json",
+      "engine/price_marketing_opportunities.py",
+      "engine/price_marketing_review.py",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "frontend/price-marketing-review/review.js",
+      "tests/test_price_marketing_opportunities.py",
+      "tests/test_price_marketing_review.py",
+      "tests/price_marketing_opportunities_browser.py",
+      "business_setup/client_operations/connected-sales.md",
+      "business_setup/verification/sales-handoff-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 14,
-    "browser_checks_passed": 18,
-    "verification_report": "business_setup/verification/website-services-local.json",
-    "milestone": "website_capture / service_detail_and_launch_readiness LOCAL_BROWSER_VERIFIED",
-    "next_action": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing.",
+    "tests_passed": 33,
+    "browser_checks_passed": 20,
+    "verification_report": "business_setup/verification/sales-handoff-local.json",
+    "milestone": "sales / opportunity_handoff LOCAL_BROWSER_VERIFIED",
+    "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
@@ -177,7 +150,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "b196f83ff08c6b262abba7886431cae24930416d"
+    "last_verified_parent_commit": "40094c4e253fded81d71c220f5975a2c0ed1294f"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -422,6 +395,62 @@
         "prior_capture_report": "business_setup/verification/website-capture-local.json"
       },
       "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+    },
+    "sales": {
+      "id": "sales",
+      "title": "Owner-reviewed enquiry to accountable sales next action",
+      "status": "IN_PROGRESS",
+      "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
+      "milestones": [
+        {
+          "id": "opportunity_handoff",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "An explicit owner action on a current READY_FOR_DISCOVERY enquiry creates one durable linked opportunity with owner, due date and next action; replay/restart/concurrency preserve one record and audit history. Holds and stale review prevent unsafe advancement.",
+          "verified_now": "14 core and 19 HTTP/review tests plus 9 sales and 11 owner-review browser checks passed. Fictional local records only; no real buyer interaction, provider inference, payment or sale.",
+          "evidence": [
+            "business_setup/verification/sales-handoff-local.json",
+            "engine/price_marketing_opportunities.py",
+            "tests/test_price_marketing_opportunities.py",
+            "tests/price_marketing_opportunities_browser.py"
+          ]
+        },
+        {
+          "id": "discovery_and_proposal_evidence",
+          "status": "PENDING",
+          "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts."
+        },
+        {
+          "id": "payment_and_intake_handoff",
+          "status": "PENDING",
+          "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value."
+        },
+        {
+          "id": "commercial_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual permitted buyer interaction, agreed scope/price, applicable agreement and observed payment/intake evidence are verified separately."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_commercial_evidence",
+          "status": "OPEN",
+          "detail": "No verified AI buyer discovery, approved AI price, signed scope, observed payment or client acceptance is supplied. Outgoing contact and financial actions remain unauthorized.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
+      "evidence": [
+        "business_setup/verification/sales-handoff-local.json",
+        "business_setup/client_operations/connected-sales.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
+        "python_tests_this_execution": 33,
+        "browser_checks_this_execution": 20,
+        "report": "business_setup/verification/sales-handoff-local.json"
+      }
     }
   },
   "business_transition": {
@@ -444,19 +473,15 @@
       "buyer_demand": "UNVERIFIED"
     },
     "sales": {
-      "status": "PREPARATION_ONLY",
-      "next": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing."
+      "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
+      "next": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing.",
+      "change": "Explicit reviewed-enquiry handoff, persistent opportunities, owners, due dates, holds, closure and audit are implemented in the private owner UI.",
+      "commercial_evidence": "UNVERIFIED: source tests and synthetic opportunities are not buyer demand, discovery attendance, agreement or sale."
     },
     "onboarding_delivery_support": {
       "status": "PREPARATION_ONLY",
       "evidence": "business_setup/client_operations/",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED"
     }
-  },
-  "next_workflow": {
-    "id": "sales",
-    "status": "READY_INDEPENDENT",
-    "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
-    "next_action": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing."
   }
 }

@@ -6,6 +6,8 @@
   const date = value => value ? new Date(value).toLocaleString('en-US', {timeZone:'America/New_York', timeZoneName:'short'}) : 'Not recorded';
   let token = '', records = [], selected = null, needsReload = false, saving = false, loadingDetail = false, detailRequest = 0;
   let control = null, controlNeedsReload = false, recoveryRun = null;
+  let salesRecord = null, salesEnquiryId = null, salesNeedsReload = false;
+  Object.assign(labels, {DISCOVERY_TO_ARRANGE:'Discovery to arrange', ON_HOLD:'On hold', CLOSED_NO_FIT:'Closed · not proceeding'});
   try {
     const supplied = new URLSearchParams(window.location.hash.slice(1)).get('session');
     token = supplied || sessionStorage.getItem('price-review-session') || '';
@@ -14,9 +16,14 @@
   } catch (_) { token = new URLSearchParams(window.location.hash.slice(1)).get('session') || ''; }
 
   function notice(message, error = false) { $('notice').textContent = message; $('notice').dataset.tone = error ? 'error' : 'ok'; $('notice').hidden = !message; }
+  function salesNotice(message, error = false) { $('sales-notice').textContent = message; $('sales-notice').dataset.tone = error ? 'error' : 'ok'; $('sales-notice').hidden = !message; notice(message, error); }
   function node(tag, text, className) { const element = document.createElement(tag); if (text !== undefined) element.textContent = text; if (className) element.className = className; return element; }
   function pill(element, value) { element.textContent = friendly(value); element.dataset.tone = ['FAILED','UNCERTAIN','HELD_FOR_REVIEW','NEEDS_INFORMATION'].includes(value) ? 'warn' : ['NOT_RUN','CLOSED','STALE','LOCAL_UNVERIFIED'].includes(value) ? 'neutral' : 'ok'; }
-  function busy() { $('save').disabled = !selected || saving || loadingDetail || needsReload; $('reload-record').hidden = !needsReload; $('processing-save').disabled = !control || saving || controlNeedsReload; $('reload-processing').hidden = !controlNeedsReload; $('recovery-save').disabled = !recoveryRun || saving || loadingDetail || needsReload; }
+  function busy() { $('save').disabled = !selected || saving || loadingDetail || needsReload; $('reload-record').hidden = !needsReload; $('processing-save').disabled = !control || saving || controlNeedsReload; $('reload-processing').hidden = !controlNeedsReload; $('recovery-save').disabled = !recoveryRun || saving || loadingDetail || needsReload;
+    $('sales-save').disabled = !selected || saving || loadingDetail || needsReload || salesNeedsReload;
+    $('opportunity-fields').disabled = saving || loadingDetail || needsReload || salesNeedsReload;
+    $('reload-opportunity').hidden = !salesNeedsReload;
+  }
   function recoveryChoice() { const retry = $('recovery-decision').value === 'AUTHORIZE_RETRY'; $('recovery-attestation-label').hidden = !retry; $('recovery-attestation').required = retry; }
   async function loadControl(keepDraft = false) {
     const data = await request('/api/processing'); control = data.control; controlNeedsReload = false;
@@ -46,6 +53,48 @@
       $('queue-list').append(button);
     });
     if (!shown.length) $('queue-list').append(node('p', query ? 'No enquiries match your search.' : 'No enquiries in this view yet.', 'muted'));
+  }
+  async function loadSalesBoard() {
+    const data = await request('/api/opportunities?include_closed=' + $('opportunity-include-closed').checked);
+    $('opportunity-count').textContent = data.records.length + ' shown · up to 500 local opportunities';
+    $('opportunity-list').replaceChildren(...data.records.map(record => {
+      const button = node('button', undefined, 'opportunity-item'); button.type = 'button';
+      button.dataset.held = String(!record.source_ready || record.stage === 'ON_HOLD');
+      button.append(node('strong', record.source_enquiry.business_name), node('span', 'Opportunity ' + record.id + ' · ' + friendly(record.stage)),
+        node('span', record.next_action), node('span', record.owner + ' · due ' + record.next_action_due_date + (record.overdue ? ' · overdue' : '')),
+        node('span', friendly(record.source_enquiry.data_kind) + (!record.source_ready ? ' · source needs review' : ''), 'muted'));
+      button.addEventListener('click', async () => {
+        if (saving || loadingDetail) return;
+        try { await loadDetail(record.enquiry_id); $('opportunity-card').scrollIntoView({block:'start'}); }
+        catch (error) { notice(error.message, true); }
+      });
+      return button;
+    }));
+    if (!data.records.length) $('opportunity-list').append(node('p', 'No opportunities in this view. Review an enquiry first, then explicitly create its next action.', 'muted'));
+  }
+  function renderSales(data, keepDraft) {
+    const preserve = keepDraft && salesEnquiryId === selected.id;
+    salesRecord = data.opportunity || null; salesEnquiryId = selected.id; salesNeedsReload = false;
+    if (!keepDraft) { $('sales-notice').textContent = ''; $('sales-notice').hidden = true; }
+    const eligible = selected.status === 'READY_FOR_DISCOVERY' && selected.route === 'STANDARD_REVIEW' && !selected.review_issues.length && selected.enquiry.contact_permission && !selected.enquiry.sensitive_data;
+    $('opportunity-title').textContent = salesRecord ? 'Opportunity ' + salesRecord.id + ' · ' + friendly(salesRecord.stage) : 'Create an accountable next action.';
+    $('opportunity-summary').textContent = salesRecord ? 'Current owner: ' + salesRecord.owner + '. Due ' + salesRecord.next_action_due_date + ' (America/New_York). Version ' + salesRecord.version + '. Current action: ' + salesRecord.next_action : 'No opportunity is linked. Creating one is a separate owner decision after review.';
+    $('opportunity-gate').textContent = eligible ? 'The source is ready for this internal handoff. A conversation is not recorded by this action.' : salesRecord ? 'The source currently needs review. Hold or close this opportunity before arranging contact.' : 'Requires a current Ready for discovery review, complete details and follow-up permission. Sensitive enquiries stay held.';
+    $('opportunity-form').hidden = !salesRecord && !eligible;
+    $('sales-stage-field').hidden = !salesRecord;
+    $('sales-save').textContent = salesRecord ? 'Save next action' : 'Create opportunity';
+    if (!preserve) {
+      $('sales-owner').value = salesRecord?.owner || selected.owner;
+      $('sales-action').value = salesRecord?.next_action || '';
+      $('sales-due').value = salesRecord?.next_action_due_date || '';
+      $('sales-stage').value = salesRecord?.stage || 'DISCOVERY_TO_ARRANGE';
+      $('sales-note').value = '';
+    }
+    $('opportunity-history').replaceChildren(...(data.opportunity_history || []).map(event => {
+      const item = node('li'); item.append(node('strong', friendly(event.event)), node('small', date(event.created_at) + ' · ' + event.actor),
+        node('p', event.detail.note || ''), node('p', event.detail.next_action + ' · due ' + event.detail.next_action_due_date));
+      return item;
+    }));
   }
   function renderDetail(data, keepDraft = false) {
     selected = data.record; needsReload = false;
@@ -93,6 +142,7 @@
       if (event.detail.to) item.append(node('p', 'Next step: ' + friendly(event.detail.to), 'muted'));
       return item;
     }));
+    renderSales(data, keepDraft);
     renderQueue(); busy();
   }
   async function loadDetail(id, keepDraft = false) {
@@ -103,7 +153,33 @@
   async function loadQueue(selectFirst = false) {
     const data = await request('/api/enquiries?include_closed=' + $('include-closed').checked); records = data.records; renderQueue();
     if (selectFirst && !selected && records.length) await loadDetail(records[0].id);
+    await loadSalesBoard();
   }
+  $('opportunity-include-closed').addEventListener('change', () => loadSalesBoard().catch(error => notice(error.message, true)));
+  $('reload-opportunity').addEventListener('click', async () => {
+    try { await loadDetail(selected.id, true); await loadSalesBoard(); salesNotice('Latest opportunity and source loaded. Your unsaved next-action fields are preserved; compare them before saving.'); }
+    catch (error) { salesNotice(error.message, true); }
+  });
+  $('opportunity-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!selected || saving || loadingDetail || needsReload || salesNeedsReload || !$('opportunity-form').reportValidity()) return;
+    const enquiryId = selected.id;
+    const body = {expected_enquiry_version:selected.version, owner:$('sales-owner').value.trim(), next_action:$('sales-action').value.trim(),
+      next_action_due_date:$('sales-due').value, note:$('sales-note').value.trim()};
+    const path = salesRecord ? '/api/opportunities/' + salesRecord.id + '/update' : '/api/enquiries/' + enquiryId + '/opportunity';
+    if (salesRecord) Object.assign(body, {expected_version:salesRecord.version, stage:$('sales-stage').value});
+    saving = true; busy(); salesNotice('Saving this internal next action. Please wait for confirmation.');
+    try {
+      const result = await request(path, body);
+      if (result.saved !== true || !result.opportunity || result.opportunity.enquiry_id !== enquiryId) throw new Error('Opportunity save could not be confirmed.');
+      await loadDetail(enquiryId); await loadQueue(); salesNotice('Opportunity saved locally. No conversation, message, payment or sale was recorded.');
+    } catch (error) {
+      if (!error.status || error.status === 409 || error.status >= 500) {
+        salesNeedsReload = true;
+        salesNotice('Opportunity save could not be confirmed, or its source changed. Reload the opportunity and source before saving again. Your fields are preserved.', true);
+      } else salesNotice(error.message, true);
+    } finally { saving = false; busy(); }
+  });
   $('search').addEventListener('input', renderQueue);
   $('include-closed').addEventListener('change', () => loadQueue().catch(error => notice(error.message, true)));
   $('refresh').addEventListener('click', async () => {

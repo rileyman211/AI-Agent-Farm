@@ -5,10 +5,13 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import sqlite3
 
 from engine.price_marketing_enquiries import EnquiryStore
 from engine.price_marketing_enquiry_model import EnquiryModelProcessor
 from engine.price_marketing_review import create_server
+from engine.price_marketing_opportunities import OpportunityStore
 from engine.providers import ProviderResult
 
 
@@ -188,6 +191,82 @@ class OwnerReviewTests(unittest.TestCase):
         self.assertEqual(self.request('POST','/api/processing',body=body,auth=False)[0],401)
         self.assertEqual(self.request('POST','/api/processing',body=body,headers={'Origin':'https://untrusted.example'})[0],403)
         self.assertFalse(EnquiryModelProcessor(self.store).processing_control()['paused'])
+
+    def opportunity(self, **changes):
+        value=dict(expected_enquiry_version=self.store.get(1)['version'],owner='Riley',
+                   next_action='Prepare discovery questions for owner review.',next_action_due_date='2026-10-26',
+                   note='Fictional local handoff; no buyer contact.')
+        value.update(changes);return value
+
+    def ready(self):
+        self.store.review(1,expected_version=1,disposition='READY_FOR_DISCOVERY',owner='Riley',note='Fictional source review.')
+
+    def test_opportunity_http_handoff_update_and_detail_are_persistent(self):
+        self.ready();values=self.opportunity()
+        status,_,raw=self.request('POST','/api/enquiries/1/opportunity',body=values)
+        self.assertEqual(status,200);result=json.loads(raw)
+        self.assertTrue(result['saved']);self.assertEqual(result['messages_sent'],0)
+        self.assertEqual(result['opportunity']['stage'],'DISCOVERY_TO_ARRANGE')
+        self.assertEqual(len(json.loads(self.request(path='/api/opportunities')[2])['records']),1)
+        detail=json.loads(self.request(path='/api/enquiries/1')[2])
+        self.assertEqual(detail['opportunity']['id'],1)
+        self.assertEqual(detail['opportunity_history'][0]['event'],'OPPORTUNITY_CREATED')
+        values.update(expected_version=1,stage='ON_HOLD',owner='Taylor')
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],200)
+        self.assertEqual(OpportunityStore(EnquiryStore(self.path)).get(1)['owner'],'Taylor')
+        self.assertEqual(len(json.loads(self.request(path='/api/opportunities/1')[2])['history']),2)
+
+    def test_opportunity_creation_replay_is_safe_and_conflicting_content_is_rejected(self):
+        self.ready();values=self.opportunity()
+        self.request('POST','/api/enquiries/1/opportunity',body=values)
+        replay=json.loads(self.request('POST','/api/enquiries/1/opportunity',body=values)[2])
+        self.assertTrue(replay['duplicate'])
+        values['owner']='Other owner'
+        self.assertEqual(self.request('POST','/api/enquiries/1/opportunity',body=values)[0],409)
+        self.assertEqual(len(OpportunityStore(self.store).history(1)),1)
+
+    def test_opportunity_routes_require_private_session_matching_origin_and_source_gate(self):
+        values=self.opportunity()
+        self.assertEqual(self.request(path='/api/opportunities',auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/enquiries/1/opportunity',body=values,auth=False)[0],401)
+        self.assertEqual(self.request('POST','/api/enquiries/1/opportunity',body=values,headers={'Origin':'https://untrusted.example'})[0],403)
+        self.assertEqual(self.request('POST','/api/enquiries/1/opportunity',body=values)[0],400)
+        self.assertEqual(json.loads(self.request(path='/api/opportunities')[2])['records'],[])
+
+    def test_opportunity_fields_cannot_record_sale_and_queue_filters_are_bounded(self):
+        self.ready()
+        values=self.opportunity(sale_verified=True)
+        self.assertEqual(self.request('POST','/api/enquiries/1/opportunity',body=values)[0],400)
+        values=self.opportunity();self.request('POST','/api/enquiries/1/opportunity',body=values)
+        values.update(expected_version=1,stage='PAID')
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],400)
+        values['stage']='CLOSED_NO_FIT'
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],200)
+        self.assertEqual(json.loads(self.request(path='/api/opportunities')[2])['records'],[])
+        self.assertEqual(len(json.loads(self.request(path='/api/opportunities?include_closed=true')[2])['records']),1)
+        self.assertEqual(self.request(path='/api/opportunities?include_closed=true&include_closed=false')[0],400)
+        self.assertEqual(self.request(path='/api/opportunities?limit=9999')[0],400)
+
+    def test_opportunity_stale_source_and_lost_acknowledgement_can_be_reconciled(self):
+        self.ready();values=self.opportunity()
+        self.request('POST','/api/enquiries/1/opportunity',body=values)
+        self.store.review(1,expected_version=2,disposition='CLOSED',owner='Riley',note='Source changed elsewhere.')
+        values.update(expected_version=1,stage='DISCOVERY_TO_ARRANGE')
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],409)
+        detail=json.loads(self.request(path='/api/opportunities/1')[2])
+        self.assertFalse(detail['opportunity']['source_ready'])
+        values.update(expected_enquiry_version=3,stage='ON_HOLD')
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],200)
+        self.assertEqual(self.request('POST','/api/opportunities/1/update',body=values)[0],409)
+        self.assertEqual(len(OpportunityStore(self.store).history(1)),2)
+
+    def test_opportunity_database_failure_is_visible_without_false_saved_receipt(self):
+        self.ready()
+        with patch.object(OpportunityStore,'create',side_effect=sqlite3.OperationalError('Private database detail')):
+            status,_,raw=self.request('POST','/api/enquiries/1/opportunity',body=self.opportunity())
+        self.assertEqual(status,503);self.assertNotIn(b'Private database detail',raw)
+        self.assertNotIn(b'"saved": true',raw)
+        self.assertEqual(OpportunityStore(self.store).queue(),[])
 
 
 if __name__ == "__main__":
