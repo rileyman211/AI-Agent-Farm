@@ -2,7 +2,8 @@
 
 This implementation saves an enquiry into a local SQLite database, places it in
 a persistent owner-review queue, and records a human decision with audit history.
-It runs once per command and exits. It does not start ULTRON or add a timer.
+Intake and processing commands run once and exit. The optional browser review
+server stays open until you stop it; it starts no ULTRON jobs or scheduled work.
 
 **Implemented:** durable intake, event deduplication, missing-detail/permission
 flags, named owner, review dispositions, stale-review protection and audit history.
@@ -10,9 +11,9 @@ Explicit model processing now saves attributed, source-checked extraction propos
 into the same owner-review record. Model processing is never triggered by intake
 or by reading the queue.
 
-**Still open:** real-model quality/access acceptance, browser review UI, source/destination
+**Still open:** real-model quality/access acceptance, source/destination
 adapters, live account/provider acceptance, operational pause/recovery controls,
-deployment and real client acceptance. The CLI is the first review interface.
+deployment and real client acceptance. Both CLI and local browser review are available.
 No customer message can be sent by this module, including after a review decision.
 
 ## Try the complete local path
@@ -65,6 +66,44 @@ local workspace, not a deployed, authenticated or multi-client CRM.
   SQLite contention waits at most five seconds per connection; there is no retry
   loop or automatic external action.
 
+## Open the browser owner-review workspace
+
+From the complete source checkout, use the same database you used for intake:
+
+```text
+python tools/price_marketing_review.py --db data/price_marketing_enquiries_demo.sqlite3
+```
+
+The launcher opens a private local session at `127.0.0.1:8877`. Keep the terminal
+open while using it; press Ctrl+C to stop it. If a browser does not open, use
+`--no-browser` and open the private session link printed in that terminal. Keep
+that link private. A new server session gets a new token. Another computer's
+loopback URL will not open this workspace on your PC.
+
+Without `--db`, the launcher uses `data/price_marketing_enquiries.sqlite3`, matching
+the intake CLI's default. A new database starts empty; the UI does not invent
+customers or automatically insert demo records. Add the fictional sample using
+the earlier intake command if you want a synthetic local demonstration.
+
+The screen provides:
+
+- A searchable queue, with an option to include closed enquiries.
+- Original request, contact details, intake issues and contact-permission flags.
+- Saved source excerpts, model status, run attribution and explicit simulation labels.
+- Owner, next step and decision note, saved with version checks and audit history.
+- A reload path after a conflicting or unconfirmed save. Unsaved notes are preserved;
+  an uncertain save is never retried automatically.
+
+Choose a record, review its context, enter a next-action note, and select **Save
+decision**. This updates the local database. It does not send, process a model,
+change a payment, or establish customer acceptance. A browser save has the same
+meaning and protections as the CLI `review` action.
+
+The server binds only to loopback, uses a per-session API token, requires a matching
+origin for writes, and serves only its three UI assets. Browser data is rendered as
+text. This is a local operator tool, not a publicly deployed or multiuser client
+portal. The older desktop-preview ZIP does not contain this new server.
+
 ## Explicit model processing
 
 The `process` action uses the existing local Ollama adapter at
@@ -116,6 +155,8 @@ is not a continuously monitored service.
 
 ```text
 python -m unittest discover -s tests -p "test_price_marketing_enquir*.py" -v
+python -m unittest discover -s tests -p test_price_marketing_review.py -v
+node --check frontend/price-marketing-review/review.js
 ```
 
 The tests use temporary SQLite files and fictional records. They cover restart,
@@ -127,7 +168,17 @@ failure, interrupted completion, stale results and recovery without redispatch.
 Passing them establishes local integration behavior, not real-model quality,
 live account access or deployment.
 
-Next: provide the owner with a browser interface showing the original request,
-model proposal, holds, run attribution/history and versioned review actions. Keep
-real-model evaluation, source/destination access and client sign-off as separate
-open gates.
+Optional browser acceptance, when Playwright and Chromium are already installed:
+
+```text
+python tests/price_marketing_review_browser.py
+```
+
+It uses fictional records and an explicitly simulated provider, opens a temporary
+loopback server, checks desktop/mobile interactions and stale/unconfirmed saves,
+captures screenshots under `review_artifacts/price-marketing-owner-review/`, and
+stops its server. It performs no real inference or customer communication.
+
+Next: add an explicit operational pause control and a documented, bounded manual
+resolution/retry path for failed or uncertain processing. Keep real-model evaluation,
+source/destination access and client sign-off as separate open gates.

@@ -1,0 +1,172 @@
+"""Local owner-review HTTP interface. No farm, model inference or sending."""
+from __future__ import annotations
+
+import json
+import re
+import secrets
+import socket
+import sqlite3
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from .httpauth import token_ok
+from .price_marketing_enquiries import EnquiryConflict, EnquiryError, EnquiryStore
+from .price_marketing_enquiry_model import EnquiryModelProcessor
+
+
+ASSETS = Path(__file__).resolve().parents[1] / "frontend/price-marketing-review"
+DEFAULT_PORT = 8877
+MAX_BODY = 16384
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+
+
+class ReviewServer(ThreadingHTTPServer):
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
+    if type(port) is not int or not 0 <= port <= 65535:
+        raise ValueError("port must be an integer between 0 and 65535")
+    assets = {}
+    for url, name, content_type in (
+        ("/", "index.html", "text/html; charset=utf-8"),
+        ("/review.js", "review.js", "text/javascript; charset=utf-8"),
+        ("/review.css", "review.css", "text/css; charset=utf-8"),
+    ):
+        path = ASSETS / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
+            raise ValueError("review UI assets are missing or invalid")
+        assets[url] = (path.read_bytes(), content_type)
+    store = EnquiryStore(db_path)
+    processor = EnquiryModelProcessor(store)
+    session_token = secrets.token_urlsafe(32)
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(5)
+
+        def log_message(self, *_args):
+            pass
+
+        def reply(self, status: int, content: bytes, content_type: str = "application/json; charset=utf-8"):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy", CSP)
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(content)
+
+        def json_reply(self, status: int, value: dict):
+            self.reply(status, json.dumps(value, ensure_ascii=False).encode("utf-8"))
+
+        def error(self, status: int, message: str):
+            self.json_reply(status, {"error": message})
+
+        def allowed(self, *, api: bool = False, mutation: bool = False) -> bool:
+            hosts = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+            host = self.headers.get("Host", "")
+            if len(self.headers.get_all("Host", [])) != 1 or host not in hosts:
+                self.error(403, "This review workspace accepts its local host only.")
+                return False
+            origin = self.headers.get("Origin")
+            if (origin is not None and origin != "http://" + host) or (mutation and origin is None):
+                self.error(403, "Open the local workspace before recording a decision.")
+                return False
+            if self.headers.get("Sec-Fetch-Site") == "cross-site":
+                self.error(403, "Cross-site access is unavailable.")
+                return False
+            if api:
+                presented = self.headers.get("X-Review-Token", "")
+                if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", presented) or not token_ok(presented, session_token):
+                    self.error(401, "Reopen the session link from the local launcher.")
+                    return False
+            return True
+
+        def do_GET(self):
+            if not self.allowed():
+                return
+            parsed = urlsplit(self.path)
+            if parsed.scheme or parsed.netloc:
+                return self.error(400, "Use a local workspace path.")
+            if parsed.path in assets and not parsed.query:
+                content, kind = assets[parsed.path]
+                return self.reply(200, content, kind)
+            if parsed.path == "/favicon.ico":
+                return self.reply(204, b"", "image/x-icon")
+            if parsed.path == "/health" and not parsed.query:
+                return self.json_reply(200, {"app": "price-marketing-owner-review", "loopback_only": True,
+                                            "model_inference_enabled": False, "sending_enabled": False})
+            if not parsed.path.startswith("/api/"):
+                return self.error(404, "Page not found.")
+            if not self.allowed(api=True):
+                return
+            try:
+                if parsed.path == "/api/enquiries":
+                    query = parse_qs(parsed.query, keep_blank_values=True)
+                    if set(query) - {"include_closed"} or query.get("include_closed", ["false"]) not in (["true"], ["false"]):
+                        return self.error(400, "Unsupported queue filter.")
+                    return self.json_reply(200, {"records": store.queue(include_closed=query.get("include_closed") == ["true"], limit=500), "limit": 500})
+                match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})", parsed.path)
+                if match and not parsed.query:
+                    enquiry_id = int(match[1])
+                    return self.json_reply(200, {"record": store.get(enquiry_id), "history": store.history(enquiry_id),
+                                                 "model_runs": processor.runs(enquiry_id)})
+                self.error(404, "Review endpoint not found.")
+            except EnquiryError as exc:
+                self.error(404, str(exc))
+            except sqlite3.Error:
+                self.error(503, "The local database is unavailable. Reload before continuing.")
+
+        def do_POST(self):
+            if not self.allowed(api=True, mutation=True):
+                return
+            parsed = urlsplit(self.path)
+            match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/review", parsed.path)
+            if not match or parsed.query or parsed.scheme or parsed.netloc:
+                return self.error(404, "Review endpoint not found.")
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip() != "application/json":
+                return self.error(415, "Review decisions require JSON.")
+            lengths = self.headers.get_all("Content-Length", [])
+            if len(lengths) != 1 or len(lengths[0]) > 7 or not re.fullmatch(r"[0-9]+", lengths[0]) or self.headers.get("Transfer-Encoding"):
+                return self.error(400, "A single content length is required.")
+            length = int(lengths[0])
+            if not 1 <= length <= MAX_BODY:
+                return self.error(413, "Review request is too large or empty.")
+            try:
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    return self.error(400, "Review request was incomplete.")
+                payload = json.loads(raw.decode("utf-8"))
+                if not isinstance(payload, dict) or set(payload) != {"expected_version", "disposition", "owner", "note"}:
+                    return self.error(400, "Review fields are missing or unsupported.")
+                record = store.review(int(match[1]), **payload)
+                self.json_reply(200, {"record": record, "saved": True, "messages_sent": 0})
+            except EnquiryConflict as exc:
+                self.error(409, str(exc))
+            except (EnquiryError, UnicodeError, ValueError, RecursionError):
+                self.error(400, "Review fields are invalid. Check the owner, note, decision and version.")
+            except (sqlite3.Error, OSError):
+                self.error(503, "Save could not be confirmed. Reload the record before trying again.")
+
+        def do_OPTIONS(self):
+            self.error(405, "Method unavailable.")
+
+        do_PUT = do_DELETE = do_PATCH = do_OPTIONS
+
+    server = ReviewServer(("127.0.0.1", port), Handler)
+    server.session_token = session_token
+    server.session_url = f"http://127.0.0.1:{server.server_port}/#session={session_token}"
+    return server

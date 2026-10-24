@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Enquiry review · Price Marketing</title>
+  <link rel="stylesheet" href="/review.css">
+  <script src="/review.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Price Marketing review home"><span class="brand-mark">P.</span><span>PRICE MARKETING<span class="brand-sub">OWNER WORKSPACE</span></span></a>
+    <span class="local-label"><span class="dot"></span>Local workspace</span>
+  </header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">ENQUIRY HANDOFF</p><h1>Review the request.<br>Choose the next step.</h1><p class="intro">Original enquiries, model evidence, and your decisions in one place.</p></div><div class="boundary"><strong>You stay in control.</strong><p>Saving a decision updates your local records. It does not send a message, run a model, or take payment.</p></div></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="workspace">
+      <aside class="queue-panel" aria-labelledby="queue-heading">
+        <div class="queue-heading"><h2 id="queue-heading">Review queue</h2><button id="refresh" class="quiet" type="button">Refresh</button></div>
+        <label class="field-label" for="search">Find an enquiry</label>
+        <input id="search" type="search" placeholder="Business, name, or email" autocomplete="off">
+        <label class="checkbox"><input id="include-closed" type="checkbox"> Include closed enquiries</label>
+        <p id="queue-count" class="muted">Loading your records…</p>
+        <div id="queue-list" class="queue-list" aria-label="Enquiries"></div>
+      </aside>
+      <section id="detail-panel" class="detail-panel" aria-label="Selected enquiry">
+        <div id="empty" class="empty-state"><span class="empty-mark">↗</span><h2>Your next conversation starts here.</h2><p>Select an enquiry to see the original request and record your next step.</p><p class="muted">New enquiries can be added through the local intake command.</p></div>
+        <div id="record-detail" hidden>
+          <div class="record-heading"><div><p id="record-reference" class="eyebrow"></p><h2 id="business-name"></h2></div><span id="data-kind" class="pill"></span></div>
+          <div class="contact-grid"><div><span class="field-label">Contact</span><p id="contact-name"></p></div><div><span class="field-label">Email</span><p id="contact-email"></p></div><div><span class="field-label">Review owner</span><p id="current-owner"></p></div></div>
+          <article class="card"><div class="section-heading"><h3>Original request</h3><span id="review-status" class="pill"></span></div><p id="original-message" class="message"></p><ul id="review-issues" class="issue-list"></ul><p class="muted" id="contact-permission"></p></article>
+          <article class="card"><div class="section-heading"><h3>Model evidence</h3><span id="model-status" class="pill"></span></div><p id="model-empty" class="muted"></p><div id="proposal" hidden><blockquote id="request-excerpt"></blockquote><ul id="detail-excerpts"></ul><p id="uncertainties" class="muted"></p><p class="muted">These are excerpts from the customer’s request. Review them against the original; they are not verified business facts.</p></div><div id="model-runs" class="run-list"></div></article>
+          <article class="card decision-card"><p class="eyebrow">YOUR DECISION</p><h3>Give this enquiry a next step.</h3><p id="previous-note" class="muted"></p><form id="review-form"><div class="form-row"><div><label class="field-label" for="owner">Review owner</label><input id="owner" name="owner" maxlength="240" required></div><div><label class="field-label" for="disposition">Next step</label><select id="disposition" name="disposition"><option value="AWAITING_REVIEW">Keep awaiting review</option><option value="NEEDS_INFORMATION">Needs more information</option><option value="READY_FOR_DISCOVERY">Ready for discovery</option><option value="CLOSED">Close enquiry</option></select></div></div><label class="field-label" for="note">Decision note / next action</label><textarea id="note" name="note" rows="4" maxlength="2000" placeholder="What should happen next, and who is responsible?" required></textarea><div class="form-actions"><button id="save" class="primary" type="submit">Save decision</button><button id="reload-record" class="quiet" type="button" hidden>Reload latest details</button><span id="record-version" class="muted"></span></div><p class="muted">A review decision does not establish contact, an agreement, payment, or client acceptance.</p></form></article>
+          <article class="card history-card"><h3>Record history</h3><ol id="history" class="history"></ol></article>
+        </div>
+      </section>
+    </div>
+    <footer>Price Marketing · Local intake and review · Live client connections and real-model acceptance remain separate gates.</footer>
+  </main>
+</body>
+</html>
