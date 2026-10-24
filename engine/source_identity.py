@@ -26,8 +26,12 @@ def source_fingerprint(root: Path, *, code_only: bool = False) -> str:
     if runtime.is_file():
         candidates.append(runtime)
     if not code_only:
+        # The early code-only fingerprint must precede imports of execution
+        # modules, otherwise changed bytes could certify an already cached module.
+        from .policy_context import POLICY_SOURCES
         candidates.extend((root / "config" / "workflows").glob("*.json"))
-        candidates.extend(root / rel for rel in CONFIG_SOURCES if (root / rel).is_file())
+        candidates.extend(root / rel for rel in (*CONFIG_SOURCES, *sorted(POLICY_SOURCES))
+                          if (root / rel).is_file())
 
     digest = hashlib.sha256()
     for path in sorted({p.resolve() for p in candidates}, key=lambda p: str(p).lower()):

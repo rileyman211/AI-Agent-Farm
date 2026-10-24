@@ -4,7 +4,7 @@ Initial audit: 2026-10-21T07:44:48.467624+00:00. Baseline GitHub main: `3ec6657a
 
 ## Operating contract
 
-ULTRON engineering runs hourly. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
+ULTRON engineering continues in this chat. The latest cost-control inventory confirms all eight visible hourly ChatGPT tasks are paused, including the separate engineering schedule; do not re-enable them. Two daily PriceMarketing tasks remain active. Gmail, Calendar, Drive, Notion and Slack are checked at most once per rolling 24 hours. The newest user instruction makes completing ULTRON the active priority. Existing paused marketing, job-search and MarketBot schedules are not reactivated by this engineering task. Slack access was verified; the Windows Desktop Commander device was offline.
 
 The **ULTRON Engineering Operator** separates hourly implementation from checkpoint-gated background context checks. It uses saved context between daily scans. Read and update `config/ultron_engineering_state.json` in the active local checkout; it records the continuation branch and the preceding merged milestone. Routine checkpoint updates stay local until a meaningful verified code backup. Persist `last_context_check_attempt_at_utc` before a due background scan, then record per-source results. If persistence fails, skip background scans and continue engineering. A bounded daily context scan completed after the attempt timestamp was committed on 2026-10-21 at 09:05 UTC. A second due scan persisted its attempt at 2026-10-22T13:18:25Z and completed at 13:19:43Z, with a bounded six-hour overlap from the preceding success; all five sources returned no relevant results. The four Gmail accounts, next-24-hour primary Calendar, recent Drive files, Notion and public Slack returned no results for the recorded scope. The checkpoint records exact scope and timestamps; this does not imply every item in each account was read.
 
@@ -16,7 +16,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 - Run `python tools/cloud_runtime_smoke.py` for a bounded, disposable, simulation-only HTTP/runtime check. The harness uses copied working code, fresh mutable state, disabled automatic business lanes and no provider credentials. It terminates the test process and does not install a permanent service.
 - Keep routine logs and checkpoints in the workspace. Batch verified milestones into GitHub backups; avoid hourly metadata commits, repeated API polling and artifact uploads.
 - All GitHub Actions workflows are manual-only under this policy. They remain available for a deliberate platform-specific check, but routine cloud tests never dispatch them.
-- The hourly engineering task is enabled. ORACLE, VECTOR, FORGE, WATCHDOG and SHIPPING are mission-driven roles; 152 logical slots do not mean 152 running models. Queue and supervisor threads remain active only while their runtime process is alive.
+- The separate hourly engineering task is verified paused; current chat work does not re-enable it. ORACLE, VECTOR, FORGE, WATCHDOG and SHIPPING are mission-driven roles; 152 logical slots do not mean 152 running models. Queue and supervisor threads remain active only while their runtime process is alive.
 - A bounded simulated test establishes orchestration behavior, not real-model quality, permanent 24/7 hosting or execution between scheduled task runs. No live cloud model/provider has been verified in this environment.
 
 ## Acceptance ledger
@@ -26,7 +26,7 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-001 | A repaired agent policy must trigger bounded quarantine recovery | `engine/agent_supervisor.py`; `tests/test_agent_supervisor.py` exercises actual file fingerprints and one canary before schedule reopening | Fixed in engineering branch; changed policy must be loaded before canary; `RUNTIME_RELOAD` status prevents stale-policy recovery; 16 focused tests pass; Windows deployment unverified |
 | ENG-002 | Fresh local test runs need the same generated buyer-package prerequisite as CI | `run_tests_mac_linux.sh`, `run_tests_windows.bat`, existing `digital_product_launch/build_buyer_download.py` and structural validator | Launchers repaired; generation now runs in isolated temporary staging and atomically replaces the ZIP; 17 builder/downstream tests pass; generated buyer ZIP remains untracked |
 | ENG-003 | Every workflow stage must resolve to an agent and every pack to a workflow | 23 workflow files, 28 packs, five configured roles; static cross-reference inspection found no missing workflow pack target | Fixed invalid-stage latch and transactional reload; all 23 shipped workflows validate; 12 new regressions cover repair-and-retry with real artifacts and invalid QA routes |
-| ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | All 121 stage-role pairs across 23 workflows reach 23 pools with no default fallback. Physical boundaries, QA context, stage cancellation, provider deadlines and observed usage repaired under ENG-022/023/024/025. Approved external-batch recovery is verified under ENG-027; known native provider reconciliation is verified under ENG-026, with unknown identity/account acceptance still open. Full semantic lane acceptance and live model suitability remain unverified |
+| ENG-004 | Agent roles and specialized workers must preserve end-to-end contracts | `config/agents.json`, `config/swarm.json`, `engine/runner.py`, `engine/permissions.py`, `engine/workspace.py` | All 123 current stage-role pairs across 23 workflows reach 23 pools with no default fallback. Physical boundaries, QA context, stage cancellation, provider deadlines and observed usage repaired under ENG-022/023/024/025. Approved external-batch recovery is verified under ENG-027; known native provider reconciliation is verified under ENG-026, with unknown identity/account acceptance still open. Full semantic lane acceptance and live model suitability remain unverified |
 | ENG-005 | Semantic QA evidence must remain distinct from file existence | `engine/runner.py`, `tests/test_watchdog_review_coverage.py` | Removed host-fabricated coverage in buyer scout and application QA; 11 real-engine regressions preserve raw/step/lineage evidence, reject empty/partial coverage and retain valid empty-result handling; 50 focused tests pass |
 | ENG-006 | Release/setup plans must link to real implementation and handoff documents | `README.md`, `docs/CONNECTOR_SETTLEMENT_CONTRACTS.md` map current modules/endpoints and evidence limits | Replaced six absent references with an inspected source contract guide; all relative links resolve; the missing external worker and live provider/account acceptance remain ENG-014 |
 | ENG-007 | Installed runtime must match tested source and survive recovery without replay | Windows path `F:\Documents\Ultron\ULTRON_CURRENT\src`; device `f381c7c3-3bd1-4990-976c-5d6dd6f7d001` offline | Blocked only for live verification; continue isolated repository work; no deployment or uptime claim |
@@ -50,11 +50,12 @@ The existing cloud workspace is the primary Python engineering/test environment.
 | ENG-025 | Failed provider generations must retain observed usage and stop retries at limits | `_generate_stage_result` and `_record_stage_result`; `ProviderResultRejected`; budget-aware StarNet retry | Every observed result is saved before parsing/effects/rejection, including syntax/scope/required-file repairs, known failed native results and retry usage. Exact/exceeded budgets block further calls. Real StateStore reconstruction preserves counters without double accounting; unknown remote usage is not invented |
 | ENG-026 | Unresolved remote provider requests need verified status and identity reconciliation | `engine/providers.py`, `engine/provider_lifecycle.py`, `WorkflowEngine.reconcile_provider_runs`, queue recovery hold and runtime mission endpoint; [recovery contract](PROVIDER_RUN_RECOVERY.md) | Known native runs verified in loopback/state/SQLite acceptance: exact access-scope binding before POST, strict read-only status proof, bounded fair batches, no late output or automatic replay, durable manual review. 29 new cases, 141 focused and 992 broad tests pass. Unknown creation, legacy/changed scope, external account identity and live-provider acceptance remain open |
 | ENG-027 | Approved connector batches must stop further actions, retain every observed receipt and avoid concurrent/restart replay | `ExternalActionBroker.execute_plan` admission and receipt hooks; durable `external_execution` ownership and engine control/restart guards; `tests/test_external_batch_cancellation.py` | Verified in actual-engine/loopback fixtures: cancellation, uncertain results or receipt-write failures stop further admissions; concurrent controls cannot ship/resume/reapprove an active batch; interrupted batches require review. 10 new acceptance cases, 99 focused and 963 broad tests pass. Admitted remote effects are not reversed; unknown effects remain fenced |
-| ENG-028 | Host-delivered QA/role context must fit the actual provider input contract | `OllamaProvider` now rejects explicit incomplete/non-stop/empty results with observed usage retained; nine new loopback/engine acceptance methods | Output completion repair verified; input admission remains open. A 77,518-character/64-context-token loopback probe proves missing admission, not real tokenizer retention. Do not enlarge context automatically |
+| ENG-028 | Host-delivered QA/role context must fit the actual provider input contract | Direct Ollama pre-HTTP conservative byte admission, bounded output ceiling/minimum reserve and durable admission receipts;12 new acceptance methods | Host admission verified; ordinary core-role prompts fit unchanged8192/4096 defaults. All21 policy-bearing stage prompts exceed default6912-byte allowance and need native calibration or tested decomposition. No exact tokenizer/retention or StarNet/OpenAI capacity claim |
 | ENG-029 | Native Windows test preparation must stop/reap owned test runtimes and preserve installation state | `_reap_test_runtime` in `tools/cloud_runtime_smoke.py`, six smoke safety tests, joined revenue fixture workers and an isolated terminal test package | Cloud preparation verified: unsupported interrupt and timeout cleanup; 14 focused and 995 broad tests pass. User requested PowerShell to conserve Desktop Commander usage. Actual Windows/CMD/PowerShell and installed-version results await the local terminal report |
 | ENG-030 | Prompts, role inputs and actual tools must agree | Five role prompts, mission-local read access, exact revenue v1 handoff, existing revision-policy references, current host tool listing and audited SHIPPING network denial; `tests/test_agent_prompt_handoffs.py` | Six new acceptance methods verified; read expansion preserves role writes/meta restrictions. Memory wording now distinguishes completed/internal runs from human-approved shipping. Full live output quality remains unmeasured |
 | ENG-031 | Demand ranking must cross role boundaries without invented changes | VECTOR plans → FORGE existing output filename → WATCHDOG; typed canonical JSON host gate; `tests/test_demand_role_handoffs.py` | Both exact prior workflow configs reproduce rank failures; six new actual-engine/host-gate cases pass. All 1,016 broad tests and bounded five-role smoke pass with cleanup; no business lane enabled |
-| ENG-032 | Referenced project policies must actually reach model context | Twenty stages name fifteen existing config/doc references; NORMAL workspace snapshots do not automatically supply project files or host fs.read | Open: implement bounded allowlisted immutable policy inputs with source hashes/freshness rules. Current handoff fixtures prove file routing, not policy compliance |
+| ENG-032 | Referenced project policies must actually reach model context | Fourteen allowlisted policy/doc inputs and21 explicit stages; immutable source/staged/full-workflow bindings, complete per-call/final-QA blocks and drift fences;24 new policy tests | Host delivery verified with source/alias/restart/approval acceptance. No fabricated model inspections. Model capacity and semantic compliance remain separate; oversized input is refused |
+| ENG-033 | Windows tests and real performance evidence must work without hosted Commander quota | Source-only pinned-Git runner, PowerShell entrypoint, exact blob verification, guarded suite/smoke and sanitized aggregate report | Cloud pinned575-file runner passes1078 broad tests75.804s and smoke3.260s with cleanup;19 PC runner and7 performance-report acceptance methods included. Actual Windows, dependency bootstrap, installed source and live usefulness pending |
 
 ## Verification evidence
 
@@ -699,3 +700,66 @@ existing Windows ZIP is still pinned to the prior f1d3532/995-test source. The
 free-tool comparison cites official documentation: PowerShell now, OpenSSH for
 a configured terminal bridge, or local MCP with a compatible local client.
 Free software alone does not connect this chat to the PC.
+
+
+## Agent review saved milestone
+
+[PR #57](https://github.com/rileyman211/AI-Agent-Farm/pull/57) merged as
+`1baffcbf2090a9326a3d514c8a1f7ffee77f4bce`. Its tree exactly matches reviewed
+head `35044cadde1293a09ef303e9a8fc56a8b142ba63` and all11 frozen changed
+source/test hashes from the passing1,016-test copy. Normal merge gates were
+inspected at the exact head/base; no Actions checks were dispatched. The official
+signed main commit was restored only after byte-exact SHA verification. The next
+local branch is `codex/ultron-policy-context-20261023` for ENG-032 policy input
+delivery, followed by ENG-028 provider context admission. Native/live quality
+acceptance remains open, and the old Windows ZIP does not contain this patch.
+Routine postmerge bookkeeping stays local until a meaningful code milestone.
+
+
+## Policy delivery, admission and terminal milestone
+
+ENG-032 now delivers14 bounded allowlisted project policies/docs as immutable
+mission inputs for21 explicitly bound stages. The full workflow contract, source
+and staged hashes are pinned; complete policy blocks accompany model/repair
+requests and final QA. Changed source/staged/manifest/workflow blocks admission,
+returned effects, approval and shipping while retaining observed usage. Model
+inspection claims remain separate. Independent review reproduced an early import
+that could certify stale loaded policy code; lazy import plus a fresh-process
+regression fixes that before startup workers. The absent old-runner policy
+delivery and mid-generation drift cases are retained as local evidence.
+
+ENG-028 direct Ollama admission counts exact UTF8bytes as a conservative budget,
+keeps8192context/4096requestedoutput defaults, and reserves at least1024output plus
+256template units. Effective output is explicitly capped downward onlywhenneeded.
+No input is dropped and no context is enlarged. Ordinary core-role prompts admit;
+all21 policy-heavy stages still require10787–49751bytes vs6912defaultallowance.
+They refuse with actionable diagnostics until native calibrated capacity or
+tested decomposition is available. Receipts/refusal facts survive StateStore
+restart without inventing usage for blocked requests. This is not exact
+tokenization, provider retention, model quality or universal provider acceptance.
+
+ENG-033 replaces the missing-Downloads-ZIP route with a source-only exact-commit
+Git checkout, archive/blob verification and isolated guarded test environment.
+Installed observations are read-only and every source-owned config is hashed.
+Taskkill failure cannot skip direct-child reaping; failed preservation or owned
+children prevents PASS. The report exports aggregate role/provider cohorts, QA
+revisions, recorded usage/timing and blocker categories without prompts, IDs,
+outputs, contacts or error bodies. The guide is
+[Policy context and terminal acceptance](POLICY_CONTEXT_AND_TERMINAL_ACCEPTANCE.md).
+
+Final focused validation:71 tests PASS2.192s, including62 new methods. Actual
+pinned575-file candidate `ab5b685e4764a96279b21003f97df3f34ba81dc4` passes1078 broad
+tests75.804s and the bounded five-role HTTP/queue/supervisor smoke3.260s. Owned
+processes were reaped, temporary runtime state removed and fixture installation
+preserved. No Actions dispatch, paid inference, live restart or Windows deployment
+was used. Routine logs remain local under `/workspace/ultron-test-results/`.
+
+A due daily context scan persisted its attempt before reads and completed
+2026-10-24T01:29:50Z; all five bounded ULTRON sources succeeded with zero relevant
+results. The latest user asks to stop other hourly prompts to conserve usage.
+Private automation inventory found13 tasks: all8 hourly tasks already paused,
+including engineering; only2 daily PriceMarketing tasks enabled. No automation
+needed changing or was resumed. Windows Task Scheduler was not inspected.
+OpenSSH last visible install attempt failed for lack of elevation; installation,
+authentication and a reachable PC connection remain unverified. Local acceptance
+does not require SSH connectivity.

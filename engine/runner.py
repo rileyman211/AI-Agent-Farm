@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -16,6 +17,7 @@ from urllib.parse import urlparse
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
+from .provider_context import ProviderContextError
 from .power import PowerBroker
 from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
@@ -31,6 +33,7 @@ from .state import StateStore, utcnow
 from .workflows import WorkflowRegistry
 from .workspace import WorkspaceManager
 from .review_context import ReviewContext, REVIEW_FILE_CHARS
+from .policy_context import PolicyContext, POLICY_INPUT_PREFIX, append_policy_block
 from .provider_lifecycle import TERMINAL_EVENTS, observe_provider_event, pending_provider_runs
 
 
@@ -127,6 +130,7 @@ class WorkflowEngine:
         self.external_actions = external_actions
         self.action_recipes = action_recipes
         self.swarm = swarm
+        self.policy_context = PolicyContext(self.workflows.directory.parent.parent)
         self.sales_renderer = SalesAssetRenderer(self.store.path.parent.parent / 'config' / 'price_marketing.json')
         self.allow_raw_external_actions = os.environ.get('ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS', '').strip() == '1'
         self._workers: Dict[str, threading.Thread] = {}
@@ -355,6 +359,9 @@ class WorkflowEngine:
         workflow_pack=None, queue_job_id=None,
     ) -> Dict[str, Any]:
         workflow = self.workflows.validate_for_execution(workflow_id, self.permissions)
+        inputs = list(inputs or [])
+        self.policy_context.validate_user_inputs(inputs)
+        prepared_policies = self.policy_context.prepare(workflow)
         run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
         token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
         stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)
@@ -390,6 +397,7 @@ class WorkflowEngine:
         self.workspace.root(mission['id'])
         staged = self.workspace.stage_inputs(mission['id'], inputs or [])
         ingestion = self.workspace.ingest_inputs(mission['id'], staged)
+        staged.extend(self.policy_context.materialize(self.workspace, mission, prepared_policies))
         mission['input_files'] = staged
         mission['ingestion'] = ingestion
         baseline = {
@@ -667,7 +675,9 @@ class WorkflowEngine:
             return False
         stage = next((stage for stage in self.workflows.get(mission['workflow_id'])['stages']
                       if stage['id'] == 'qa'), None)
-        return bool(stage and ReviewContext.current_proof(self.workspace, mission, stage, qa))
+        return bool(stage and self.policy_context.current_proof(
+            self.workspace, mission, self.workflows.get(mission['workflow_id']), stage, qa
+        ) and ReviewContext.current_proof(self.workspace, mission, stage, qa))
 
     def _require_new_review_locked(self, mission):
         mission['approval'] = {**(mission.get('approval') or {}), 'status': 'STALE', 'stale_at': utcnow()}
@@ -976,6 +986,9 @@ class WorkflowEngine:
         No store lock is held while the provider runs. A returned result is usage
         evidence even when cancellation, malformed JSON or a later repair rejects it.
         """
+        policy_block, policy_receipt = self.policy_context.prompt_inputs(
+            self.workspace, mission, self.workflows.get(mission['workflow_id']), stage)
+        prompt = append_policy_block(prompt, policy_block)
         with self.store.lock:
             self._raise_if_cancelled_locked(mission)
             step = next(s for s in reversed(mission['steps'])
@@ -985,6 +998,13 @@ class WorkflowEngine:
                 raise RuntimeError(error)
             context = dict(context)
             context['provider_call_id'] = uuid.uuid4().hex
+            if policy_receipt:
+                step.setdefault('policy_context_requests', []).append({
+                    'provider_call_id': context['provider_call_id'], 'purpose': purpose,
+                    'host_prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
+                    **policy_receipt,
+                })
+                self.store.save()
             stage_limit = int(mission.get('stage_token_limit', 0) or 0)
             budget = int(mission.get('token_budget', 0) or 0)
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
@@ -992,9 +1012,22 @@ class WorkflowEngine:
         try:
             result = self.provider.generate(prompt, context=context)
         except Exception as exc:
+            if isinstance(exc, ProviderContextError):
+                receipt = self._context_admission_receipt(exc.admission)
+                if receipt:
+                    with self.store.lock:
+                        step['context_admission_block'] = receipt
+                        self.store.save()
             observed = getattr(exc, 'observed_result', None)
             if isinstance(observed, ProviderResult):
                 self._record_stage_result(mission, step, observed, purpose=purpose, accepted=False)
+            raise
+        # A policy edited while the provider ran cannot authorize stale writes or
+        # QA. Observed usage remains evidence even though content is rejected.
+        try:
+            self.policy_context.verify(self.workspace, mission, self.workflows.get(mission['workflow_id']))
+        except Exception:
+            self._record_stage_result(mission, step, result, purpose=purpose, accepted=False)
             raise
         self._record_stage_result(mission, step, result, purpose=purpose)
         with self.store.lock:
@@ -1006,18 +1039,39 @@ class WorkflowEngine:
                 raise RuntimeError(error)
         return result
 
+    @staticmethod
+    def _context_admission_receipt(value):
+        """Persist capacity facts, never arbitrary provider metadata or prompt text."""
+        if not isinstance(value, dict) or value.get('policy') != 'conservative_utf8_byte_budget_v1':
+            return None
+        receipt = {'policy': value['policy']}
+        for key in ('prompt_utf8_bytes', 'num_ctx', 'requested_num_predict', 'num_predict',
+                    'effective_num_predict', 'configured_min_output_reserve',
+                    'minimum_output_reserve', 'template_token_reserve', 'max_prompt_utf8_bytes'):
+            number = value.get(key)
+            if isinstance(number, int) and not isinstance(number, bool) and number >= 0:
+                receipt[key] = number
+        for key in ('output_cap_reduced', 'tokenizer_verified', 'provider_input_retention_verified'):
+            if isinstance(value.get(key), bool):
+                receipt[key] = value[key]
+        return receipt
+
     def _record_stage_result(self, mission, step, result, *, purpose, accepted=True):
         incoming = max(0, int(result.input_tokens or 0))
         outgoing = max(0, int(result.output_tokens or 0))
         with self.store.lock:
             step['input_tokens'] += incoming
             step['output_tokens'] += outgoing
-            step.setdefault('provider_calls', []).append({
+            call = {
                 'purpose': purpose, 'input_tokens': incoming, 'output_tokens': outgoing,
                 'provider_returned_normally': accepted,
                 'provider': self.provider.name,
                 'model': (result.metadata or {}).get('model', self.provider.model),
-            })
+            }
+            admission = self._context_admission_receipt((result.metadata or {}).get('context_admission'))
+            if admission:
+                call['context_admission'] = admission
+            step.setdefault('provider_calls', []).append(call)
             step['raw_output'] = result.text
             mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + incoming + outgoing
             budget = int(mission.get('token_budget', 0) or 0)
@@ -2866,7 +2920,21 @@ class WorkflowEngine:
         effect_lock_acquired = False
         try:
             review_context = ReviewContext(self.workspace, mission_id, stage) if agent_id == 'watchdog' else None
-            snapshot = review_context.snapshot if review_context else self.workspace.snapshot(mission_id, agent_id)
+            if review_context:
+                policy_block, policy_receipt = self.policy_context.prompt_inputs(self.workspace, mission, workflow, stage)
+                review_context.bind_policy_context(policy_block, policy_receipt)
+                snapshot = review_context.snapshot
+            elif mission.get('policy_context'):
+                # Policy files have a separate complete host block. Do not waste
+                # the ordinary 24-file snapshot on duplicate truncated previews.
+                files = [row for row in self.workspace.list_files(mission_id, agent_id, True)
+                         if not row['path'].startswith(POLICY_INPUT_PREFIX)]
+                snapshot = '\n\n'.join(
+                    f"--- {row['path']} ({row['size']} bytes) ---\n{str(row.get('preview', ''))[:5000]}"
+                    for row in files[:24]
+                ) or '(workspace contains no readable files yet)'
+            else:
+                snapshot = self.workspace.snapshot(mission_id, agent_id)
             input_names = [x['path'].split('/', 1)[-1] for x in mission.get('input_files', [])]
             prompt = self._build_prompt(agent_id, mission, stage, snapshot, worker=worker)
             if mission.get('workflow_id') in {'price_marketing_scout', 'active_cash_buyer_scout', 'passive_income_factory', 'passive_distribution_prep'} and not self._live_research_capable():
@@ -4746,6 +4814,8 @@ class WorkflowEngine:
         return 'complete' if idx + 1 >= len(ids) else ids[idx + 1]
 
     def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str, worker=None) -> str:
+        policy_block, _ = self.policy_context.prompt_inputs(
+            self.workspace, mission, self.workflows.get(mission['workflow_id']), stage)
         upstream = []
         for step in mission.get('steps', [])[-6:]:
             if step.get('output'):
@@ -4822,6 +4892,7 @@ class WorkflowEngine:
             + "\n\nDURABLE ROLE MEMORY (prior completed missions; not current-mission evidence or proof of human approval):\n" + memory_text
             + "\n\nHOST EVIDENCE LEDGER (current mission):\n" + evidence_text
             + "\n\nCOMMANDER APPROVAL STATE (host-controlled):\n" + approval_text
+            + ("\n\n" + policy_block if policy_block else '')
             + "\n\nPHYSICAL WORKSPACE SNAPSHOT:\n" + workspace_snapshot
             + "\n\nUPSTREAM RECORD:\n" + ('\n\n'.join(upstream) if upstream else '(none)')
             + "\n\nThe ULTRON host, not you, performs workspace writes after validating your JSON action envelope. Do not claim a file was written unless you request it in writes."

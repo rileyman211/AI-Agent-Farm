@@ -41,6 +41,8 @@ class OllamaCompletionAcceptanceTests(unittest.TestCase):
         self.env = patch.dict(os.environ, {
             'OLLAMA_URL': 'http://127.0.0.1:%d/api/generate' % self.server.server_port,
             'OLLAMA_MODEL': 'qwen3:8b', 'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096',
+            'OLLAMA_CONTEXT_OVERHEAD': '256',
+            'OLLAMA_MIN_OUTPUT_RESERVE': '1024',
         })
         self.env.start()
 
@@ -145,7 +147,12 @@ class OllamaCompletionAcceptanceTests(unittest.TestCase):
             'inspected_paths': ['output/deliverable.md'], 'writes': [],
         }))
 
-        result = fixture.engine.step(mission['id'])
+        # This test's multi-stage fixture has substantial QA history. Allocate
+        # enough context explicitly so completion rejection remains its subject;
+        # default real role prompts and bounded ordinary calls are covered by
+        # test_provider_context_admission instead of bypassing that guard.
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '32768'}):
+            result = fixture.engine.step(mission['id'])
 
         self.assertIn('error', result)
         self.assertEqual(mission['status'], 'FAILED')

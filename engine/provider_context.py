@@ -1,0 +1,83 @@
+"""Local input admission for the declared Ollama context allocation.
+
+This is an intentionally conservative byte-budget policy, not a tokenizer. It
+counts exact UTF-8 request bytes at one budget unit per byte and reserves a
+bounded minimum generation allowance plus explicit template/special-token headroom.
+The requested generation count is a ceiling: its effective cap may decrease to
+fit this allocation, and that decrease is recorded explicitly in the receipt.
+It can refuse prompts a real tokenizer could fit. It does not prove that an
+unknown model template/tokenizer or an older server retains the supplied input.
+Never replace missing tokenizer evidence with a bytes/4 claim or silently grow
+the configured context to make a request pass.
+"""
+from __future__ import annotations
+
+import os
+import re
+
+
+MAX_DECLARED_CONTEXT = 1_048_576
+
+
+class ProviderContextError(RuntimeError):
+    """A local admission refusal: no generation request was sent."""
+
+    def __init__(self, message, admission=None):
+        super().__init__(message)
+        self.admission = admission or {}
+
+
+def _bounded_integer(env, key, default, *, minimum=1):
+    raw = env.get(key, str(default))
+    if isinstance(raw, bool) or not re.fullmatch(r'[0-9]+', str(raw).strip()):
+        raise ProviderContextError(f'CONTEXT_ADMISSION_BLOCKED: {key} must be a bounded integer >= {minimum}')
+    if len(str(raw).strip()) > 10:
+        raise ProviderContextError(f'CONTEXT_ADMISSION_BLOCKED: {key} exceeds the bounded allocation limit')
+    value = int(str(raw).strip())
+    if not minimum <= value <= MAX_DECLARED_CONTEXT:
+        raise ProviderContextError(f'CONTEXT_ADMISSION_BLOCKED: {key} must be between {minimum} and {MAX_DECLARED_CONTEXT}')
+    return value
+
+
+def admit_ollama_prompt(prompt, model, *, env=None):
+    """Check a prompt without network/model activity or modifying its contents."""
+    env = os.environ if env is None else env
+    num_ctx = _bounded_integer(env, 'OLLAMA_NUM_CTX', 8192)
+    requested_predict = _bounded_integer(env, 'OLLAMA_NUM_PREDICT', 4096)
+    overhead = _bounded_integer(env, 'OLLAMA_CONTEXT_OVERHEAD', 256, minimum=0)
+    configured_minimum = _bounded_integer(env, 'OLLAMA_MIN_OUTPUT_RESERVE', 1024)
+    minimum = min(requested_predict, configured_minimum)
+    if not isinstance(prompt, str):
+        raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: prompt must be text')
+    try:
+        prompt_bytes = len(prompt.encode('utf-8'))
+    except UnicodeEncodeError as exc:
+        raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: prompt is not valid UTF-8 text') from exc
+    available = num_ctx - minimum - overhead
+    effective_predict = min(requested_predict, max(0, num_ctx - overhead - prompt_bytes))
+    admission = {
+        'policy': 'conservative_utf8_byte_budget_v1', 'model': str(model),
+        'prompt_utf8_bytes': prompt_bytes, 'num_ctx': num_ctx,
+        'requested_num_predict': requested_predict, 'num_predict': effective_predict,
+        'effective_num_predict': effective_predict,
+        'configured_min_output_reserve': configured_minimum,
+        'minimum_output_reserve': minimum, 'template_token_reserve': overhead,
+        'output_cap_reduced': effective_predict < requested_predict,
+        'max_prompt_utf8_bytes': max(0, available),
+        'tokenizer_verified': False, 'provider_input_retention_verified': False,
+    }
+    if available <= 0:
+        raise ProviderContextError(
+            'CONTEXT_ADMISSION_BLOCKED: minimum output/template reserve leaves no input budget; '
+            'review the configured allocation. No generation request was sent.', admission,
+        )
+    if prompt_bytes > available:
+        raise ProviderContextError(
+            f'CONTEXT_ADMISSION_BLOCKED: {model} prompt is {prompt_bytes} UTF-8 bytes; '
+            f'conservative input allowance is {available} after reserving at least {minimum} output '
+            f'and {overhead} template units within num_ctx={num_ctx}. '
+            'Decompose the mission/context or explicitly review calibrated model capacity. '
+            'Nothing was truncated, no limit was increased, and no generation request was sent. '
+            'This byte policy is not an exact tokenizer measurement.', admission,
+        )
+    return admission

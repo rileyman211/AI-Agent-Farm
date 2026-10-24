@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from .workspace import TEXT_EXTENSIONS
+from .policy_context import POLICY_INPUT_PREFIX, append_policy_block
 
 
 REVIEW_FILE_CHARS = 12000
@@ -31,6 +32,9 @@ class ReviewContext:
             ) if Path(path.rstrip('.,;:')).suffix.lower() in TEXT_EXTENSIONS
         ))
         files = workspace.list_files(mission_id, agent_id='watchdog', include_preview=True)
+        # Full policy inputs have their own host-delivered block/receipt. Generic
+        # snapshot previews must not truncate or displace them (or output files).
+        files = [row for row in files if not row['path'].startswith(POLICY_INPUT_PREFIX)]
         files.sort(key=lambda row: (row['path'] not in self.explicit,
                                     not row['path'].startswith(self.prefix), row['path']))
         remaining = REVIEW_TOTAL_CHARS
@@ -59,8 +63,29 @@ class ReviewContext:
                         'omitted_file_count': omitted, 'max_files': REVIEW_FILES,
                         'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
         self.last_prompt = None
+        self._policy_block = ''
+
+    def bind_policy_context(self, block, receipt):
+        self._policy_block = block
+        if receipt is None:
+            return
+        self.receipt['policy_context'] = receipt
+        # Inclusion is separate from a model inspection claim. If the model does
+        # explicitly name a policy input, its complete/current physical text is
+        # available for the ordinary coverage check as well.
+        for row in receipt['inputs']:
+            self._initial[row['path']] = {
+                'path': row['path'], 'sha256': row['sha256'], 'size': row['size'],
+                'kind': 'text', 'text_chars': row['text_chars'],
+                'delivered_chars': row['delivered_chars'], 'complete': True,
+                'via': 'host_policy_context',
+            }
+        self.receipt['files'] = list(self._initial.values())
 
     def record_prompt(self, prompt):
+        # The engine applies the identical guard before every provider request,
+        # including compact syntax/semantic repairs. Hash the actual guarded text.
+        prompt = append_policy_block(prompt, self._policy_block)
         self.last_prompt = prompt
         self.receipt['semantic_prompt_sha256'] = hashlib.sha256(prompt.encode('utf-8')).hexdigest()
 

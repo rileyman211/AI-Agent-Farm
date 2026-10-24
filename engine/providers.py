@@ -12,6 +12,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
+from .provider_context import admit_ollama_prompt
+
 
 class _RefuseRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -425,6 +427,7 @@ class OllamaProvider(BaseProvider):
     def generate(self, prompt: str, *, context=None) -> ProviderResult:
         context = context or {}
         selected_model = str(context.get('model') or self.model).strip() or self.model
+        admission = admit_ollama_prompt(prompt, selected_model)
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and
         # prevents truncated prose/markdown from being mistaken for an action payload.
@@ -433,10 +436,15 @@ class OllamaProvider(BaseProvider):
             'prompt': prompt,
             'stream': False,
             'format': 'json',
+            # Recent Ollama versions can refuse template/context overflow instead
+            # of truncating or shifting it. The local byte admission above runs
+            # first; these flags alone are not proof that an older server obeys.
+            'truncate': False,
+            'shift': False,
             'options': {
                 'temperature': float(os.environ.get('OLLAMA_TEMPERATURE', '0.1') or 0.1),
-                'num_ctx': int(os.environ.get('OLLAMA_NUM_CTX', '8192') or 8192),
-                'num_predict': int(os.environ.get('OLLAMA_NUM_PREDICT', '4096') or 4096),
+                'num_ctx': admission['num_ctx'],
+                'num_predict': admission['num_predict'],
             },
         }
         body = json.dumps(body_obj).encode('utf-8')
@@ -453,6 +461,7 @@ class OllamaProvider(BaseProvider):
             output_tokens=int(payload.get('eval_count', 0) or 0),
             metadata={
                 'provider': self.name, 'model': selected_model, 'transport': 'generate',
+                'context_admission': admission,
                 **{key: payload[key] for key in ('done', 'done_reason') if key in payload},
             },
         )
