@@ -35,7 +35,7 @@
   }
   function renderQueue() {
     const query = $('search').value.trim().toLowerCase();
-    const shown = records.filter(record => [record.enquiry.business_name,record.enquiry.contact_name,record.enquiry.email].join(' ').toLowerCase().includes(query));
+    const shown = records.filter(record => [record.enquiry.business_name,record.enquiry.contact_name,record.enquiry.email,record.enquiry.event_id].join(' ').toLowerCase().includes(query));
     $('queue-count').textContent = shown.length + (shown.length === 1 ? ' enquiry' : ' enquiries') + ' shown · up to 500 local records';
     $('queue-list').replaceChildren();
     shown.forEach(record => {
@@ -52,6 +52,7 @@
     const enquiry = selected.enquiry;
     $('empty').hidden = true; $('record-detail').hidden = false;
     $('record-reference').textContent = 'ENQUIRY ' + selected.id + ' · ' + enquiry.source;
+    $('submission-reference').textContent = 'Submission ID: ' + enquiry.event_id;
     $('business-name').textContent = enquiry.business_name || 'Business not supplied'; pill($('data-kind'), enquiry.data_kind);
     $('contact-name').textContent = enquiry.contact_name || 'Not supplied'; $('contact-email').textContent = enquiry.email || 'Not supplied'; $('current-owner').textContent = selected.owner;
     $('original-message').textContent = enquiry.message || 'No request details supplied.'; pill($('review-status'), selected.status);

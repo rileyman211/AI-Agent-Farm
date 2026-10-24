@@ -1,0 +1,95 @@
+{
+  "verified_at_utc": "2026-10-24T16:38:37.435786+00:00",
+  "scope": "LOCAL_WEBSITE_TO_DURABLE_OWNER_REVIEW",
+  "workflow": "website_capture",
+  "status": "LOCAL_CAPTURE_VERIFIED",
+  "business_change": [
+    "Price Marketing website now leads with business websites and scoped AI workflow pilots. Existing marketing products remain separate, secondary offers.",
+    "Website form now persists validated enquiries into the existing owner-review store instead of opening an email draft.",
+    "Confirmed local receipts, unchanged explicit replay, conflict protection, consent holds and copyable uncertain-submission references are implemented.",
+    "Private owner review now displays/searches submission identifiers for reconciliation."
+  ],
+  "verification": {
+    "python": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website.py -v",
+        "passed": 12,
+        "observed_seconds": 7.136,
+        "data": "fictional enquiries through actual local HTTP/SQLite; LOCAL_UNVERIFIED attribution"
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+        "passed": 13,
+        "observed_seconds": 6.661,
+        "data": "synthetic owner-review regression; fixture responses remain simulated"
+      }
+    ],
+    "syntax": [
+      "node --check business_setup/website/app.js",
+      "node --check frontend/price-marketing-review/review.js"
+    ],
+    "launcher": "python tools/price_marketing_website.py --help passed",
+    "browser": {
+      "scope": "LOCAL_BROWSER_ACCEPTANCE_FICTIONAL_INPUTS",
+      "checks": {
+        "ai_website_positioning_and_initial_consent_desktop": true,
+        "incomplete_form_does_not_submit": true,
+        "actual_browser_capture_durable_unchecked_permission_and_no_storage": true,
+        "private_review_handoff_reference_search_safe_text_and_disposition": true,
+        "lost_receipt_exact_replay_recovers_without_duplicate_or_auto_retry": true,
+        "unreadable_receipt_is_held_and_reconciled": true,
+        "destination_outage_bounded_retry_and_manual_reference": true,
+        "mobile_layout_and_predefined_demo_no_record_side_effect": true,
+        "static_only_host_never_claims_capture": true,
+        "no_javascript_errors": true
+      },
+      "javascript_errors": [],
+      "real_model_calls": 0,
+      "messages_sent": 0,
+      "public_deployment": false,
+      "owned_servers_stopped": true
+    },
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-website-capture/desktop-top.png",
+      "review_artifacts/price-marketing-website-capture/mobile.png",
+      "review_artifacts/price-marketing-website-capture/uncertain.png"
+    ],
+    "screenshot_publication": "Workspace-local only; not uploaded to GitHub."
+  },
+  "source_sha256": {
+    "engine/price_marketing_website.py": "24b8beb5b025417bc7cbd603cd546e76edececd888c23066f13d7a75c168e457",
+    "tools/price_marketing_website.py": "841c9f9b05ffd36a4b583b235558719cf9e7b4312e3f9ad7ac77b6c499f6e088",
+    "business_setup/website/index.html": "8de904698d8e31a1a543c656a3cacd6771b79f9676b6a508dc6b4b247cf344da",
+    "business_setup/website/app.js": "17fcfbb2b2fcb9cde2a61219a393d200b2f7805009a3ad661a8dc78d7751f6d2",
+    "business_setup/website/styles.css": "762fae66c6bca5d660dd20b2edac14f2b456b9251de4b37cfc2d2ff551eb7c94",
+    "business_setup/website/privacy.html": "bdf7e3ec3c1cea40474ef32e22d2832a103aaf94b10c46d7a35c93a272e7e363",
+    "business_setup/website/README.md": "e368e853e5a30bf727db07eb51b71318fb0fe27cd981c0f082867661c1b0bf77",
+    "frontend/price-marketing-review/index.html": "fe97bea17f0944eaee4e33c744916b714a26ccc54e863b5199d0b581969b108b",
+    "frontend/price-marketing-review/review.js": "cfd7b418a436d2b3a0182b36586eabf643b767e7cbf0d173fcf63c32e086f3e5",
+    "tests/test_price_marketing_website.py": "5db43a4eab9cb9e3c4e3addddf4aaaccc7983fa7af8056251d8fd28883f6932e",
+    "tests/price_marketing_website_browser.py": "ef28cd9b94a77f77ede7a2fb80f0edf8a05302df9739506a8915dfb735f7dc04"
+  },
+  "source_parent_commit": "e1de914820a6ee7b5720ab7b38ac381f5eb93719",
+  "boundaries": {
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "new_paid_services": 0,
+    "public_deployment": false,
+    "external_crm_connected": false,
+    "payment_verified": false,
+    "client_acceptance_verified": false,
+    "native_windows_acceptance_verified": false,
+    "commercial_demand_verified": false
+  },
+  "remaining_local_work": [
+    "Separate AI/website offer detail pages with bounded scope, acceptance and maintenance handoff.",
+    "Concrete environment-specific publication preparation after destination is known."
+  ],
+  "live_blockers": [
+    "Selected public hosting/domain/site destination, verified ownership and applicable deployment authorization.",
+    "Hosted durable storage/backups, production owner authentication, abuse controls and reviewed retention/deletion policy.",
+    "Selected real CRM/destination account access and actual public enquiry receipt/handoff verification.",
+    "Real-model availability/quality and client acceptance remain separately BLOCKED in enquiry_to_owner_review."
+  ],
+  "next_action": "Stay on website_capture. Add service-detail pages and local enquiry-path acceptance; prepare launch handoff without publishing or inventing prices/results."
+}
