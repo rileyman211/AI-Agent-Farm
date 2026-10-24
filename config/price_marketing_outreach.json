@@ -116,6 +116,6 @@
     ]
   },
   "local_growth_site": "https://pricemarketing727.wixsite.com/my-site-1?localgrowth=1&utm_source=ultron&utm_medium=email&utm_campaign=local_growth",
-  "revision_system": "config/price_marketing_revision_system.json",
+  "revision_system": "config/workflows/price_marketing_revenue.json",
   "custom_launch_intake": "DISABLED_REVALIDATION_REQUIRED"
 }

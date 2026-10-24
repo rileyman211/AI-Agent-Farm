@@ -5,7 +5,7 @@
       "name": "ORACLE",
       "role": "Reconnaissance / intelligence",
       "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "propose_memory", "research_evidence"],
-      "read_paths": ["input", "intelligence"],
+      "read_paths": ["input", "intelligence", "plans", "output"],
       "write_paths": ["intelligence"],
       "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation"]
     },
@@ -14,7 +14,7 @@
       "name": "VECTOR",
       "role": "Strategy / routing",
       "capabilities": ["model", "read_run", "write_run", "read_workspace", "write_workspace", "propose_memory"],
-      "read_paths": ["input", "intelligence", "plans"],
+      "read_paths": ["input", "intelligence", "plans", "output"],
       "write_paths": ["plans"],
       "deny": ["write_outbox", "publish", "shell", "write_output", "external_mutation"]
     },

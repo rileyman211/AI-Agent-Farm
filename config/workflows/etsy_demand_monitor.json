@@ -15,14 +15,21 @@
       "id": "rank",
       "agent_id": "vector",
       "label": "BUILDABILITY + MARKET RANKING",
-      "instructions": "Read intelligence/etsy_demand_research.md and config/etsy_demand_monitor.json. Rank candidates by demand signal, competition opportunity, ULTRON buildability, differentiation and rights/policy safety. Prefer narrow service-business products that ULTRON can physically generate as original SVG/PNG/PDF/CSV/XLSX/ZIP files. Do not claim Canva links, stock-photo bundles, legal forms, PLR/MRR rights, or other formats/assets that do not exist. Write plans/etsy_demand_strategy.md and output/etsy_demand_rankings.json. JSON must be an object with checked_at, candidates, and recommendation. Each candidate must include candidate_id, product_name, niche, score_0_100, decision (BUILD_NOW|BUILD_NEXT|RESEARCH_ONLY|REJECT), evidence_urls (at least two distinct URLs for BUILD_NOW), evidence_summary, visible_competition, visible_price_band, build_formats, differentiation, target_price_usd, and build_brief. recommendation must include top_candidate_id and why_now. Never copy competitor wording/design."
+      "instructions": "Read intelligence/etsy_demand_research.md and config/etsy_demand_monitor.json. Rank candidates by demand signal, competition opportunity, ULTRON buildability, differentiation and rights/policy safety. Prefer narrow service-business products that ULTRON can physically generate as original SVG/PNG/PDF/CSV/XLSX/ZIP files. Do not claim Canva links, stock-photo bundles, legal forms, PLR/MRR rights, or other formats/assets that do not exist. Write plans/etsy_demand_strategy.md and plans/etsy_demand_rankings.json. JSON must be an object with checked_at, candidates, and recommendation. Each candidate must include candidate_id, product_name, niche, score_0_100, decision (BUILD_NOW|BUILD_NEXT|RESEARCH_ONLY|REJECT), evidence_urls (at least two distinct URLs for BUILD_NOW), evidence_summary, visible_competition, visible_price_band, build_formats, differentiation, target_price_usd, and build_brief. recommendation must include top_candidate_id and why_now. Never copy competitor wording/design. Keep ranking JSON under plans/; FORGE separately materializes the local output artifact without changing the ranking."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "LOCAL RANKING ARTIFACT HANDOFF",
+      "instructions": "Read plans/etsy_demand_rankings.json and plans/etsy_demand_strategy.md plus the supporting intelligence. Create output/etsy_demand_rankings.json by copying the complete current ranking JSON unchanged. Do not rerank, invent candidates, alter prices, change decisions, add evidence, or make external calls. If the source is missing or malformed, report the blocker rather than fabricating a replacement. This is a local artifact handoff only; no publication, outreach, account changes or spend."
     },
     {
       "id": "qa",
       "agent_id": "watchdog",
       "label": "DEMAND EVIDENCE / BUILD SAFETY QA",
-      "instructions": "Verify intelligence/etsy_demand_research.md, plans/etsy_demand_strategy.md, and output/etsy_demand_rankings.json. FAIL/REVISE if a BUILD_NOW candidate lacks two distinct current public evidence URLs, turns reviews into sales counts, uses unsupported search-volume claims, requires files ULTRON cannot physically make, copies competitor text/design, includes legal/medical/high-risk claims, or proposes automatic spend/publication. Validate JSON shape and scores 0-100. Confirm at most one recommendation.top_candidate_id. On pass write qa/etsy_demand_monitor_report.md. This workflow ends locally after QA; no human approval is required merely to research/rank demand.",
+      "instructions": "Verify intelligence/etsy_demand_research.md, plans/etsy_demand_strategy.md, plans/etsy_demand_rankings.json, and output/etsy_demand_rankings.json. FAIL/REVISE if a BUILD_NOW candidate lacks two distinct current public evidence URLs, turns reviews into sales counts, uses unsupported search-volume claims, requires files ULTRON cannot physically make, copies competitor text/design, includes legal/medical/high-risk claims, or proposes automatic spend/publication. Validate JSON shape and scores 0-100. Confirm at most one recommendation.top_candidate_id. On pass write qa/etsy_demand_monitor_report.md. This workflow ends locally after QA; no human approval is required merely to research/rank demand. Confirm output/etsy_demand_rankings.json matches every JSON value in plans/etsy_demand_rankings.json; REVISE missing, malformed or altered handoff content. Inspect and name both ranking paths.",
       "on_revise": "research"
     }
-  ]
+  ],
+  "version": 2
 }
