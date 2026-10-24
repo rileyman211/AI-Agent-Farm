@@ -21,6 +21,15 @@ network dispatch, provider retention, model comprehension or semantic compliance
 Model inspection claims remain separate. Missing legacy mission policy inputs
 require a new mission; they are not silently adopted or overwritten.
 
+Trusted WATCHDOG stages may declare `required_text_outputs` and require first-line
+provenance. The service-offer workflow now declares all seven requested buyer
+files. The host supplies that contract to WATCHDOG, prioritizes those files in
+the snapshot, and refuses missing, unreadable, incomplete or unclaimed text.
+Provenance requires source details and a nonempty body. Saved review proof binds
+the contract and current bytes before approval or shipping. This establishes
+physical completeness, not usefulness or truth of the declared sources; semantic
+QA and owner approval remain required. Multipart policy review is still pending.
+
 ## Context admission and the remaining operating gate
 
 Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
