@@ -435,7 +435,7 @@ class OllamaProvider(BaseProvider):
         Re-read the selected tag for each call: tags can change between calls.
         This is server metadata, not hardware, tokenizer or retention evidence.
         """
-        from .provider_context import MAX_DECLARED_CONTEXT, ProviderContextError
+        from .provider_context import ProviderContextError, model_metadata_facts
 
         admission['model_metadata_checked'] = False
         request = Request(self.url.rsplit('/api/', 1)[0] + '/api/show',
@@ -446,17 +446,7 @@ class OllamaProvider(BaseProvider):
             with urlopen(request, timeout=3) as response:
                 raw = self._read_model_metadata(response, deadline)
             payload = json.loads(raw.decode('utf-8'))
-            info = payload.get('model_info') if isinstance(payload, dict) else None
-            architecture = info.get('general.architecture') if isinstance(info, dict) else None
-            if not isinstance(architecture, str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}', architecture):
-                raise ValueError('missing architecture')
-            capacity = info.get(architecture + '.context_length')
-            capabilities = payload.get('capabilities')
-            if (not isinstance(capacity, int) or isinstance(capacity, bool)
-                    or not 1 <= capacity <= MAX_DECLARED_CONTEXT
-                    or not isinstance(capabilities, list)
-                    or not all(isinstance(value, str) for value in capabilities)):
-                raise ValueError('unknown model capacity or capabilities')
+            facts = model_metadata_facts(payload)
         except Exception:
             # Metadata may contain private system/template text. Never retain it
             # or include response/error bodies in receipts or diagnostics.
@@ -464,9 +454,10 @@ class OllamaProvider(BaseProvider):
                 'CONTEXT_ADMISSION_BLOCKED: selected model metadata is unavailable, invalid or oversized. '
                 'No generation request was sent; inspect the local model/server metadata.', admission,
             ) from None
+        capacity = facts['advertised_model_context']
         admission.update(advertised_model_context=capacity, model_metadata_checked=True,
-                         completion_capability_advertised='completion' in capabilities)
-        if 'completion' not in capabilities:
+                         completion_capability_advertised=facts['completion_capability_advertised'])
+        if not facts['completion_capability_advertised']:
             raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: selected model does not advertise completion capability. '
                                        'No generation request was sent.', admission)
         if admission['num_ctx'] > capacity:

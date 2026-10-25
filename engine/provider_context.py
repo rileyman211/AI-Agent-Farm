@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+import hashlib
 
 
 MAX_DECLARED_CONTEXT = 1_048_576
@@ -30,6 +31,25 @@ class ProviderContextError(RuntimeError):
 def is_context_admission_failure(error):
     """Recognize the host's durable refusal marker, not generic context prose."""
     return 'context_admission_blocked:' in str(error or '').lower()
+
+
+def model_metadata_facts(payload):
+    """Sanitized advertised facts shared by admission and terminal diagnostics."""
+    info = payload.get('model_info') if isinstance(payload, dict) else None
+    architecture = info.get('general.architecture') if isinstance(info, dict) else None
+    if not isinstance(architecture, str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}', architecture):
+        raise ValueError('missing architecture')
+    capacity = info.get(architecture + '.context_length')
+    capabilities = payload.get('capabilities')
+    if (type(capacity) is not int or not 1 <= capacity <= MAX_DECLARED_CONTEXT
+            or not isinstance(capabilities, list)
+            or not all(isinstance(value, str) for value in capabilities)):
+        raise ValueError('unknown model capacity or capabilities')
+    template = payload.get('template')
+    return {'architecture': architecture, 'advertised_model_context': capacity,
+            'completion_capability_advertised': 'completion' in capabilities,
+            'template_sha256': hashlib.sha256(template.encode('utf-8')).hexdigest()
+            if isinstance(template, str) else None}
 
 
 def _bounded_integer(env, key, default, *, minimum=1):
