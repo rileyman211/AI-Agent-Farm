@@ -12,6 +12,7 @@ from typing import Any, Dict, Iterable
 
 from engine.agent_yield import summarize_yield
 from engine.source_identity import source_fingerprint
+from engine.provider_context import is_context_admission_failure
 
 
 OPEN_STATES = {"QUEUED", "STARTING", "RUNNING", "WAITING_HUMAN", "PAUSED"}
@@ -34,6 +35,11 @@ TRANSIENT_FAILURE_KINDS = {
 
 QUARANTINE_DISPOSITIONS = {"ENGINEERING", "REVIEW", "TUNE_BUDGET"}
 QUARANTINE_STATES = {"ACTIVE", "CANARY_RUNNING"}
+CONTEXT_GATE_INSTRUCTION = (
+    "Required model/context eligibility is blocked. Verify the complete request and exact selected model, "
+    "then decompose context or review calibrated capacity before an explicit retest. "
+    "No automatic retry/canary, context increase, model download or schedule release is authorized by a source change."
+)
 
 
 def _json(value: Any, default):
@@ -131,6 +137,14 @@ class AgentSupervisor:
                 );
                 CREATE INDEX IF NOT EXISTS observations_signature
                   ON observations(failure_signature, last_seen DESC);
+
+                CREATE TABLE IF NOT EXISTS context_resolutions(
+                  proof_sha256 TEXT PRIMARY KEY,
+                  pack_id TEXT NOT NULL,
+                  reason TEXT NOT NULL,
+                  code_fingerprint TEXT NOT NULL,
+                  canary_baseline_json TEXT NOT NULL
+                );
 
                 CREATE TABLE IF NOT EXISTS recoveries(
                   source_job_id TEXT PRIMARY KEY,
@@ -241,7 +255,9 @@ class AgentSupervisor:
         error = _compact_error((mission or {}).get("error") or job.get("error"))
         low = error.lower()
         failure_kind = str(job.get("failure_kind") or "").strip().upper()
-        if "qa revision limit exceeded" in low or "revision limit exceeded" in low:
+        if is_context_admission_failure(error):
+            failure_kind = "CONTEXT"
+        elif "qa revision limit exceeded" in low or "revision limit exceeded" in low:
             failure_kind = "QA_CHURN"
         elif any(
             marker in low
@@ -267,7 +283,9 @@ class AgentSupervisor:
 
         retry_count = int(job.get("retry_count") or 0)
         pack_id = str(job.get("pack_id") or "")
-        if failure_kind in TRANSIENT_FAILURE_KINDS:
+        if failure_kind == "CONTEXT":
+            disposition = "CONTEXT_GATE"
+        elif failure_kind in TRANSIENT_FAILURE_KINDS:
             if retry_count >= max(0, int(normal_retry_limit)):
                 disposition = "SECOND_CHANCE" if pack_id in SECOND_CHANCE_PACKS else "REVIEW"
             else:
@@ -465,6 +483,9 @@ class AgentSupervisor:
                 "send outreach, make payments, publish externally, or certify applicant/legal facts."
             ),
         }
+        if row.get("state") == "CONTEXT_BLOCKED":
+            packet["automatic_canary_eligible"] = False
+            packet["instruction"] = CONTEXT_GATE_INSTRUCTION
         target = self.remediation_dir / f"{signature}.json"
         tmp = target.with_name(f".{target.name}.tmp")
         try:
@@ -481,11 +502,13 @@ class AgentSupervisor:
             except Exception:
                 pass
 
-    def _pause_matching_schedules(self, signature: str, pack_id: str, schedules: list[Dict[str, Any]]) -> bool:
+    def _pause_matching_schedules(self, signature: str, pack_id: str, schedules: list[Dict[str, Any]], *, context_gate=False) -> bool:
         try:
             result = self.automation.hold_schedules(pack_id, signature)
             if result.get("created"):
-                self._record_event("SCHEDULE_QUARANTINE", "", f"held schedules for {pack_id} after repeated engineering failure {signature}")
+                kind = "CONTEXT_HOLD" if context_gate else "SCHEDULE_QUARANTINE"
+                reason = "context eligibility refusal" if context_gate else "engineering failure"
+                self._record_event(kind, "", f"held schedules for {pack_id} after repeated {reason} {signature}")
             return True
         except Exception as exc:
             self._record_event("SCHEDULE_QUARANTINE_ERROR", "", f"could not hold schedules for {pack_id}: {exc}")
@@ -526,6 +549,22 @@ class AgentSupervisor:
             if len(ids) != len(set(ids)):
                 return None
         return baseline if baseline["job_ids"] else None
+
+    def _resolved_context_jobs(self, con):
+        """Resolution covers exact persisted identities, never cross-kind counts."""
+        resolved = set()
+        for row in con.execute("""SELECT pack_id,reason,code_fingerprint,canary_baseline_json
+                               FROM quarantines WHERE state='RESOLVED'
+                               UNION ALL SELECT pack_id,reason,code_fingerprint,canary_baseline_json
+                               FROM context_resolutions"""):
+            if not is_context_admission_failure(row['reason']):
+                continue
+            baseline = self._valid_canary_baseline(row['canary_baseline_json'], row['code_fingerprint'])
+            if baseline is None or baseline['invalidated_by_job_ids']:
+                continue
+            signature = self._failure_signature(row['pack_id'], 'CONTEXT', row['reason'])
+            resolved.update((job_id, signature) for job_id in baseline['job_ids'])
+        return resolved
 
     def _canary_baseline(self, signature: str, fingerprint: str, *, prepare=False):
         """Freeze evidence before dispatch; later new job identities invalidate it durably."""
@@ -574,13 +613,47 @@ class AgentSupervisor:
         schedules: list[Dict[str, Any]],
         current_fingerprint: str,
     ):
+        # Legacy versions classified context refusals as ordinary engineering
+        # failures. Preserve their hold IDs and any in-flight canary identity,
+        # but never interpret a later source fingerprint as model eligibility.
+        with closing(self._connect()) as con, con:
+            # Preserve a valid historical resolution before a later recurrence
+            # updates that quarantine row's current state/fingerprint. Only its
+            # exact old job IDs remain resolved; new identities never inherit it.
+            for row in con.execute("""SELECT pack_id,reason,code_fingerprint,canary_baseline_json
+                                   FROM quarantines WHERE state='RESOLVED'""").fetchall():
+                if not is_context_admission_failure(row['reason']):
+                    continue
+                baseline = self._valid_canary_baseline(row['canary_baseline_json'], row['code_fingerprint'])
+                if baseline is None or baseline['invalidated_by_job_ids']:
+                    continue
+                proof = dict(row)
+                digest = hashlib.sha256(json.dumps(proof, sort_keys=True).encode()).hexdigest()
+                con.execute('INSERT OR IGNORE INTO context_resolutions VALUES(?,?,?,?,?)',
+                            (digest, proof['pack_id'], proof['reason'], proof['code_fingerprint'], proof['canary_baseline_json']))
+            # Upgrade durable history, including jobs outside the display window,
+            # before comparing a current context signature with legacy evidence.
+            for row in con.execute("""SELECT job_id,pack_id,error FROM observations
+                                   WHERE instr(lower(error),'context_admission_blocked:')>0
+                                   AND (COALESCE(failure_kind,'')<>'CONTEXT'
+                                   OR COALESCE(disposition,'')<>'CONTEXT_GATE')""").fetchall():
+                con.execute("""UPDATE observations SET failure_kind='CONTEXT',disposition='CONTEXT_GATE',
+                            failure_signature=? WHERE job_id=?""",
+                            (self._failure_signature(row['pack_id'], 'CONTEXT', row['error']), row['job_id']))
+            for row in con.execute("SELECT failure_signature,reason FROM quarantines WHERE state IN ('ACTIVE','CANARY_RUNNING')").fetchall():
+                if is_context_admission_failure(row['reason']):
+                    con.execute("""UPDATE quarantines SET state='CONTEXT_BLOCKED',
+                                failure_kind='CONTEXT',disposition='CONTEXT_GATE',
+                                updated_at=CURRENT_TIMESTAMP WHERE failure_signature=?""",
+                                (row['failure_signature'],))
         with closing(self._connect()) as con:
+            resolved_context_jobs = self._resolved_context_jobs(con)
             repeated = con.execute(
                 """
                 SELECT failure_signature,pack_id,failure_kind,disposition,
                        COUNT(*) AS failures,MAX(last_seen) AS last_seen
                 FROM observations
-                WHERE failure_signature<>'' AND disposition IN ('ENGINEERING','REVIEW','TUNE_BUDGET')
+                WHERE failure_signature<>'' AND disposition IN ('ENGINEERING','REVIEW','TUNE_BUDGET','CONTEXT_GATE')
                 GROUP BY failure_signature,pack_id,failure_kind,disposition
                 HAVING COUNT(*)>=?
                 """,
@@ -589,20 +662,36 @@ class AgentSupervisor:
 
         by_id = {str(x.get("id") or ""): x for x in jobs}
         for group in repeated:
-            signature = str(group["failure_signature"])
+            observed_signature = str(group["failure_signature"])
+            signature = observed_signature
             pack_id = str(group["pack_id"])
+            context_gate = group["disposition"] == "CONTEXT_GATE"
             with closing(self._connect()) as con:
+                if context_gate:
+                    ids = {str(row[0]) for row in con.execute(
+                        "SELECT job_id FROM observations WHERE failure_signature=? AND job_state='FAILED'",
+                        (observed_signature,))}
+                    if not ids or all((job_id, observed_signature) in resolved_context_jobs for job_id in ids):
+                        continue
                 existing = con.execute(
                     "SELECT * FROM quarantines WHERE failure_signature=?",
                     (signature,),
                 ).fetchone()
+                if not existing and context_gate:
+                    # Reuse a migrated legacy hold rather than creating a
+                    # second owner for the same normalized context refusal.
+                    for row in con.execute("SELECT * FROM quarantines WHERE pack_id=? AND state IN ('CONTEXT_BLOCKED','RESOLVED')", (pack_id,)).fetchall():
+                        if self._failure_signature(pack_id, 'CONTEXT', row['reason']) == observed_signature:
+                            existing = row
+                            signature = str(row['failure_signature'])
+                            break
                 latest = con.execute(
                     """
                     SELECT * FROM observations
                     WHERE failure_signature=?
                     ORDER BY last_seen DESC LIMIT 1
                     """,
-                    (signature,),
+                    (observed_signature,),
                 ).fetchone()
             if not latest:
                 continue
@@ -624,7 +713,7 @@ class AgentSupervisor:
                           failure_signature,pack_id,failure_kind,disposition,agent_id,stage_id,
                           state,source_job_id,source_mission_id,code_fingerprint,
                           source_params_json,source_inputs_json,source_priority,failure_count,reason
-                        ) VALUES(?,?,?,?,?,?, 'ACTIVE',?,?,?,?,?,?,?,?)
+                        ) VALUES(?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?)
                         """,
                         (
                             signature,
@@ -633,6 +722,7 @@ class AgentSupervisor:
                             str(group["disposition"] or ""),
                             str(latest["agent_id"] or ""),
                             str(latest["stage_id"] or ""),
+                            "CONTEXT_BLOCKED" if context_gate else "ACTIVE",
                             str(latest["job_id"] or ""),
                             str(latest["mission_id"] or ""),
                             self._loaded_source_fingerprint,
@@ -644,14 +734,15 @@ class AgentSupervisor:
                         ),
                     )
                 self._record_event(
-                    "QUARANTINE",
+                    "CONTEXT_BLOCKED" if context_gate else "QUARANTINE",
                     str(latest["job_id"] or ""),
-                    f"quarantined {pack_id} failure signature {signature} after {group['failures']} repeated engineering failures",
+                    f"held {pack_id} signature {signature} after {group['failures']} repeated "
+                    + ("context refusals" if context_gate else "engineering failures"),
                 )
             else:
                 reactivate = bool(
                     str(existing["state"] or "") == "RESOLVED"
-                    and int(group["failures"] or 0) > int(existing["resolved_failure_count"] or 0)
+                    and (context_gate or int(group["failures"] or 0) > int(existing["resolved_failure_count"] or 0))
                 )
                 with closing(self._connect()) as con, con:
                     con.execute(
@@ -662,7 +753,9 @@ class AgentSupervisor:
                           source_params_json=CASE WHEN ?<>'' THEN ? ELSE source_params_json END,
                           source_inputs_json=CASE WHEN ?<>'' THEN ? ELSE source_inputs_json END,
                           source_priority=?,
-                          state=CASE WHEN ? THEN 'ACTIVE' ELSE state END,
+                          state=CASE WHEN ? THEN 'CONTEXT_BLOCKED' WHEN ? THEN 'ACTIVE' ELSE state END,
+                          failure_kind=CASE WHEN ? THEN 'CONTEXT' ELSE failure_kind END,
+                          disposition=CASE WHEN ? THEN 'CONTEXT_GATE' ELSE disposition END,
                           resolved_at=CASE WHEN ? THEN NULL ELSE resolved_at END,
                           canary_job_id=CASE WHEN ? THEN NULL ELSE canary_job_id END,
                           code_fingerprint=CASE WHEN ? THEN ? ELSE code_fingerprint END,
@@ -679,7 +772,9 @@ class AgentSupervisor:
                             str(source_params_json or ""), str(source_params_json or ""),
                             str(source_inputs_json or ""), str(source_inputs_json or ""),
                             source_priority,
+                            int(context_gate),
                             1 if reactivate else 0,
+                            int(context_gate), int(context_gate),
                             1 if reactivate else 0,
                             1 if reactivate else 0,
                             1 if reactivate else 0,
@@ -695,16 +790,24 @@ class AgentSupervisor:
                     )
 
         # Canary lifecycle.
+        # Catch a legacy context signature reactivated by old observations in
+        # this same cycle before considering any recovery or schedule release.
+        with closing(self._connect()) as con, con:
+            con.execute("""UPDATE quarantines SET state='CONTEXT_BLOCKED',
+                        failure_kind='CONTEXT',disposition='CONTEXT_GATE',updated_at=CURRENT_TIMESTAMP
+                        WHERE state IN ('ACTIVE','CANARY_RUNNING')
+                        AND instr(lower(reason),'context_admission_blocked:')>0""")
         with closing(self._connect()) as con:
             rows = [dict(x) for x in con.execute(
-                "SELECT * FROM quarantines WHERE state IN ('ACTIVE','CANARY_RUNNING') ORDER BY updated_at ASC"
+                "SELECT * FROM quarantines WHERE state IN ('ACTIVE','CANARY_RUNNING','CONTEXT_BLOCKED') ORDER BY updated_at ASC"
             ).fetchall()]
 
         # Install every active owner before releasing any successful canary.
         # The queue owns both holds and schedule state in one durable transaction.
         blocked_packs = set()
         for quarantine in rows:
-            if not self._pause_matching_schedules(str(quarantine["failure_signature"]), str(quarantine["pack_id"]), schedules):
+            if not self._pause_matching_schedules(str(quarantine["failure_signature"]), str(quarantine["pack_id"]), schedules,
+                                                  context_gate=quarantine['state'] == 'CONTEXT_BLOCKED'):
                 blocked_packs.add(str(quarantine["pack_id"]))
 
         for quarantine in rows:
@@ -712,6 +815,8 @@ class AgentSupervisor:
             if str(quarantine["pack_id"]) in blocked_packs:
                 continue
             state = str(quarantine["state"])
+            if state == "CONTEXT_BLOCKED":
+                continue
             canary_job_id = str(quarantine.get("canary_job_id") or "")
             saved = _json(quarantine.get("canary_baseline_json"), {})
             saved_fingerprint = str(saved.get("fingerprint") or "") if isinstance(saved, dict) else ""
@@ -1020,6 +1125,10 @@ class AgentSupervisor:
         jobs = list(snap.get("jobs") or [])
         missions = self._missions()
         with closing(self._connect()) as con:
+            con.execute('BEGIN')
+            resolved_context_jobs = self._resolved_context_jobs(con)
+            con.create_function('context_job_resolved', 2,
+                                lambda job_id, signature: int((job_id, signature) in resolved_context_jobs))
             observations = [
                 dict(x)
                 for x in con.execute(
@@ -1059,6 +1168,14 @@ class AgentSupervisor:
                     "SELECT * FROM quarantines ORDER BY updated_at DESC LIMIT 50"
                 ).fetchall()
             ]
+            context_where = """job_state='FAILED' AND disposition='CONTEXT_GATE'
+                            AND context_job_resolved(job_id,failure_signature)=0"""
+            context_block_count = int(con.execute('SELECT COUNT(*) FROM observations WHERE ' + context_where).fetchone()[0])
+            context_blocks = [dict(row) for row in con.execute(
+                'SELECT * FROM observations WHERE ' + context_where + ' ORDER BY last_seen DESC LIMIT 80')]
+            context_hold_count = int(con.execute("SELECT COUNT(*) FROM quarantines WHERE state='CONTEXT_BLOCKED'").fetchone()[0])
+            context_holds = [dict(row) for row in con.execute(
+                "SELECT * FROM quarantines WHERE state='CONTEXT_BLOCKED' ORDER BY updated_at DESC LIMIT 50")]
 
         engineering = [
             x for x in observations
@@ -1084,6 +1201,13 @@ class AgentSupervisor:
                     "Affected scheduled lane is paused. Repair code/config; Supervisor will launch one canary "
                     "after the fingerprint changes and reopen the lane only if the canary completes."
                 ),
+            }
+        elif context_block_count or context_hold_count:
+            blocked = (context_blocks or context_holds)[0]
+            next_action = {
+                "class": "CONTEXT_GATE", "job_id": blocked.get('job_id') or blocked.get('source_job_id'),
+                "pack_id": blocked.get('pack_id'), "failure_kind": "CONTEXT",
+                "instruction": CONTEXT_GATE_INSTRUCTION,
             }
         elif engineering:
             next_action = {
@@ -1142,6 +1266,11 @@ class AgentSupervisor:
             "repeated_failure_signatures": repeated,
             "quarantines": quarantines,
             "active_quarantines": active_quarantines,
+            "context_blocks": context_blocks,
+            "context_holds": context_holds,
+            "context_block_count": context_block_count,
+            "context_hold_count": context_hold_count,
+            "context_counts_scope": "all_durable_rows",
             "advisory_quarantine": active_quarantines,
             "recoveries": recovery_rows,
             "events": events,
