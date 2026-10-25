@@ -59,7 +59,7 @@ def safe_source_name(raw, *, directory=False):
 
 
 def safe_environment(work):
-    keep = {'PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP',
+    keep = {'PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT',
             'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'LANG', 'LC_ALL',
             'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE',
             'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'}
@@ -67,8 +67,25 @@ def safe_environment(work):
     env.update(ULTRON_MODE='simulation', ULTRON_LOCAL_WEB_RESEARCH='0',
                ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS='0', PYTHONUTF8='1',
                PIP_DISABLE_PIP_VERSION_CHECK='1', PIP_CACHE_DIR=str(work / 'pip-cache'),
+               TEMP=str(work / 'temp'), TMP=str(work / 'temp'), TMPDIR=str(work / 'temp'),
                GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='Never')
     return env
+
+
+def verify_temporary_root(expected):
+    """Refuse a platform fallback to the system drive before test workloads."""
+    import tempfile
+    expected = Path(expected).resolve(strict=True)
+    actual = Path(tempfile.gettempdir()).resolve(strict=True)
+    if actual != expected:
+        raise RuntimeError('Test temporary directory differs from the owned work directory')
+    # Exercise the path as well as its selector. The context manager removes
+    # only this process's exclusive probe, never another directory's contents.
+    with tempfile.TemporaryDirectory(prefix='ultron-temp-probe-') as probe:
+        if Path(probe).resolve().parent != expected:
+            raise RuntimeError('Test temporary probe escaped the owned work directory')
+        (Path(probe) / 'probe.txt').write_bytes(b'ULTRON disposable test storage\n')
+    return str(actual)
 
 
 def git_read(checkout, *arguments, env=None):
@@ -461,6 +478,7 @@ def main(argv=None):
     try:
         if sys.version_info < (3, 10):
             raise RuntimeError('Python 3.10 or newer is required')
+        (work / 'temp').mkdir(mode=0o700)
         inventory = prepare_verified_source(args.source_root, args.source_commit, work, env=env)
         report.update(source_commit=inventory['source_commit'], source_tree=inventory['source_tree'],
                       verified_source_files=len(inventory['files']))
@@ -469,6 +487,12 @@ def main(argv=None):
         if (before.get('root_observation_error_kind') or
                 (before.get('exists') and before.get('file_observation_complete') is not True)):
             raise RuntimeError('Installed source/config could not be completely observed; no files were restored')
+        temp_check = ('import runpy,sys; '\
+                      'helper=runpy.run_path(sys.argv[1]); '\
+                      'print(helper["verify_temporary_root"](sys.argv[2]))')
+        run('verify-test-temporary-storage', [sys.executable, '-I', '-B', '-c', temp_check,
+                                            str(source / 'tools/pc_acceptance.py'), str(work / 'temp')], 15)
+        report['test_temporary_directory'] = str(work / 'temp')
         if args.use_existing_python:
             python = Path(sys.executable)
         else:

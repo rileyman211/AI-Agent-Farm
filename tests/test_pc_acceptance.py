@@ -212,6 +212,95 @@ class ProcessCleanupAcceptanceTests(unittest.TestCase):
         self.assertEqual(env['ULTRON_LOCAL_WEB_RESEARCH'], '0')
 
 
+class TemporaryStorageAcceptanceTests(unittest.TestCase):
+    def test_actual_isolated_child_and_grandchild_use_owned_temp_and_preserve_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            inherited = base / 'inherited temp'
+            inherited.mkdir()
+            (inherited / 'keep.txt').write_bytes(b'existing user temporary data')
+            work = base / 'separate work drive'
+            (work / 'temp').mkdir(parents=True)
+            with patch.dict(os.environ, {'TEMP': str(inherited), 'TMP': str(inherited),
+                                        'TMPDIR': str(inherited), 'Temp': str(inherited)}):
+                before = dict(os.environ)
+                env = acceptance.safe_environment(work)
+                program = '''import json,pathlib,runpy,subprocess,sys,tempfile
+helper=runpy.run_path(sys.argv[1])
+checked=helper['verify_temporary_root'](sys.argv[2])
+with tempfile.TemporaryDirectory() as path:
+    pathlib.Path(path,'test.txt').write_bytes(b'disposable')
+    nested=subprocess.run([sys.executable,'-I','-B','-c',
+        'import tempfile;print(tempfile.gettempdir())'],check=True,
+        capture_output=True,text=True,timeout=10).stdout.strip()
+    print(json.dumps({'checked':checked,'created':path,'nested':nested}))
+'''
+                child = subprocess.run([sys.executable, '-I', '-B', '-c', program,
+                                        acceptance.__file__, str(work / 'temp')], env=env,
+                                       capture_output=True, text=True, timeout=15, check=True)
+                self.assertEqual(dict(os.environ), before)
+            observed = json.loads(child.stdout)
+            self.assertEqual(Path(observed['checked']), work / 'temp')
+            self.assertEqual(Path(observed['created']).parent, work / 'temp')
+            self.assertEqual(Path(observed['nested']), work / 'temp')
+            self.assertEqual(list((work / 'temp').iterdir()), [])
+            self.assertEqual(list(inherited.iterdir()), [inherited / 'keep.txt'])
+            self.assertEqual((inherited / 'keep.txt').read_bytes(), b'existing user temporary data')
+            self.assertEqual(env['PIP_CACHE_DIR'], str(work / 'pip-cache'))
+            self.assertEqual({k.upper() for k in env if k.upper() in {'TEMP', 'TMP', 'TMPDIR'}},
+                             {'TEMP', 'TMP', 'TMPDIR'})
+            self.assertEqual(sum(k.upper() == 'TEMP' for k in env), 1)
+
+    def test_actual_child_refuses_unexpected_temp_location_before_workload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            work = base / 'work'
+            (work / 'temp').mkdir(parents=True)
+            other = base / 'unexpected temp'
+            other.mkdir()
+            env = acceptance.safe_environment(work)
+            env.update(TEMP=str(other), TMP=str(other), TMPDIR=str(other))
+            program = '''import pathlib,runpy,sys
+helper=runpy.run_path(sys.argv[1])
+helper['verify_temporary_root'](sys.argv[2])
+pathlib.Path(sys.argv[3]).write_text('must not run')
+'''
+            sentinel = base / 'workload-started'
+            child = subprocess.run([sys.executable, '-I', '-B', '-c', program,
+                                    acceptance.__file__, str(work / 'temp'), str(sentinel)],
+                                   env=env, capture_output=True, text=True, timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+            self.assertIn('differs from the owned work directory', child.stderr)
+            self.assertFalse(sentinel.exists())
+            self.assertEqual(list((work / 'temp').iterdir()), [])
+            self.assertEqual(list(other.iterdir()), [])
+
+    def test_owned_temp_creation_failure_is_saved_before_any_child_or_source_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            checkout = base / 'checkout'
+            checkout.mkdir()
+            work = base / 'work'
+            original = Path.mkdir
+            def mkdir(path, *args, **kwargs):
+                if path == work / 'temp':
+                    raise OSError('fixture test drive unavailable')
+                return original(path, *args, **kwargs)
+            with patch.object(Path, 'mkdir', new=mkdir), \
+                    patch.object(acceptance, 'prepare_verified_source') as prepare, \
+                    patch.object(acceptance.subprocess, 'Popen') as spawn, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = acceptance.main(['--source-root', str(checkout), '--source-commit', 'a' * 40,
+                                        '--work-dir', str(work), '--use-existing-python'])
+            self.assertEqual(code, 1)
+            prepare.assert_not_called()
+            spawn.assert_not_called()
+            summary = json.loads((work / 'ULTRON_TEST_SUMMARY.json').read_text())
+            self.assertFalse(summary['ok'])
+            self.assertEqual(summary['phases'], [])
+            self.assertEqual(summary['owned_test_processes_remaining'], [])
+
+
 class InstalledObservationAcceptanceTests(unittest.TestCase):
     def test_listener_observation_is_bounded_and_omits_freeform_fields(self):
         response = io.BytesIO(json.dumps({'ok': True, 'version': 'PRIVATE MESSAGE',
