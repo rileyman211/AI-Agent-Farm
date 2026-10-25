@@ -127,6 +127,23 @@ installed source/configuration or unreaped test children prevents a PASS; the
 runner never restores over newer user work. Results and logs remain local under
 the printed temporary work directory.
 
+Installed observation records distinguish readable hashes, known missing files and
+unreadable/unsafe files. A permission error, linked config directory, dangling
+file alias or oversized observation prevents a preservation PASS; two identical
+failed reads are not proof that bytes were preserved. Such preflight failures
+stop before test children are started. Unknown post-run observations also fail
+the final acceptance result, without restoring or resetting installed files.
+Configured root aliases are resolved once; descendant aliases are refused. These
+are cooperative filesystem checks, not an OS sandbox against concurrent edits.
+
+The report separates executable-source matches, configuration matches against
+reviewed defaults, and their combined match. Stable local config overrides and
+missing defaults are reported without overwrite or forced migration. Stable
+known absence can be preserved; unreadable existing bytes cannot. A missing
+installation remains a source-only test observation, not native installation
+acceptance. An empty executable inventory never verifies an installed revision.
+No config contents or private exception bodies are exported by these checks.
+
 The summary includes aggregate installed-agent records through
 `tools/agent_performance_report.py`. Simulation, recorded provider and unknown
 cohorts remain separate. Missing timing/counters are identified; prompts, output

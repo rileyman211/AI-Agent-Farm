@@ -223,7 +223,28 @@ def _regular_read(path):
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or
             getattr(info, 'st_file_attributes', 0) & 0x400 or info.st_size > MAX_FILE_BYTES):
         raise RuntimeError('Installed observation is not a bounded unique regular file')
-    return path.read_bytes()
+    with path.open('rb') as stream:
+        data = stream.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:
+        raise RuntimeError('Installed observation grew beyond its bounded read limit')
+    return data
+
+
+def _installed_path(root, relative):
+    relative = safe_source_name(relative)
+    parts = PurePosixPath(relative).parts
+    for index in range(len(parts) + 1):
+        node = root.joinpath(*parts[:index])
+        info = node.lstat()
+        if (stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400
+                or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode))
+                or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)):
+            raise RuntimeError('Installed observation path contains an alias or special file')
+    return root.joinpath(*parts)
+
+
+def _installed_read(root, relative):
+    return _regular_read(_installed_path(root, relative))
 
 
 def existing_listener_snapshot():
@@ -246,39 +267,66 @@ def existing_listener_snapshot():
 
 
 def installed_snapshot(installed, expected):
+    result = {'configured': installed is not None, 'exists': False,
+              'installed_source_version_verified': False,
+              'installed_configuration_version_verified': False,
+              'installed_source_and_config_version_verified': False,
+              'file_observation_complete': False, 'file_observations': {},
+              'source_hashes': {}, 'configuration_hashes': {}}
     if installed is None:
-        return {'configured': False, 'exists': False, 'installed_source_version_verified': False}
-    installed = Path(installed)
-    result = {'configured': True, 'path': str(installed), 'exists': installed.is_dir(),
-              'installed_source_version_verified': False}
-    if not installed.is_dir():
         return result
-    matched, missing, different, hashes = 0, [], [], {}
-    for name in expected:
-        if Path(name).suffix.lower() not in {'.py', '.bat', '.ps1'}:
-            continue
+    result['path'] = str(installed)
+    try:
+        # Resolve the explicitly configured base once. Descendant aliases are
+        # refused before reading, including a normal leaf under a linked config/.
+        installed = Path(installed).resolve(strict=True)
+        if not installed.is_dir():
+            raise RuntimeError('Configured installed root is not a directory')
+    except FileNotFoundError:
+        return result  # Known absence is separate from unreadable existing bytes.
+    except (OSError, RuntimeError) as exc:
+        result['root_observation_error_kind'] = type(exc).__name__
+        return result
+    result['exists'] = True
+    result['observation_root_sha256'] = digest(str(installed).encode('utf-8'))
+    source_names = {name for name in expected if Path(name).suffix.lower() in {'.py', '.bat', '.ps1'}}
+    config_names = {name for name in expected if name.startswith('config/')}
+    for name in sorted(source_names | config_names):
         try:
-            hashes[name] = digest(_regular_read(installed / name))
-            if hashes[name] == expected[name]['sha256']:
-                matched += 1
+            content_hash = digest(_installed_read(installed, name))
+            observation = {'status': 'readable', 'sha256': content_hash}
+        except FileNotFoundError:
+            observation = {'status': 'missing'}
+        except (OSError, RuntimeError) as exc:
+            # Export only a bounded error kind, never a private exception body.
+            observation = {'status': 'unreadable', 'error_kind': type(exc).__name__}
+        result['file_observations'][name] = observation
+    result['file_observation_complete'] = all(
+        row['status'] != 'unreadable' for row in result['file_observations'].values())
+    for group, names, hash_key, version_key in (
+            ('source', source_names, 'source_hashes', 'installed_source_version_verified'),
+            ('configuration', config_names, 'configuration_hashes', 'installed_configuration_version_verified')):
+        missing, different, unreadable, matched = [], [], {}, 0
+        for name in sorted(names):
+            row = result['file_observations'][name]
+            if row['status'] == 'missing':
+                missing.append(name)
+            elif row['status'] == 'unreadable':
+                unreadable[name] = row['error_kind']
             else:
-                different.append(name)
-        except (OSError, RuntimeError):
-            missing.append(name)
-    result.update(matched_source_files=matched, missing_source_files=missing,
-                  different_source_files=different, source_hashes=hashes,
-                  installed_source_version_verified=not missing and not different)
-    # Hash every source-owned configuration file without exporting its contents.
-    for name in expected:
-        if not name.startswith('config/'):
-            continue
-        try:
-            result.setdefault('configuration_hashes', {})[name] = digest(_regular_read(installed / name))
-        except (OSError, RuntimeError):
-            pass
+                result[hash_key][name] = row['sha256']
+                if row['sha256'] == expected[name].get('sha256'):
+                    matched += 1
+                else:
+                    different.append(name)
+        result.update({f'matched_{group}_files': matched, f'missing_{group}_files': missing,
+                       f'different_{group}_files': different, f'unreadable_{group}_files': unreadable})
+        result[version_key] = bool(names) and not (missing or different or unreadable)
+    result['installed_source_and_config_version_verified'] = (
+        result['installed_source_version_verified'] and result['installed_configuration_version_verified'])
     state = installed / 'data/state.json'
     try:
-        state_bytes = _regular_read(state)
+        state_bytes = _installed_read(installed, 'data/state.json')
         reader = runpy.run_path(str(Path(__file__).with_name('agent_performance_report.py')))['read_report']
         result['agent_performance'] = reader(state)
         data = json.loads(state_bytes.decode('utf-8-sig'))
@@ -299,6 +347,7 @@ def installed_snapshot(installed, expected):
     queue = installed / 'data/automation.sqlite3'
     if queue.is_file() and not queue.is_symlink():
         try:
+            queue = _installed_path(installed, 'data/automation.sqlite3')
             # Immutable mode prevents SQLite from creating any installed sidecar.
             with sqlite3.connect(queue.resolve().as_uri() + '?mode=ro&immutable=1', uri=True, timeout=2) as db:
                 counts = {}
@@ -318,6 +367,31 @@ def installed_snapshot(installed, expected):
         except Exception as exc:
             result['existing_listener_observation'] = type(exc).__name__
     return result
+
+
+def installed_preservation(before, after):
+    """True only for complete equal observations, False for known change.
+
+    None means no installation was observed or observation is insufficient. Two
+    identical permission/alias failures never establish preservation.
+    """
+    if not before.get('configured'):
+        return None
+    if before.get('root_observation_error_kind') or after.get('root_observation_error_kind'):
+        return None
+    if before.get('exists') != after.get('exists'):
+        return False
+    if not before.get('exists'):
+        return None
+    # Differing readable hashes already prove a change, even in legacy fixtures.
+    for key in ('source_hashes', 'configuration_hashes'):
+        left, right = before.get(key, {}), after.get(key, {})
+        if any(left[name] != right[name] for name in left.keys() & right.keys()):
+            return False
+    if before.get('file_observation_complete') is not True or after.get('file_observation_complete') is not True:
+        return None
+    return (before.get('observation_root_sha256') == after.get('observation_root_sha256')
+            and before.get('file_observations') == after.get('file_observations'))
 
 
 def native_windows_checks(source, run):
@@ -392,6 +466,9 @@ def main(argv=None):
                       verified_source_files=len(inventory['files']))
         before = installed_snapshot(args.installed_root, inventory['files'])
         report['installed_before'] = before
+        if (before.get('root_observation_error_kind') or
+                (before.get('exists') and before.get('file_observation_complete') is not True)):
+            raise RuntimeError('Installed source/config could not be completely observed; no files were restored')
         if args.use_existing_python:
             python = Path(sys.executable)
         else:
@@ -440,12 +517,13 @@ else:
             try:
                 after = installed_snapshot(args.installed_root, inventory['files'])
                 report['installed_after'] = after
-                preserved = (before.get('exists') == after.get('exists') and
-                             before.get('source_hashes') == after.get('source_hashes') and
-                             before.get('configuration_hashes') == after.get('configuration_hashes'))
-                report['installed_source_and_config_preserved'] = preserved if before.get('configured') else None
-                if before.get('configured') and not preserved:
+                preserved = installed_preservation(before, after)
+                report['installed_source_and_config_preserved'] = preserved
+                if preserved is False:
                     report.update(ok=False, error='Installed source/config changed during acceptance; no files were restored')
+                elif (before.get('root_observation_error_kind') or after.get('root_observation_error_kind')
+                      or (before.get('exists') and preserved is None)):
+                    report.update(ok=False, error='Installed source/config preservation could not be verified; no files were restored')
             except Exception as exc:
                 report.update(ok=False, error='Installed preservation could not be verified: ' + type(exc).__name__)
         report['owned_test_processes_remaining'] = sorted(owned_active)
@@ -461,6 +539,8 @@ else:
     print('Installed copy updated/restarted: False')
     if before is not None:
         print('Installed source matches tested revision: ' + str(before.get('installed_source_version_verified', False)))
+        print('Installed configuration matches tested defaults: ' + str(before.get('installed_configuration_version_verified', False)))
+        print('Installed source/config preservation verified: ' + str(report.get('installed_source_and_config_preserved')))
     print('Summary: ' + str(summary_path))
     print('Logs: ' + str(logs))
     if report.get('error'):
