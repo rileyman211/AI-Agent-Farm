@@ -5,9 +5,11 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import uuid
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any, Dict
 
@@ -128,7 +130,13 @@ class ArtifactStore:
                 raise RuntimeError('source files changed while staging the bundle')
             self._verify_staged_approval(bundle_dir, approval.get('snapshot'))
             self._write_bundle(mission, qa_steps, host_quality, approval, bundle_dir)
-            regular_tree(work, 'verified_bundle')
+            sealed = self._bundle_snapshot(work, bundle_dir)
+            generated = {'README.md', 'bundle_manifest.json', 'integrity_manifest.json'}
+            if (set(sealed) != set(source_snapshot) | generated
+                    or any(sealed.get(name, {}).get('sha256') != digest
+                           for name, digest in source_snapshot.items())):
+                raise RuntimeError('approved staged files changed while assembling the bundle')
+            self._verify_integrity_manifest(bundle_dir, sealed)
             with tempfile.NamedTemporaryFile(prefix='.' + base + '-', suffix='.tmp',
                                              dir=self.outbox_dir, delete=False) as stream:
                 staged_zip = Path(stream.name)
@@ -139,6 +147,11 @@ class ArtifactStore:
                 with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
                     for path in regular_tree(work, 'verified_bundle'):
                         zf.write(path, path.relative_to(bundle_dir))
+                # Verify actual compressed bytes, not just the source files or
+                # ZIP headers. Nothing accepted is replaced before readback.
+                self._verify_archive(staged_zip, sealed)
+                if self._bundle_snapshot(work, bundle_dir) != sealed:
+                    raise RuntimeError('sealed bundle changed during archive creation')
                 checked_path(self.outbox_dir, zip_name)
                 regular_tree(self.runs_dir, final_bundle.relative_to(self.runs_dir))
                 if final_bundle.exists():
@@ -160,6 +173,66 @@ class ArtifactStore:
                 # the sole prior copy during failed publication/recovery.
                 shutil.rmtree(previous_bundle, ignore_errors=True)
         return zip_name
+
+    @staticmethod
+    def _bundle_snapshot(work: Path, bundle_dir: Path):
+        return {
+            path.relative_to(bundle_dir).as_posix(): {
+                'size': path.stat().st_size, 'sha256': sha256_file(path),
+            }
+            for path in regular_tree(work, bundle_dir.relative_to(work))
+        }
+
+    @staticmethod
+    def _verify_integrity_manifest(bundle_dir: Path, sealed):
+        try:
+            manifest = json.loads((bundle_dir / 'integrity_manifest.json').read_bytes())
+        except (OSError, ValueError) as exc:
+            raise RuntimeError('bundle integrity manifest is unreadable or malformed') from exc
+        expected = [{'path': name, 'bytes': row['size'], 'sha256': row['sha256']}
+                    for name, row in sealed.items() if name != 'integrity_manifest.json']
+        if (not isinstance(manifest, dict) or set(manifest) != {'version', 'files'}
+                or type(manifest['version']) is not int or manifest['version'] != 1
+                or not isinstance(manifest['files'], list)
+                or not all(isinstance(row, dict) and isinstance(row.get('path'), str)
+                           and type(row.get('bytes')) is int and isinstance(row.get('sha256'), str)
+                           for row in manifest['files'])
+                or sorted(manifest['files'], key=lambda row: row['path'])
+                != sorted(expected, key=lambda row: row['path'])):
+            raise RuntimeError('bundle integrity manifest differs from sealed files')
+
+    @staticmethod
+    def _verify_archive(path: Path, sealed):
+        """Stream each member within its host-observed size and verify hashes."""
+        try:
+            with zipfile.ZipFile(path, 'r') as archive:
+                entries = archive.infolist()
+                if (len(entries) != len(sealed)
+                        or {row.filename for row in entries} != set(sealed)):
+                    raise RuntimeError('shipping archive member inventory differs from sealed bundle')
+                for entry in entries:
+                    expected = sealed[entry.filename]
+                    if (entry.is_dir() or entry.flag_bits & 1 or entry.external_attr & 0x18
+                            or stat.S_IFMT(entry.external_attr >> 16) not in {0, stat.S_IFREG}
+                            or entry.file_size != expected['size']
+                            or entry.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}):
+                        raise RuntimeError('shipping archive member metadata differs from sealed bundle')
+                    total, digest = 0, hashlib.sha256()
+                    with archive.open(entry, 'r') as stream:
+                        while True:
+                            # One extra byte detects an oversized stream even
+                            # if its untrusted header claims the expected size.
+                            chunk = stream.read(min(1024 * 1024, expected['size'] - total + 1))
+                            if not chunk:
+                                break
+                            total += len(chunk)
+                            if total > expected['size']:
+                                raise RuntimeError('shipping archive member exceeds sealed size')
+                            digest.update(chunk)
+                    if total != expected['size'] or digest.hexdigest() != expected['sha256']:
+                        raise RuntimeError('shipping archive member bytes differ from sealed bundle')
+        except (zipfile.BadZipFile, EOFError, OSError, NotImplementedError, zlib.error) as exc:
+            raise RuntimeError('shipping archive is unreadable or corrupt during readback') from exc
 
     @staticmethod
     def _verify_staged_approval(bundle_dir: Path, snapshot):
