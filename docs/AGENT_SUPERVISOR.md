@@ -89,6 +89,36 @@ Supervisor second-chance retries are limited to:
 
 Quarantine/canary applies only to local engineering/review/budget failure classes. Auth, payment, approval and other human/external gates are never canaried or bypassed.
 
+Context-admission refusals have their own `CONTEXT` failure kind and
+`CONTEXT_GATE` disposition. They remain failed jobs with a visible
+`CONTEXT_BLOCKED` recovery state. A refusal is not an observed model failure:
+the host may have rejected it before any generation request. Transient words,
+numeric sizes resembling HTTP status codes and exhausted retry counters do not
+make the refusal retryable.
+
+At the ordinary repeated-failure threshold, only that pack's schedules acquire a
+durable `CONTEXT_BLOCKED` hold. It is exposed through `context_holds`, separate
+from active engineering quarantines. Source/config fingerprint changes never
+launch its canary or release the hold. Legacy active/running context quarantines
+retain their hold IDs and any in-flight job identity; migration neither cancels
+that job nor certifies its output. Resolved historical holds need their valid,
+fingerprint-bound persisted canary job identities; a failure count alone cannot
+certify which refusals were resolved. A distinct additional job remains blocked
+even after its predecessors leave the queue snapshot. Missing/invalid legacy
+identity proof requires review. Other packs and user-paused schedules keep their
+state.
+
+Context gate counts use all durable rows in one SQLite read transaction. Display
+bodies remain bounded separately; older unresolved holds/refusals cannot fall
+out of `next_action` just because newer history fills those windows.
+
+Verify complete-request eligibility and the exact selected model before an
+explicit retest. Decomposition or a calibrated capacity decision needs its own
+acceptance evidence; code changes, test counts and metadata alone are insufficient.
+The existing queue hold-release operation remains separate and must preserve all
+other owners and user pause intent. This classification does not enlarge context,
+download a model, run a model or resolve the 21 policy-heavy default context gates.
+
 ## Safety boundary
 
 Agent Supervisor does **not**:

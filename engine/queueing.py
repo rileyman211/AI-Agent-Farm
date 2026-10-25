@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .provider_lifecycle import pending_provider_runs
+from .provider_context import is_context_admission_failure
 
 import json
 import math
@@ -180,7 +181,7 @@ class AutomationQueue:
     @staticmethod
     def _retryable_transient_error(error: str | None) -> bool:
         msg = str(error or '').lower()
-        if not msg:
+        if not msg or is_context_admission_failure(error):
             return False
         hard_blocks = (
             'cancelled', 'canceled', 'unauthorized', 'http 401', 'http 403',
@@ -1657,6 +1658,8 @@ class AutomationQueue:
         msg = str(error or '').lower()
         if not msg:
             return ''
+        if is_context_admission_failure(error):
+            return 'CONTEXT'
         if 'invalid action json' in msg or 'unterminated string' in msg or 'jsondecode' in msg:
             return 'JSON_OUTPUT'
         if 'may not write workspace path' in msg or 'out-of-scope workspace path' in msg:
@@ -1688,7 +1691,9 @@ class AutomationQueue:
         retry_count = int(out.get('retry_count') or 0)
         state = str(out.get('state') or '')
         kind = self._failure_kind(out.get('error'))
-        if retry_count and state == 'QUEUED':
+        if state == 'FAILED' and kind == 'CONTEXT':
+            recovery = 'CONTEXT_BLOCKED'
+        elif retry_count and state == 'QUEUED':
             recovery = 'RETRY_QUEUED'
         elif retry_count and state in {'STARTING','RUNNING'}:
             recovery = 'RETRY_RUNNING'

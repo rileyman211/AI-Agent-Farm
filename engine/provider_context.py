@@ -27,6 +27,11 @@ class ProviderContextError(RuntimeError):
         self.admission = admission or {}
 
 
+def is_context_admission_failure(error):
+    """Recognize the host's durable refusal marker, not generic context prose."""
+    return 'context_admission_blocked:' in str(error or '').lower()
+
+
 def _bounded_integer(env, key, default, *, minimum=1):
     raw = env.get(key, str(default))
     if isinstance(raw, bool) or not re.fullmatch(r'[0-9]+', str(raw).strip()):
