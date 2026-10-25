@@ -114,8 +114,9 @@ Unknown history and upstream removals require separate reconciliation.
 
 Accepted workflow files share the application backup, write-ahead journal and
 rollback transaction. Version-2 recovery has an exact workflow-only scope;
-checkpoints, activation/pack settings, permissions, policies, credentials and other
-configuration remain excluded. Symlinks, hardlinks and ancestor Windows reparse
+checkpoints, activation/pack settings, policies, credentials and other
+configuration remain excluded. Permissions also remain excluded unless the
+separate role option below is selected. Symlinks, hardlinks and ancestor Windows reparse
 points are refused. The transaction retains a compatible recovery interpreter
 and lock module under its backup's `workflow_recovery/` directory, with hashes
 recorded in the marker. Recovery works after the temporary incoming source is
@@ -129,6 +130,24 @@ or applies another update, including when there is no interrupted marker. It
 still requires the maintenance lock and idle runtime/job state. No feature here
 starts the runtime, enables a business lane or proves configuration/model/output
 compatibility on the user's computer.
+
+`--reconcile-agents` additionally opts in only `config/agents.json`. It uses exact
+local Git defaults and a separate `agent_revision`/`agent_files` baseline, which
+ordinary application updates preserve. A changed incoming default requires the
+installed old default to match exactly; conflicting user edits/deletions refuse
+the entire update. Upstream-unchanged overrides remain untouched and never become
+source defaults. Incoming bytes must match the pinned Git blob and the current
+five-role schema, write directories, host approval denials and SHIPPING network
+denial. This file changes role permissions, not model/provider allocation.
+
+The option is off by default and can be combined with `--reconcile-workflows` in
+one transaction. Agent changes use a version-3 marker with an exact agent-file
+scope, shared backups and the retained compatible recovery interpreter. Older
+installed updaters cannot recover version3. Run the reviewed pinned checkout and
+retain its recovery bundle; do not replace the installed protocol or start a live
+runtime merely to use this option. Activation packs, policies, credentials and
+engineering checkpoints remain excluded. Cloud fixtures verify source support;
+native installation and configuration acceptance remain separate gates.
 
 Review preserved configuration against the new source requirements before an
 explicit start. Existing launch approval and business-action gates still apply.
