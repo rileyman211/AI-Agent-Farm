@@ -1733,13 +1733,23 @@ class AutomationQueue:
             return self._schedule(row)
 
     def snapshot(self, *, job_limit=100, event_limit=80) -> Dict[str, Any]:
+        """Bound job details, but count every job in the same SQLite read snapshot.
+
+        This is an activity observation, not a maintenance lock or an idle lease.
+        """
         self._reconcile_jobs()
         with self._connect() as con:
+            # SELECT alone does not start a transaction with sqlite3's default
+            # isolation mode. Keep totals and detail rows consistent while the
+            # worker commits changes through a different WAL connection.
+            con.execute('BEGIN')
             jobs = [self._job(r) for r in con.execute('SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?', (int(job_limit),)).fetchall()]
+            counts = {row['state']: row['n'] for row in con.execute(
+                'SELECT state, COUNT(*) AS n FROM jobs GROUP BY state'
+            ).fetchall()}
             schedules = [self._schedule(r) for r in con.execute('SELECT * FROM schedules ORDER BY created_at DESC').fetchall()]
             events = [dict(r) for r in con.execute('SELECT * FROM scheduler_events ORDER BY id DESC LIMIT ?', (int(event_limit),)).fetchall()]
             schedule_holds = [dict(r) for r in con.execute('SELECT pack_id,hold_id FROM schedule_quarantine_holds ORDER BY pack_id,hold_id').fetchall()]
-        counts = {}
-        for j in jobs: counts[j['state']] = counts.get(j['state'], 0) + 1
+        job_total = sum(counts.values())
         swarm = getattr(self.engine, 'swarm', None)
-        return {'jobs': jobs, 'schedules': schedules, 'schedule_holds': schedule_holds, 'events': events, 'counts': counts, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive()), 'swarm_lanes': (swarm.summary().get('money_lanes', []) if swarm and getattr(swarm, 'enabled', False) else [])}
+        return {'jobs': jobs, 'schedules': schedules, 'schedule_holds': schedule_holds, 'events': events, 'counts': counts, 'counts_scope': 'all_jobs', 'job_total': job_total, 'jobs_truncated': len(jobs) < job_total, 'max_concurrency': self.max_concurrency, 'transient_retries': self.transient_retries, 'active': bool(self.thread and self.thread.is_alive()), 'swarm_lanes': (swarm.summary().get('money_lanes', []) if swarm and getattr(swarm, 'enabled', False) else [])}

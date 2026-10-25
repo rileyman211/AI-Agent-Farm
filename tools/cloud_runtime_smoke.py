@@ -7,6 +7,7 @@ not establish live-model quality or permanent hosting.
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import secrets
 import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -229,6 +231,28 @@ def run_smoke(source: Path = ROOT, *, timeout: float = 60.0, shipping: bool = Tr
                     _require(not mission.get("outbox_file") and not list((project / "outbox").glob("*.zip")), "outbox_created_before_approval")
                     result["checks"].update(core_role_handoff=True, host_qa_pass=True, approval_gate_observed=True)
                     result["qa_revision_count"] = mission.get("revision_count", 0)
+                    phase = "queue_totals"
+                    # Seed only terminal history in our disposable database.
+                    # The real held job must remain counted after it leaves the
+                    # HTTP endpoint's newest-100 detail window.
+                    with closing(sqlite3.connect(project / "data/automation.sqlite3", timeout=2)) as db:
+                        with db:
+                            db.executemany(
+                                """INSERT INTO jobs(id,pack_id,params_json,inputs_json,state,created_at,updated_at)
+                                   VALUES(?,'verified_production','{}','[]','COMPLETE','2999-01-01','2999-01-01')""",
+                                [(f"smoke-history-{i}",) for i in range(105)],
+                            )
+                    queue = request("/api/automation")
+                    _require(len(queue.get("jobs", [])) == 100
+                             and all(item.get("id") != job["id"] for item in queue["jobs"]),
+                             "queue_history_not_capped")
+                    _require(queue.get("counts_scope") == "all_jobs"
+                             and queue.get("job_total") == 106
+                             and queue.get("jobs_truncated") is True
+                             and queue.get("counts", {}).get("WAITING_HUMAN") == 1
+                             and queue.get("counts", {}).get("COMPLETE") == 105,
+                             "queue_totals_hide_held_job")
+                    result["checks"]["queue_totals_cover_omitted_history"] = True
                     phase = "provider_reconciliation"
                     lifecycle = request(f"/api/missions/{mission['id']}/provider-reconcile", {})
                     _require(lifecycle.get("read_only") is True and lifecycle.get("results") == []

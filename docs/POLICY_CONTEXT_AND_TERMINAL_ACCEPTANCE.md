@@ -150,6 +150,16 @@ cohorts remain separate. Missing timing/counters are identified; prompts, output
 text, mission IDs, contacts and error bodies are not exported. These aggregates
 are operational evidence, not independent usefulness, revenue or uptime grades.
 
+`GET /api/automation` returns global job-state `counts` and `job_total`, even
+when `jobs` contains only the newest 100 details. `counts_scope: "all_jobs"`
+and `jobs_truncated` make that distinction explicit. Totals and details share
+one SQLite read transaction; older running, queued or held work must not vanish
+from totals as history grows. These are observations after queue reconciliation,
+which can update jobs and create existing approved followups. The endpoint is
+not a read-only native maintenance probe or an idle lock. Safe maintenance still
+requires the existing runtime lock, fresh mission/global queue observations and
+the stopped-runtime checks; zero loaded Ollama models does not prove job idleness.
+
 ## OpenSSH and task usage
 
 OpenSSH is optional for local acceptance. A server installation does not by itself
