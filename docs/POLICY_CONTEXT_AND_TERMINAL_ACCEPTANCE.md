@@ -112,6 +112,45 @@ real-model quality. The 21 policy-heavy stage budgets remain separate acceptance
 
 API contract: [official Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md#show-model-information).
 
+## Read-only local model and hardware observations
+
+The source-only test suite does not collect installed-model/hardware evidence.
+From a clean checkout of the full reviewed `$ReviewedCommit`, Python can collect
+that separate record without Desktop Commander, elevation or inference:
+
+```powershell
+python -I -B .\tools\inspect_local_model_context.py --source-commit $ReviewedCommit --model qwen3:8b --model qwen3:1.7b
+```
+
+These exact tags came from the user's copied model manifests. They are explicit
+requests, not a claim that either is loaded or selected by the installed runtime.
+Choose the actual tags being assessed; the tool never guesses a size/tag or pulls
+a missing model. It contacts only credential-free literal loopback HTTP and only
+`/api/version`, `/api/tags` and `/api/show`. Up to five selected models have bounded
+responses/deadlines; redirects are refused. Tags/digests are compared before and
+after inspection. These are sampled observations; mutable tags do not establish
+atomic model identity, and the report keeps that verification false. The same advertised-capacity parser serves ordinary admission.
+Template bytes are represented only by a SHA256; system/Modelfile/license bodies
+are not exported. Private server error bodies are suppressed.
+
+On Windows, one fixed read-only CIM query observes total/free system RAM and up to
+16 adapter names/AdapterRAM values. Its owned PowerShell process has an eight-second
+timeout. AdapterRAM may truncate/wrap and does not verify usable VRAM. Missing
+hardware remains UNVERIFIED. Non-Windows execution reports NOT_WINDOWS.
+
+JSON goes to the terminal. Optional `--output` requires a new absolute file outside
+source with ordinary existing parents and preserves any existing file/link. The
+inspector rechecks output parents after reads, disables bytecode writes and Git
+optional locks, and verifies the source pin before and after reads. Local helper
+code is compiled only from the exact verified Git bytes; untracked checkout
+packages/bytecode are never imported. It does not update/restart ULTRON or change
+allocation. These cooperative checks do not establish an atomic filesystem sandbox.
+Exit 0 means requested advertised metadata was observed with matching before/after tag digests;
+exit 2 means metadata/identity is unverified; exit 1 refuses the source/arguments or
+output. Every report retains `ready_for_live_mission=false`: its pin identifies
+the inspector, not installed ULTRON source, and it does not prove tokenizer behavior,
+input retention, hardware fit, real-model quality or completion of the21 stage gates.
+
 ## Source-only Windows acceptance
 
 Use a new temporary checkout of an exact full reviewed commit, authenticated
