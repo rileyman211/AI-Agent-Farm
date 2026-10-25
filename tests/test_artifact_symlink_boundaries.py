@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path, PureWindowsPath
 from unittest import mock
 from zipfile import ZipFile
+import struct
+import warnings
 
 from engine.artifacts import ArtifactStore, safe_slug
 from engine.fs_safety import checked_path
@@ -111,6 +113,116 @@ class ArtifactFilesystemBoundaryTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 with self.assertRaises(RuntimeError):
                     checked_path(self.runs, relative)
+
+    def test_same_size_changed_archive_bytes_refuse_before_replacing_previous_artifacts(self):
+        before = self.previous_artifacts()
+        original = ZipFile.write
+        def changed(archive, filename, arcname=None, *args, **kwargs):
+            if str(arcname) == 'output/readme.txt':
+                raw = Path(filename).read_bytes()
+                return archive.writestr(str(arcname), bytes([raw[0] ^ 1]) + raw[1:])
+            return original(archive, filename, arcname, *args, **kwargs)
+        with mock.patch.object(ZipFile, 'write', new=changed):
+            with self.assertRaisesRegex(RuntimeError, 'archive.*bytes'):
+                self.store.ship(self.mission)
+        self.assert_preserved(before)
+
+    def test_missing_duplicate_extra_and_unsafe_archive_members_refuse(self):
+        original = ZipFile.write
+        for kind in ('missing', 'duplicate', 'extra', 'traversal', 'link', 'dos_directory', 'dos_volume'):
+            with self.subTest(kind=kind):
+                before = self.previous_artifacts()
+                def changed(archive, filename, arcname=None, *args, **kwargs):
+                    if str(arcname) != 'output/readme.txt':
+                        return original(archive, filename, arcname, *args, **kwargs)
+                    if kind == 'missing': return
+                    if kind in ('link', 'dos_directory', 'dos_volume'):
+                        from zipfile import ZipInfo
+                        info = ZipInfo(str(arcname))
+                        if kind == 'link':
+                            info.external_attr = (0o120777 << 16)
+                        else:
+                            info.create_system = 0
+                            info.external_attr = 0x10 if kind == 'dos_directory' else 0x08
+                        return archive.writestr(info, Path(filename).read_bytes())
+                    original(archive, filename, arcname, *args, **kwargs)
+                    name = str(arcname) if kind == 'duplicate' else ('../escape.txt' if kind == 'traversal' else 'unapproved.txt')
+                    archive.writestr(name, Path(filename).read_bytes())
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore', UserWarning)
+                    with mock.patch.object(ZipFile, 'write', new=changed):
+                        with self.assertRaisesRegex(RuntimeError, 'archive'):
+                            self.store.ship(self.mission)
+                self.assert_preserved(before)
+
+    def test_actual_closed_zip_corruption_or_truncation_refuses_and_cleans_temporary_files(self):
+        original = ZipFile.close
+        for kind in ('compressed_payload', 'truncated'):
+            with self.subTest(kind=kind):
+                before = self.previous_artifacts()
+                injected = []
+                def close(archive):
+                    writing = archive.fp is not None and archive.mode == 'w'
+                    original(archive)
+                    if not writing or injected: return
+                    path = Path(archive.filename)
+                    if path.parent != self.outbox or path.suffix != '.tmp': return
+                    raw = bytearray(path.read_bytes())
+                    if kind == 'truncated':
+                        raw = raw[:10]
+                    else:
+                        with ZipFile(path) as reader:
+                            entry = reader.getinfo('output/readme.txt')
+                            name_size, extra_size = struct.unpack_from('<HH', raw, entry.header_offset + 26)
+                            offset = entry.header_offset + 30 + name_size + extra_size
+                            raw[offset + entry.compress_size // 2] ^= 0x40
+                    path.write_bytes(raw)
+                    injected.append(True)
+                with mock.patch.object(ZipFile, 'close', new=close):
+                    with self.assertRaisesRegex(RuntimeError, 'archive.*corrupt'):
+                        self.store.ship(self.mission)
+                self.assertEqual(injected, [True])
+                self.assert_preserved(before)
+
+    def test_staged_file_change_after_its_archive_write_refuses_bundle_zip_divergence(self):
+        before = self.previous_artifacts()
+        original = ZipFile.write
+        def changed(archive, filename, arcname=None, *args, **kwargs):
+            result = original(archive, filename, arcname, *args, **kwargs)
+            if str(arcname) == 'output/readme.txt':
+                Path(filename).write_bytes(b'Late staged change after ZIP read.\n')
+            return result
+        with mock.patch.object(ZipFile, 'write', new=changed):
+            with self.assertRaisesRegex(RuntimeError, 'sealed bundle changed'):
+                self.store.ship(self.mission)
+        self.assert_preserved(before)
+
+    def test_unapproved_staging_change_cannot_be_resealed_by_rewriting_integrity(self):
+        original = ArtifactStore._write_bundle
+        for name in ('output/readme.txt', 'output/unapproved.txt', 'meta/unapproved.txt'):
+            with self.subTest(name=name):
+                before = self.previous_artifacts()
+                def changed(mission, qa, quality, approval, bundle):
+                    original(mission, qa, quality, approval, bundle)
+                    (bundle / name).write_bytes(b'Unapproved but internally consistent new data.\n')
+                    original(mission, qa, quality, approval, bundle)
+                with mock.patch.object(ArtifactStore, '_write_bundle', side_effect=changed):
+                    with self.assertRaisesRegex(RuntimeError, 'approved staged files changed'):
+                        self.store.ship(self.mission)
+                self.assert_preserved(before)
+
+    def test_malformed_or_incomplete_host_integrity_manifest_refuses_publication(self):
+        original = ArtifactStore._write_bundle
+        for content in (b'{', b'{"version":1,"files":[]}', b'{"version":true,"files":[]}'):
+            with self.subTest(content=content):
+                before = self.previous_artifacts()
+                def changed(mission, qa, quality, approval, bundle):
+                    original(mission, qa, quality, approval, bundle)
+                    (bundle / 'integrity_manifest.json').write_bytes(content)
+                with mock.patch.object(ArtifactStore, '_write_bundle', side_effect=changed):
+                    with self.assertRaisesRegex(RuntimeError, 'integrity manifest'):
+                        self.store.ship(self.mission)
+                self.assert_preserved(before)
 
     def test_source_file_symlinks_in_each_packaged_tree_refuse_without_replacing_artifacts(self):
         outside = self.base / "outside-private.txt"
@@ -342,6 +454,38 @@ class ArtifactRealEngineBoundaryTests(unittest.TestCase):
         self.case = test_engine.EngineTests(methodName="runTest")
         self.case.setUp()
         self.addCleanup(self.case.tearDown)
+
+    def test_zip_readback_refusal_saves_failed_mission_without_outbox_or_completion(self):
+        engine = self.case.engine
+        mission = engine.create_mission('Archive failure engine fixture', 'Build one physical local fixture.',
+                                        run_mode='manual')
+        self.case.run_manual_to_approval(mission['id'])
+        engine.approve(mission['id'], 'Synthetic fixture approval only.')
+        completed = self.case.store.state['metrics']['completed']
+        original, changed = ZipFile.write, []
+        def replace(archive, filename, arcname=None, *args, **kwargs):
+            if str(arcname).startswith('output/') and not changed:
+                raw = Path(filename).read_bytes()
+                if raw:
+                    changed.append(str(arcname))
+                    return archive.writestr(str(arcname), bytes([raw[0] ^ 1]) + raw[1:])
+            return original(archive, filename, arcname, *args, **kwargs)
+        with mock.patch.object(ZipFile, 'write', new=replace):
+            result = engine.step(mission['id'])
+        self.assertTrue(changed)
+        self.assertIn('archive', result.get('error', ''))
+        durable = json.loads(self.case.store.path.read_text())
+        saved = next(row for row in durable['missions'] if row['id'] == mission['id'])
+        self.assertEqual(saved['status'], 'FAILED')
+        self.assertIsNone(saved.get('outbox_file'))
+        self.assertFalse(saved.get('step_in_progress'))
+        self.assertIsNone(saved.get('active_agent'))
+        self.assertIsNone(saved.get('active_worker'))
+        self.assertEqual(durable['metrics']['completed'], completed)
+        self.assertFalse(list(self.case.artifacts.outbox_dir.iterdir()))
+        directory = self.case.artifacts.mission_dir(mission['id'])
+        self.assertFalse((directory / 'verified_bundle').exists())
+        self.assertFalse(list(directory.glob('.bundle-stage-*')))
 
     def test_postapproval_external_alias_cannot_complete_or_enter_verified_zip(self):
         engine = self.case.engine
