@@ -289,6 +289,7 @@ def validate(root: Path):
 # Offline maintenance helpers. No provider, recovery-job, stop or launch action.
 _ACTIVE_MAINTENANCE = set()
 SOURCE_MANIFEST = 'application_source_manifest.json'
+AGENT_CONTRACT = 'config/agents.json'
 
 
 def _digest(path):
@@ -617,6 +618,94 @@ def _workflow_reconciliation(source, root, revision, previous_manifest):
     return changes, {'workflow_revision': revision, 'workflow_files': incoming}
 
 
+def _git_agent_contract(root, revision, *, incoming=False):
+    """Bind the one role-permission file to an exact local Git object."""
+    if not re.fullmatch(r'[a-fA-F0-9]{40}', str(revision)):
+        raise RuntimeError('agent reconciliation requires an exact Git revision')
+    listing = _quiet_command(['git', '-C', str(root), '--no-replace-objects',
+                              'ls-tree', '-rz', '--full-tree', revision, '--', AGENT_CONTRACT])
+    rows = [row for row in listing.split('\0') if row]
+    if len(rows) != 1:
+        raise RuntimeError('agent Git contract is missing or ambiguous')
+    header, path = rows[0].split('\t', 1)
+    mode, kind, blob = header.split()
+    if path != AGENT_CONTRACT or mode not in {'100644', '100755'} or kind != 'blob':
+        raise RuntimeError('agent Git contract is not a regular source file')
+    size = int(_quiet_command(['git', '-C', str(root), '--no-replace-objects', 'cat-file', '-s', blob]))
+    if not 0 < size <= 262144:
+        raise RuntimeError('agent Git contract exceeds its bound')
+    read = subprocess.run(['git', '-C', str(root), '--no-replace-objects', 'cat-file', 'blob', blob],
+                          env=_git_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, timeout=15, check=False)
+    raw = read.stdout
+    if read.returncode or len(raw) != size or hashlib.sha1(b'blob ' + str(size).encode() + b'\0' + raw).hexdigest() != blob:
+        raise RuntimeError('agent Git contract bytes could not be verified')
+    try:
+        value = json.loads(raw.decode('utf-8'), object_pairs_hook=_activity_pairs,
+                           parse_constant=_invalid_activity_number, parse_float=_activity_float)
+        if not isinstance(value, dict) or set(value) != {'agents'} or not isinstance(value['agents'], list):
+            raise ValueError('invalid agent document')
+        writers = {'oracle': 'intelligence', 'vector': 'plans', 'forge': 'output', 'watchdog': 'qa', 'shipper': 'shipping'}
+        ids = []
+        for agent in value['agents']:
+            if not isinstance(agent, dict) or set(agent) != {'id', 'name', 'role', 'capabilities', 'read_paths', 'write_paths', 'deny'}:
+                raise ValueError('invalid role record')
+            if any(not isinstance(agent[key], str) or not agent[key] for key in ('id', 'name', 'role')):
+                raise ValueError('invalid role identity')
+            ids.append(agent['id'])
+            for key in ('capabilities', 'read_paths', 'write_paths', 'deny'):
+                items = agent[key]
+                if not isinstance(items, list) or not items or any(not isinstance(x, str) or not x for x in items) or len(set(items)) != len(items):
+                    raise ValueError('invalid role permissions')
+            for path in agent['read_paths'] + agent['write_paths']:
+                _relative(path)
+            if incoming:
+                if agent['write_paths'] != [writers.get(agent['id'])]:
+                    raise ValueError('role write boundary changed')
+                if not set(agent['read_paths']) <= {'input', 'intelligence', 'plans', 'output', 'qa', 'shipping'}:
+                    raise ValueError('role read boundary changed')
+                if not {'write_outbox', 'publish', 'shell', 'external_mutation'} <= set(agent['deny']):
+                    raise ValueError('host approval boundary changed')
+                if agent['id'] == 'shipper' and 'network' not in agent['deny']:
+                    raise ValueError('shipping network boundary changed')
+        if len(ids) != len(set(ids)) or set(ids) != set(writers):
+            raise ValueError('canonical mission roles are missing or duplicated')
+    except (ValueError, TypeError, UnicodeError, RuntimeError) as exc:
+        raise RuntimeError('agent Git contract is invalid') from exc
+    return {AGENT_CONTRACT: hashlib.sha256(raw).hexdigest()}
+
+
+def _agent_reconciliation(source, root, revision, previous_manifest):
+    _require_maintenance(root)
+    if not (root / '.git').exists():
+        raise RuntimeError('agent reconciliation requires accessible local Git baseline history')
+    if 'agent_files' in previous_manifest or 'agent_revision' in previous_manifest:
+        base = previous_manifest.get('agent_revision')
+        known = _git_agent_contract(root, base)
+        if previous_manifest.get('agent_files') != known:
+            raise RuntimeError('agent source manifest differs from verified Git defaults')
+    else:
+        base = _quiet_command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+        known = _git_agent_contract(root, base)
+    _quiet_command(['git', '-C', str(root), '--no-replace-objects', 'merge-base', '--is-ancestor', base, revision])
+    incoming = _git_agent_contract(root, revision, incoming=True)
+    try:
+        staged_hash = _workflow_hash(_target(source, AGENT_CONTRACT))
+    except OSError as exc:
+        raise RuntimeError('incoming agent contract is unavailable') from exc
+    if staged_hash != incoming[AGENT_CONTRACT]:
+        raise RuntimeError('incoming agent contract differs from exact Git revision')
+    destination = _target(root, AGENT_CONTRACT)
+    current = _workflow_hash(destination) if destination.exists() else None
+    old, new = known[AGENT_CONTRACT], incoming[AGENT_CONTRACT]
+    changes = {}
+    if old != new:
+        if current != old:
+            raise RuntimeError('local agent conflict blocks reconciliation')
+        changes[AGENT_CONTRACT] = {'old_sha256': old, 'new_sha256': new}
+    return changes, {'agent_revision': revision, 'agent_files': incoming}
+
+
 def _workflow_recovery_bundle(backup):
     """Keep the compatible interpreter after a temporary source checkout is gone."""
     lock_source = Path(sys.modules[RuntimeSingletonLock.__module__].__file__)
@@ -651,13 +740,16 @@ def recover_interrupted_update(root):
     if not isinstance(entries, list):
         raise RuntimeError('invalid update recovery file list')
     workflow_paths = journal.get('workflow_paths', [])
+    agent_paths = journal.get('agent_paths', [])
     if (not isinstance(workflow_paths, list) or any(not _managed_workflow(x) for x in workflow_paths)
             or len(workflow_paths) != len(set(workflow_paths))
-            or workflow_paths and journal.get('version') != 2
-            or set(workflow_paths) != {e.get('path') for e in entries
+            or workflow_paths and journal.get('version') not in {2, 3}
+            or not isinstance(agent_paths, list) or agent_paths not in ([], [AGENT_CONTRACT])
+            or agent_paths and journal.get('version') != 3
+            or set(workflow_paths + agent_paths) != {e.get('path') for e in entries
                                       if str(e.get('path', '')).startswith('config/')}):
         raise RuntimeError('invalid explicit workflow recovery scope')
-    if workflow_paths:
+    if workflow_paths or agent_paths:
         hashes = journal.get('workflow_recovery_hashes')
         if not isinstance(hashes, dict) or set(hashes) != {
                 'ULTRON_GET_LATEST_PYTHON.py', 'engine/runtime_lock.py', 'engine/__init__.py'}:
@@ -668,7 +760,7 @@ def recover_interrupted_update(root):
     # Validate every recovery input and current file before changing anything.
     for entry in entries:
         rel = entry['path']
-        if excluded_relative(_relative(rel)) and rel not in workflow_paths:
+        if excluded_relative(_relative(rel)) and rel not in workflow_paths + agent_paths:
             raise RuntimeError('recovery journal targets preserved local state')
         dest = _target(root, rel)
         old = entry['old_sha256']
@@ -707,7 +799,7 @@ def recover_interrupted_update(root):
     return True
 
 
-def apply_update(source, root, *, revision, validator=None, reconcile_workflows=False):
+def apply_update(source, root, *, revision, validator=None, reconcile_workflows=False, reconcile_agents=False):
     source = Path(source).resolve(); root = Path(root).resolve()
     _require_maintenance(root)
     marker = _target(root, 'data/update_transaction.json')
@@ -725,9 +817,14 @@ def apply_update(source, root, *, revision, validator=None, reconcile_workflows=
         for key in ('workflow_revision', 'workflow_files') if key in previous_manifest})
     if reconcile_workflows:
         workflow_changes, workflow_metadata = _workflow_reconciliation(source, root, revision, previous_manifest)
-        files.extend(workflow_changes)
-        known.update({rel: row['old_sha256'] for rel, row in workflow_changes.items()
-                      if row['old_sha256'] is not None})
+    agent_changes, agent_metadata = ({}, {key: previous_manifest[key]
+        for key in ('agent_revision', 'agent_files') if key in previous_manifest})
+    if reconcile_agents:
+        agent_changes, agent_metadata = _agent_reconciliation(source, root, revision, previous_manifest)
+    config_changes = {**workflow_changes, **agent_changes}
+    files.extend(config_changes)
+    known.update({rel: row['old_sha256'] for rel, row in config_changes.items()
+                  if row['old_sha256'] is not None})
     backup = _target(root, '_update_backups/' + uuid.uuid4().hex)
     backup.mkdir(parents=True)
     entries = []
@@ -746,8 +843,8 @@ def apply_update(source, root, *, revision, validator=None, reconcile_workflows=
             incoming = _target(backup, 'new/' + rel); incoming.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source / rel, incoming)
             new_sha = _digest(incoming)
-            if rel in workflow_changes and new_sha != workflow_changes[rel]['new_sha256']:
-                raise RuntimeError('workflow source changed while staging: ' + rel)
+            if rel in config_changes and new_sha != config_changes[rel]['new_sha256']:
+                raise RuntimeError('configuration source changed while staging: ' + rel)
         entries.append({'path': rel, 'old_sha256': old, 'new_sha256': new_sha})
     previous = _digest(manifest) if manifest.exists() else None
     if previous != baseline_manifest_sha:
@@ -757,13 +854,15 @@ def apply_update(source, root, *, revision, validator=None, reconcile_workflows=
         if _digest(backup / 'previous_manifest.json') != previous:
             raise RuntimeError('source manifest changed while backing up')
     next_manifest = {'revision': revision, 'files': {e['path']: e['new_sha256'] for e in entries
-                     if e['new_sha256'] is not None and e['path'] not in workflow_changes}, **workflow_metadata}
+                     if e['new_sha256'] is not None and e['path'] not in config_changes}, **workflow_metadata, **agent_metadata}
     next_sha = hashlib.sha256(json.dumps(next_manifest, indent=2).encode('utf-8')).hexdigest()
     journal = {'version': 1, 'revision': revision, 'backup': backup.relative_to(root).as_posix(),
                'previous_manifest_sha256': previous, 'new_manifest_sha256': next_sha, 'files': entries}
-    if workflow_changes:
-        journal.update(version=2, workflow_paths=sorted(workflow_changes),
+    if config_changes:
+        journal.update(version=3 if agent_changes else 2, workflow_paths=sorted(workflow_changes),
                        workflow_recovery_hashes=_workflow_recovery_bundle(backup))
+        if agent_changes:
+            journal['agent_paths'] = sorted(agent_changes)
     # The runtime rejects this marker even if a crash releases the OS lock.
     _atomic_json(marker, journal)
     try:
@@ -788,8 +887,11 @@ def apply_update(source, root, *, revision, validator=None, reconcile_workflows=
         raise
     return {'revision': revision, 'files_updated': len(entries), 'backup': str(backup),
             'workflows_updated': len(workflow_changes),
+            'agents_updated': len(agent_changes),
             'workflow_recovery_interpreter': str(backup / 'workflow_recovery/ULTRON_GET_LATEST_PYTHON.py')
-                if workflow_changes else None}
+                if workflow_changes else None,
+            'configuration_recovery_interpreter': str(backup / 'workflow_recovery/ULTRON_GET_LATEST_PYTHON.py')
+                if config_changes else None}
 
 
 def _assert_runtime_protocol(root):
@@ -823,6 +925,8 @@ def main():
     ap.add_argument('--maintenance-protocol', choices=['1'], default='1')
     ap.add_argument('--reconcile-workflows', action='store_true',
                     help='explicit offline Git-verified workflow-only configuration reconciliation')
+    ap.add_argument('--reconcile-agents', action='store_true',
+                    help='explicit offline Git-verified config/agents.json permission reconciliation')
     ap.add_argument('--recover-only', action='store_true', help='recover interrupted maintenance and exit without downloading')
     args = ap.parse_args()
     root = resolve_root(args.root)
@@ -840,7 +944,8 @@ def main():
             revision, _ = create_private_repo_archive(root, temp, archive)
             source = extract_archive(archive, extract)
             _assert_runtime_protocol(source)
-            result = apply_update(source, root, revision=revision, reconcile_workflows=args.reconcile_workflows)
+            result = apply_update(source, root, revision=revision, reconcile_workflows=args.reconcile_workflows,
+                                  reconcile_agents=args.reconcile_agents)
         print('Offline update validated:', result['revision'])
     print('Runtime remains stopped. Review preserved local config and source compatibility before an explicit start.')
 
