@@ -13,6 +13,8 @@ from pathlib import Path
 BASE = "http://127.0.0.1:8765"
 ROOT = Path(__file__).resolve().parent
 HISTORY = ROOT / "data" / "chat_command_history.jsonl"
+OBSERVATION_ACTIONS = frozenset({"status", "approvals", "logs", "applications", "application_followthrough"})
+MUTATION_ACTIONS = frozenset({"buyer_scout", "money_scout", "passive", "commander", "vacation_start", "vacation_stop"})
 
 BUYER_PARAMS = {
     "query": (
@@ -56,7 +58,13 @@ def record(command: str, result: dict):
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def request_json(path: str, *, token: str = "", method: str = "GET", payload=None, timeout: int = 30):
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def request_json(path: str, *, token: str = "", method: str = "GET", payload=None,
+                 timeout: int = 30, max_bytes=None, follow_redirects=True):
     headers = {"Accept": "application/json"}
     if token:
         headers["X-ULTRON-Token"] = token
@@ -65,13 +73,19 @@ def request_json(path: str, *, token: str = "", method: str = "GET", payload=Non
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8") or "{}")
+    open_request = (urllib.request.urlopen if follow_redirects else
+                    urllib.request.build_opener(_NoRedirect()).open)
+    with open_request(req, timeout=timeout) as resp:
+        raw = resp.read() if max_bytes is None else resp.read(max_bytes + 1)
+        if max_bytes is not None and len(raw) > max_bytes:
+            raise RuntimeError("Health response exceeds its bounded size")
+        return json.loads(raw.decode("utf-8") or "{}")
 
 
 def health_ok():
     try:
-        return bool(request_json("/api/health", timeout=3).get("ok"))
+        payload = request_json("/api/health", timeout=3, max_bytes=16384, follow_redirects=False)
+        return isinstance(payload, dict) and payload.get("ok") is True
     except Exception:
         return False
 
@@ -109,7 +123,9 @@ def parse_command(raw: str):
 
     if low in {"help", "commands", "?"}:
         return {"action": "help"}
-    if low in {"status", "health", "check", "check ultron"}:
+    if low == "health":
+        return {"action": "health"}
+    if low in {"status", "check", "check ultron"}:
         return {"action": "status"}
     if low in {"approvals", "what needs me", "needs me", "human gates", "gates"}:
         return {"action": "approvals"}
@@ -159,6 +175,7 @@ def execute(parsed: dict):
             "ok": True,
             "commands": [
                 "status",
+                "health (health endpoint only; never starts ULTRON)",
                 "approvals",
                 "applications / application queue",
                 "followthrough / application followups",
@@ -177,7 +194,32 @@ def execute(parsed: dict):
         start_runtime()
         return {"ok": health_ok(), "runtime": "healthy" if health_ok() else "unhealthy"}
 
-    start_runtime()
+    if action == "health":
+        healthy = health_ok()
+        return {"ok": healthy, "runtime_healthy": healthy,
+                "runtime": "healthy" if healthy else "unreachable_or_unhealthy",
+                "runtime_started": False, "observation_only": True}
+
+    if action == "vacation_status":
+        marker = ROOT / "data" / "vacation_mode.json"
+        payload = {}
+        if marker.is_file():
+            try:
+                payload = json.loads(marker.read_text(encoding="utf-8"))
+            except Exception as exc:
+                payload = {"read_error": str(exc)}
+        return {"ok": True, "vacation": payload, "runtime_healthy": health_ok(),
+                "runtime_started": False, "marker_is_live_runtime_proof": False}
+
+    if action in OBSERVATION_ACTIONS:
+        if not health_ok():
+            return {"ok": False, "runtime": "unreachable_or_unhealthy", "runtime_healthy": False,
+                    "runtime_started": False,
+                    "error": "Existing runtime health could not be verified; no startup was attempted."}
+    elif action in MUTATION_ACTIONS:
+        start_runtime()
+    else:
+        raise ValueError("Unsupported action")
     api_token = token()
 
     if action == "status":
@@ -334,7 +376,7 @@ def execute(parsed: dict):
             ],
         }
 
-    if action in {"vacation_start", "vacation_stop", "vacation_status"}:
+    if action in {"vacation_start", "vacation_stop"}:
         if action == "vacation_start":
             script = ROOT / "ULTRON_VACATION_MODE_WINDOWS.py"
             proc = subprocess.run([sys.executable, str(script)], cwd=str(ROOT), capture_output=True, text=True, timeout=120)
@@ -343,14 +385,6 @@ def execute(parsed: dict):
             script = ROOT / "ULTRON_VACATION_MODE_WINDOWS.py"
             proc = subprocess.run([sys.executable, str(script), "--stop"], cwd=str(ROOT), capture_output=True, text=True, timeout=60)
             return {"ok": proc.returncode == 0, "returncode": proc.returncode, "output": (proc.stdout + "\n" + proc.stderr)[-5000:]}
-        marker = ROOT / "data" / "vacation_mode.json"
-        payload = {}
-        if marker.is_file():
-            try:
-                payload = json.loads(marker.read_text(encoding="utf-8"))
-            except Exception as exc:
-                payload = {"read_error": str(exc)}
-        return {"ok": True, "vacation": payload}
 
     raise ValueError("Unsupported action")
 
