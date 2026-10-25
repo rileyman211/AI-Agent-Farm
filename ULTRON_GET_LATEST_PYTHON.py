@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import math
 import re
 import stat
 import uuid
@@ -355,26 +356,86 @@ def _atomic_json(path, value):
     os.replace(tmp, path)
 
 
+def _activity_file(root, relative, *, max_bytes=None):
+    """Distinguish known absence from unsafe or unreadable native activity."""
+    path = _target(root, relative)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or getattr(info, 'st_file_attributes', 0) & 0x400):
+        raise RuntimeError('unsafe maintenance activity file: ' + relative)
+    if max_bytes is not None and info.st_size > max_bytes:
+        raise RuntimeError('runtime state exceeds bounded maintenance observation')
+    return path
+
+
+def _activity_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate key in runtime state')
+        result[key] = value
+    return result
+
+
+def _invalid_activity_number(value):
+    raise ValueError('nonfinite runtime state')
+
+
+def _activity_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError('nonfinite runtime state')
+    return parsed
+
+
 def _assert_idle_state(root):
     ports = {8765, int(os.environ.get('ULTRON_PORT', '8765'))}
     if any(_port_open(port=port) for port in ports):
         raise RuntimeError('update requires a stopped runtime; listener is present')
-    state = root / 'data/state.json'
-    if state.exists():
-        data = json.loads(state.read_text(encoding='utf-8'))
-        if not isinstance(data, dict) or not isinstance(data.get('missions', []), list):
+    limit = 16 * 1024 * 1024
+    state = _activity_file(root, 'data/state.json', max_bytes=limit)
+    if state is not None:
+        with state.open('rb') as stream:
+            raw = stream.read(limit + 1)
+        if len(raw) > limit:
+            raise RuntimeError('runtime state grew beyond bounded maintenance observation')
+        data = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=_activity_pairs,
+                          parse_constant=_invalid_activity_number, parse_float=_activity_float)
+        if not isinstance(data, dict) or not isinstance(data.get('missions'), list):
             raise RuntimeError('invalid runtime state; maintenance cannot establish idle')
-        for mission in data.get('missions', []):
-            if not isinstance(mission, dict):
+        known_missions = {'QUEUED', 'RUNNING', 'PAUSED', 'AWAITING_APPROVAL',
+                          'AWAITING_ACTION_APPROVAL', 'ACTION_REVIEW', 'COMPLETE', 'FAILED', 'CANCELLED'}
+        known_steps = {'PENDING', 'QUEUED', 'RUNNING', 'COMPLETE', 'FAILED',
+                       'CANCELLED', 'SKIPPED', 'INTERRUPTED'}
+        for mission in data['missions']:
+            if not isinstance(mission, dict) or mission.get('status') not in known_missions:
                 raise RuntimeError('invalid mission state')
+            steps = mission.get('steps', [])
+            if not isinstance(steps, list) or any(
+                    not isinstance(step, dict) or step.get('status') not in known_steps for step in steps):
+                raise RuntimeError('invalid mission step state')
             if (mission.get('status') == 'RUNNING' or mission.get('step_in_progress') or mission.get('active_agent')
-                    or any(step.get('status') == 'RUNNING' for step in mission.get('steps', []) if isinstance(step, dict))):
+                    or any(step.get('status') == 'RUNNING' for step in steps)):
                 raise RuntimeError('active mission blocks maintenance')
-    db = root / 'data/automation.sqlite3'
-    if db.exists():
+    db = _activity_file(root, 'data/automation.sqlite3')
+    sidecars = [_activity_file(root, 'data/automation.sqlite3' + suffix) for suffix in ('-wal', '-shm')]
+    if db is None and any(path is not None for path in sidecars):
+        raise RuntimeError('automation sidecar without its database blocks maintenance')
+    if db is not None:
         with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=1)) as con:
+            deadline = time.monotonic() + 3
+            con.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+            con.execute('BEGIN')
             if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='jobs'").fetchone():
                 raise RuntimeError('unrecognized automation database; maintenance cannot establish idle')
+            known_jobs = ('QUEUED', 'STARTING', 'RUNNING', 'WAITING_HUMAN', 'PAUSED',
+                          'COMPLETE', 'FAILED', 'CANCELLED', 'SKIPPED')
+            if con.execute('SELECT 1 FROM jobs WHERE state IS NULL OR state NOT IN ('
+                           + ','.join('?' for _ in known_jobs) + ') LIMIT 1', known_jobs).fetchone():
+                raise RuntimeError('unknown automation state blocks maintenance')
             if con.execute("SELECT 1 FROM jobs WHERE state IN ('STARTING','RUNNING') LIMIT 1").fetchone():
                 raise RuntimeError('active automation job blocks maintenance')
 

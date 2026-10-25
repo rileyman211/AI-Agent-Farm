@@ -60,6 +60,17 @@ requeues jobs or launches a runtime. Startup acquires the same lock before sourc
 capture and execution imports. A durable `data/update_transaction.json` marker
 keeps startup blocked after a worker crash releases its OS lock.
 
+An activity file is either known absent or a readable regular file beneath the
+configured root. State/queue aliases, hard links, reparse points and unsafe SQLite
+WAL/SHM sidecars refuse maintenance. State JSON reads are capped at16MiB and reject
+duplicate keys, nonfinite values, missing mission lists, malformed steps and
+unknown mission/step states. Unknown/null queue states and orphaned sidecars also
+require review. SQLite observations read committed WAL activity in one bounded
+read transaction; they do not use an immutable database snapshot. Known absent
+activity permits a fresh installation, and paused/held/terminal records remain
+unchanged. These cooperative path checks do not fence arbitrary concurrent file
+replacement. No process stop or automatic state repair follows a refusal.
+
 The complete `config` directory, engineering checkpoint, `.env`, installation
 marker, and mutable artifact/state directories are excluded from the application
 overlay. Python updater, canonical updater BAT and runtime-lock/import-control
