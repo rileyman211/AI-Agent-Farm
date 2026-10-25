@@ -32,7 +32,8 @@
         "output/channel_launch_packet.md"
       ],
       "require_output_provenance": true,
-      "instructions": "Inspect all required outputs against supplied evidence, current price, hard limits and config/service_demand_monitor.json. Reject unsupported outcomes, fake clients/results, copied competitor wording, cross-service scope creep, impossible turnaround, unverified asset claims, or recommendation language presented as already-live pricing. Write qa/service_offer_factory_report.md. Stop at owner approval."
+      "require_source_review": true,
+      "instructions": "Inspect plans/service_offer_plan.md and all required outputs against supplied evidence, current price, hard limits and config/service_demand_monitor.json. Name every source file inspected; REVISE if source context is missing. Reject unsupported outcomes, fake clients/results, copied competitor wording, cross-service scope creep, impossible turnaround, unverified asset claims, or recommendation language presented as already-live pricing. Write qa/service_offer_factory_report.md. Stop at owner approval."
     },
     {
       "id": "ship",

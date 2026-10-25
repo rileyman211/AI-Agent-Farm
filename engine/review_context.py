@@ -20,11 +20,15 @@ REVIEW_FILES = 24
 
 
 class ReviewContext:
-    def __init__(self, workspace, mission_id, stage):
+    def __init__(self, workspace, mission_id, stage, *, mission=None):
         workspace.permissions.require('watchdog', 'read_workspace')
         self.workspace = workspace
         self.mission_id = mission_id
         self.stage = stage
+        self.require_source_review = stage.get('require_source_review', False)
+        self.mission = mission
+        if self.require_source_review and (not isinstance(mission, dict) or mission.get('id') != mission_id):
+            raise RuntimeError('source review requires the current host mission context')
         self.prefix = {'research_qa': 'intelligence/', 'scope_qa': 'plans/'}.get(stage['id'], 'output/')
         self.required_text = set(stage.get('required_text_outputs', []))
         self.require_provenance = stage.get('require_output_provenance', False)
@@ -37,7 +41,12 @@ class ReviewContext:
         # Full policy inputs have their own host-delivered block/receipt. Generic
         # snapshot previews must not truncate or displace them (or output files).
         files = [row for row in files if not row['path'].startswith(POLICY_INPUT_PREFIX)]
-        files.sort(key=lambda row: (row['path'] not in self.explicit,
+        self.required_sources = set()
+        if self.require_source_review:
+            self.required_sources = self._source_paths(files)
+            self.explicit = sorted(set(self.explicit) | self.required_sources)
+        files.sort(key=lambda row: (row['path'] not in self.required_text,
+                                    row['path'] not in self.explicit,
                                     not row['path'].startswith(self.prefix), row['path']))
         remaining = REVIEW_TOTAL_CHARS
         parts = []
@@ -46,6 +55,11 @@ class ReviewContext:
             if self.require_provenance:
                 contract += '\nEach declared file requires first-line PROVENANCE: source details, followed by a nonempty deliverable body.'
             parts.append(contract)
+        if self.require_source_review:
+            parts.append('HOST REQUIRED SOURCE REVIEW: ' + json.dumps(sorted(self.required_sources)) +
+                         '\nInspect complete current source text as well as the outputs. Source metadata, '
+                         'truncated previews and upstream summaries cannot establish factual review. '
+                         'If a source cannot be fully supplied, return REVISE with the exact missing context.')
         self._initial = {}
         for row in files[:REVIEW_FILES]:
             shown = str(row.get('preview') or '')[:min(REVIEW_FILE_CHARS, remaining)]
@@ -71,8 +85,33 @@ class ReviewContext:
                         'required_text_outputs': sorted(self.required_text),
                         'require_output_provenance': self.require_provenance,
                         'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
+        if self.require_source_review:
+            self.receipt.update(require_source_review=True,
+                                required_source_paths=sorted(self.required_sources),
+                                mission_context_sha256=self._mission_context_sha())
         self.last_prompt = None
         self._policy_block = ''
+
+    def _mission_context_sha(self):
+        # Bind the actual request facts and trusted input/ingestion inventory,
+        # without exporting private briefs or source content into the receipt.
+        context = {key: self.mission.get(key) for key in (
+            'id', 'title', 'brief', 'workflow_id', 'revision_count', 'input_files', 'ingestion')}
+        return hashlib.sha256(json.dumps(context, sort_keys=True, separators=(',', ':'),
+                                         allow_nan=False).encode('utf-8')).hexdigest()
+
+    def _source_paths(self, files):
+        paths = {row['path'] for row in files if row['path'].startswith(('input/', 'intelligence/', 'plans/'))
+                 and not row['path'].startswith(POLICY_INPUT_PREFIX)
+                 and row['path'] != 'input/_manifest.json'}
+        # A deleted staged input must remain a required dependency, even when it
+        # disappeared before the snapshot was constructed. Extracted sidecars
+        # are additional dependencies, never replacements for source evidence.
+        paths.update(row['path'] for row in self.mission.get('input_files', [])
+                     if not row['path'].startswith(POLICY_INPUT_PREFIX))
+        paths.update(row['sidecar_path'] for row in self.mission.get('ingestion', [])
+                     if row.get('sidecar_path'))
+        return paths
 
     def bind_policy_context(self, block, receipt):
         self._policy_block = block
@@ -115,9 +154,14 @@ class ReviewContext:
             if not any(check.get('id') == 'watchdog_context_evidence' and check.get('ok') is True
                        for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
                 return False
-            review = cls(workspace, mission['id'], stage)
+            review = cls(workspace, mission['id'], stage, mission=mission)
             if (receipt.get('required_text_outputs', []) != sorted(review.required_text)
                     or receipt.get('require_output_provenance', False) is not review.require_provenance):
+                return False
+            if review.require_source_review and (
+                    receipt.get('require_source_review') is not True
+                    or receipt.get('required_source_paths') != sorted(review.required_sources)
+                    or receipt.get('mission_context_sha256') != review._mission_context_sha()):
                 return False
             review.receipt = json.loads(json.dumps(receipt))
             return review.validate((step.get('qa') or {}).get('inspected_paths', []))['ok']
@@ -158,6 +202,10 @@ class ReviewContext:
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
+        if self.require_source_review:
+            required.update(self.required_sources | self._source_paths(list(current.values())))
+            if self.receipt.get('mission_context_sha256') != self._mission_context_sha():
+                failures.append('mission brief or source inventory changed since context delivery')
         verified = []
         binaries = []
         for path in sorted(claims | required):
@@ -167,8 +215,9 @@ class ReviewContext:
                 failures.append(path + ': absent, unseen or changed since context delivery')
             elif row['kind'] == 'unreadable_text':
                 failures.append(path + ': text file is not valid readable UTF-8')
-            elif path in self.required_text and row['kind'] != 'text':
-                failures.append(path + ': declared output must be readable text, not binary metadata')
+            elif (path in self.required_text or (self.require_source_review and path in required
+                    and path.startswith(('input/', 'intelligence/', 'plans/')))) and row['kind'] != 'text':
+                failures.append(path + ': required review content must be readable text, not binary metadata')
             elif row['kind'] == 'text' and (not shown['complete'] or path not in claims):
                 failures.append(path + ': complete text delivery and explicit inspection are required')
             elif row['kind'] == 'text':

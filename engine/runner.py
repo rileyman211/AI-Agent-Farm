@@ -2942,7 +2942,7 @@ class WorkflowEngine:
 
         effect_lock_acquired = False
         try:
-            review_context = ReviewContext(self.workspace, mission_id, stage) if agent_id == 'watchdog' else None
+            review_context = ReviewContext(self.workspace, mission_id, stage, mission=mission) if agent_id == 'watchdog' else None
             if review_context:
                 policy_block, policy_receipt = self.policy_context.prompt_inputs(self.workspace, mission, workflow, stage)
                 review_context.bind_policy_context(policy_block, policy_receipt)

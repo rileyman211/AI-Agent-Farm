@@ -30,6 +30,26 @@ the contract and current bytes before approval or shipping. This establishes
 physical completeness, not usefulness or truth of the declared sources; semantic
 QA and owner approval remain required. Multipart policy review is still pending.
 
+The service-offer QA stage also opts into `require_source_review`. Complete
+current text in input/, intelligence/ and plans/ is required in addition to the
+seven outputs; pinned policy files retain their separate complete delivery guard.
+The generated input manifest is metadata, not a semantic source. Declared staged
+inputs and extracted text sidecars remain required even if deleted before QA.
+The VECTOR scope handoff at plans/service_offer_plan.md is explicit and required.
+Binary metadata, empty/unreadable text, omitted/truncated previews and missing
+inspection claims cannot satisfy this source contract. Oversized or nontext
+sources require a reviewed evidence/context repair; the host does not silently
+skip them or increase context. Other workflows keep their existing contracts.
+
+The saved host receipt binds the mission title/brief, revision and input/ingestion
+inventory by hash without exporting their contents. Changes during review or
+before approval/shipping require fresh QA, as do new, changed or deleted source
+files and legacy receipts lacking source proof. Complete delivery plus an explicit
+inspection claim is still only a prerequisite: source truth, model comprehension,
+provider retention, customer usefulness and owner approval require independent
+acceptance. This guard does not resolve the 21 policy-heavy context floors or
+activate the offline multipart candidates.
+
 ## Context admission and the remaining operating gate
 
 Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
