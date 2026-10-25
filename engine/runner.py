@@ -3734,12 +3734,12 @@ class WorkflowEngine:
         return queued
 
     def _generate_with_host_tools(self, prompt: str, context: Dict[str, Any], mission: Dict[str, Any], stage: Dict[str, Any], agent_id: str, *, review_context=None):
-        """Bounded provider/tool loop with compact structured-output recovery.
+        """Bounded provider/tool loop with guarded structured-output recovery.
 
         No host action runs until ULTRON has a valid JSON action envelope and the token guards
-        pass. Malformed local-model output gets at most two compact repair attempts; the repair
-        prompt intentionally does not resend the full mission/workspace context, which can itself
-        overflow small local-model context windows.
+        pass. Malformed output gets at most two syntax repairs. WATCHDOG retains
+        complete semantic review context and admission guards; other roles use
+        compact envelope-only repairs to avoid repeating large workspace inputs.
         """
         current_prompt = prompt
         total_in = total_out = 0
@@ -3782,6 +3782,14 @@ class WorkflowEngine:
                 last_parse_error = parse_error
                 invalid_text = str(result.text or '')
                 repaired_ok = False
+                # WATCHDOG can change a decision or inspection claim while fixing
+                # syntax. Its current physical/source proof must describe the
+                # request that produces the accepted envelope, not an earlier
+                # malformed response. Reuse the same full semantic input on each
+                # retry; never recursively grow the previous repair wrapper.
+                full_review_prompt = review_context.last_prompt if review_context else None
+                if agent_id == 'watchdog' and not full_review_prompt:
+                    raise RuntimeError('WATCHDOG syntax repair requires host review context')
                 for repair_no in range(1, max_repairs + 1):
                     if self._cancel_check(mission['id'])():
                         raise last_parse_error
@@ -3792,16 +3800,17 @@ class WorkflowEngine:
                         self.store.save()
                     self.store.event(
                         'RECOVERY',
-                        f'{agent_id} returned malformed JSON; requesting compact syntax repair {repair_no}/{max_repairs}',
+                        f'{agent_id} returned malformed JSON; requesting syntax repair {repair_no}/{max_repairs}'
+                        + (' with complete review context' if full_review_prompt else ' with compact context'),
                         mission['id'],
                         stage_id=stage.get('id'),
                         output_chars=len(invalid_text),
                     )
 
-                    # Do NOT append the full mission prompt here. On small local models the
-                    # original prompt + workspace + broken output can exceed context and make
-                    # the repair itself truncate. Repair only the already-produced envelope.
-                    # Missing/truncated facts must be shortened or omitted, never invented.
+                    # Other roles retain compact envelope-only syntax recovery.
+                    # WATCHDOG retains complete review evidence and ordinary
+                    # provider admission. If too large, refuse; do not erase facts
+                    # or enlarge context to rescue a potential QA PASS.
                     keep_chars = 12000 if repair_no == 1 else 7000
                     allowed_writes = list(self.permissions.agent(agent_id).get('write_paths') or [])
                     schema_hint = (
@@ -3822,9 +3831,15 @@ class WorkflowEngine:
                         + 'INVALID RESPONSE TO REPAIR:\n'
                         + invalid_text[:keep_chars]
                     )
+                    if full_review_prompt:
+                        repair_prompt = (full_review_prompt + '\n\n' + repair_prompt
+                                         + '\nBase any QA decision and inspection claims on the complete '
+                                           'current review context above. Missing evidence requires REVISE.')
+                        review_context.record_prompt(repair_prompt)
                     repair_ctx = dict(ctx)
                     repair_ctx['json_repair_attempt'] = repair_no
-                    repair_ctx['compact_json_repair'] = True
+                    repair_ctx['compact_json_repair'] = not bool(full_review_prompt)
+                    repair_ctx['json_repair_full_review_context'] = bool(full_review_prompt)
                     repaired = self._generate_stage_result(repair_prompt, repair_ctx, mission, stage, purpose='json_repair')
                     total_in += int(repaired.input_tokens or 0); total_out += int(repaired.output_tokens or 0)
                     try:
@@ -3841,7 +3856,8 @@ class WorkflowEngine:
                         **(repaired.metadata or {}),
                         'json_repair_retry': True,
                         'json_repair_reason': str(parse_error)[:800],
-                        'json_repair_compact': True,
+                        'json_repair_compact': not bool(full_review_prompt),
+                        'json_repair_full_review_context': bool(full_review_prompt),
                     }
                     result = repaired
                     repaired_ok = True
