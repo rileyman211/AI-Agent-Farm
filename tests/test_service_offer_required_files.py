@@ -47,6 +47,7 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         return target
 
     def populate(self, case, mission, paths=REQUIRED):
+        self.write(case, mission, 'plans/service_offer_plan.md', 'VECTOR source fixture: local copy only; no external actions.\n')
         for path in paths:
             self.write(case, mission, path,
                        'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
@@ -55,7 +56,7 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
 
     def review(self, case, mission, claims=REQUIRED):
         mission.update(status='PAUSED', next_stage_id='qa', approval={'status': 'NOT_REQUESTED'})
-        reviewer = LocalReviewer(claims)
+        reviewer = LocalReviewer([*claims, 'plans/service_offer_plan.md'])
         case.engine.provider = reviewer
         result = case.engine.step(mission['id'])
         self.assertNotIn('error', result, result)
@@ -191,11 +192,13 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         for index in range(32):
             self.write(case, mission, f'input/early-{index:02}.txt', f'Unrelated local fixture {index}.\n')
         step, reviewer = self.review(case, mission)
-        self.assertEqual(step['qa']['decision'], 'PASS')
+        self.assert_revise(mission, step)
         self.assertGreater(step['review_context']['omitted_file_count'], 0)
         self.assertTrue(set(REQUIRED).issubset(step['review_context']['verified_text_paths']))
         for path in REQUIRED:
             self.assertIn(path, reviewer.contexts[-1]['workspace_snapshot'])
+            self.assertIn((case.workspace.root(mission['id']) / path).read_text(),
+                          reviewer.contexts[-1]['workspace_snapshot'])
 
     def test_registry_validates_the_trusted_file_contract_before_any_mission_work(self):
         workflow = json.loads((ROOT / 'config/workflows/service_offer_factory.json').read_text())

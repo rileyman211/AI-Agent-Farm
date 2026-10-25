@@ -33,7 +33,7 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
     def target(self, name='built'):
         return self.base / name
 
-    def test_real_drafts_build_reproducibly_and_pass_the_runtime_physical_contract(self):
+    def test_real_drafts_build_reproducibly_but_need_the_runtime_source_handoff(self):
         before = (self.root / 'config/service_demand_monitor.json').read_bytes()
         first = build_review(self.target(), root=self.root)
         second = build_review(self.target('again'), root=self.root)
@@ -54,8 +54,12 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
             for name in EXPECTED:
                 shutil.copy2(self.target() / name, case.workspace.root(mission['id']) / name)
             stage = next(row for row in case.workflows.get('service_offer_factory')['stages'] if row['id'] == 'qa')
-            review = ReviewContext(case.workspace, mission['id'], stage)
-            self.assertTrue(review.validate(EXPECTED)['ok'])
+            review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
+            self.assertFalse(review.validate(EXPECTED)['ok'])
+            plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+            plan.write_text('Synthetic VECTOR scope fixture; no demand or sale evidence.\n')
+            review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
+            self.assertTrue(review.validate([*EXPECTED, 'plans/service_offer_plan.md'])['ok'])
             self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
             self.assertEqual(mission['tokens_used'], 0)
         finally:

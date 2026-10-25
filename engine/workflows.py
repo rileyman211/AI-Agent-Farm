@@ -40,6 +40,10 @@ class WorkflowRegistry:
                 for key in ("id", "agent_id", "label")
             ):
                 raise ValueError(f"workflow {source} requires stage id, agent_id and label")
+            if 'require_source_review' in stage and (
+                stage['agent_id'] != 'watchdog' or type(stage['require_source_review']) is not bool
+            ):
+                raise ValueError(f"workflow {source} source review requires watchdog and a boolean")
             if 'required_text_outputs' in stage or 'require_output_provenance' in stage:
                 if stage['agent_id'] != 'watchdog':
                     raise ValueError(f"workflow {source} output review contract requires watchdog")
