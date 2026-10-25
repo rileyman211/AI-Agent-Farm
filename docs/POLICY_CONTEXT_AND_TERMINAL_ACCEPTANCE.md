@@ -164,6 +164,23 @@ Inside that pinned checkout, run:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit $ReviewedCommit
 ```
 
+When C: is short of space, select the already authorized F: drive explicitly:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit $ReviewedCommit -WorkRoot 'F:\'
+```
+
+`WorkRoot` must be an existing drive-rooted Windows directory (such as `F:\`;
+drive-relative paths and network shares are refused). Each invocation creates a new
+unique work directory there. The verified source copy, test virtual environment,
+pip cache and child `TEMP`/`TMP`/`TMPDIR` stay under that work directory. Before
+dependency installation or tests, an isolated Python child verifies its actual
+temporary directory and creates/removes a probe there; a fallback location refuses
+the run. This controls the test processes' temporary storage, not all operating
+system writes or unrelated applications. Parent environment settings, installed
+models, live Python/uv caches and the installed runtime are unchanged. Native
+Windows execution still requires a PC result.
+
 `$ReviewedCommit` must be the complete forty-character commit supplied with the
 verified milestone, not a branch name or abbreviated revision. The script checks
 HEAD and tracked-source cleanliness. The runner archives immutable Git objects,
