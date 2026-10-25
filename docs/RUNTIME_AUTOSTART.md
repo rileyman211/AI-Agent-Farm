@@ -1,0 +1,50 @@
+# Runtime-only Windows autostart
+
+`tools/runtime_autostart.py` provides a source-owned local Ollama runtime guard,
+separate from Vacation mode, Desktop Commander and GitHub polling. It makes no
+business-schedule, approval, outreach or model-download request. Existing enabled
+runtime features still follow installed configuration, which must be reviewed
+before native operation. It does not certify a useful real-model job or a sale.
+
+From reviewed, adopted source, use an explicitly selected existing local model:
+
+```powershell
+python -I -B .\tools\runtime_autostart.py install --model qwen3:8b --keep-awake
+```
+
+This registers one `ULTRON Runtime` task for the current interactive user at
+**sign-in**, with unlimited execution duration, single-instance policy and
+bounded Task Scheduler failure retries. It does not start a host immediately,
+run as SYSTEM, store a Windows password or configure a pre-login Windows service.
+An identical owned task is reused; a changed/user-owned task refuses replacement.
+Registration is noninteractive and never uses forced overwrite. Task Scheduler
+execution/permissions still require native Windows acceptance.
+
+Run explicitly now, after native source/configuration and active-job checks:
+
+```powershell
+python -I -B .\tools\runtime_autostart.py run --model qwen3:8b --keep-awake
+```
+
+The guard holds its own OS singleton, requires the reviewed runtime maintenance
+fence, and preserves any live listener or owned live child even if HTTP is slow.
+Unknown listener probes hold startup. After its owned runtime exits it is reaped
+and retried on the next60second guard cycle; maintenance markers hold new starts.
+Controller exit contains no runtime terminate/kill command. Native Task Scheduler
+process-tree behavior and restart recovery remain separate Windows acceptance.
+The child uses local Ollama and the explicitly supplied model. Context/output
+limits, physical concurrency, model storage and configuration files are preserved.
+Ollama's own service/model availability and all21context-heavy mission gates still
+need acceptance; the guard does not install/start Ollama or expand model capacity.
+
+`--keep-awake` requests Windows idle-sleep prevention only while the guard runs,
+then releases that request; it does not change global power settings or prevent
+manual sleep/shutdown. The PC must be powered on, signed in and available for
+this sign-in configuration. Chat closure is independent of the local process.
+No24/7 availability is established by registration, a PID or a logical role count.
+
+Runtime stdout/stderr remains local in data/runtime_autostart.child.log. A prior
+log over2MiB rotates at a new launch; this is not a hard cap during a live process.
+The source/path checks are cooperative, not an atomic hostile-filesystem sandbox.
+The pending native task list, source adoption, SSH/private route and observed
+autostart/recovery remain required before installed/continuous operation is claimed.
