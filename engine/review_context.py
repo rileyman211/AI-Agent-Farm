@@ -137,6 +137,11 @@ class ReviewContext:
         self.last_prompt = prompt
         self.receipt['semantic_prompt_sha256'] = hashlib.sha256(prompt.encode('utf-8')).hexdigest()
 
+    def record_json_repair(self, prompt):
+        """Host marker for a syntax retry retaining its complete semantic input."""
+        self.record_prompt(prompt)
+        self.receipt['json_repair_context_version'] = 1
+
     @classmethod
     def current_proof(cls, workspace, mission, stage, step):
         """Check saved host proof and current dependencies before approval/ship."""
@@ -144,6 +149,19 @@ class ReviewContext:
             receipt = step.get('review_context')
             if not isinstance(receipt, dict) or receipt.get('version') != 1:
                 return False
+            metadata = step.get('provider_metadata', {})
+            if not isinstance(metadata, dict):
+                return False
+            repairs = metadata.get('json_repair_attempts', 0)
+            if type(repairs) is not int or repairs < 0:
+                return False
+            if repairs or metadata.get('json_repair_retry'):
+                # Older compact repairs kept the previous request's receipt.
+                # Requiring new host-owned evidence prevents that stale PASS
+                # from surviving a source upgrade, approval or ship restart.
+                marker = receipt.get('json_repair_context_version')
+                if type(marker) is not int or marker != 1:
+                    return False
             if (receipt.get('mission_id') != mission['id'] or receipt.get('stage_id') != 'qa'
                     or receipt.get('attempt') != step.get('attempt')
                     or not re.fullmatch('[a-f0-9]{64}', str(receipt.get('semantic_prompt_sha256') or ''))):
