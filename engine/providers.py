@@ -413,6 +413,26 @@ class OllamaProvider(BaseProvider):
         name = str(value or '').strip()
         return name + ':latest' if name and ':' not in name.rsplit('/', 1)[-1] else name
 
+    @classmethod
+    def _response_model_identity(cls, selected, payload):
+        # Tags are opaque, case-sensitive ASCII tokens. Only the documented
+        # implicit :latest spelling is equivalent; aliases/digests are not inferred.
+        def bounded(value):
+            return isinstance(value, str) and 1 <= len(value) <= 256 and all(33 <= ord(c) <= 126 for c in value)
+        observed = payload.get('model')
+        if 'model' not in payload:
+            status = 'RESPONSE_MODEL_MISSING'
+        elif not bounded(observed):
+            status = 'INVALID_RESPONSE_MODEL'
+        elif bounded(selected) and cls._model_tag(selected) == cls._model_tag(observed):
+            status = 'TAG_MATCH'
+        else:
+            status = 'TAG_MISMATCH'
+        return {'status': status, 'requested_model': selected if bounded(selected) else None,
+                'response_model': observed if bounded(observed) else None,
+                'tag_match_verified': status == 'TAG_MATCH',
+                'atomic_model_identity_verified': False}
+
     def _read_model_metadata(self, response, deadline):
         parts, size = [], 0
         reader = getattr(response, 'read1', response.read)
@@ -524,16 +544,24 @@ class OllamaProvider(BaseProvider):
         except (HTTPError, URLError, TimeoutError, socket.timeout) as exc:
             raise RuntimeError(f'Ollama unavailable at {self.url}: {exc}') from exc
         text = str(payload.get('response', '')).strip()
+        identity = self._response_model_identity(selected_model, payload)
         result = ProviderResult(
             text=text,
             input_tokens=int(payload.get('prompt_eval_count', 0) or 0),
             output_tokens=int(payload.get('eval_count', 0) or 0),
             metadata={
-                'provider': self.name, 'model': selected_model, 'transport': 'generate',
+                'provider': self.name,
+                # Legacy endpoints retain the requested routing label, with an
+                # explicit missing/unverified identity receipt. A supplied tag
+                # records what was actually observed, including rejected results.
+                'model': selected_model if identity['status'] == 'RESPONSE_MODEL_MISSING' else identity['response_model'],
+                'model_identity': identity, 'transport': 'generate',
                 'context_admission': admission,
                 **{key: payload[key] for key in ('done', 'done_reason') if key in payload},
             },
         )
+        if identity['status'] in ('TAG_MISMATCH', 'INVALID_RESPONSE_MODEL'):
+            raise ProviderResultRejected('Ollama response model identity did not match the selected model', result)
         # A balanced JSON envelope is not proof that the generation finished.
         # Reject explicit incomplete/unknown completion receipts before the engine
         # can apply writes, tools or QA decisions; retain every observed token.

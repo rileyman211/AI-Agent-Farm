@@ -1094,6 +1094,17 @@ class WorkflowEngine:
             admission = self._context_admission_receipt((result.metadata or {}).get('context_admission'))
             if admission:
                 call['context_admission'] = admission
+            identity = (result.metadata or {}).get('model_identity')
+            if self.provider.name == 'ollama' and isinstance(identity, dict):
+                status = identity.get('status')
+                labels = [identity.get(key) for key in ('requested_model', 'response_model')]
+                if (status in ('TAG_MATCH', 'TAG_MISMATCH', 'INVALID_RESPONSE_MODEL', 'RESPONSE_MODEL_MISSING')
+                        and all(value is None or (isinstance(value, str) and 1 <= len(value) <= 256
+                                    and all(33 <= ord(c) <= 126 for c in value)) for value in labels)):
+                    call['model_identity'] = {'status': status, 'requested_model': labels[0],
+                                              'response_model': labels[1],
+                                              'tag_match_verified': status == 'TAG_MATCH',
+                                              'atomic_model_identity_verified': False}
             step.setdefault('provider_calls', []).append(call)
             step['raw_output'] = result.text
             mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + incoming + outgoing
