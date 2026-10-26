@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import re
 import hashlib
+import json
 
 
 MAX_DECLARED_CONTEXT = 1_048_576
@@ -108,6 +109,27 @@ def admit_ollama_prompt(prompt, model, *, env=None):
     return admission
 
 
+def workflow_output_contract(workflow, agent_id):
+    """Give planning/production the explicit final QA file contract, not authority.
+
+    Current-stage instructions still select this stage's work. A final output
+    list must not make an intermediate producer perform later stages early.
+    """
+    if agent_id not in {'vector', 'forge'}:
+        return ''
+    qa = next(stage for stage in workflow['stages'] if stage['id'] == 'qa')
+    required = qa.get('required_text_outputs', [])
+    if not required:
+        return ''
+    contract = {'required_text_outputs': required,
+                'require_output_provenance': qa.get('require_output_provenance', False),
+                'require_source_review': qa.get('require_source_review', False)}
+    return ('HOST FINAL OUTPUT CONTRACT: ' + json.dumps(contract, separators=(',', ':'))
+            + '\nThese are final workflow review requirements. Follow the current stage scope. '
+              'Plan file dependencies and acceptance criteria; produce only assigned files, '
+              'preserving other correct files. Presence alone is not QA, approval or delivery.')
+
+
 def workflow_context_floors(workflow, prepared_policies, agent_prompts):
     """Yield mandatory role/stage/policy text, never a complete request estimate.
 
@@ -122,7 +144,9 @@ def workflow_context_floors(workflow, prepared_policies, agent_prompts):
         if prepared_policies is not None:
             selected = (list(prepared_policies.content) if stage['id'] == 'qa' else
                         prepared_policies.manifest['stage_paths'].get(stage['id'], []))
-        yield stage['id'], '\n'.join([
-            agent_prompts[stage['agent_id']], str(stage.get('instructions') or ''),
-            *(prepared_policies.content[path].decode('utf-8') for path in selected),
-        ])
+        parts = [agent_prompts[stage['agent_id']], str(stage.get('instructions') or '')]
+        contract = workflow_output_contract(workflow, stage['agent_id'])
+        if contract:
+            parts.append(contract)
+        parts.extend(prepared_policies.content[path].decode('utf-8') for path in selected)
+        yield stage['id'], '\n'.join(parts)

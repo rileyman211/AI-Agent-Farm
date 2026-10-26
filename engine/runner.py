@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
-from .provider_context import ProviderContextError, admit_ollama_prompt, workflow_context_floors
+from .provider_context import ProviderContextError, admit_ollama_prompt, workflow_context_floors, workflow_output_contract
 from .power import PowerBroker
 from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
@@ -1030,9 +1030,11 @@ class WorkflowEngine:
             budget = int(mission.get('token_budget', 0) or 0)
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
             context['mission_tokens_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+        provider_started_ns = time.monotonic_ns()
         try:
             result = self.provider.generate(prompt, context=context)
         except Exception as exc:
+            host_elapsed_ns = time.monotonic_ns() - provider_started_ns
             if isinstance(exc, ProviderContextError):
                 receipt = self._context_admission_receipt(exc.admission)
                 if receipt:
@@ -1041,16 +1043,19 @@ class WorkflowEngine:
                         self.store.save()
             observed = getattr(exc, 'observed_result', None)
             if isinstance(observed, ProviderResult):
-                self._record_stage_result(mission, step, observed, purpose=purpose, accepted=False)
+                self._record_stage_result(mission, step, observed, purpose=purpose, accepted=False,
+                                          host_elapsed_ns=host_elapsed_ns)
             raise
+        host_elapsed_ns = time.monotonic_ns() - provider_started_ns
         # A policy edited while the provider ran cannot authorize stale writes or
         # QA. Observed usage remains evidence even though content is rejected.
         try:
             self.policy_context.verify(self.workspace, mission, self.workflows.get(mission['workflow_id']))
         except Exception:
-            self._record_stage_result(mission, step, result, purpose=purpose, accepted=False)
+            self._record_stage_result(mission, step, result, purpose=purpose, accepted=False,
+                                      host_elapsed_ns=host_elapsed_ns)
             raise
-        self._record_stage_result(mission, step, result, purpose=purpose)
+        self._record_stage_result(mission, step, result, purpose=purpose, host_elapsed_ns=host_elapsed_ns)
         with self.store.lock:
             self._raise_if_cancelled_locked(mission)
             if pending_provider_runs(mission):
@@ -1079,7 +1084,7 @@ class WorkflowEngine:
                 receipt[key] = value[key]
         return receipt
 
-    def _record_stage_result(self, mission, step, result, *, purpose, accepted=True):
+    def _record_stage_result(self, mission, step, result, *, purpose, accepted=True, host_elapsed_ns=None):
         incoming = max(0, int(result.input_tokens or 0))
         outgoing = max(0, int(result.output_tokens or 0))
         with self.store.lock:
@@ -1091,6 +1096,13 @@ class WorkflowEngine:
                 'provider': self.provider.name,
                 'model': (result.metadata or {}).get('model', self.provider.model),
             }
+            # Host-measured around provider.generate only, never copied from
+            # provider metadata or inferred from UTC stage timestamps. The call
+            # can include metadata checks, transport and provider-side tools;
+            # this is not model-only inference time or a throughput benchmark.
+            if type(host_elapsed_ns) is int and host_elapsed_ns >= 0:
+                call['host_timing'] = {'clock': 'monotonic_ns', 'scope': 'provider.generate',
+                                       'elapsed_ns': host_elapsed_ns}
             admission = self._context_admission_receipt((result.metadata or {}).get('context_admission'))
             if admission:
                 call['context_admission'] = admission
@@ -4864,8 +4876,10 @@ class WorkflowEngine:
         return 'complete' if idx + 1 >= len(ids) else ids[idx + 1]
 
     def _build_prompt(self, agent_id: str, mission: Dict[str, Any], stage: Dict[str, Any], workspace_snapshot: str, worker=None) -> str:
+        workflow = self.workflows.get(mission['workflow_id'])
+        output_contract = workflow_output_contract(workflow, agent_id)
         policy_block, _ = self.policy_context.prompt_inputs(
-            self.workspace, mission, self.workflows.get(mission['workflow_id']), stage)
+            self.workspace, mission, workflow, stage)
         upstream = []
         for step in mission.get('steps', [])[-6:]:
             if step.get('output'):
@@ -4936,6 +4950,7 @@ class WorkflowEngine:
             + f"\nWORKFLOW: {mission.get('workflow_name')}"
             + f"\nCURRENT STAGE: {stage['label']}"
             + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
+            + ('\n' + output_contract if output_contract else '')
             + buyer_exclusion_text
             + f"\nREVISION NUMBER: {mission.get('revision_count', 0)}"
             + (f"\nQA REVISION INSTRUCTIONS: {mission.get('qa_feedback')}" if mission.get('qa_feedback') else '')
