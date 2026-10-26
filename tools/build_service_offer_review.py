@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import re
 import stat
+import struct
 import zipfile
 
 from engine.fs_safety import checked_path
@@ -128,11 +129,40 @@ def validate_review(directory, *, root=ROOT):
     archive = checked_path(directory, ARCHIVE)
     if archive.stat().st_size > 1048576:
         raise ValueError('review archive exceeds the bounded limit')
-    with zipfile.ZipFile(archive) as zipped:
+    with archive.open('rb') as raw_archive, zipfile.ZipFile(raw_archive) as zipped:
         if len(zipped.infolist()) != len(payloads) or set(zipped.namelist()) != set(payloads):
             raise ValueError('review archive inventory changed')
         for info in zipped.infolist():
-            if info.file_size != len(payloads[info.filename]) or zipped.read(info) != payloads[info.filename]:
+            # The owned builder emits ordinary files without extra fields.
+            # Matching names/content alone do not prove extraction semantics:
+            # Unix types, DOS directory/volume bits and Unicode-path extras can
+            # turn a required buyer file into a link, directory or another path.
+            if (info.is_dir() or info.flag_bits & 0x09 or info.external_attr & 0x18
+                    or stat.S_IFMT(info.external_attr >> 16) not in {0, stat.S_IFREG}
+                    or info.orig_filename != info.filename or info.extra
+                    or info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}):
+                raise ValueError('review archive member metadata is unsupported: ' + info.filename)
+            expected_bytes = payloads[info.filename]
+            if info.file_size != len(expected_bytes):
+                raise ValueError('review archive bytes changed: ' + info.filename)
+            # Consumers can use local headers rather than the central directory.
+            # The owned, seekable writer uses no local extras or descriptors;
+            # verify that both headers describe exactly the same ordinary file.
+            if info.header_offset < 0:
+                raise ValueError('review archive member metadata has an invalid header offset')
+            raw_archive.seek(info.header_offset)
+            header = raw_archive.read(30)
+            if len(header) != 30:
+                raise ValueError('review archive member metadata has a truncated local header')
+            signature, _, flags, method, _, _, crc, compressed, size, name_len, extra_len = struct.unpack('<IHHHHHIIIHH', header)
+            name_bytes = info.filename.encode('utf-8')  # The pinned packet paths are ASCII.
+            if (signature != 0x04034B50 or flags != info.flag_bits or method != info.compress_type
+                    or crc != info.CRC or compressed != info.compress_size or size != info.file_size
+                    or name_len != len(name_bytes) or extra_len or raw_archive.read(name_len) != name_bytes):
+                raise ValueError('review archive member metadata differs between ZIP headers: ' + info.filename)
+            with zipped.open(info) as stream:
+                actual_bytes = stream.read(len(expected_bytes) + 1)
+            if actual_bytes != expected_bytes:
                 raise ValueError('review archive bytes changed: ' + info.filename)
     return {**expected, 'mechanical_validation_passed': True,
             'archive_sha256': sha(archive.read_bytes()), 'archive_bytes': archive.stat().st_size}
