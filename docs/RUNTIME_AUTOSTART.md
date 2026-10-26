@@ -20,6 +20,13 @@ An identical owned task is reused; a changed/user-owned task refuses replacement
 Registration is noninteractive and never uses forced overwrite. Task Scheduler
 execution/permissions still require native Windows acceptance.
 
+The delivered source must include the ordinary, empty `engine/__init__.py`.
+The guard checks that file before importing runtime code, along with the pinned
+singleton helper and executable maintenance fence. Do not invent the file only
+in a test fixture, omit it from a source package, or weaken the check to accept
+initializer code. Clean-source acceptance covers this package prerequisite;
+it does not verify Windows task registration, sign-in execution or availability.
+
 Run explicitly now, after native source/configuration and active-job checks:
 
 ```powershell
@@ -34,7 +41,7 @@ Controller exit contains no runtime terminate/kill command. Native Task Schedule
 process-tree behavior and restart recovery remain separate Windows acceptance.
 The child uses local Ollama and the explicitly supplied model. Context/output
 limits, physical concurrency, model storage and configuration files are preserved.
-Ollama's own service/model availability and all21context-heavy mission gates still
+Ollama's own service/model availability and the current26context-heavy stage floors still
 need acceptance; the guard does not install/start Ollama or expand model capacity.
 
 `--keep-awake` requests Windows idle-sleep prevention only while the guard runs,
