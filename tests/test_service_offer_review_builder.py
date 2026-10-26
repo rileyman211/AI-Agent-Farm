@@ -2,11 +2,14 @@
 import json
 from pathlib import Path
 import shutil
+import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 from engine.review_context import ReviewContext
 from tools.build_service_offer_review import (ARCHIVE, EXPECTED, MANIFEST, PACKET,
@@ -153,6 +156,123 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
         path.write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError, 'unapproved source'):
             validate_review(self.target(), root=self.root)
+
+    def rewrite_archive(self, mutate, *, compression=zipfile.ZIP_DEFLATED):
+        archive = self.target() / ARCHIVE
+        with zipfile.ZipFile(archive) as zipped:
+            rows = [(info, zipped.read(info)) for info in zipped.infolist()]
+        with zipfile.ZipFile(archive, 'w') as zipped:
+            for info, data in rows:
+                info.compress_type = compression
+                if info.filename == 'output/sample_deliverable.md':
+                    mutate(info)
+                zipped.writestr(info, data)
+        return archive.read_bytes()
+
+    def test_nonregular_archive_members_refuse_without_changing_packet_or_source(self):
+        build_review(self.target(), root=self.root)
+        archive = self.target() / ARCHIVE
+        original = archive.read_bytes()
+        source = (self.root / PACKET / 'output/sample_deliverable.md').read_bytes()
+        cases = [
+            ('symlink', (stat.S_IFLNK | 0o777) << 16),
+            ('directory', (stat.S_IFDIR | 0o755) << 16),
+            ('fifo', (stat.S_IFIFO | 0o644) << 16),
+            ('dos-directory', (stat.S_IFREG | 0o644) << 16 | 0x10),
+            ('dos-volume', (stat.S_IFREG | 0o644) << 16 | 0x08),
+        ]
+        for name, attributes in cases:
+            with self.subTest(kind=name):
+                archive.write_bytes(original)
+                def mutate(info):
+                    info.create_system = 3
+                    info.external_attr = attributes
+                changed = self.rewrite_archive(mutate)
+                with self.assertRaisesRegex(ValueError, 'archive member metadata'):
+                    validate_review(self.target(), root=self.root)
+                self.assertEqual(archive.read_bytes(), changed)
+                self.assertEqual((self.root / PACKET / 'output/sample_deliverable.md').read_bytes(), source)
+        archive.write_bytes(original)
+        self.assertTrue(validate_review(self.target(), root=self.root)['mechanical_validation_passed'])
+
+    def test_alternate_extraction_path_metadata_and_unsupported_compression_refuse(self):
+        build_review(self.target(), root=self.root)
+        archive = self.target() / ARCHIVE
+        original = archive.read_bytes()
+        def unicode_path(info):
+            # Info-ZIP Unicode Path can override the visible central-directory name.
+            body = struct.pack('<BI', 1, zlib.crc32(info.filename.encode())) + b'output/unapproved.md'
+            info.extra = struct.pack('<HH', 0x7075, len(body)) + body
+        for mutate, compression in ((unicode_path, zipfile.ZIP_DEFLATED),
+                                    (lambda info: None, zipfile.ZIP_BZIP2)):
+            with self.subTest(compression=compression):
+                archive.write_bytes(original)
+                changed = self.rewrite_archive(mutate, compression=compression)
+                # Some Python versions apply Unicode-path extras while reading
+                # the directory; those already refuse at the inventory gate.
+                refusal = 'archive (member metadata|inventory)' if mutate is unicode_path else 'archive member metadata'
+                with self.assertRaisesRegex(ValueError, refusal):
+                    validate_review(self.target(), root=self.root)
+                self.assertEqual(archive.read_bytes(), changed)
+
+    def test_regular_windows_and_unix_stored_or_deflated_archives_remain_eligible_for_owner_review(self):
+        build_review(self.target(), root=self.root)
+        for system in (0, 3):
+            for compression in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                with self.subTest(system=system, compression=compression):
+                    def regular(info):
+                        info.create_system = system
+                        info.external_attr = (stat.S_IFREG | 0o644) << 16 | 0x20
+                    self.rewrite_archive(regular, compression=compression)
+                    report = validate_review(self.target(), root=self.root)
+                    self.assertTrue(report['mechanical_validation_passed'])
+                    self.assertTrue(all(value is False for value in report['commercial_gates'].values()))
+
+    def test_local_header_only_extra_flags_codec_or_size_changes_cannot_validate(self):
+        build_review(self.target(), root=self.root)
+        archive = self.target() / ARCHIVE
+        original = archive.read_bytes()
+        with zipfile.ZipFile(archive) as zipped:
+            info = zipped.getinfo('output/sample_deliverable.md')
+            self.assertEqual(info.header_offset, max(row.header_offset for row in zipped.infolist()))
+            offset = info.header_offset
+        for kind in ('unicode-path-extra', 'flags', 'method', 'crc', 'compressed-size', 'size', 'name', 'data-descriptor'):
+            with self.subTest(kind=kind):
+                raw = bytearray(original)
+                if kind == 'unicode-path-extra':
+                    body = struct.pack('<BI', 1, zlib.crc32(info.filename.encode())) + b'output/unapproved.md'
+                    extra = struct.pack('<HH', 0x7075, len(body)) + body
+                    name_len, extra_len = struct.unpack_from('<HH', raw, offset + 26)
+                    self.assertEqual(extra_len, 0)
+                    raw[offset + 30 + name_len:offset + 30 + name_len] = extra
+                    struct.pack_into('<H', raw, offset + 28, len(extra))
+                    end = raw.rfind(b'PK\x05\x06')
+                    central = struct.unpack_from('<I', raw, end + 16)[0]
+                    struct.pack_into('<I', raw, end + 16, central + len(extra))
+                elif kind in ('flags', 'method'):
+                    struct.pack_into('<H', raw, offset + (6 if kind == 'flags' else 8),
+                                     1 if kind == 'flags' else zipfile.ZIP_BZIP2)
+                elif kind == 'data-descriptor':
+                    struct.pack_into('<H', raw, offset + 6, 8)
+                    central = raw.rfind(b'PK\x01\x02')
+                    struct.pack_into('<H', raw, central + 8, 8)
+                elif kind == 'name':
+                    raw[offset + 30] = ord('x')
+                else:
+                    position = {'crc': 14, 'compressed-size': 18, 'size': 22}[kind]
+                    value = struct.unpack_from('<I', raw, offset + position)[0]
+                    struct.pack_into('<I', raw, offset + position, value + 1)
+                archive.write_bytes(raw)
+                with zipfile.ZipFile(archive) as zipped:
+                    current = zipped.getinfo(info.filename)
+                    self.assertEqual(current.extra, b'')
+                    self.assertEqual(current.flag_bits, 8 if kind == 'data-descriptor' else info.flag_bits)
+                    self.assertEqual(current.compress_type, info.compress_type)
+                # The existing ZIP reader also rejects a conflicting local name.
+                errors = (ValueError, zipfile.BadZipFile) if kind == 'name' else ValueError
+                with self.assertRaisesRegex(errors, 'archive member metadata|name'):
+                    validate_review(self.target(), root=self.root)
+                self.assertEqual(archive.read_bytes(), raw)
 
     def test_terminal_cli_build_and_read_only_verification_preserve_the_archive(self):
         args = [sys.executable, '-m', 'tools.build_service_offer_review', '--output-dir', str(self.target())]
