@@ -21,7 +21,7 @@ class RuntimeAutostartTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve() / 'installed with spaces'
         (self.root / 'engine').mkdir(parents=True)
-        (self.root / 'engine/__init__.py').write_bytes(b'')
+        shutil.copyfile(auto.ROOT / 'engine/__init__.py', self.root / 'engine/__init__.py')
         shutil.copyfile(auto.ROOT / 'engine/runtime_lock.py', self.root / 'engine/runtime_lock.py')
         self.runtime = self.root / 'runtime.py'
         self.runtime.write_text("from pathlib import Path\nfrom engine.runtime_lock import RuntimeSingletonLock\n" + auto.FENCE + '''
