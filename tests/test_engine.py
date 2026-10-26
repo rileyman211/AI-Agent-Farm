@@ -309,9 +309,13 @@ class EngineTests(unittest.TestCase):
         statuses = set(statuses if isinstance(statuses, (list, tuple, set)) else [statuses])
         end = time.time() + timeout
         while time.time() < end:
-            mission = next(m for m in self.store.state['missions'] if m['id'] == mission_id)
-            if mission['status'] in statuses:
-                return mission
+            # A worker assigns status before finishing its manifest/state write
+            # under this same lock. Observe the committed boundary before the
+            # caller inspects physical artifacts or issues an approval.
+            with self.store.lock:
+                mission = next(m for m in self.store.state['missions'] if m['id'] == mission_id)
+                if mission['status'] in statuses:
+                    return mission
             time.sleep(0.05)
         self.fail(f'mission did not reach one of {sorted(statuses)}')
 

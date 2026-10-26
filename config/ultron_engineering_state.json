@@ -4,10 +4,10 @@
   "task_title": "ULTRON Completion Operator",
   "engineering_interval_hours": 1,
   "context_check_min_interval_hours": 24,
-  "engineering_branch": "codex/ultron-eng058-next-20261026",
-  "baseline_main_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+  "engineering_branch": "codex/ultron-eng059-next-20261026",
+  "baseline_main_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
   "audit_path": "docs/ULTRON_COMPLETION_AUDIT.md",
-  "last_engineering_run_at_utc": "2026-10-26T14:40:47.864765+00:00",
+  "last_engineering_run_at_utc": "2026-10-26T16:40:26.303278+00:00",
   "last_context_check_attempt_at_utc": "2026-10-24T01:28:37.946436+00:00",
   "last_context_check_completed_at_utc": "2026-10-24T01:29:50+00:00",
   "context_sources": {
@@ -356,15 +356,16 @@
     "ENG-055 / PR81 canonical backup merged: old compact-repaired QA proofs cannot authorize approval/shipping without current host evidence. Exact4source hashes match saved1273-test candidate; independent7targeted and exact-head review PASS. Broad simulation/regression evidence reused; no native/Commander/automation/model/sales action.",
     "ENG-056 / PR82 merged: supplied wrong/invalid generation model identities cannot reach effects; usage/admission/identity receipts preserved; missing identity remains unverified. Exact4hashes match saved1277-test candidate; independent4targeted/exact-head review PASS. Broad evidence reused; no native/Commander/automation/model/sales action.",
     "ENG-057 / PR83 merged: contradictory Ollama eligibility metadata refuses before status/generation; exact3source hashes match saved1281-test candidate. Independent4targeted0.090s/exact-head review PASS, cached broad evidence reused. No native/Commander/model/automation/sales action.",
-    "ENG-058 / PR84 merged: ordinary supported offer ZIP members and consistent local/central headers required; exact3hashes match cached36focused candidate. Independent4targeted0.123s/exact-head review PASS, actual11205byte originalpacket unchanged/allcommercialflagsfalse. No broad rerun/native/Commander/model/automation/sales action."
+    "ENG-058 / PR84 merged: ordinary supported offer ZIP members and consistent local/central headers required; exact3hashes match cached36focused candidate. Independent4targeted0.123s/exact-head review PASS, actual11205byte originalpacket unchanged/allcommercialflagsfalse. No broad rerun/native/Commander/model/automation/sales action.",
+    "ENG-059 / PR85 merged: bounded source-bound offline proposal collection; exact3hashes match cached27focused candidate. Independent7targeted1.877s/exact-head review PASS. Complete synthetic coverage stillrequiresfinalsemanticreview; all execution/runtime/semantic/owner gates false. No broad rerun/native/Commander/model/automation/sales action."
   ],
-  "current_item": "ENG-059 canonical integration:3 exact reviewed offline findings collector/test/guide files are being backed up. Existing27focused and actual/synthetic CLI evidence reused without source change. Mechanical completeness still requires final semantic review; no runtime QA receipt,provider-execution proof or owner approval is created.",
+  "current_item": "ENG-061/060 canonical integration: VECTOR/FORGE now receive trusted final-file/provenance/source-review contracts within current stage scope; required bytes count in shared context floors. Preserved timing repair included. Final7core files verified; current necessary-floor snapshot26blocked before/after,zero new blocks. PC SSH/local execution remains unverified; one fresh user-requested Commander check reported Offline.",
   "next_actions": [
-    "Back up the3 reviewed ENG-059 offline findings collector/test/guide files plus checkpoint/audit in one substantive canonical PR. Reuse codex/ultron-eng058-next-20261026 from e02fb38ab70c7b9ca262b305031ad66a9f9fae88; frozen 0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36 tree 8f74e7c9d9aa432543fca12a6a1ebc79f1822801 retained at refs/ultron/eng059-verified. Reuse final27focused/actual+synthetic CLI reports if bytes unchanged; no new broad runtime or semantic approval claim. Verify exact head/base/checks/rules.",
-    "Native acceptance remains pending through the local Codex desktop handoff. Open actual F:\\Documents\\Ultron\\ULTRON_CURRENT\\src in a local session, prove actual source/config/activity, and preserve installed work. Latest reviewed canonical main is e02fb38ab70c7b9ca262b305031ad66a9f9fae88. No cloud authentication/native session is verified; do not repeat SSH installation or VPN-menu hunting. Use runtime-only startup after safe reviewed source adoption; all21 context-heavy floors remain separate.",
-    "ENG-028/049: from a clean reviewed pinned checkout, use python -I -B tools/inspect_local_model_context.py --source-commit e02fb38ab70c7b9ca262b305031ad66a9f9fae88 --model qwen3:8b --model qwen3:1.7b to collect actual terminal observations without Desktop Commander or inference. The exact tags came from the copied manifests; missing tags are not downloaded. This read-only check can run while ULTRON is active; it does not require a runtime restart or model cutover. Native output is still awaited. Tag samples, template hash and CIM data do not prove atomic model identity, usable RAM/VRAM, tokenization or retention; do not enlarge context automatically. All21 policy-heavy stages remain over defaults.",
-    "ENG-054 now retains full semantic/source/tool context through WATCHDOG syntax recovery and binds the actual final request. ENG-047 source review and ordinary full-policy/physical proof still apply. ENG-059 now supplies bounded offline untrusted-proposal collection for the saved56 candidates; it creates no runtime review receipt. Remaining bounded runtime protocol: complete source/brief delivery, rule dependencies and cross-file consistency, fail-closed findings aggregation, mission/attempt/revision/drift/restart/cancellation and usage guards. No partial packet can certify runtime QA. All21 policy-heavy stages remain over unchanged defaults; no context/model growth. ENG-056 now also rejects supplied wrong-model generation results and preserves durable requested/observed identity facts. Missing tags remain unverified compatibility, not proof of model eligibility.",
-    "ENG-050: source-only Windows acceptance now supports -WorkRoot F:\\ so the new source copy, test venv/pip cache and owned child temp use F: instead of inherited full C:. From the clean reviewed pinned checkout run RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit e02fb38ab70c7b9ca262b305031ad66a9f9fae88 -WorkRoot F:\\. Actual Windows result is awaited; no installed update/restart or model cutover is implied. Explicit --reconcile-workflows and --reconcile-agents remain opt-in transactions; installed baseline/protocol migration and other config are separate gates. Preserve active jobs and local config.",
+    "Integrate the reviewed combined ENG060/0617core files from frozen 913b230396822c77631c661a641920c233a593ee; exact head/base/checks and independent official-head review are required. No repeat broad run unless source changes. Native/source/model and selling gates stay separate.",
+    "Native acceptance remains pending through the local Codex desktop handoff. Open actual F:\\Documents\\Ultron\\ULTRON_CURRENT\\src in a local session, prove actual source/config/activity, and preserve installed work. Latest reviewed canonical main is c1be8d6221d981b66026bcef4c1450debb8507bc. No cloud authentication/native session is verified; do not repeat SSH installation or VPN-menu hunting. Use runtime-only startup after safe reviewed source adoption; the current 26 context-heavy floors remain separate.",
+    "ENG-028/049: from a clean reviewed pinned checkout, use python -I -B tools/inspect_local_model_context.py --source-commit c1be8d6221d981b66026bcef4c1450debb8507bc --model qwen3:8b --model qwen3:1.7b to collect actual terminal observations without Desktop Commander or inference. The exact tags came from the copied manifests; missing tags are not downloaded. This read-only check can run while ULTRON is active; it does not require a runtime restart or model cutover. Native output is still awaited. Tag samples, template hash and CIM data do not prove atomic model identity, usable RAM/VRAM, tokenization or retention; do not enlarge context automatically. the current 26 policy-heavy stages remain over defaults.",
+    "ENG-054 now retains full semantic/source/tool context through WATCHDOG syntax recovery and binds the actual final request. ENG-047 source review and ordinary full-policy/physical proof still apply. ENG-059 now supplies bounded offline untrusted-proposal collection for the saved56 candidates; it creates no runtime review receipt. Remaining bounded runtime protocol: complete source/brief delivery, rule dependencies and cross-file consistency, fail-closed findings aggregation, mission/attempt/revision/drift/restart/cancellation and usage guards. No partial packet can certify runtime QA. the current 26 policy-heavy stages remain over unchanged defaults; no context/model growth. ENG-056 now also rejects supplied wrong-model generation results and preserves durable requested/observed identity facts. Missing tags remain unverified compatibility, not proof of model eligibility.",
+    "ENG-050: source-only Windows acceptance now supports -WorkRoot F:\\ so the new source copy, test venv/pip cache and owned child temp use F: instead of inherited full C:. From the clean reviewed pinned checkout run RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit c1be8d6221d981b66026bcef4c1450debb8507bc -WorkRoot F:\\. Actual Windows result is awaited; no installed update/restart or model cutover is implied. Explicit --reconcile-workflows and --reconcile-agents remain opt-in transactions; installed baseline/protocol migration and other config are separate gates. Preserve active jobs and local config.",
     "After native/model acceptance, complete one representative real-model job and independently inspect useful physical buyer files, QA revisions, observed usage/latency and approved package; then progress one existing offer through approved distribution, checkout, observed payment and delivery.",
     "Keep current ULTRON task hourly and other eight hourly tasks paused; no new schedules, Desktop Commander polls, premature background scans or nested delegation.",
     "Existing local_promo_copy now has a complete hashed owner-review packet. Reuse it rather than generating another offer or polishing unchanged copy. Obtain owner scope/public-copy review before external actions; verify existing channel/checkout and actual payment/delivery separately when authorized. Do not mark this chat-authored packet as a real-model mission or approved sale."
@@ -624,58 +625,90 @@
   ],
   "context_schedule": "Checkpoint-gated scan within engineering task, at most once per rolling 24 hours",
   "verification": {
-    "command": "python -m unittest tests.test_service_offer_qa_findings tests.test_service_offer_qa_requests tests.test_service_offer_review_builder -q",
+    "command": "python -m unittest tests.test_agent_output_contract tests.test_agent_prompt_handoffs tests.test_role_recipe_context tests.test_mission_context_preflight tests.test_provider_call_timing tests.test_readiness_context_eligibility -q",
     "result": "PASS",
-    "tests_run": 27,
-    "new_acceptance_tests": 7,
-    "duration_seconds": 3.062,
-    "source_candidate_sha": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
-    "source_tree": "8f74e7c9d9aa432543fca12a6a1ebc79f1822801",
-    "scope": "Offline collector over actual saved56request packet. Missing/findings/unknown/full-no-findings branches; exact bindings,JSON/outcome/size/inventory refusal,source drift before/during collection,stateless restart,read-only CLI and private-error redaction. No provider/native/runtime/customer execution.",
-    "baseline_kind": "Missing executable collector capability on preceding canonical source; no old regression failure count claimed.",
-    "gap_evidence_path": "/workspace/ultron-test-results/qa-findings-collection/before.json",
-    "local_log_path": "/workspace/ultron-test-results/qa-findings-collection/frozen-focused.log",
+    "tests_run": 34,
+    "new_agent_acceptance_tests": 4,
+    "duration_seconds": 0.831,
+    "source_candidate_sha": "913b230396822c77631c661a641920c233a593ee",
+    "source_tree": "95c73e8fe90efb3f20b47f8b591fd1377793d12e",
+    "scope": "Host-declared VECTOR/FORGE final-file handoff,source/provenance flags,currentstage scope,physical plan+2outputs+QA to pendingownerapproval,budget-edge refusal beforecreation/HTTP,otherrole permissions preserved. Synthetic provider only. Prior ENG060 timing work retained.",
+    "reproduction_source": "b6c2d459b620d05f28d8baf9030069ca6b1e3a73",
+    "baseline_tests": 4,
+    "baseline_failures": 4,
+    "baseline_errors": 0,
+    "baseline_test_log": "/workspace/ultron-test-results/agent-output-handoff/before-tests.log",
+    "gap_evidence_path": "/workspace/ultron-test-results/agent-output-handoff/before.json",
+    "after_evidence_path": "/workspace/ultron-test-results/agent-output-handoff/after.json",
+    "local_log_path": "/workspace/ultron-test-results/agent-output-handoff/focused-final.log",
     "independent_review": {
-      "reviewer": "/root/review_eng059_findings",
+      "reviewer": "/root/review_eng061_agents",
       "result": "PASS_no_blockers",
-      "tests_run": 7,
-      "seconds": 1.739,
+      "tests_run": 28,
+      "seconds": 0.611,
       "source_hashes": {
-        "tools/collect_service_offer_qa_findings.py": "8cc7ed99a11cd8b39a113d76bf8f29154864e28899ed8e3c5a3cea3f5ffe5e6f",
-        "tests/test_service_offer_qa_findings.py": "b2434ea4ba9ea4d6693008eaf6251be8b98953968c8a23a32816a61fb9e3e240",
-        "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md": "92463d1efd76de638dee4619dadb859269dfcd4421e796c5e2c09711c400c1e5"
+        "engine/runner.py": "2bdb14223fa7f1828069e2400a0f5349d741fbc3c7a4da9101846545e662a5dc",
+        "tests/test_provider_call_timing.py": "82cbed47dc2c2c583fa1ced16cc62bdfdab0f0484373cef67041d92645bb712c",
+        "docs/PROVIDER_CALL_TIMING.md": "db1124eea0789d506fa052181e0887af1329f659d3e1e9e480edb6266eb1036a",
+        "tests/test_engine.py": "06e7a70f73ef97758c699f1928411196b68cd50cfe88e4c9247a90db08457e95",
+        "engine/provider_context.py": "0d30f08697a7094ce311e8e9b8cb7fc8b87d2f7527bdf8a45865ddc8f7bbae98",
+        "tests/test_agent_output_contract.py": "15e856b30a61c00e44ff9fd9009e65ed65cf12a2d506656f632b059f99c3dd4e",
+        "docs/AGENT_OUTPUT_HANDOFF.md": "e178b8729dce2cb65bad0896bd5616cd9d75e92472ec932499e3c582fd182803"
       },
-      "candidate_sha": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
-      "scope": "Offline source-bound findings proposals only; no semantic/runtime/provider execution/approval proof.",
+      "candidate_sha": "913b230396822c77631c661a641920c233a593ee",
+      "default_floor_assessment": {
+        "baseline_blocked": 26,
+        "final_blocked": 26,
+        "newly_blocked": 0,
+        "semantic_audit": false
+      },
+      "scope": "Conditional VECTOR/FORGE final-file handoff,shared floor accounting,stage/permissions/approval preservation; pending ENG060 timing retained.",
       "no_edits_or_remote_actions": true
     },
-    "reused_request_packet_sha256": "9fc90095375fafad6a96e2daafa66ffb31473b4d19cbf02dad7c0f5ca6473000",
-    "unchanged_request_max_prompt_bytes": 6805,
-    "unchanged_input_allowance_bytes": 6912,
-    "actual_collection": {
-      "path": "/workspace/ultron-test-results/qa-findings-collection/actual-incomplete-collection.json",
-      "status": "INCOMPLETE_PROPOSALS",
-      "collected_responses": 0,
-      "missing_responses": 56,
-      "model_execution_observed": false
+    "broad_suite_rerun": true,
+    "broad_suite_decision": "Shared prompt delivery and readiness/mission context floors require pinned full regression and HTTP simulation. Initial1302candidate passed,but redundant globalwording caused1extra floor block; final conditional-only guidance restores26same blocked stages and is rerun from exact finalsource.",
+    "broad_tests_run": 1302,
+    "broad_duration_seconds": 119.059,
+    "runtime_smoke_rerun": true,
+    "simulation_smoke": {
+      "bounded_runtime": true,
+      "checks": {
+        "approval_gate_observed": true,
+        "approved_local_shipping": true,
+        "core_role_handoff": true,
+        "host_qa_pass": true,
+        "isolated_startup_empty": true,
+        "provider_reconciliation_read_only": true,
+        "queue_active": true,
+        "queue_totals_cover_omitted_history": true,
+        "simulation_health": true,
+        "supervisor_active": true
+      },
+      "duration_seconds": 3.54,
+      "external_python_network": "loopback_only",
+      "github_calls": 0,
+      "live_model_quality_verified": false,
+      "mode": "simulation",
+      "ok": true,
+      "permanent_hosting_verified": false,
+      "qa_revision_count": 1,
+      "roles_exercised": [
+        "oracle",
+        "vector",
+        "forge",
+        "watchdog",
+        "shipper"
+      ],
+      "runtime_reaped": true,
+      "temporary_state_removed": true,
+      "windows_required": false
     },
-    "synthetic_acceptance_fixture": {
-      "path": "/workspace/ultron-test-results/qa-findings-collection/synthetic-complete-collection.json",
-      "provenance_path": "/workspace/ultron-test-results/qa-findings-collection/synthetic-fixture-provenance.json",
-      "status": "REQUIRES_FINAL_SEMANTIC_REVIEW",
-      "collected_responses": 56,
-      "script_constructed_responses": true,
-      "model_execution_observed": false,
-      "runtime_qa_eligible": false,
-      "semantic_qa_passed": false,
-      "owner_approved": false
-    },
-    "broad_suite_rerun": false,
-    "broad_suite_decision": "Standalone offline collector/test/guide only. Existing exporter,engine/runtime/providers,policy/workflow/config and offer files unchanged. Focused collection/packet/offer package checks and actual CLI reports suffice. Prior broad evidence remains attached to its own source.",
-    "runtime_smoke_rerun": false,
+    "integration_summary_path": "/workspace/ultron-test-results/agent-output-handoff/pinned-validation-final/ULTRON_TEST_SUMMARY.json",
+    "prior_timing_evidence_path": "/workspace/ultron-test-results/provider-call-timing/pinned-validation-final/ULTRON_TEST_SUMMARY.json",
     "windows_execution": "not_verified",
     "owned_test_processes_remaining": [],
-    "remote_mutations": 0
+    "installed_fixture_source_and_config_preserved": true,
+    "default_floor_comparison_path": "/workspace/ultron-test-results/agent-output-handoff/floor-comparison-final.json"
   },
   "pull_request_url": null,
   "pull_request_number": null,
@@ -690,7 +723,7 @@
   "branch_lifecycle": "Reuse an open engineering PR; create a continuation branch from current main after merge.",
   "pull_request_state": "continuation_no_open_pr",
   "merged_commit_sha": "2f18cab3c01007c038f4d762a0d02c5d6c8c70ce",
-  "last_engineering_branch": "codex/ultron-eng057-next-20261026",
+  "last_engineering_branch": "codex/ultron-eng058-next-20261026",
   "primary_execution_environment": "existing_cloud_workspace",
   "windows_required_for_code_tests": false,
   "github_usage_policy": {
@@ -746,16 +779,16 @@
   },
   "checkpoint_sync_policy": "Keep routine checkpoints local; include in the next meaningful verified code backup",
   "previous_milestone": {
-    "item": "ENG-058",
-    "pull_request_number": 84,
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/84",
-    "head_sha": "355a6a4f3cfd33c28b359d0b207582074612e476",
-    "merged_main_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "tree_sha": "25855eac7aec0e2eaf40474f76eed4a0f18049c5",
-    "source_candidate": "04eb4efeb3b88d2bfbb375bcf01088db4f53d03c",
-    "scope": "Canonical integration of exact reviewed offline existing-offer ZIP metadata repair; cached36focused and actual CLI/ZIP evidence, no new runtime/native/customer gate."
+    "item": "ENG-059",
+    "pull_request_number": 85,
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/85",
+    "head_sha": "56701b9913bddad4d2903c879ed0c7e048108bc1",
+    "merged_main_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "tree_sha": "af2b2e23c3e6be587979b6438649e560467fe464",
+    "source_candidate": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
+    "scope": "Canonical integration of exact reviewed offline findings collector only; cached27focused and actual/synthetic reports, no runtime semantic/native/model/customer approval."
   },
-  "branch_base_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+  "branch_base_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
   "open_blockers": [
     {
       "id": "ENG-014",
@@ -820,21 +853,21 @@
     "docs/OLLAMA_RESPONSE_MODEL_IDENTITY.md": "ae008711ebf89999ece9e27e82ddf2f41b73b27d5c4e93502faa1ba36b00ca4e"
   },
   "remote_revision_check": {
-    "verified_at_utc": "2026-10-26T13:40:04.947893+00:00",
-    "main_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "head_sha": "355a6a4f3cfd33c28b359d0b207582074612e476",
-    "head_branch": "codex/ultron-eng057-next-20261026",
-    "pr_number": 84,
+    "verified_at_utc": "2026-10-26T15:26:32.437040+00:00",
+    "main_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "head_sha": "56701b9913bddad4d2903c879ed0c7e048108bc1",
+    "head_branch": "codex/ultron-eng058-next-20261026",
+    "pr_number": 85,
     "pr_state": "merged",
     "reviewed_tree_matches_main": true,
     "source_drift_observed": false
   },
   "review_evidence": {
-    "reviewer": "/root/review_eng058_backup",
+    "reviewer": "/root/review_eng059_backup",
     "exact_official_head_review": "PASS_no_blockers",
-    "official_head_sha": "355a6a4f3cfd33c28b359d0b207582074612e476",
-    "official_head_tree": "25855eac7aec0e2eaf40474f76eed4a0f18049c5",
-    "mode": "Independent3hash/source/cached-evidence and exact official head/CP/audit review; newly4targeted PASS0.123s. Existing36focused5.795s and actual ZIP/CLI/originalpacket receipts reused without source changes. No repeated broad suite/simulation, edits/remotes/native/models by reviewer."
+    "official_head_sha": "56701b9913bddad4d2903c879ed0c7e048108bc1",
+    "official_head_tree": "af2b2e23c3e6be587979b6438649e560467fe464",
+    "mode": "Independent3hash/source/cached-evidence and exact official head/CP/audit review; newly7targeted PASS1.877s. Existing27focused3.062s and actual0/56/synthetic56CLI reports reused without source changes. All runtime/semantic/provider-execution/owner gates remain false. No broad/smoke rerun,edits/remotes/native/models by reviewer."
   },
   "last_merged_commit_sha": "2f18cab3c01007c038f4d762a0d02c5d6c8c70ce",
   "execution_spec_inventory": [
@@ -2066,16 +2099,16 @@
   "execution_inventory_note": "All123 current stage-role pairs across23 workflows map to23 specialization pools. ENG030/031 prompt/read-scope/demand handoffs and output-completion rejection verified with1016 broad tests. ENG028 input capacity and ENG032 project-policy delivery remain open; actual model quality/native deployment unverified. Business schedules remain unchanged.",
   "execution_inventory_local_evidence": "/workspace/ultron-test-results/execution-entrypoint-inventory.json",
   "last_broad_verification": {
-    "source_candidate_sha": "2b7b1c6acd62ce43a477a8240322a60f52914f11",
-    "merged_main_same_reviewed_source_sha": "8f75579bd3ddf04602506400b81f084a34269231",
-    "tests_run": 1281,
-    "seconds": 119.803,
+    "source_candidate_sha": "913b230396822c77631c661a641920c233a593ee",
+    "source_tree": "95c73e8fe90efb3f20b47f8b591fd1377793d12e",
+    "tests_run": 1302,
+    "seconds": 119.059,
     "result": "PASS",
-    "simulation_seconds": 3.6,
-    "summary_path": "/workspace/ultron-test-results/unambiguous-model-metadata/pinned-validation/ULTRON_TEST_SUMMARY.json",
-    "rerun_this_backup": false,
+    "simulation_seconds": 3.54,
+    "summary_path": "/workspace/ultron-test-results/agent-output-handoff/pinned-validation-final/ULTRON_TEST_SUMMARY.json",
     "installed_fixture_source_and_config_preserved": true,
-    "owned_test_processes_remaining": []
+    "owned_test_processes_remaining": [],
+    "merged_main_same_reviewed_source_sha": null
   },
   "previous_broad_verification": {
     "source_commit": "ec7e74a9b056e866ae0908b38c94b782d50b7970",
@@ -2121,9 +2154,9 @@
   },
   "git_transport_status": {
     "status": "verified_source_milestone_merged",
-    "checked_at_utc": "2026-10-26T13:40:04.947893+00:00",
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/84",
-    "merged_main_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+    "checked_at_utc": "2026-10-26T15:26:32.437040+00:00",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/85",
+    "merged_main_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
     "postmerge_metadata_local_only": true,
     "additional_metadata_commit_or_workflow_dispatch": false
   },
@@ -2153,7 +2186,7 @@
     "powershell_entrypoint": "RUN_ULTRON_PC_ACCEPTANCE.ps1",
     "source_download_method": "Pinned temporary Git checkout with existing local credentials; no Downloads ZIP, Desktop Commander or SSH required for local tests.",
     "ssh_last_verified_result": "User reports Add-WindowsCapability failed with insufficient disk space; later reversed/malformed paste produced parser errors. User reports C: has118MB free. No successful installation, key authorization or authenticated login verified; do not retry installation until space is recovered.",
-    "pinned_source_commit": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+    "pinned_source_commit": "c1be8d6221d981b66026bcef4c1450debb8507bc",
     "source_only_runner_merged": true,
     "legacy_zip_source_commit": "f1d3532b89fe57dafaba8555358655bcd5238640",
     "current_source_candidate_sha": "0774b246227a085e52141991523c0dc971930b77",
@@ -2238,8 +2271,8 @@
     },
     "current_source_main_sha": "0a827bf2f827cdd5497e85edba3330eacb98df95",
     "work_root_parameter": "-WorkRoot F:\\",
-    "terminal_command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit e02fb38ab70c7b9ca262b305031ad66a9f9fae88 -WorkRoot F:\\",
-    "expected_regression_tests_note": "Read the actual pinned-runner summary. ENG-058 has focused offline package evidence only; last full1281-test result remains attached to preceding PR83 source and was not rerun/reclassified."
+    "terminal_command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\RUN_ULTRON_PC_ACCEPTANCE.ps1 -SourceCommit c1be8d6221d981b66026bcef4c1450debb8507bc -WorkRoot F:\\",
+    "expected_regression_tests_note": "Read the actual pinned-runner summary. ENG-058/059 have focused offline evidence; last full1281-test result remains attached to PR83 source and was not rerun or reclassified."
   },
   "automation_cost_control": {
     "verified_at_utc": "2026-10-24T06:24:54.276624+00:00",
@@ -2417,11 +2450,11 @@
   },
   "last_remote_mutation": {
     "action": "merge_pr",
-    "confirmed_at_utc": "2026-10-26T13:40:00.533792+00:00",
-    "pr": 84,
-    "sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "tree": "25855eac7aec0e2eaf40474f76eed4a0f18049c5",
-    "base": "8f75579bd3ddf04602506400b81f084a34269231"
+    "confirmed_at_utc": "2026-10-26T15:25:36.317365+00:00",
+    "pr": 85,
+    "sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "tree": "af2b2e23c3e6be587979b6438649e560467fe464",
+    "base": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88"
   },
   "current_multipart_offer_request_artifact": {
     "status": "UNEXECUTED_PARTIAL_CONTEXT_REQUEST_CANDIDATES",
@@ -2440,11 +2473,13 @@
     "source_guard_or_runtime_semantic_qa_satisfied": false
   },
   "active_engineering_session": {
-    "item": "ENG-059-backup",
-    "started_at_utc": "2026-10-26T15:23:30.829752+00:00",
-    "branch": "codex/ultron-eng058-next-20261026",
-    "base_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "status": "verified_substantive_source_integration"
+    "item": "ENG-061-backup",
+    "started_at_utc": "2026-10-26T16:49:22.781732+00:00",
+    "branch": "codex/ultron-eng059-next-20261026",
+    "base_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "prior_verified_local_candidate": "b6c2d459b620d05f28d8baf9030069ca6b1e3a73",
+    "scope": "Revise VECTOR/FORGE file-contract handoff and shared context floor, preserving ENG060 timing work; bounded fresh PC connection check requested by user",
+    "status": "reviewed_verified_combined_source_integration"
   },
   "context_recovery_gate": {
     "item": "ENG-048",
@@ -2463,15 +2498,15 @@
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/74"
   },
   "last_completed_engineering_session": {
-    "item": "ENG-059",
-    "started_at_utc": "2026-10-26T14:34:02.617163+00:00",
-    "branch": "codex/ultron-eng058-next-20261026",
-    "base_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "scope": "Bounded offline findings aggregation for existing partial-QA candidates; cannot create runtime approval proof",
-    "completed_at_utc": "2026-10-26T14:40:47.864765+00:00",
+    "item": "ENG-060",
+    "started_at_utc": "2026-10-26T16:27:24.544995+00:00",
+    "branch": "codex/ultron-eng059-next-20261026",
+    "base_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "scope": "Host-measured provider-call latency with durable returned usage; no real model/native/commercial execution",
+    "completed_at_utc": "2026-10-26T16:40:26.303278+00:00",
     "result": "PASS",
-    "candidate_sha": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
-    "evidence_path": "/workspace/ultron-test-results/qa-findings-collection"
+    "candidate_sha": "b6c2d459b620d05f28d8baf9030069ca6b1e3a73",
+    "evidence_path": "/workspace/ultron-test-results/provider-call-timing"
   },
   "model_context_inspector": {
     "item": "ENG-049",
@@ -2494,9 +2529,9 @@
     "context_allocation_changed": false,
     "runtime_updated_or_restarted": false,
     "all21_policy_stages_still_blocked": true,
-    "source_revision": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+    "source_revision": "c1be8d6221d981b66026bcef4c1450debb8507bc",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/75",
-    "terminal_command": "python -I -B tools/inspect_local_model_context.py --source-commit e02fb38ab70c7b9ca262b305031ad66a9f9fae88 --model qwen3:8b --model qwen3:1.7b"
+    "terminal_command": "python -I -B tools/inspect_local_model_context.py --source-commit c1be8d6221d981b66026bcef4c1450debb8507bc --model qwen3:8b --model qwen3:1.7b"
   },
   "acceptance_temporary_storage": {
     "item": "ENG-050",
@@ -2646,11 +2681,12 @@
       "patch_sha256": "5900694b187f72145dc5dd2fa4f0ff7efeed54a1cedd08ef81e1c270906125d3",
       "local_session_started_or_verified": false,
       "cloud_ssh_authenticated": false,
-      "latest_merged_source_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
+      "latest_merged_source_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
       "eng055_patch_now_merged": true,
       "eng056_response_identity_now_merged": true,
       "eng057_unambiguous_metadata_now_merged": true,
-      "eng058_offer_zip_metadata_now_merged": true
+      "eng058_offer_zip_metadata_now_merged": true,
+      "eng059_offline_findings_now_merged": true
     }
   },
   "terminal_observation": {
@@ -2798,52 +2834,63 @@
   },
   "local_source_work": {
     "status": "verified_source_backup_in_progress",
-    "branch": "codex/ultron-eng058-next-20261026",
-    "head_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "base_sha": "e02fb38ab70c7b9ca262b305031ad66a9f9fae88",
-    "candidate_sha": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
-    "candidate_tree": "8f74e7c9d9aa432543fca12a6a1ebc79f1822801",
-    "candidate_ref": "refs/ultron/eng059-verified",
+    "branch": "codex/ultron-eng059-next-20261026",
+    "head_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "base_sha": "c1be8d6221d981b66026bcef4c1450debb8507bc",
+    "candidate_sha": "913b230396822c77631c661a641920c233a593ee",
+    "candidate_tree": "95c73e8fe90efb3f20b47f8b591fd1377793d12e",
+    "candidate_ref": "refs/ultron/eng061-verified",
+    "included_prior_timing_candidate": "b6c2d459b620d05f28d8baf9030069ca6b1e3a73",
     "changed_files": [
-      "tools/collect_service_offer_qa_findings.py",
-      "tests/test_service_offer_qa_findings.py",
-      "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md",
+      "engine/runner.py",
+      "tests/test_provider_call_timing.py",
+      "docs/PROVIDER_CALL_TIMING.md",
+      "tests/test_engine.py",
+      "engine/provider_context.py",
+      "tests/test_agent_output_contract.py",
+      "docs/AGENT_OUTPUT_HANDOFF.md",
       "config/ultron_engineering_state.json",
       "docs/ULTRON_COMPLETION_AUDIT.md"
     ],
     "source_hashes": {
-      "tools/collect_service_offer_qa_findings.py": "8cc7ed99a11cd8b39a113d76bf8f29154864e28899ed8e3c5a3cea3f5ffe5e6f",
-      "tests/test_service_offer_qa_findings.py": "b2434ea4ba9ea4d6693008eaf6251be8b98953968c8a23a32816a61fb9e3e240",
-      "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md": "92463d1efd76de638dee4619dadb859269dfcd4421e796c5e2c09711c400c1e5"
+      "engine/runner.py": "2bdb14223fa7f1828069e2400a0f5349d741fbc3c7a4da9101846545e662a5dc",
+      "tests/test_provider_call_timing.py": "82cbed47dc2c2c583fa1ced16cc62bdfdab0f0484373cef67041d92645bb712c",
+      "docs/PROVIDER_CALL_TIMING.md": "db1124eea0789d506fa052181e0887af1329f659d3e1e9e480edb6266eb1036a",
+      "tests/test_engine.py": "06e7a70f73ef97758c699f1928411196b68cd50cfe88e4c9247a90db08457e95",
+      "engine/provider_context.py": "0d30f08697a7094ce311e8e9b8cb7fc8b87d2f7527bdf8a45865ddc8f7bbae98",
+      "tests/test_agent_output_contract.py": "15e856b30a61c00e44ff9fd9009e65ed65cf12a2d506656f632b059f99c3dd4e",
+      "docs/AGENT_OUTPUT_HANDOFF.md": "e178b8729dce2cb65bad0896bd5616cd9d75e92472ec932499e3c582fd182803"
     },
     "remote_mutations_this_run": 0,
     "remaining_gates": [
-      "Canonical substantive source backup pending",
-      "Offline mechanical proposal collection is not runtime semantic aggregation; complete mission/source handoff,rule dependencies,cross-file consistency,attempt/revision/drift/restart/cancellation/usage and final proof integration remain required",
-      "All21 policy-heavy floors remain above unchanged default conservative budgets; no automatic model/context/concurrency growth",
-      "Actual native source/config/model acceptance via existing local Codex handoff unverified",
-      "Representative useful real-model mission,independent physical QA,revisions,observed usage/latency and owner-approved package pending",
+      "Canonical combined source integration pending",
+      "Current26necessary policy-stage floors remain above unchanged defaults; full dynamicrequests/semantics/native calibration stillunverified",
+      "Actual authenticated PC source/config/activity/model acceptance and safe adoption pending; CommanderOffline,cloudSSHroute/authunverified",
+      "Representative useful real-model mission,physical QA,revisions,observed usage/latency and owner-approved package pending",
       "Existing offer approved distribution,checkout,observed payment and verified delivery separate/unverified"
     ]
   },
   "source_backup_verification": {
-    "item": "ENG-059",
-    "checked_at_utc": "2026-10-26T15:23:30.829764+00:00",
-    "candidate_sha": "0a108cf7f44b882e98bf6d987ef5aaaae7eb1c36",
+    "item": "ENG-060/061",
+    "checked_at_utc": "2026-10-26T17:01:15.540651+00:00",
+    "candidate_sha": "913b230396822c77631c661a641920c233a593ee",
     "core_sha256": {
-      "tools/collect_service_offer_qa_findings.py": "8cc7ed99a11cd8b39a113d76bf8f29154864e28899ed8e3c5a3cea3f5ffe5e6f",
-      "tests/test_service_offer_qa_findings.py": "b2434ea4ba9ea4d6693008eaf6251be8b98953968c8a23a32816a61fb9e3e240",
-      "docs/SERVICE_OFFER_MULTIPART_REQUESTS.md": "92463d1efd76de638dee4619dadb859269dfcd4421e796c5e2c09711c400c1e5"
+      "engine/runner.py": "2bdb14223fa7f1828069e2400a0f5349d741fbc3c7a4da9101846545e662a5dc",
+      "tests/test_provider_call_timing.py": "82cbed47dc2c2c583fa1ced16cc62bdfdab0f0484373cef67041d92645bb712c",
+      "docs/PROVIDER_CALL_TIMING.md": "db1124eea0789d506fa052181e0887af1329f659d3e1e9e480edb6266eb1036a",
+      "tests/test_engine.py": "06e7a70f73ef97758c699f1928411196b68cd50cfe88e4c9247a90db08457e95",
+      "engine/provider_context.py": "0d30f08697a7094ce311e8e9b8cb7fc8b87d2f7527bdf8a45865ddc8f7bbae98",
+      "tests/test_agent_output_contract.py": "15e856b30a61c00e44ff9fd9009e65ed65cf12a2d506656f632b059f99c3dd4e",
+      "docs/AGENT_OUTPUT_HANDOFF.md": "e178b8729dce2cb65bad0896bd5616cd9d75e92472ec932499e3c582fd182803"
     },
-    "existing_evidence_reused_without_source_change": true,
-    "prior_focused_log": "/workspace/ultron-test-results/qa-findings-collection/frozen-focused.log",
-    "actual_collection_path": "/workspace/ultron-test-results/qa-findings-collection/actual-incomplete-collection.json",
-    "synthetic_fixture_path": "/workspace/ultron-test-results/qa-findings-collection/synthetic-complete-collection.json",
-    "independent_targeted_review": "pending",
-    "broad_suite_rerun_this_run": false,
-    "runtime_smoke_rerun_this_run": false,
+    "prior_combined_integration_summary": "/workspace/ultron-test-results/agent-output-handoff/pinned-validation-final/ULTRON_TEST_SUMMARY.json",
+    "independent_source_review": "PASS_no_blockers",
+    "independent_targeted_tests": 28,
+    "independent_targeted_seconds": 0.611,
+    "exact_head_review": "pending",
     "native_execution": false,
-    "desktop_commander_calls": 0
+    "desktop_commander_calls": 1,
+    "commander_scope": "Single fresh read-only device list explicitly requested by user; Offline. No PC command."
   },
   "ollama_response_identity_evidence": {
     "item": "ENG-056",
@@ -2878,5 +2925,31 @@
     "real_model_executed": false,
     "merged_main_sha": "5795737da4a7561f30d287dcb49ae29160aa5185",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/82"
+  },
+  "native_access_latest_observation": {
+    "checked_at_utc": "2026-10-26T16:49:22.781744+00:00",
+    "trigger": "User explicitly said PC connected; clarified SSH/local Codex",
+    "desktop_commander_device": "Rileys",
+    "desktop_commander_state": "Offline",
+    "read_only_device_list_calls": 1,
+    "ssh_authenticated_this_workspace": false,
+    "local_codex_execution_this_chat_verified": false,
+    "cloud_vpn_configured": false,
+    "cloud_tcp_grants_present": false,
+    "new_ssh_endpoint_requested": true,
+    "device_polling_enabled": false
+  },
+  "current_context_floor_assessment": {
+    "before_blocked_total": 26,
+    "after_blocked_total": 26,
+    "newly_blocked": [],
+    "no_longer_blocked": [],
+    "scope": "Necessary role/stage/policy/file-contract floors,not full dynamic requests or semantic audit",
+    "older_recorded21_count_superseded": true,
+    "evidence_path": "/workspace/ultron-test-results/agent-output-handoff/final-floors.json",
+    "measured_at_utc": "2026-10-26T17:01:15.540481+00:00",
+    "num_ctx": 8192,
+    "input_allowance_bytes": 6912,
+    "provider_calls": 0
   }
 }
