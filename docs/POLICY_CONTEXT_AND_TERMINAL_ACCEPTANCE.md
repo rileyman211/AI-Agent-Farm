@@ -98,7 +98,11 @@ metadata with `POST /api/show` and `verbose:false`. Each call requires a valid
 advertised architecture/context length and completion capability; declared
 `num_ctx` above that advertised bound is refused before `/api/generate`.
 Metadata requests have bounded bytes, a network timeout and a monotonic read
-deadline. Invalid/missing/legacy metadata fails closed. No prompt, model pull,
+deadline. The live provider rejects duplicate JSON fields at every nesting level
+(including escaped spellings of the same key), nonfinite JSON constants, and
+non-object metadata before using either the tag inventory or model-capacity
+facts. Contradictory fields cannot become eligible through last-value-wins
+decoding. Invalid/missing/legacy metadata fails closed. No prompt, model pull,
 generation or automatic allocation change is part of the metadata check.
 
 The provider re-reads each selected tag, including per-role overrides, because

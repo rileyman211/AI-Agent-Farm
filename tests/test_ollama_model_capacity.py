@@ -31,6 +31,7 @@ class OllamaModelCapacityTests(unittest.TestCase):
             'modelfile': PRIVATE_MARKER, 'license': PRIVATE_MARKER,
         }
         self.raw_metadata = None
+        self.raw_tags = None
         self.generation = {'response': '{"summary":"capacity fixture","writes":[]}',
                            'done': True, 'done_reason': 'stop',
                            'prompt_eval_count': 3, 'eval_count': 2}
@@ -51,7 +52,8 @@ class OllamaModelCapacityTests(unittest.TestCase):
             def do_GET(self):
                 fixture.requests.append((self.path, None))
                 if self.path == '/api/tags':
-                    self.reply({'models': [{'name': name} for name in fixture.models]})
+                    self.reply(fixture.raw_tags if fixture.raw_tags is not None else
+                               {'models': [{'name': name} for name in fixture.models]})
                 else:
                     self.send_error(404)
 
@@ -158,6 +160,59 @@ class OllamaModelCapacityTests(unittest.TestCase):
         self.assertNotIn(PRIVATE_MARKER, str(caught.exception))
         self.assertNotIn(PRIVATE_MARKER, json.dumps(caught.exception.admission))
         self.assertEqual(self.calls('/api/generate'), [])
+
+    def test_ambiguous_capacity_or_capability_metadata_never_dispatches_generation(self):
+        valid_info = '"model_info":{"general.architecture":"llama","llama.context_length":8192}'
+        invalid = [
+            '{"model_info":{"general.architecture":"llama","llama.context_length":4096,"llama.context_length":8192},"capabilities":["completion"]}',
+            '{' + valid_info + ',"capabilities":["embedding"],"capabilities":["completion"]}',
+            '{"model_info":{},' + valid_info + ',"capabilities":["completion"]}',
+            '{' + valid_info + ',"capabilities":["completion"],"private":NaN}',
+            '{' + valid_info + ',"capabilities":["completion"],"private":Infinity}',
+            '{' + valid_info + ',"capabilities":["completion"],"private":-Infinity}',
+            '{' + valid_info + ',"capabilities":["completion"],"private":{"a":0,"\\u0061":1}}',
+            '[]', 'null',
+        ]
+        for metadata in invalid:
+            with self.subTest(metadata=metadata):
+                self.raw_metadata = metadata.encode()
+                with self.assertRaises(ProviderContextError) as caught:
+                    OllamaProvider().generate('Conflicting server facts are not eligibility evidence.')
+                self.assertFalse(caught.exception.admission['model_metadata_checked'])
+        self.assertEqual(self.calls('/api/generate'), [])
+
+    def test_ambiguous_tag_inventory_cannot_advertise_provider_health(self):
+        self.raw_tags = b'{"models":[],"models":[{"name":"qwen3:8b"}]}'
+        status = OllamaProvider().status()
+        self.assertFalse(status['ok'])
+        self.assertEqual(self.calls('/api/show'), [])
+        self.assertEqual(self.calls('/api/generate'), [])
+
+    def test_ambiguous_model_metadata_cannot_advertise_provider_health(self):
+        self.raw_metadata = b'{"model_info":{"general.architecture":"llama","llama.context_length":4096,"llama.context_length":8192},"capabilities":["completion"]}'
+        status = OllamaProvider().status()
+        self.assertFalse(status['ok'])
+        self.assertNotIn('llama.context_length', json.dumps(status))
+        self.assertEqual(self.calls('/api/generate'), [])
+
+    def test_engine_ambiguous_metadata_refusal_is_durable_and_has_no_output(self):
+        fixture = test_engine.EngineTests(methodName='runTest')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        fixture.engine.provider = OllamaProvider()
+        mission = fixture.engine.create_mission('Unambiguous eligibility', 'Fixture only.', run_mode='manual')
+        self.raw_metadata = b'{"model_info":{"general.architecture":"llama","llama.context_length":4096,"llama.context_length":8192},"capabilities":["completion"],"system":"PRIVATE_MODEL_TEMPLATE_SYSTEM_DO_NOT_EXPORT"}'
+        fixture.engine.step(mission['id'])
+        recovered = StateStore(fixture.store.path, test_engine.default_state)
+        saved = next(row for row in recovered.state['missions'] if row['id'] == mission['id'])
+        self.assertEqual(saved['status'], 'FAILED')
+        self.assertEqual(saved['tokens_used'], 0)
+        self.assertFalse(saved['steps'][-1].get('provider_calls'))
+        self.assertFalse(saved['steps'][-1]['context_admission_block']['model_metadata_checked'])
+        self.assertEqual(self.calls('/api/generate'), [])
+        self.assertEqual(fixture.store.state['metrics']['tool_writes'], 0)
+        self.assertFalse(list((fixture.workspace.root(mission['id']) / 'intelligence').glob('*')))
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(saved))
 
     def test_trickled_metadata_obeys_deadline_before_any_generation_dispatch(self):
         class Trickle:
