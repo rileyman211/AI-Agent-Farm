@@ -44,6 +44,58 @@ class WatchdogJSONRepairContextTests(unittest.TestCase):
         case.engine.provider = provider
         return case, mission, provider
 
+    def test_legacy_repaired_proof_cannot_approve_or_ship_after_upgrade(self):
+        for approved in (False, True):
+            for marker in (None, True, 0, '1'):
+                with self.subTest(approved=approved, marker=marker):
+                    case, mission, provider = self.fixture()
+                    case.engine.step(mission['id'])
+                    if approved:
+                        case.engine.approve(mission['id'], 'Synthetic prior approval.')
+                    step = mission['steps'][-1]
+                    receipt = step['review_context']
+                    if marker is None:
+                        receipt.pop('json_repair_context_version', None)
+                    else:
+                        receipt['json_repair_context_version'] = marker
+                    # Reproduce a persisted legacy record, not merely a mismatch
+                    # between state and its physical host receipt.
+                    receipt['semantic_prompt_sha256'] = hashlib.sha256(provider.prompts[0].encode()).hexdigest()
+                    step['provider_metadata'].update(json_repair_compact=True)
+                    path = case.workspace.root(mission['id']) / f"meta/review_context_qa_{step['attempt']}.json"
+                    path.write_text(json.dumps(receipt))
+                    case.store.save()
+                    stage = next(s for s in case.workflows.get('service_offer_factory')['stages'] if s['id']=='qa')
+                    self.assertFalse(ReviewContext.current_proof(case.workspace, mission, stage, step))
+                    if approved:
+                        next_provider = LocalReviewer([])
+                        case.engine.provider = next_provider
+                        result = case.engine.step(mission['id'])
+                        self.assertTrue(result.get('review_required'), result)
+                        self.assertEqual(next_provider.prompts, [])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, '(?i)review|context|QA'):
+                            case.engine.approve(mission['id'], 'Must refuse legacy compact repair.')
+                    self.assertEqual(mission['next_stage_id'], 'qa')
+                    self.assertIsNone(mission.get('outbox_file'))
+
+    def test_unrepaired_current_review_does_not_require_a_syntax_repair_marker(self):
+        case, mission, provider = self.fixture(malformed=0)
+        case.engine.step(mission['id'])
+        self.assertTrue(case.engine._review_is_current(mission))
+        self.assertNotIn('json_repair_context_version', mission['steps'][-1]['review_context'])
+        case.engine.approve(mission['id'], 'Ordinary synthetic review remains valid.')
+
+    def test_malformed_repair_history_cannot_masquerade_as_an_unrepaired_review(self):
+        case, mission, provider = self.fixture()
+        case.engine.step(mission['id'])
+        step = mission['steps'][-1]
+        stage = next(s for s in case.workflows.get('service_offer_factory')['stages'] if s['id']=='qa')
+        for metadata in ([], False, 0, '', None):
+            with self.subTest(metadata=metadata):
+                step['provider_metadata'] = metadata
+                self.assertFalse(ReviewContext.current_proof(case.workspace, mission, stage, step))
+
     def test_each_syntax_repair_delivers_the_full_brief_sources_outputs_and_exact_receipt(self):
         for malformed in (1, 2):
             with self.subTest(malformed=malformed):

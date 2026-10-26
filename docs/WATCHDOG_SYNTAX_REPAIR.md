@@ -7,6 +7,12 @@ present in that request. Pinned policies retain the ordinary per-request guard.
 The accepted review receipt hashes the final actual repair request. Each retry
 uses the same original semantic input, without nesting earlier repair wrappers.
 
+Repaired reviews carry a host-owned `json_repair_context_version: 1` receipt
+marker. A saved QA attempt with recorded JSON repairs and no valid marker must
+return to QA before approval or shipping, including after restart. Updating the
+source cannot retroactively certify an older compact repair. Ordinary reviews
+without JSON repairs retain their existing proof contract.
+
 This fixes an evidence gap: a compact envelope-only repair could previously
 produce a valid PASS while the host retained the earlier request's inspection
 receipt. Other roles keep their existing compact syntax recovery.

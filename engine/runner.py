@@ -3835,7 +3835,7 @@ class WorkflowEngine:
                         repair_prompt = (full_review_prompt + '\n\n' + repair_prompt
                                          + '\nBase any QA decision and inspection claims on the complete '
                                            'current review context above. Missing evidence requires REVISE.')
-                        review_context.record_prompt(repair_prompt)
+                        review_context.record_json_repair(repair_prompt)
                     repair_ctx = dict(ctx)
                     repair_ctx['json_repair_attempt'] = repair_no
                     repair_ctx['compact_json_repair'] = not bool(full_review_prompt)
