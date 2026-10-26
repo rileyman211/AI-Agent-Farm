@@ -25,3 +25,32 @@ paths retain their separate behavior and approval boundaries; this repair does n
 certify safe native startup, migrate installed files, activate paused lanes, install
 SSH or create a GitHub polling task. Native source/active-job and provider/context
 acceptance must be established independently before operating the installed host.
+
+Explicit terminal startup now uses the source-owned runtime-only guard rather
+than `cmd /c start` or either legacy BAT launcher. Select an already installed,
+native-verified local model explicitly through `OLLAMA_MODEL` before a cold start.
+An already healthy host needs no new model selection and is preserved.
+Both health and startup use the same validated `ULTRON_PORT` (default8765), with
+the HTTP host pinned to127.0.0.1. Invalid port configuration refuses before any
+request or launch; it cannot turn the local controller into a remote endpoint.
+
+After safe native source/configuration and activity acceptance, an example in the
+existing PowerShell terminal is:
+
+```powershell
+$env:OLLAMA_MODEL = 'qwen3:8b'
+python .\ULTRON_CHAT_CONTROL_WINDOWS.py start --json
+```
+
+The guard starts only `runtime.py`, detached with redirected local logs. It keeps
+the singleton/maintenance fence and preserves busy/unknown listeners. Context,
+physical concurrency, local configuration and paused lanes are unchanged. Legacy
+browser/restart flags cannot make this path open a browser, start a sidecar,
+install dependencies or kill a listener. Runtime features still follow installed
+configuration; review it before native use. A health timeout preserves a live
+child and reports uncertainty without retrying or killing it. This one-shot
+command does not register startup/recovery or prove useful model operation.
+
+No keyboard or window-focus API is used. Source verification cannot identify or
+stop an already running input loop on another PC; deployed behavior still needs
+actual Windows acceptance.

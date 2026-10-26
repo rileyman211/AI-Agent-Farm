@@ -2,15 +2,25 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import runpy
 import shlex
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = "http://127.0.0.1:8765"
+def _runtime_base():
+    port = os.environ.get('ULTRON_PORT', '8765')
+    if not port.isascii() or not port.isdecimal() or len(port) > 5 or not 1 <= int(port) <= 65535:
+        raise RuntimeError('Invalid ULTRON_PORT: expected a loopback runtime port between 1 and 65535')
+    return 'http://127.0.0.1:' + str(int(port))
+
+
+BASE = _runtime_base()
 ROOT = Path(__file__).resolve().parent
 HISTORY = ROOT / "data" / "chat_command_history.jsonl"
 OBSERVATION_ACTIONS = frozenset({"status", "approvals", "logs", "applications", "application_followthrough"})
@@ -93,19 +103,32 @@ def health_ok():
 def start_runtime():
     if health_ok():
         return
-    launcher = ROOT / "ULTRON_LIVE_WINDOWS.bat"
-    if not launcher.is_file():
-        launcher = ROOT / "ULTRON_START_WINDOWS.bat"
-    if not launcher.is_file():
-        raise RuntimeError("ULTRON launcher not found")
-    subprocess.Popen(["cmd.exe", "/c", "start", "", str(launcher)], cwd=str(ROOT))
-    import time
-    deadline = time.time() + 75
-    while time.time() < deadline:
-        if health_ok():
-            return
-        time.sleep(1.5)
-    raise RuntimeError("ULTRON runtime did not become healthy")
+    model = os.environ.get('OLLAMA_MODEL', '')
+    if not model:
+        raise RuntimeError('Background startup requires an explicit existing local OLLAMA_MODEL; no launcher was run')
+    # Load by trusted source path so isolated (-I) terminal execution does not
+    # require adding the checkout to global import paths. Observation commands
+    # never load this helper or acquire a startup lock.
+    guard_class = runpy.run_path(str(ROOT / 'tools/runtime_autostart.py'),
+                                run_name='_ultron_background_startup')['RuntimeGuard']
+    guard = guard_class(ROOT, model)
+    try:
+        state = guard.tick()
+        if state != 'RUNTIME_START_REQUESTED':
+            raise RuntimeError('Background startup held: ' + state + '; existing work was preserved')
+        deadline = time.monotonic() + 75
+        while time.monotonic() < deadline:
+            if health_ok():
+                return
+            if guard.child.poll() is not None:
+                raise RuntimeError('Background runtime exited before health was verified; inspect data/runtime_autostart.child.log')
+            time.sleep(1.5)
+        raise RuntimeError('Background startup health was not verified; any live runtime was preserved. Inspect data/runtime_autostart.child.log')
+    finally:
+        # The runtime-only guard reaps exited children and never kills a live
+        # one. No legacy BAT/browser/sidecar/installer is invoked, even when old
+        # ULTRON_OPEN_BROWSER or ULTRON_FORCE_RESTART environment flags are set.
+        guard.close()
 
 
 def token():
