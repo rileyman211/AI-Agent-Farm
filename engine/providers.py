@@ -449,6 +449,30 @@ class OllamaProvider(BaseProvider):
                 raise ValueError('model metadata exceeds bound')
             parts.append(chunk)
 
+    @staticmethod
+    def _decode_model_metadata(raw):
+        """Require unambiguous JSON facts before using advertised eligibility.
+
+        The terminal inspector applies the same duplicate/nonfinite rejection.
+        Never resolve contradictory capacity/capability fields by last-value wins.
+        """
+        def unique_fields(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError('duplicate model metadata field')
+                result[key] = value
+            return result
+
+        def finite_constant(value):
+            raise ValueError('nonfinite model metadata constant')
+
+        payload = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields,
+                             parse_constant=finite_constant)
+        if not isinstance(payload, dict):
+            raise ValueError('model metadata must be an object')
+        return payload
+
     def _verify_model_context(self, model, admission):
         """Check advertised eligibility, without loading/generating/pulling a model.
 
@@ -465,7 +489,7 @@ class OllamaProvider(BaseProvider):
             deadline = time.monotonic() + 3
             with urlopen(request, timeout=3) as response:
                 raw = self._read_model_metadata(response, deadline)
-            payload = json.loads(raw.decode('utf-8'))
+            payload = self._decode_model_metadata(raw)
             facts = model_metadata_facts(payload)
         except Exception:
             # Metadata may contain private system/template text. Never retain it
@@ -493,7 +517,7 @@ class OllamaProvider(BaseProvider):
             deadline = time.monotonic() + 3
             with urlopen(req, timeout=3) as resp:
                 raw = self._read_model_metadata(resp, deadline)
-            payload = json.loads(raw.decode('utf-8') or '{}')
+            payload = self._decode_model_metadata(raw)
             models = [str(x.get('name') or '') for x in (payload.get('models') or []) if isinstance(x, dict)]
             present = bool(self._model_tag(self.model)) and any(
                 self._model_tag(m) == self._model_tag(self.model) for m in models)
