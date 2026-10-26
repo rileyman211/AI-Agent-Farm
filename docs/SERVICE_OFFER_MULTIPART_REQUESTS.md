@@ -44,3 +44,54 @@ supply source evidence, handle rule dependencies and cross-file consistency,
 aggregate actual findings fail-closed, bind mission/attempt/revision and all
 current bytes, recover safely from cancellation/restart, and retain approval and
 shipping fences before any runtime eligibility claim is justified.
+
+## Bounded findings collection
+
+`tools.collect_service_offer_qa_findings` collects **untrusted proposals** for
+these exact offline requests. It does not call a provider or create an engine
+review receipt. Use one JSON file per response in a flat, existing ordinary
+directory: `0001.json` corresponds to `requests/0001.txt` in the packet manifest.
+
+```json
+{
+  "version": 1,
+  "request_path": "requests/0001.txt",
+  "binding_sha256": "copy the current manifest binding_sha256",
+  "prompt_sha256": "copy this request's prompt_sha256",
+  "outcome": "UNKNOWN",
+  "findings": [],
+  "unknowns": ["This fragment omits the referenced rule exception."]
+}
+```
+
+The exact keys are required. `FINDINGS` requires at least one finding; it may
+also contain unknowns. `UNKNOWN` requires unknowns with no findings.
+`NO_FINDINGS` requires both arrays empty. `PASS`, approval fields, contradictory
+outcomes, duplicate JSON keys and mismatched bindings are refused. Imported text
+does not prove that a model executed, read a request or judged its content.
+
+```powershell
+python -m tools.collect_service_offer_qa_findings --packet-dir F:\Ultron-QA-Requests --responses-dir F:\Ultron-QA-Proposals
+```
+
+The collector prints a JSON report and writes no source, response or packet
+files. Exit 0 means collection succeeded, **never QA PASS**. Missing responses
+and unknowns remain `INCOMPLETE_PROPOSALS`; findings produce `REVISION_PROPOSED`.
+Even all requests returning `NO_FINDINGS` produces only
+`REQUIRES_FINAL_SEMANTIC_REVIEW`. Every report keeps runtime eligibility,
+semantic QA, provider-execution verification and owner approval false. A refusal
+returns exit 1 with a bounded error kind, without echoing response bodies.
+
+Both before and after reading responses, it revalidates the complete packet
+against current policy, workflow, role and offer bytes. Each response binds its
+exact request path, prompt hash and packet binding. The report hashes the exact
+response bytes read, so a new process can reproduce the collection without
+trusting remembered progress. This is a read snapshot, not an OS fence against
+a concurrent editor. Unknown files, nested directories and file aliases refuse.
+Responses are limited to 16 KiB each and 1 MiB total; findings/unknowns each have
+at most eight nonempty strings of at most 2,000 characters.
+
+This closes only mechanical findings collection. The exported prompts still
+omit live mission/source evidence, policy fragments can split dependencies, and
+cross-file consistency and final semantic judgment remain unresolved. No report
+from this collector can satisfy ordinary runtime approval or shipping checks.

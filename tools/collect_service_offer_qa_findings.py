@@ -1,0 +1,137 @@
+"""Collect untrusted findings proposals; never certify semantic or runtime QA.
+
+Mechanical response coverage is only a prerequisite. Policy fragments can split
+rules, and the request packet omits live mission/source evidence. Even a complete
+set of NO_FINDINGS responses still requires a complete semantic review.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+from engine.fs_safety import checked_path
+from tools.build_service_offer_qa_requests import compile_requests, verify_requests, MANIFEST
+from tools.build_service_offer_review import ROOT, encoded, read, sha
+
+
+MAX_RESPONSE_BYTES = 16384
+MAX_RESPONSE_TOTAL_BYTES = 1048576
+MAX_ITEMS = 8
+MAX_TEXT_CHARS = 2000
+FIELDS = {'version', 'request_path', 'binding_sha256', 'prompt_sha256',
+          'outcome', 'findings', 'unknowns'}
+
+
+def unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate findings response field')
+        result[key] = value
+    return result
+
+
+def parse_response(raw, row, binding):
+    def invalid_constant(value):
+        raise ValueError('nonfinite findings response value')
+
+    value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_pairs,
+                       parse_constant=invalid_constant)
+    if not isinstance(value, dict) or set(value) != FIELDS:
+        raise ValueError('findings response fields differ from the proposal contract')
+    if (type(value['version']) is not int or value['version'] != 1
+            or value['request_path'] != row['path']
+            or value['binding_sha256'] != binding
+            or value['prompt_sha256'] != row['prompt_sha256']):
+        raise ValueError('findings response does not bind the exact current request')
+    for key in ('findings', 'unknowns'):
+        items = value[key]
+        if (not isinstance(items, list) or len(items) > MAX_ITEMS
+                or any(not isinstance(item, str) or not item.strip()
+                       or len(item) > MAX_TEXT_CHARS
+                       or any(ord(c) < 32 and c not in '\n\t' for c in item)
+                       for item in items)):
+            raise ValueError('findings response text is empty, invalid or oversized')
+    expected = ('FINDINGS' if value['findings'] else
+                'UNKNOWN' if value['unknowns'] else 'NO_FINDINGS')
+    if value['outcome'] != expected:
+        raise ValueError('findings outcome contradicts its contents or claims an unsupported verdict')
+    return value
+
+
+def collect_findings(packet_dir, responses_dir, *, root=ROOT):
+    # Recompute against trusted source, rather than trusting a claimed manifest.
+    packet = verify_requests(packet_dir, root=root)
+    payloads, manifest = compile_requests(root=root)
+    if read(Path(packet_dir), MANIFEST) != payloads[MANIFEST]:
+        raise ValueError('QA request sources changed during collection')
+    expected = {Path(row['path']).stem + '.json': row for row in manifest['requests']}
+    directory = checked_path(Path(responses_dir).absolute(), '.')
+    if not directory.is_dir():
+        raise ValueError('findings responses require an existing ordinary directory')
+    actual = {}
+    # Flat and bounded: never recursively scan an arbitrary response tree.
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            if entry.name not in expected or len(actual) >= len(expected):
+                raise ValueError('unknown or replayed findings response file')
+            path = checked_path(directory, entry.name)
+            if not path.is_file():
+                raise ValueError('findings responses must be ordinary files')
+            actual[entry.name] = path
+    accepted, digests, total = [], {}, 0
+    for name in sorted(actual):
+        with actual[name].open('rb') as stream:
+            raw = stream.read(MAX_RESPONSE_BYTES + 1)
+        total += len(raw)
+        if not raw or len(raw) > MAX_RESPONSE_BYTES or total > MAX_RESPONSE_TOTAL_BYTES:
+            raise ValueError('findings response byte limit exceeded')
+        row = expected[name]
+        value = parse_response(raw, row, manifest['binding_sha256'])
+        digests[name] = sha(raw)
+        accepted.append({'request_path': row['path'], 'output_path': row['output_path'],
+                         'policy_source_path': row['source_path'],
+                         'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
+                         'outcome': value['outcome'], 'findings': value['findings'],
+                         'unknowns': value['unknowns']})
+    # A response cannot launder a packet/source change during the read.
+    if verify_requests(packet_dir, root=root) != packet:
+        raise ValueError('QA request sources changed during collection')
+    missing = sorted(set(expected) - set(actual))
+    findings = sum(len(row['findings']) for row in accepted)
+    unknowns = sum(len(row['unknowns']) for row in accepted)
+    status = ('REVISION_PROPOSED' if findings else 'INCOMPLETE_PROPOSALS'
+              if missing or unknowns else 'REQUIRES_FINAL_SEMANTIC_REVIEW')
+    return {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
+            'request_packet_sha256': packet['packet_sha256'],
+            'response_inventory_sha256': sha(encoded(digests)),
+            'expected_responses': len(expected), 'collected_responses': len(accepted),
+            'missing_response_files': missing, 'finding_count': findings, 'unknown_count': unknowns,
+            'proposals': accepted, 'runtime_qa_eligible': False, 'semantic_qa_passed': False,
+            'provider_called_by_collector': False, 'provider_execution_verified': False,
+            'owner_approved': False,
+            'assurance': 'Imported text is untrusted findings proposals, not observed provider execution '
+                         'or semantic review. Mechanical completeness cannot certify rule dependencies, '
+                         'cross-file consistency, mission evidence, runtime QA, shipping or owner approval.'}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--packet-dir', type=Path, required=True)
+    parser.add_argument('--responses-dir', type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        print(json.dumps(collect_findings(args.packet_dir, args.responses_dir), indent=2, allow_nan=False))
+        return 0  # A readable collection, never a QA PASS.
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        # Response bodies and parser error details may contain private text.
+        print(json.dumps({'status': 'COLLECTION_REFUSED', 'error_kind': type(exc).__name__,
+                          'runtime_qa_eligible': False, 'semantic_qa_passed': False,
+                          'owner_approved': False}))
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
