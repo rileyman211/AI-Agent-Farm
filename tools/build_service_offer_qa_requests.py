@@ -41,6 +41,34 @@ def split_utf8(data, limit=POLICY_PART_BYTES):
     return parts
 
 
+def split_policy(data, source_path, limit=POLICY_PART_BYTES):
+    """Keep validated JSON physical lines intact, with exact byte offsets.
+
+    Legal JSON cannot contain literal newlines inside a string. Preserving
+    whole lines therefore prevents quoted instructions from being cut in half.
+    These remain partial documents: object scope and rule dependencies can
+    cross fragments, so lexical integrity never establishes semantic QA.
+    """
+    if not source_path.endswith('.json'):
+        return split_utf8(data, limit)
+    data.decode('utf-8')
+    if type(limit) is not int or limit < 4:
+        raise ValueError('fragment byte bound must be an integer >= 4')
+    parts = []
+    start = end = 0
+    for line in data.splitlines(keepends=True):
+        if len(line) > limit:
+            raise ValueError('JSON policy line exceeds the fragment byte bound; '
+                             'review source formatting or decompose the rule before export')
+        if end - start + len(line) > limit:
+            parts.append((start, end, data[start:end]))
+            start = end
+        end += len(line)
+    if end > start:
+        parts.append((start, end, data[start:end]))
+    return parts
+
+
 def compile_requests(*, root=ROOT):
     """Recompute from trusted complete sources, not a claimed coverage record."""
     root = Path(root).resolve()
@@ -55,13 +83,14 @@ def compile_requests(*, root=ROOT):
         'policy_manifest': prepared.manifest, 'offer_manifest': offer_manifest,
         'watchdog_prompt_sha256': sha(AGENT_PROMPTS['watchdog'].encode()),
         'policy_part_bytes': POLICY_PART_BYTES,
+        'policy_fragmentation': 'json_complete_lines_v1_other_utf8_v1',
         'budget': admit_ollama_prompt('', 'UNEXECUTED_QA_REQUEST', env={}),
     }
     binding_sha = sha(encoded(binding))
     payloads, rows, fragments = {}, [], []
     for policy in prepared.manifest['files']:
         data = prepared.content[policy['source_path']]
-        for start, end, fragment in split_utf8(data):
+        for start, end, fragment in split_policy(data, policy['source_path']):
             fragments.append({
                 'source_path': policy['source_path'], 'source_sha256': policy['sha256'],
                 'start_byte': start, 'end_byte': end, 'sha256': sha(fragment),

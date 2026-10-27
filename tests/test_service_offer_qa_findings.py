@@ -53,7 +53,7 @@ class ServiceOfferQAFindingTests(unittest.TestCase):
     def test_missing_unknown_and_findings_stay_actionable_but_unapproved(self):
         report = self.collect()
         self.assertEqual(report['status'], 'INCOMPLETE_PROPOSALS')
-        self.assertEqual(len(report['missing_response_files']), 56)
+        self.assertEqual(len(report['missing_response_files']), len(self.manifest['requests']))
         self.response(unknowns=['This fragment omits the referenced exception.'])
         report = self.collect()
         self.assertEqual(report['status'], 'INCOMPLETE_PROPOSALS')
@@ -67,10 +67,10 @@ class ServiceOfferQAFindingTests(unittest.TestCase):
         self.assert_no_approval(report)
 
     def test_complete_no_findings_after_restart_still_requires_semantic_review(self):
-        for index in range(56):
+        for index in range(len(self.manifest['requests'])):
             self.response(index)
         first = self.collect()
-        self.assertEqual(first['collected_responses'], 56)
+        self.assertEqual(first['collected_responses'], len(self.manifest['requests']))
         self.assertEqual(first['missing_response_files'], [])
         self.assertEqual(first['status'], 'REQUIRES_FINAL_SEMANTIC_REVIEW')
         self.assert_no_approval(first)
