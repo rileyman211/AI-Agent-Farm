@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
-from .provider_context import ProviderContextError, admit_ollama_prompt, workflow_context_floors, workflow_output_contract
+from .provider_context import ProviderContextError, admit_ollama_prompt, mission_prompt_context, workflow_context_floors, workflow_output_contract
 from .power import PowerBroker
 from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
@@ -367,21 +367,28 @@ class WorkflowEngine:
         inputs = list(inputs or [])
         self.policy_context.validate_user_inputs(inputs)
         prepared_policies = self.policy_context.prepare(workflow)
+        mission_title = title.strip()[:120] or 'Untitled mission'
+        mission_brief = brief.strip()
         if str(getattr(self.provider, 'name', '')).lower() == 'ollama':
             # Refuse an already-impossible workflow before allocating any mission
             # state or workspace. This lower bound makes no network/model call;
             # fitting floors do not replace full dynamic request admission.
             model = str(getattr(self.provider, 'model', '') or 'unknown')
             admit_ollama_prompt('', model)
+            customer_context = mission_prompt_context(mission_title, mission_brief)
             for stage_id, minimum in workflow_context_floors(workflow, prepared_policies, AGENT_PROMPTS):
                 try:
-                    admit_ollama_prompt(minimum, model)
+                    # These facts are already known and occur unchanged in every
+                    # stage request. Do not acquire work whose necessary combined
+                    # input already exceeds the declared local allowance.
+                    admit_ollama_prompt(minimum + customer_context, model)
                 except ProviderContextError as exc:
                     raise ProviderContextError(
                         f'CONTEXT_ADMISSION_BLOCKED: required context floor for {workflow_id}/{stage_id} '
                         'refused before mission creation. ' + str(exc),
                         {**exc.admission, 'phase': 'mission_preflight', 'workflow_id': workflow_id,
-                         'stage_id': stage_id, 'minimum_context_only': True},
+                         'stage_id': stage_id, 'minimum_context_only': True,
+                         'mission_context_included': True},
                     ) from exc
         run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
         token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
@@ -392,7 +399,7 @@ class WorkflowEngine:
                 raise RuntimeError('delivery recipes are unavailable')
             self.action_recipes.enabled(delivery_recipe_id)
         mission = {
-            'id': str(uuid.uuid4()), 'title': title.strip()[:120] or 'Untitled mission', 'brief': brief.strip(),
+            'id': str(uuid.uuid4()), 'title': mission_title, 'brief': mission_brief,
             'workflow_id': workflow_id, 'workflow_name': workflow.get('name', workflow_id), 'run_mode': run_mode,
             'status': 'QUEUED' if run_mode == 'auto' else 'PAUSED', 'created_at': utcnow(), 'started_at': None,
             'completed_at': None, 'active_agent': None, 'next_stage_id': workflow['stages'][0]['id'],
@@ -4945,8 +4952,7 @@ class WorkflowEngine:
             )
         return (
             AGENT_PROMPTS[agent_id]
-            + f"\n\nMISSION TITLE: {mission['title']}"
-            + f"\nMISSION BRIEF: {mission['brief']}"
+            + mission_prompt_context(mission['title'], mission['brief'])
             + f"\nWORKFLOW: {mission.get('workflow_name')}"
             + f"\nCURRENT STAGE: {stage['label']}"
             + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
