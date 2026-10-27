@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from tools.build_service_offer_qa_requests import build_requests, compile_requests
 from tools.build_service_offer_review import ROOT, PACKET
+from tools.build_service_offer_review import sha, encoded
 from tools.collect_service_offer_qa_findings import collect_findings
 from tools.collect_service_offer_qa_findings import parse_response
 
@@ -73,6 +74,8 @@ class ServiceOfferQAFindingTests(unittest.TestCase):
         self.assertEqual(first['collected_responses'], len(self.manifest['requests']))
         self.assertEqual(first['missing_response_files'], [])
         self.assertEqual(first['status'], 'REQUIRES_FINAL_SEMANTIC_REVIEW')
+        self.assertEqual(first['policy_scope_index'], self.manifest['binding']['policy_scope_index'])
+        self.assertEqual(first['policy_scope_index_sha256'], sha(encoded(first['policy_scope_index'])))
         self.assert_no_approval(first)
         code = ('import json,sys; from tools.collect_service_offer_qa_findings import collect_findings; '
                 'print(json.dumps(collect_findings(sys.argv[1],sys.argv[2],root=sys.argv[3]),sort_keys=True))')
@@ -93,6 +96,10 @@ class ServiceOfferQAFindingTests(unittest.TestCase):
         variants = [dict(original, outcome='PASS'), dict(original, version=True),
                     dict(original, request_path=self.manifest['requests'][1]['path']),
                     dict(original, binding_sha256='0' * 64), dict(original, prompt_sha256='0' * 64),
+                    dict(original, policy_scope=['/wrong_service']),
+                    dict(original, policy_scope_index={'forged': {}}),
+                    dict(original, request_prompt_sha256='0' * 64),
+                    dict(original, response_sha256='0' * 64),
                     dict(original, outcome='NO_FINDINGS', findings=['Needs a correction.']),
                     dict(original, owner_approved=True), dict(original, findings='not an array'),
                     dict(original, unknowns=['']), dict(original, findings=['x'] * 9),
@@ -107,6 +114,28 @@ class ServiceOfferQAFindingTests(unittest.TestCase):
             path.write_text(raw)
             with self.assertRaises(ValueError):
                 self.collect()
+
+    def test_mid_record_findings_keep_host_scope_and_exact_content_bindings(self):
+        table = self.manifest['binding']['policy_scope_index']['config/service_demand_monitor.json']
+        pointer = next(p for p, row in table.items() if row.get('identity', {}).get('id') == 'local_promo_copy')
+        source = (self.root / 'config/service_demand_monitor.json').read_bytes()
+        index, row = next((i, row) for i, row in enumerate(self.manifest['requests'])
+                          if pointer in row['policy_scope']
+                          and b'local_promo_copy' not in source[row['start_byte']:row['end_byte']])
+        path, _ = self.response(index, findings=['Fixture correction proposal; requires semantic review.'])
+        report = self.collect()
+        proposal = report['proposals'][0]
+        self.assertIn('policy_scope', proposal)
+        self.assertEqual(proposal['policy_scope'], row['policy_scope'])
+        self.assertEqual(report['policy_scope_index'], self.manifest['binding']['policy_scope_index'])
+        self.assertEqual(report['policy_scope_index'][row['source_path']][pointer]['identity']['id'], 'local_promo_copy')
+        self.assertEqual(proposal['policy_source_sha256'], sha(source))
+        self.assertEqual(proposal['policy_fragment_sha256'], sha(source[row['start_byte']:row['end_byte']]))
+        self.assertEqual(proposal['request_prompt_sha256'], sha((self.packet / row['path']).read_bytes()))
+        self.assertEqual(proposal['response_sha256'], sha(path.read_bytes()))
+        self.assertEqual(proposal['output_sha256'], sha((self.root / PACKET / row['output_path']).read_bytes()))
+        self.assertEqual(report['policy_scope_index_sha256'], sha(encoded(report['policy_scope_index'])))
+        self.assert_no_approval(report)
 
     def test_source_drift_and_forged_packet_refuse_without_trusting_response_bindings(self):
         self.response()

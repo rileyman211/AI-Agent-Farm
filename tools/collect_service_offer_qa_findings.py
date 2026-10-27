@@ -65,6 +65,7 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
     # Recompute against trusted source, rather than trusting a claimed manifest.
     packet = verify_requests(packet_dir, root=root)
     payloads, manifest = compile_requests(root=root)
+    scope_index = manifest['binding']['policy_scope_index']
     if read(Path(packet_dir), MANIFEST) != payloads[MANIFEST]:
         raise ValueError('QA request sources changed during collection')
     expected = {Path(row['path']).stem + '.json': row for row in manifest['requests']}
@@ -92,8 +93,13 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
         value = parse_response(raw, row, manifest['binding_sha256'])
         digests[name] = sha(raw)
         accepted.append({'request_path': row['path'], 'output_path': row['output_path'],
+                         'request_prompt_sha256': row['prompt_sha256'],
+                         'response_sha256': digests[name], 'output_sha256': row['output_sha256'],
                          'policy_source_path': row['source_path'],
+                         'policy_source_sha256': row['source_sha256'],
+                         'policy_fragment_sha256': row['sha256'],
                          'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
+                         'policy_scope': list(row['policy_scope']),
                          'outcome': value['outcome'], 'findings': value['findings'],
                          'unknowns': value['unknowns']})
     # A response cannot launder a packet/source change during the read.
@@ -105,6 +111,8 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
     status = ('REVISION_PROPOSED' if findings else 'INCOMPLETE_PROPOSALS'
               if missing or unknowns else 'REQUIRES_FINAL_SEMANTIC_REVIEW')
     return {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
+            'scope_binding_version': 1, 'policy_scope_index': scope_index,
+            'policy_scope_index_sha256': sha(encoded(scope_index)),
             'request_packet_sha256': packet['packet_sha256'],
             'response_inventory_sha256': sha(encoded(digests)),
             'expected_responses': len(expected), 'collected_responses': len(accepted),
@@ -112,7 +120,9 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
             'proposals': accepted, 'runtime_qa_eligible': False, 'semantic_qa_passed': False,
             'provider_called_by_collector': False, 'provider_execution_verified': False,
             'owner_approved': False,
-            'assurance': 'Imported text is untrusted findings proposals, not observed provider execution '
+            'assurance': 'Scope labels and content bindings are host-derived request context, '
+                         'not model inspection or verification of a proposal. '
+                         'Imported text is untrusted findings proposals, not observed provider execution '
                          'or semantic review. Mechanical completeness cannot certify rule dependencies, '
                          'cross-file consistency, mission evidence, runtime QA, shipping or owner approval.'}
 
