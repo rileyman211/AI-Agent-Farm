@@ -86,6 +86,7 @@ class ReviewContext:
                         'required_text_outputs': sorted(self.required_text),
                         'require_output_provenance': self.require_provenance,
                         'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
+        self.receipt['stage_contract_sha256'] = self._stage_contract_sha()
         if self.require_source_review:
             self.receipt.update(require_source_review=True,
                                 required_source_paths=sorted(self.required_sources))
@@ -95,6 +96,12 @@ class ReviewContext:
             self.receipt['mission_context_sha256'] = self._mission_context_sha()
         self.last_prompt = None
         self._policy_block = ''
+
+    def _stage_contract_sha(self):
+        # Bind the complete host stage definition, including instructions and
+        # routes. Equal IDs or unchanged output bytes do not prove equal QA.
+        return hashlib.sha256(json.dumps(self.stage, sort_keys=True, separators=(',', ':'),
+                                         allow_nan=False).encode('utf-8')).hexdigest()
 
     def _mission_context_sha(self):
         # Bind the actual request facts and trusted input/ingestion inventory,
@@ -177,6 +184,8 @@ class ReviewContext:
                        for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
                 return False
             review = cls(workspace, mission['id'], stage, mission=mission)
+            if receipt.get('stage_contract_sha256') != review._stage_contract_sha():
+                return False
             # Legacy receipts without this binding cannot establish that the
             # current customer requirements were reviewed. Rerun QA instead.
             if receipt.get('mission_context_sha256') != review._mission_context_sha():
@@ -228,6 +237,8 @@ class ReviewContext:
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
+        if self.receipt.get('stage_contract_sha256') != self._stage_contract_sha():
+            failures.append('review stage contract changed since context delivery')
         if self.mission is not None and self.receipt.get('mission_context_sha256') != self._mission_context_sha():
             failures.append('mission brief or source inventory changed since context delivery')
         if self.require_source_review:

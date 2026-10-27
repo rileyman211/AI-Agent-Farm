@@ -42,3 +42,14 @@ without a mission cannot establish a current approval/shipping proof.
 This binding establishes which mission facts were supplied, not semantic
 correctness, provider retention or a useful real-model mission. No model/context
 settings or approval boundaries are relaxed.
+
+The host receipt also binds the complete QA stage definition using a canonical
+`stage_contract_sha256`. Changed instructions or routing invalidate saved proof
+before approval/shipping even when the mission and file bytes are unchanged.
+Mutating the captured stage definition during generation yields REVISE. If a
+registry reload replaces the stage object instead, proof is rejected against the
+new definition before approval/shipping; immediate in-call detection is not
+claimed for that replacement. Equivalent dictionary key order does not invalidate
+proof. Legacy receipts without this stage binding
+require fresh QA; they are not upgraded or approved automatically. This verifies
+the host stage contract, not all source-code policy or model comprehension.
