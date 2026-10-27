@@ -1,0 +1,140 @@
+{
+  "verified_at_utc": "2026-10-27T16:47:08.256837+00:00",
+  "workflow": "client_website_starter",
+  "status": "LOCAL_STARTER_AND_CAPTURE_VERIFIED_REAL_CLIENT_RELEASE_BLOCKED",
+  "source_parent_commit": "1b8d622fe472ad6f0fee69fc6f7fcaab4103bf1c",
+  "business_change": [
+    "Implemented a strict configuration-driven website starter with home/contact/privacy and bounded optional services/about pages; fictional B2B services only.",
+    "Added editable business/service content, scoped responsibilities, acceptance/training/maintenance/change/rollback/retention requirements and deterministic config/scope/public-asset manifests.",
+    "Connected generated service choices to the existing durable intake/private owner queue through a scoped source adapter; original messages retain project/config/scope/site-manifest hashes without claiming approval.",
+    "Enforced separate public/private output, no-overwrite builds, aliases/database placement checks, public inventory integrity and rejection of typed/rehashed approval claims.",
+    "Re-enabled scheduler authorization recorded with implementation and current guides; no new schedule created."
+  ],
+  "verification": {
+    "python": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_client_site.py -v",
+        "passed": 16
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_client_capture.py -v",
+        "passed": 8
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website.py -v",
+        "passed": 14
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -v",
+        "passed": 7
+      }
+    ],
+    "python_tests": 45,
+    "browser": {
+      "scope": "GENERATED_FICTIONAL_CLIENT_SITE_LOCAL_ACCEPTANCE",
+      "checks": {
+        "generated_service_scope_navigation_content_and_local_capture_work": true,
+        "lost_receipt_replays_same_event_once_with_locked_original_fields": true,
+        "private_queue_preserves_exact_site_scope_and_safe_literal_text": true,
+        "optional_permission_remains_unchecked_and_durable_optout_is_held": true,
+        "three_explicit_outage_attempts_stop_and_offer_reference_for_manual_reconciliation": true,
+        "restart_retains_source_scope_consent_and_owner_disposition": true,
+        "mobile_generated_site_has_usable_labels_and_no_horizontal_overflow": true,
+        "static_only_http_preview_does_not_claim_capture_and_provides_manual_copy": true,
+        "no_javascript_errors_remote_requests_inference_or_customer_actions": true
+      },
+      "javascript_errors": [],
+      "unexpected_requests": [],
+      "real_model_calls": 0,
+      "customer_messages_sent": 0,
+      "public_deployment": false,
+      "payment_or_client_acceptance_verified": false,
+      "owned_servers_stopped": true,
+      "verification_limit": "Browser policy blocks file URLs. Static-only fallback was verified over a local HTTP static server; native file opening and Windows acceptance remain unverified."
+    },
+    "browser_checks": 9,
+    "syntax": [
+      "node --check business_setup/client_website/app.js",
+      "python -m py_compile engine/price_marketing_client_site.py engine/price_marketing_website.py tools/price_marketing_client_site.py"
+    ],
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-client-site/desktop.png",
+      "review_artifacts/price-marketing-client-site/mobile.png"
+    ],
+    "screenshot_storage": "Local fictional QA only; not uploaded/published.",
+    "limits": "Browser policy blocks file URLs. Static-only fallback was verified over a local HTTP static server; native file opening and Windows acceptance remain unverified.",
+    "diff_review": "Core configuration/rendering/manifest/server adapter, source/private separation and exact staged paths/hash inspection before commit."
+  },
+  "example_build": {
+    "site": "/workspace/AI-Agent-Farm/review_artifacts/Fieldwork-Starter-Verified",
+    "public": "/workspace/AI-Agent-Farm/review_artifacts/Fieldwork-Starter-Verified/public",
+    "files": [
+      "about.html",
+      "app.js",
+      "index.html",
+      "privacy.html",
+      "services.html",
+      "styles.css"
+    ],
+    "config_sha256": "594a223eff0f1988ef2d950ecd4c570925cd4e77c1802655bccd2329b166ed05",
+    "scope_sha256": "ebc4bfa6c47314a1014139fd0a842e990b8f7eb89993d18631d4ec4ec1161721",
+    "mode": "FICTIONAL_TEMPLATE",
+    "can_publish": false,
+    "client_acceptance_verified": false
+  },
+  "source_sha256": {
+    "engine/price_marketing_client_site.py": "d51fe9d85c43eaa42ee0aabc5cfab0338162d764f87582ed46e6db98d50718be",
+    "engine/price_marketing_website.py": "dc67ff134a094bda3c9eac9d4ba836c7eeaa1347a9616da5fee6964f123e9558",
+    "tools/price_marketing_client_site.py": "48d7e0dd28e35dd2ed56368fe760c97fda4a2c10b520031c71b051e839b2f9c2",
+    "tests/test_price_marketing_client_site.py": "fcc97a5fe2088fbd95c3d36081106eb3b686e7ab39d98ee1cacd45ae3628c51a",
+    "tests/test_price_marketing_client_capture.py": "e781c71ea74b194ffc230f3e667f1a77167a419671f3727c765b4f64299b2b93",
+    "tests/price_marketing_client_site_browser.py": "99c65fc9591d546e5067d2d32f0c3b7a6345be33b16109e437a2cadd45614f59",
+    "business_setup/client_website/README.md": "db2eaaf2114a37f467b0992de6f1df392d09879f3e817f6a4f7d32f555aca2c1",
+    "business_setup/client_website/fictional-config.json": "355d42f3db297083f6c1eb4fdcb81bfc97758a6adee5b2d9223f5482995577b7",
+    "business_setup/client_website/app.js": "531b3f0ab1cf06afa0d97f46dfdde9edb2080e9374332d61758827fed770b8f2",
+    "business_setup/client_website/styles.css": "7c9b84fefc739559aa8a89a0500b3dd183d55dcf58549f82537af36f1cdefc48",
+    "business_setup/START_HERE.md": "8ec59caf4bf69ac8eff0aaf75b35b4222f1a1b7748104b7cbc7bc12d1f0377ac",
+    "docs/PRICE_MARKETING_BUSINESS_PLAN.md": "78984a47f5da900903b685e43ddc76c341118f0b195c65661ba15ebbf45db751"
+  },
+  "current_limits": [
+    "Initial B2B service-site pattern requires business/organisation. Consumer-specific forms, uploads, booking/ecommerce, CMS and customer authentication require separate scope/implementation.",
+    "Only FICTIONAL_TEMPLATE and DRAFT_NOT_APPROVED configuration are supported. No adapter to independently verified real-client production/start evidence is implemented.",
+    "Visitor data stays LOCAL_UNVERIFIED; a fictional template cannot prove submitted visitor data is synthetic.",
+    "The existing desktop v3 download remains its earlier verified snapshot; the new starter currently runs from this source checkout.",
+    "Real AI behavior, external CRM, payment, publication, client acceptance/training and measured business outcomes remain unverified."
+  ],
+  "boundaries": {
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "charges_or_terms_accepted": 0,
+    "public_deployment": false,
+    "real_client_production_authorized": false,
+    "client_acceptance_verified": false,
+    "native_windows_acceptance": false,
+    "new_schedules_or_continuous_agent_loops": 0,
+    "existing_hourly_task_enabled_verified": true
+  },
+  "blockers": [
+    {
+      "id": "actual_client_scope_and_start",
+      "status": "OPEN",
+      "detail": "An actual client and approved scope/price, agreement/payment/intake evidence, content/material rights, data/actions permissions and working minimum account access are not supplied/verified. The generator accepts fictional draft preparation only.",
+      "blocks": [
+        "real_client_release"
+      ]
+    },
+    {
+      "id": "production_destination_and_release",
+      "status": "OPEN",
+      "detail": "Selected public website/hosting/domain, durable production storage/backups/retention, private owner identity, abuse controls, verified destination receipts, real QA/client acceptance and applicable publication authorization remain unverified.",
+      "blocks": [
+        "real_client_release"
+      ]
+    }
+  ],
+  "next_independent_workflow": {
+    "id": "offers_and_delivery_economics",
+    "status": "READY_INDEPENDENT",
+    "next_action": "Activate only offers_and_delivery_economics. Use current website/AI service pages, reusable starter scope, proposal/readiness contracts and existing costing CSV to implement reviewable bounded website and AI service options with explicit delivery-hour/tool/support assumptions, capacity and margin calculations. Keep estimated prices separate from approved quotes and actual costs. No final AI price, industry niche, live billing, outreach or public offer publication is approved by a model. Preserve all live client/provider/site/native-Windows blockers."
+  }
+}

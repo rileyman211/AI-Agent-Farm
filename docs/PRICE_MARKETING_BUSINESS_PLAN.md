@@ -2,7 +2,7 @@
 
 This is a planning companion to the connected business-flow view. Every lifecycle stage begins as **PLANNED**. A configured offer, old screenshot, draft, or roadmap does not establish that a sale, website edit, customer send, payment, delivery, or renewal happened. The plan view is read-only and does not start agents or scheduled work.
 
-The current local website leads with **business websites and AI workflow pilots**. See [current opening instructions](../business_setup/START_HERE.md) for connected intake, private owner review, sales and onboarding preparation. The existing marketing catalog below is a separate configured offer set; it does not set AI service prices or commit Price Marketing to a restaurant/catering niche. Hourly prompts remain disabled. Older preparation examples and historical reports remain attributed to their original scope; real-model/public/client acceptance is separate.
+The current local website leads with **business websites and AI workflow pilots**. See [current opening instructions](../business_setup/START_HERE.md) for connected intake, private owner review, sales and onboarding preparation. The existing marketing catalog below is a separate configured offer set; it does not set AI service prices or commit Price Marketing to a restaurant/catering niche. Riley has re-enabled the existing hourly business task; current user authorization and the implementation checkpoint govern its execution. Older preparation examples and historical reports remain attributed to their original scope; real-model/public/client acceptance is separate.
 
 ## Current business and source priority
 

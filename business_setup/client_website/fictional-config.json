@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "mode": "FICTIONAL_TEMPLATE",
+  "project": {
+    "slug": "fieldwork-studio-example",
+    "scope_reference": "fixture:reusable-website-starter-no-client-agreement",
+    "scope_status": "DRAFT_NOT_APPROVED"
+  },
+  "business": {
+    "name": "Fieldwork Studio",
+    "tagline": "Useful work. A clearer next step.",
+    "summary": "An illustrative independent studio helping small teams clarify a project, organise its materials and agree a practical next step.",
+    "about": "Fieldwork Studio is a fictional business created to test this reusable website starter. Its service descriptions demonstrate editable content and a clear enquiry handoff; they are not an offer from an actual client or evidence of completed work.",
+    "area": "Illustrative local service area",
+    "email": "hello@example.com"
+  },
+  "pages": ["services", "about"],
+  "services": [
+    {"name": "Project planning", "description": "Organise the problem, inputs and decisions into a bounded project brief. This is an illustrative service description."},
+    {"name": "Content organisation", "description": "Arrange approved business information and materials around a useful customer journey. Final work and responsibilities need an actual scope."}
+  ],
+  "handover": {
+    "client_owner": "Fictional client reviewer — not appointed",
+    "agency_owner": "Price Marketing operator — draft responsibility only",
+    "acceptance": "Check scoped pages, approved facts, keyboard/mobile use, validation, consent, duplicate receipts, owner review and restart recovery. Real client acceptance remains unverified.",
+    "training": "Proposed owner walkthrough: capture receipt, private queue, review disposition, manual reconciliation and stopping the local preview.",
+    "maintenance": "Proposed scope to agree: content updates, dependency/storage backups, restoration, access review and support route. No support coverage or allowance is accepted.",
+    "change_control": "Page additions, copy revisions, integrations, usage and support changes need explicit scope review; no automatic extra work.",
+    "rollback": "Stop this local preview. Preserve the selected database. Use the original enquiry/reference for manual reconciliation; external systems are not controlled by this starter.",
+    "retention": "Fictional local testing only. Select and verify an actual retention/deletion process before any real client data use."
+  }
+}

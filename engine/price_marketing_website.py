@@ -27,7 +27,12 @@ FIELDS = {"event_id", "name", "business", "email", "interest", "website", "chall
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 
 
-def capture_payload(value: object) -> dict:
+def capture_payload(value: object, *, interests=None, source="price_website_local_preview") -> dict:
+    allowed_interests = INTERESTS if interests is None else interests
+    if not isinstance(allowed_interests, (set, frozenset, tuple, list)) or not allowed_interests or any(not isinstance(item, str) or not item or len(item)>80 for item in allowed_interests):
+        raise EnquiryError("Configured service choices are invalid.")
+    if not isinstance(source,str) or len(source)>80 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*",source):
+        raise EnquiryError("Configured enquiry source is invalid.")
     if not isinstance(value, dict) or set(value) != FIELDS:
         raise EnquiryError("Enquiry fields are missing or unsupported.")
     event_id = value["event_id"]
@@ -36,7 +41,7 @@ def capture_payload(value: object) -> dict:
     fields = {key: _text(value[key], key, limit, required=key != "website", multiline=key == "challenge")
               for key, limit in (("name", 100), ("business", 140), ("email", 180),
                                  ("interest", 80), ("website", 300), ("challenge", 1800))}
-    if fields["interest"] not in INTERESTS:
+    if fields["interest"] not in allowed_interests:
         raise EnquiryError("Choose an available service interest.")
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", fields["email"]):
         raise EnquiryError("Enter a valid reply email.")
@@ -53,7 +58,7 @@ def capture_payload(value: object) -> dict:
         raise EnquiryError("Follow-up permission must be explicitly true or false.")
     message = ("Service interest: " + fields["interest"] + "\nWebsite / public page: " +
                (fields["website"] or "Not supplied") + "\n\n" + fields["challenge"])
-    return dict(source="price_website_local_preview", event_id=event_id, business_name=fields["business"],
+    return dict(source=source, event_id=event_id, business_name=fields["business"],
                 contact_name=fields["name"], email=fields["email"], message=message,
                 contact_permission=value["followup"], sensitive_data=False, data_kind="LOCAL_UNVERIFIED")
 
@@ -68,17 +73,39 @@ class WebsiteServer(ThreadingHTTPServer):
         super().server_bind()
 
 
-def create_server(db_path: Path, port: int = DEFAULT_PORT) -> WebsiteServer:
+def create_server(db_path: Path, port: int = DEFAULT_PORT, *, asset_root=None, asset_names=None,
+                  payload_adapter=None, receipt_prefix="PM") -> WebsiteServer:
     if type(port) is not int or not 0 <= port <= 65535:
         raise ValueError("port must be an integer between 0 and 65535")
-    assets = {}
-    for name, kind in (("index.html", "text/html"), ("privacy.html", "text/html"),
+    if not isinstance(receipt_prefix,str) or not re.fullmatch(r"[A-Z0-9]{2,12}",receipt_prefix):
+        raise ValueError("Receipt prefix is invalid.")
+    if payload_adapter is not None and not callable(payload_adapter):
+        raise ValueError("Payload adapter must be callable.")
+    root = Path(ASSETS if asset_root is None else asset_root).absolute()
+    if root.is_symlink() or root.resolve()!=root or not root.is_dir():
+        raise ValueError("Website asset root must be a real directory.")
+    database = Path(db_path).resolve()
+    if database==root or root in database.parents:
+        raise ValueError("The database must stay outside public website assets.")
+    names = asset_names if asset_names is not None else (("index.html", "text/html"), ("privacy.html", "text/html"),
                        ("websites.html", "text/html"), ("ai-workflows.html", "text/html"),
-                       ("app.js", "text/javascript"), ("styles.css", "text/css")):
-        path = ASSETS / name
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
+                       ("app.js", "text/javascript"), ("styles.css", "text/css"))
+    if not isinstance(names,(list,tuple)) or not 1<=len(names)<=12:
+        raise ValueError("Website asset list is invalid.")
+    assets = {}
+    kinds = {"html":"text/html","css":"text/css","js":"text/javascript"}
+    for pair in names:
+        if not isinstance(pair,(tuple,list)) or len(pair)!=2:
+            raise ValueError("Website asset entry is invalid.")
+        name,kind = pair
+        if not isinstance(name,str) or not re.fullmatch(r"[a-z][a-z0-9-]*\.(html|css|js)",name) or kind!=kinds[name.rsplit('.',1)[1]] or "/"+name in assets:
+            raise ValueError("Website asset name/type is invalid or repeated.")
+        path = root / name
+        if path.is_symlink() or not path.is_file() or path.resolve()!=path or path.stat().st_nlink!=1 or path.stat().st_size > 256 * 1024:
             raise ValueError("Website assets are missing or invalid.")
         assets["/" + name] = (path.read_bytes(), kind + "; charset=utf-8")
+    if "/index.html" not in assets:
+        raise ValueError("Website homepage is missing.")
     assets["/"] = assets["/index.html"]
     store = EnquiryStore(db_path)
 
@@ -166,12 +193,13 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> WebsiteServer:
                         result[key] = item
                     return result
                 value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_keys)
-                result = store.ingest(capture_payload(value))
+                adapter = payload_adapter or capture_payload
+                result = store.ingest(adapter(value))
                 record = result["record"]
                 # An intake client never receives any queue/contact/review data.
                 self.json_reply(200 if result["duplicate"] else 201, {
                     "saved": True, "mode": "LOCAL_PREVIEW", "event_id": record["event_id"],
-                    "receipt": f"PM-{record['id']:06d}", "duplicate": result["duplicate"],
+                    "receipt": f"{receipt_prefix}-{record['id']:06d}", "duplicate": result["duplicate"],
                     "contact_permission": record["enquiry"]["contact_permission"],
                     "model_calls": 0, "messages_sent": 0,
                 })
