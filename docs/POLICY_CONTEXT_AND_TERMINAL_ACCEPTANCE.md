@@ -52,6 +52,18 @@ activate the offline multipart candidates.
 
 ## Context admission and the remaining operating gate
 
+Offline partial-policy request export preserves complete physical lines in
+validated JSON sources instead of cutting quoted policy text at arbitrary byte
+offsets. A JSON line exceeding the unchanged 1024-byte fragment bound refuses
+export before the output directory is created; source bytes are not rewritten.
+Exact contiguous byte coverage and per-request admission remain required, and
+the fragmentation strategy participates in the snapshot binding. Older packets
+and responses need current regeneration and binding verification. Markdown
+retains explicitly partial UTF-8 fragmentation. Complete JSON strings are a
+lexical property only: fragments can still lack parent scope, other rules and
+live source evidence. No packet or imported findings establish runtime QA,
+semantic PASS, owner approval or actual provider execution.
+
 Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
 is not exact tokenization. Defaults remain `OLLAMA_NUM_CTX=8192` and requested
 `OLLAMA_NUM_PREDICT=4096`. The minimum output reserve defaults to 1024, with 256
