@@ -1,17 +1,18 @@
 {
   "version": 1,
-  "updated_date": "2026-10-24",
+  "updated_date": "2026-10-27",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "User requested an hourly prompt in this chat, with one agent on one connected workflow at a time.",
-    "scope": "Complete the full business transition one active connected workflow at a time. The enquiry workflow is the first implementation. This request supersedes the prior no-hourly preference for this task only.",
-    "scheduler_status": "CREATED_ENABLED",
+    "source": "User requested manually continuing the audited next work using agents in this chat.",
+    "scope": "One manually initiated consolidation/desktop-package workflow with delegated checks. Hourly prompts remain disabled; no continuous execution is authorized.",
+    "scheduler_status": "DISABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
     "automation_title": "Build AI Solutions Business",
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "This execution verified local onboarding/delivery preparation with fictional records and strictly attributed simulated QA reports. No actual client production, commercial evidence, AI inference, acceptance or separate scheduler execution is established."
+    "execution_note": "Manual packaging/consolidation verified and delivered. Hourly automation rechecked disabled with no next run; no ongoing agent activity implied.",
+    "disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -23,69 +24,53 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "onboarding",
-    "title": "Reusable website and AI client-delivery preparation",
+    "id": "desktop_consolidation",
+    "title": "Current connected desktop package and preserved preparation sources",
     "status": "BLOCKED",
-    "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
-    "next_action": "Keep onboarding BLOCKED for actual client production and acceptance. Local reusable preparation is verified. Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
+    "goal": "Deliver one isolated current desktop test package containing service pages, durable enquiry capture and private owner/sales/onboarding review; preserve reviewed preparation sources and correct stale launch instructions.",
     "milestones": [
       {
-        "id": "draft_delivery_handoff",
-        "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "Durable revisioned draft project binds exact proposal/readiness, responsibilities, bounded deliverables/acceptance, training and support; stale context stays held, restart and duplicate recovery preserve records.",
-        "verified_now": "16 onboarding and 34 private HTTP/review tests; 9 onboarding, 9 readiness, 8 discovery and 11 owner/recovery browser checks. Fictional local records only.",
+        "id": "source_preservation",
+        "status": "SOURCE_PRESERVED",
+        "acceptance": "Reviewed authored preparation and required stage-map/package dependencies are versioned without unrelated user modifications, secrets or runtime databases.",
         "evidence": [
-          "business_setup/verification/onboarding-local.json",
-          "engine/price_marketing_onboarding.py",
-          "tests/test_price_marketing_onboarding.py",
-          "tests/price_marketing_onboarding_browser.py"
+          "business_setup/verification/desktop-connected-local.json"
         ]
       },
       {
-        "id": "delivery_qa_handover",
-        "status": "LOCAL_PREPARATION_BROWSER_VERIFIED",
-        "acceptance": "Record scoped test evidence, client acceptance and training/support handover separately; tests cannot assert live agreement, payment, acceptance or launch.",
-        "verified_now": "Scoped website/AI QA reporting and training/support/maintenance/offboarding preparation persist with immutable history and explicit unverified attribution. No actual client QA, acceptance or training occurred.",
+        "id": "connected_desktop_package",
+        "status": "LOCAL_EXTRACTED_BROWSER_VERIFIED",
+        "acceptance": "An extracted package boots in a clean folder, serves all service pages, saves and privately reviews a fictional enquiry, retains records across restart, and cleans up owned servers without touching farm/model/schedules.",
         "evidence": [
-          "business_setup/verification/onboarding-local.json",
-          "business_setup/client_operations/connected-onboarding.md"
-        ]
+          "business_setup/verification/desktop-connected-local.json"
+        ],
+        "verified_now": "63 Python,4 Node UI and7 extracted-ZIP browser checks with fictional records only."
       },
       {
-        "id": "live_client_start",
+        "id": "native_windows_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Actual agreed scope/price, independently verified prerequisites, minimum account permissions and applicable delivery authorization are required."
+        "acceptance": "Run the extracted package on Rileys with actual Python/browser, verify launch/stop/restart/permissions and record native Windows evidence."
       }
     ],
-    "blocked_scope": "LIVE_CLIENT_START_AND_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "actual_client_start_requirements",
+        "id": "desktop_commander_usage_limit",
         "status": "OPEN",
-        "detail": "Actual buyer and final approved scope, price, required agreement/payment/intake evidence, selected evidence systems and verified permitted account access. Verified client facts/material rights, allowed data/actions, minimum account invitations and applicable delivery authorization before client-specific production.",
+        "detail": "Device remains paired; Desktop Commander monthly tool usage is exhausted. Do not retry/reconnect or claim Windows execution until tool access is available.",
         "blocks": [
-          "live_client_start"
-        ]
-      },
-      {
-        "id": "actual_client_delivery_acceptance",
-        "status": "OPEN",
-        "detail": "Agreed real website/AI delivery and provider/destination QA, client acceptance, training/handover, support terms, release authorization and separately measured outcomes.",
-        "blocks": [
-          "live_client_start"
+          "native_windows_acceptance"
         ]
       }
     ],
-    "evidence": [
-      "business_setup/verification/onboarding-local.json",
-      "business_setup/client_operations/connected-onboarding.md"
-    ],
+    "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
     "local_acceptance": {
-      "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
-      "python_tests_this_execution": 50,
-      "browser_checks_this_execution": 37,
-      "report": "business_setup/verification/onboarding-local.json"
-    }
+      "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+      "python_tests": 63,
+      "node_ui_tests": 4,
+      "browser_checks": 7,
+      "report": "business_setup/verification/desktop-connected-local.json"
+    },
+    "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically."
   },
   "queued_stages": [
     {
@@ -110,50 +95,102 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-onboarding-20261024",
+    "owner": "price-ai-desktop-consolidation-manual",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-24T23:29:25.727842+00:00",
-    "lease_expires_at_utc": "2026-10-25T00:24:25.727842+00:00",
-    "scope": "One onboarding workflow: proposal/readiness-bound draft delivery handoff; no actual client production.",
+    "started_at_utc": "2026-10-25T03:47:47.151914+00:00",
+    "lease_expires_at_utc": "2026-10-27T07:46:24.015886+00:00",
+    "scope": "One manually initiated packaging/consolidation workflow; scoped subagents share this workflow only.",
     "owned_paths": [
-      "engine/price_marketing_onboarding.py",
-      "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/",
-      "tests/test_price_marketing_onboarding.py",
-      "tests/test_price_marketing_review.py",
-      "tests/price_marketing_onboarding_browser.py",
-      "business_setup/client_operations/connected-onboarding.md",
-      "business_setup/verification/onboarding-local.json",
+      "business_setup/desktop/",
+      "tools/build_price_marketing_desktop.py",
+      "tools/build_price_marketing_launch.py",
+      "tools/build_price_marketing_plan.py",
+      "business_setup/START_HERE.md",
+      "business_setup/client_operations/README.md",
+      "business_setup/execution.json",
       "business_setup/ai_workflow_progress.json",
-      "tests/price_marketing_readiness_browser.py"
+      "business_setup/verification/desktop-connected-local.json",
+      "tests/test_price_marketing_desktop.py",
+      "tests/test_price_marketing_desktop_bundle.py",
+      "tests/test_price_marketing_launch.py",
+      "reviewed original preparation files and stage-map dependencies"
     ],
-    "completed_at_utc": "2026-10-24T23:39:09.955838+00:00"
+    "resumed_at_utc": "2026-10-27T06:51:24.015873+00:00",
+    "completed_at_utc": "2026-10-27T06:54:10.715814+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-24T23:39:09.955838+00:00",
+    "completed_at_utc": "2026-10-27T06:54:10.715814+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
+    "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_onboarding.py",
-      "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.css",
-      "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/onboarding.js",
-      "tests/test_price_marketing_onboarding.py",
-      "tests/test_price_marketing_review.py",
-      "tests/price_marketing_onboarding_browser.py",
-      "tests/price_marketing_readiness_browser.py",
-      "business_setup/client_operations/connected-onboarding.md",
-      "business_setup/verification/onboarding-local.json",
-      "business_setup/ai_workflow_progress.json"
+      "business_setup/START_HERE.md",
+      "business_setup/ai_workflow_progress.json",
+      "business_setup/client_operations/README.md",
+      "business_setup/client_operations/acceptance-checklist.md",
+      "business_setup/client_operations/client-intake.json",
+      "business_setup/client_operations/crm-template.csv",
+      "business_setup/client_operations/demo-output.json",
+      "business_setup/client_operations/demo.py",
+      "business_setup/client_operations/expected-output.json",
+      "business_setup/client_operations/kickoff-template.md",
+      "business_setup/client_operations/monthly-review-template.md",
+      "business_setup/client_operations/renewal-offboarding.md",
+      "business_setup/client_operations/sample-input.json",
+      "business_setup/client_operations/support-runbook.md",
+      "business_setup/commercial/discovery-script.md",
+      "business_setup/commercial/positioning-and-offer.md",
+      "business_setup/commercial/pricing-and-capacity.csv",
+      "business_setup/commercial/proposal-template.md",
+      "business_setup/commercial/scope/terms-review.md",
+      "business_setup/commercial/service-menu.md",
+      "business_setup/commercial/website-copy.md",
+      "business_setup/desktop/README.md",
+      "business_setup/desktop/START_DESKTOP_TEST.cmd",
+      "business_setup/desktop/connected_preview.py",
+      "business_setup/desktop/desktop_preview.py",
+      "business_setup/desktop/timezone/America/New_York",
+      "business_setup/desktop/timezone/README.txt",
+      "business_setup/execution.json",
+      "business_setup/marketing/README.md",
+      "business_setup/marketing/content-calendar.csv",
+      "business_setup/marketing/demo-script.md",
+      "business_setup/marketing/first-sale-playbook.md",
+      "business_setup/marketing/launch-announcement.md",
+      "business_setup/marketing/lead-research-template.csv",
+      "business_setup/marketing/measurement-scorecard.csv",
+      "business_setup/marketing/outreach-templates.md",
+      "business_setup/marketing/prospect-research.json",
+      "business_setup/marketing/prospect-research.md",
+      "business_setup/verification/automation-mode.json",
+      "business_setup/verification/desktop-connected-local.json",
+      "business_setup/verification/flow-browser-checks.json",
+      "business_setup/verification/public-link-checks.json",
+      "business_setup/verification/setup-validation.json",
+      "business_setup/verification/website-browser-checks.json",
+      "docs/PRICE_MARKETING_BUSINESS_PLAN.md",
+      "engine/price_marketing_execution.py",
+      "engine/price_marketing_plan.py",
+      "frontend/price-marketing-plan.css",
+      "frontend/price-marketing-plan.js",
+      "tests/price_marketing_connected_desktop_browser.py",
+      "tests/price_marketing_plan_ui.test.js",
+      "tests/test_price_marketing_connected_desktop.py",
+      "tests/test_price_marketing_demo.py",
+      "tests/test_price_marketing_desktop.py",
+      "tests/test_price_marketing_desktop_bundle.py",
+      "tests/test_price_marketing_execution.py",
+      "tests/test_price_marketing_launch.py",
+      "tests/test_price_marketing_plan.py",
+      "tools/build_price_marketing_desktop.py",
+      "tools/build_price_marketing_launch.py",
+      "tools/build_price_marketing_plan.py"
     ],
-    "tests_passed": 50,
-    "browser_checks_passed": 37,
-    "verification_report": "business_setup/verification/onboarding-local.json",
-    "milestone": "onboarding / draft delivery handoff and QA/handover preparation LOCAL_VERIFIED; real client start/acceptance BLOCKED",
-    "next_action": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
-    "live_business_gates": "NOT_VERIFIED",
+    "tests_passed": 63,
+    "node_ui_tests": 4,
+    "browser_checks_passed": 7,
+    "verification_report": "business_setup/verification/desktop-connected-local.json",
+    "milestone": "Connected desktop package locally verified; native Windows and all live business gates separate.",
+    "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically.",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
   },
   "source_control": {
@@ -164,7 +201,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "35ef58c33b641ba120a4f67a36c2695f5d62f633"
+    "last_verified_parent_commit": "33711809853aa69113ddb8dafdc2c7ca7224a40f"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -569,6 +606,79 @@
         "browser_checks_this_execution": 37,
         "report": "business_setup/verification/onboarding-local.json"
       }
+    },
+    "support": {
+      "id": "support",
+      "title": "Owned support incidents through measured review and renewal preparation",
+      "status": "PAUSED_BY_USER",
+      "goal": "Connect reusable client support intake, issue ownership, manual fallback, evidence and review/renewal preparation to exact website/AI project scope; no live coverage or commercial outcomes inferred.",
+      "next_action": "Do not continue until the user explicitly resumes. Preserve the unverified support module and saved integration patch; review and test before connecting it to the verified workspace.",
+      "milestones": [
+        {
+          "id": "owned_incident_records",
+          "status": "DRAFT_UNVERIFIED",
+          "acceptance": "Durable project-bound incident revisions retain severity, owner, next action/date, manual fallback and uncertain-action evidence with replay/restart and stale-scope holds."
+        },
+        {
+          "id": "measured_review_renewal_preparation",
+          "status": "PENDING",
+          "acceptance": "Review revisions preserve exact source counts/periods, limits, incident snapshots and renewal/offboarding preparation without inferring measured outcomes or financial/account actions."
+        },
+        {
+          "id": "live_support_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Verified agreed coverage, real client/project/system access, permitted actions and independently observed incidents/results and client acceptance are required."
+        }
+      ]
+    },
+    "desktop_consolidation": {
+      "id": "desktop_consolidation",
+      "title": "Current connected desktop package and preserved preparation sources",
+      "status": "BLOCKED",
+      "goal": "Deliver one isolated current desktop test package containing service pages, durable enquiry capture and private owner/sales/onboarding review; preserve reviewed preparation sources and correct stale launch instructions.",
+      "milestones": [
+        {
+          "id": "source_preservation",
+          "status": "SOURCE_PRESERVED",
+          "acceptance": "Reviewed authored preparation and required stage-map/package dependencies are versioned without unrelated user modifications, secrets or runtime databases.",
+          "evidence": [
+            "business_setup/verification/desktop-connected-local.json"
+          ]
+        },
+        {
+          "id": "connected_desktop_package",
+          "status": "LOCAL_EXTRACTED_BROWSER_VERIFIED",
+          "acceptance": "An extracted package boots in a clean folder, serves all service pages, saves and privately reviews a fictional enquiry, retains records across restart, and cleans up owned servers without touching farm/model/schedules.",
+          "evidence": [
+            "business_setup/verification/desktop-connected-local.json"
+          ],
+          "verified_now": "63 Python,4 Node UI and7 extracted-ZIP browser checks with fictional records only."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Run the extracted package on Rileys with actual Python/browser, verify launch/stop/restart/permissions and record native Windows evidence."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "desktop_commander_usage_limit",
+          "status": "OPEN",
+          "detail": "Device remains paired; Desktop Commander monthly tool usage is exhausted. Do not retry/reconnect or claim Windows execution until tool access is available.",
+          "blocks": [
+            "native_windows_acceptance"
+          ]
+        }
+      ],
+      "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+        "python_tests": 63,
+        "node_ui_tests": 4,
+        "browser_checks": 7,
+        "report": "business_setup/verification/desktop-connected-local.json"
+      },
+      "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically."
     }
   },
   "business_transition": {
@@ -583,7 +693,7 @@
     },
     "client_website_service": {
       "status": "LOCAL_REPEATABLE_DELIVERY_PREPARATION_VERIFIED",
-      "next": "Use agreed actual client scope and verify start requirements before client-specific production.",
+      "next": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically.",
       "change": "Proposal/readiness-bound draft delivery projects now retain scope, owners, dependencies/dates, website/AI QA reports and training/support/offboarding requirements. No customer-specific website has been produced or accepted by this milestone."
     },
     "marketing_acquisition": {
@@ -603,13 +713,34 @@
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
       "next": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
       "change": "Durable draft projects and explicit QA/handover preparation are connected to exact sales scope. Actual delivery, acceptance, training and support agreement remain unverified."
+    },
+    "desktop_and_source_preservation": {
+      "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+      "change": "Current connected ZIP delivered privately with verified reader access; original preparation sources reviewed for versioning and stale opening/package instructions repaired.",
+      "evidence": "business_setup/verification/desktop-connected-local.json",
+      "native_windows_acceptance": "UNVERIFIED"
     }
   },
+  "last_interruption": {
+    "stopped_at_utc": "2026-10-25T03:05:51.944460+00:00",
+    "reason": "User disabled hourly prompts in this chat.",
+    "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
+    "scheduler_enabled": false,
+    "workflow": "support",
+    "implementation_status": "INCOMPLETE_UNVERIFIED",
+    "preserved_drafts": [
+      "engine/price_marketing_support.py",
+      "review_artifacts/price-marketing-support/paused-review-integration.patch"
+    ],
+    "workspace_safety": "Unfinished review-server integration detached; prior committed workspace remains usable. Existing user modifications preserved.",
+    "tests": "Syntax compilation only before interruption; no support tests or acceptance completed.",
+    "external_actions": 0,
+    "commit_or_push_this_execution": false
+  },
   "next_workflow": {
-    "id": "support",
-    "title": "Owned support incidents through measured review and renewal preparation",
+    "id": "client_website_starter",
+    "title": "Reusable scoped client website starter",
     "status": "READY_INDEPENDENT",
-    "goal": "Connect reusable client support intake, issue ownership, manual fallback, evidence and review/renewal preparation to exact website/AI project scope; no live coverage or commercial outcomes inferred.",
-    "next_action": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account."
+    "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically."
   }
 }

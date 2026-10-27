@@ -1,0 +1,177 @@
+{
+  "document_status": "BLANK_TEMPLATE_NOT_SUBMITTED",
+  "instructions": [
+    "Copy template into a real client project and replace blank/null values with actual facts.",
+    "schema validates a completed intake record; the blank template intentionally is not complete.",
+    "Request minimum-role account invitations. Never enter passwords, API keys, recovery codes or payment-card data.",
+    "Agreement, payment and customer acceptance require evidence from their actual systems; completing intake does not establish them.",
+    "Ongoing support coverage and response windows remain proposed until the client and agency explicitly agree them."
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Completed Price Marketing client intake",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["client_id", "business", "project", "commercial", "permissions", "access_requests", "support"],
+    "properties": {
+      "client_id": {"type": "string", "minLength": 1},
+      "business": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["legal_name", "display_name", "location", "website_or_profile", "contact"],
+        "properties": {
+          "legal_name": {"type": "string", "minLength": 1},
+          "display_name": {"type": "string", "minLength": 1},
+          "location": {"type": "string", "minLength": 1},
+          "website_or_profile": {"type": ["string", "null"], "description": "Actual public URL, or null if none; do not invent one."},
+          "contact": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "email", "role", "approval_authority_confirmed"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "email": {"type": "string", "format": "email"},
+              "role": {"type": "string", "minLength": 1},
+              "phone": {"type": ["string", "null"]},
+              "approval_authority_confirmed": {"type": "boolean"}
+            }
+          }
+        }
+      },
+      "project": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["offer_id", "problem", "objective", "baseline", "scope", "exclusions", "acceptance_criteria", "client_owner", "agency_owner", "materials", "approved_start_date"],
+        "properties": {
+          "offer_id": {"type": "string", "minLength": 1, "description": "Use an enabled canonical offer, or a separately agreed scoped service; a new label does not enable an offer."},
+          "problem": {"type": "string", "minLength": 1},
+          "objective": {"type": "string", "minLength": 1},
+          "baseline": {"type": "string", "minLength": 1, "description": "Measurement and source/period, or explicitly not measured."},
+          "scope": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "exclusions": {"type": "array", "items": {"type": "string"}},
+          "acceptance_criteria": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "client_owner": {"type": "string", "minLength": 1},
+          "agency_owner": {"type": "string", "minLength": 1},
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "source_reference", "rights_status"],
+              "properties": {
+                "description": {"type": "string"},
+                "source_reference": {"type": "string", "description": "Approved file/location reference, never a secret value."},
+                "rights_status": {"enum": ["NOT_CONFIRMED", "CLIENT_APPROVED", "LICENSE_VERIFIED", "ILLUSTRATIVE_ONLY"]}
+              }
+            }
+          },
+          "approved_start_date": {"type": ["string", "null"], "description": "Actual agreed ISO date, or null pending start gates."}
+        }
+      },
+      "commercial": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agreement_status", "agreement_reference", "payment_status", "verified_payment_reference", "amount_received", "currency"],
+        "properties": {
+          "agreement_status": {"enum": ["NOT_CONFIRMED", "PENDING_REVIEW", "VERIFIED_ACCEPTED", "NOT_REQUIRED_FOR_THIS_PRODUCT"]},
+          "agreement_reference": {"type": ["string", "null"]},
+          "payment_status": {"enum": ["NOT_CONFIRMED", "PENDING", "VERIFIED_RECEIVED", "REFUNDED"]},
+          "verified_payment_reference": {"type": ["string", "null"], "description": "Non-secret evidence reference from the existing verified-payment flow."},
+          "amount_received": {"type": ["number", "null"], "minimum": 0},
+          "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+        }
+      },
+      "permissions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["business_facts_approved", "material_rights_confirmed", "data_scope_approved", "allowed_data_categories", "excluded_data_categories", "human_escalation_contact", "retention_arrangement"],
+        "properties": {
+          "business_facts_approved": {"type": "boolean"},
+          "material_rights_confirmed": {"type": "boolean"},
+          "data_scope_approved": {"type": "boolean"},
+          "allowed_data_categories": {"type": "array", "items": {"type": "string"}},
+          "excluded_data_categories": {"type": "array", "items": {"type": "string"}},
+          "human_escalation_contact": {"type": "string", "minLength": 1},
+          "retention_arrangement": {"type": "string", "minLength": 1}
+        }
+      },
+      "access_requests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "business_account_owner", "purpose", "required_role", "invitation_recipient", "status", "access_reference"],
+          "properties": {
+            "system": {"type": "string", "minLength": 1},
+            "business_account_owner": {"type": "string", "minLength": 1},
+            "purpose": {"type": "string", "minLength": 1},
+            "required_role": {"type": "string", "minLength": 1},
+            "invitation_recipient": {"type": "string", "format": "email"},
+            "status": {"enum": ["NOT_REQUESTED", "REQUESTED", "INVITED", "VERIFIED", "REVOKED"]},
+            "access_reference": {"type": ["string", "null"], "description": "Invitation/audit reference only; no credentials."}
+          }
+        }
+      },
+      "support": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "scope_reference", "coverage_hours_timezone", "acknowledgement_windows", "manual_fallback"],
+        "properties": {
+          "status": {"enum": ["NOT_INCLUDED", "PROPOSED_NOT_AGREED", "AGREED"]},
+          "scope_reference": {"type": ["string", "null"]},
+          "coverage_hours_timezone": {"type": ["string", "null"]},
+          "acknowledgement_windows": {"type": ["string", "null"]},
+          "manual_fallback": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "template": {
+    "client_id": "",
+    "business": {
+      "legal_name": "",
+      "display_name": "",
+      "location": "",
+      "website_or_profile": null,
+      "contact": {"name": "", "email": "", "role": "", "phone": null, "approval_authority_confirmed": false}
+    },
+    "project": {
+      "offer_id": "",
+      "problem": "",
+      "objective": "",
+      "baseline": "NOT MEASURED",
+      "scope": [],
+      "exclusions": [],
+      "acceptance_criteria": [],
+      "client_owner": "",
+      "agency_owner": "",
+      "materials": [],
+      "approved_start_date": null
+    },
+    "commercial": {
+      "agreement_status": "NOT_CONFIRMED",
+      "agreement_reference": null,
+      "payment_status": "NOT_CONFIRMED",
+      "verified_payment_reference": null,
+      "amount_received": null,
+      "currency": "USD"
+    },
+    "permissions": {
+      "business_facts_approved": false,
+      "material_rights_confirmed": false,
+      "data_scope_approved": false,
+      "allowed_data_categories": [],
+      "excluded_data_categories": [],
+      "human_escalation_contact": "",
+      "retention_arrangement": ""
+    },
+    "access_requests": [],
+    "support": {
+      "status": "PROPOSED_NOT_AGREED",
+      "scope_reference": null,
+      "coverage_hours_timezone": null,
+      "acknowledgement_windows": null,
+      "manual_fallback": ""
+    }
+  }
+}

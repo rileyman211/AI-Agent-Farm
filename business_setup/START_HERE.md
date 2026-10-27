@@ -1,0 +1,60 @@
+# Price Marketing — open the current connected test
+
+Price Marketing is being prepared for business websites and AI workflow services. This workspace contains a working local enquiry-to-owner-review/sales/onboarding implementation and separate commercial/marketing preparation. Public launch, real AI behavior, buyer demand, payment and client acceptance remain separate unverified gates. The restaurant/catering niche and internal AI price estimates remain hypotheses.
+
+## Start the complete desktop test
+
+From the source checkout with an existing Python 3.10+ installation:
+
+```text
+python tools/build_price_marketing_desktop.py --destination review_artifacts/PriceMarketing-Connected-Desktop
+```
+
+Choose a new destination folder for each build; an existing folder is preserved. Extract the resulting ZIP into a normal writable folder on your computer and open `START_DESKTOP_TEST.cmd`. Follow the package README for its data directory and printed local links. Keep the console open during testing; Ctrl+C stops the owned local servers.
+
+This isolated package contains both service pages, durable website intake, the private owner workspace and the planning flow. It does not install/update/start the Windows farm, install a model, send messages, charge customers, publish a site or create hourly tasks. Native Windows acceptance remains unverified until this exact package is tested there.
+
+The old browser-only and static desktop ZIPs are historical previews. They do not include the newer connected sales/onboarding experience. A saved planning checkbox is not an enquiry receipt, payment or completed client stage.
+
+## Run directly from source
+
+Use the same explicit test database in two terminals:
+
+```text
+python tools/price_marketing_website.py --db data/price_marketing_desktop_test.sqlite3
+python tools/price_marketing_review.py --db data/price_marketing_desktop_test.sqlite3
+```
+
+Open the printed same-computer URLs. Keep the private owner session link private. Use fictional enquiries; check the saved receipt, original details/consent and owner disposition. Review sales preparation through opportunities, discovery, internal proposal, readiness and draft delivery projects. Restart with the same database to verify persistence.
+
+Model processing is explicit and separately configured. Intake and browser review run no model. The website scenario demonstration is prewritten and fictional. The unfinished support module is not connected or accepted.
+
+## Understand the packages
+
+- **Connected desktop ZIP:** executable local test workspace, with a shared durable test database kept outside served assets. See [desktop instructions](desktop/README.md).
+- **Website ZIP:** only the six public website assets, including both service pages. Static assets alone cannot capture enquiries; the page shows capture unavailable without its backend. This ZIP is not a production deployment.
+- **Launch kit:** internal preparation, operating guides and a static business-flow snapshot. Commercial assumptions, prospect research and templates are internal; keep this kit off public hosting.
+- **Standalone HTML previews:** linked static copies of the homepage, service pages and privacy page. They are presentation previews with no working backend or owner access.
+
+Build the static website/launch kit once, without rewriting historical preparation evidence:
+
+```text
+python tools/build_price_marketing_launch.py run_once --verify
+```
+
+New build checks and fictional demo output go under `review_artifacts`. The builder does not rerun historical public-link/scheduler observations or turn their recorded results into current acceptance.
+
+## Follow the actual operating handoffs
+
+- [Website and publication handoff](website/README.md): current local capture contract and exact remaining production requirements.
+- [Enquiry intake/model/review](client_operations/connected-enquiries.md): durable records, attribution, pause, recovery and manual fallback.
+- [Sales preparation](client_operations/connected-sales.md): owned next actions, discovery, internal proposals and unverified commercial/intake evidence.
+- [Onboarding/delivery preparation](client_operations/connected-onboarding.md): exact scope, responsibility, QA and training/support requirements; projects remain draft/blocked.
+- [Client operating templates](client_operations/README.md): original blank templates and explicitly synthetic demonstration.
+- [Positioning/offer hypothesis](commercial/positioning-and-offer.md), [service menu](commercial/service-menu.md), [cost assumptions](commercial/pricing-and-capacity.csv), and [unpublished marketing drafts](marketing/README.md).
+
+## What still needs actual evidence
+
+Select the intended website/domain and verify account access, production capture/storage/private review, privacy/retention, real destination receipts and applicable publication authorization. Verify the chosen model with permitted data before describing a demonstration as real AI. Validate the buyer/problem and approve actual service scope, price, capacity and terms. Agreement/payment/intake, customer-specific delivery, real QA, training and client acceptance are not established by local records or tests.
+
+The current checkpoint is `business_setup/ai_workflow_progress.json`. Hourly prompts for this chat remain disabled. Manual agent work does not authorize a scheduler or continuous agent loop. Native PC testing is currently blocked by the Desktop Commander usage limit; a paired device alone does not establish Windows acceptance.

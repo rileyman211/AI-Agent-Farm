@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "status": "RESEARCH_ONLY_NOT_CONTACTED",
+  "research_window_utc": {
+    "from": "2026-10-22T17:56:03.532321Z",
+    "through": "2026-10-22T17:56:45.945414Z"
+  },
+  "scope": "Refresh up to three existing draft-queue businesses using business-owned public webpages; retain only evidence-backed possibilities and do not pad the batch.",
+  "candidate_count": 1,
+  "qualified_lead_count": 0,
+  "external_actions": {
+    "outreach_sent": false,
+    "forms_submitted": false,
+    "drafts_created_in_external_apps": false,
+    "schedules_created": false,
+    "crm_records_created_or_advanced": false
+  },
+  "local_history_checks": {
+    "reviewed_files": [
+      "active_cash/PRICE_MARKETING_REVIEW_QUEUE_2026-10-08.json",
+      "active_cash/CURRENT_TARGETS.md",
+      "config/price_marketing_outreach.json",
+      "config/price_marketing_online_outreach.json",
+      "config/price_marketing_cash_acquisition.json",
+      "config/prospect_finder.json",
+      "docs/PRICE_MARKETING_CURRENT_MASTER_STANDARD.md"
+    ],
+    "historical_queue_observation": "The October 8 review queue contains seven DRAFT_READY business records and reports sent_observed=false. This is historical evidence, not current send/suppression clearance.",
+    "business_specific_banlist_result": "No explicit named-business banlist was found in the inspected configuration/docs. That does not establish absence of live CRM exclusions or later user decisions.",
+    "live_crm_available": false,
+    "current_prior_contact_clearance": "NOT_VERIFIED",
+    "gate": "Reconcile the existing draft record with current CRM, observed sends/replies, clients, declines, bounces, opt-outs and user exclusions before any new contact preparation. Do not create a duplicate initial sequence."
+  },
+  "candidates": [
+    {
+      "research_id": "PM-RESEARCH-20261022-KICKIN",
+      "business_name": "Kickin Caribbean",
+      "status": "RESEARCH_CANDIDATE_REVIEW_REQUIRED",
+      "checked_at_utc": "2026-10-22T17:56:45.945414Z",
+      "area": "Business-owned pages state Clearwater, St. Pete, Tampa and surrounding areas; homepage mentions a Largo Saturday location and catering page an Oldsmar address. Current operating schedule/location is not independently confirmed.",
+      "category": "Self-described mobile Caribbean cafe / food truck with catering",
+      "official_website": "https://kickincaribbean.com/",
+      "independence_status": "Local/mobile identity is supported by the business description; current ownership/control and chain status were not independently verified.",
+      "active_status": "Website is reachable and displays service/contact information; that alone does not prove present operations or the currency of its event/location notices.",
+      "existing_local_record": {
+        "source_file": "active_cash/PRICE_MARKETING_REVIEW_QUEUE_2026-10-08.json",
+        "historical_status": "DRAFT_READY",
+        "historical_send_observed": false,
+        "new_lead": false,
+        "current_contact_state": "UNKNOWN_REQUIRES_LIVE_RECONCILIATION"
+      },
+      "verified_strengths": [
+        "Business-owned pages explicitly offer catering and private/event service.",
+        "A separate Find Us page publishes a business email/phone and a contact form.",
+        "The website names its service area and provides catering/navigation pages."
+      ],
+      "observed_possible_opening": {
+        "observation": "The owned catering page says online ordering for delivery or catering is available, but the fetched static HTML anchor list contains no actual external ordering destination and the page contains no form. The separate Find Us page has a generic name/email/subject/message form. This is a source-code observation, not a tested browser conversion failure.",
+        "bounded_first_project": "Read-only Quick Marketing Audit of the catering-to-order/enquiry path: verify the rendered current route, identify up to three prioritized CTA/intake fixes, and document the intended next step before recommending any implementation.",
+        "possible_measurement": "After a real browser/client review, count the steps from the catering page to a valid order/quote destination and check whether agreed catering essentials are captured before the first human reply. No conversion, revenue, traffic or time-saving baseline is asserted.",
+        "baseline_value": null,
+        "source_urls": [
+          "https://kickincaribbean.com/https-www-ezcater-com-catering-pvt-kickin-caribbean-3/",
+          "https://kickincaribbean.com/find-us/"
+        ]
+      },
+      "suitable_offer_if_validated": {
+        "offer_id": "quick_marketing_audit_35",
+        "name": "Quick Marketing Audit",
+        "price_usd": 35,
+        "readiness": "CONFIGURED_LIVE_NOT_RECHECKED",
+        "fit_reason": "A bounded audit of an ambiguous ordering/CTA path is more defensible than selling design files or assuming a current promotional campaign exists.",
+        "gate": "Recheck current offer checkout, intake, capacity and fulfillment before a quote or buying link. Confirm the observed opening in the rendered customer journey first."
+      },
+      "public_professional_contact_paths": [
+        {
+          "type": "official_business_contact_form",
+          "destination": "https://kickincaribbean.com/find-us/",
+          "source_url": "https://kickincaribbean.com/find-us/",
+          "verified_scope": "Form markup and labels were present. Submission/notification behavior was not tested; no form was submitted."
+        },
+        {
+          "type": "published_business_email",
+          "destination": "kickincaribbean@yahoo.com",
+          "source_url": "https://kickincaribbean.com/find-us/",
+          "verified_scope": "Explicitly published by the business as a contact route. No email sent; existing cold-email postal-address gate remains unresolved."
+        }
+      ],
+      "second_pass": {
+        "completed_in_this_run": [
+          "Fetched the owned homepage, catering page, Find Us page and About Us page.",
+          "Checked available same-site navigation and the fetched anchor lists for another ordering route.",
+          "Confirmed a separate contact form exists, so a missing form on the catering page is not described as no contact method.",
+          "Read the existing historical draft record and did not create a duplicate lead/sequence."
+        ],
+        "not_verified": [
+          "Rendered JavaScript/embedded ordering behavior and mobile experience.",
+          "Current operating status, location/schedule and business control.",
+          "Current Google/review/social quality or another newer official website.",
+          "Current CRM/suppression/prior-contact state, later user exclusions and actual buyer demand."
+        ],
+        "verdict": "RESEARCH_CANDIDATE_REVIEW_REQUIRED; not a Strong Lead and not cleared for outreach."
+      },
+      "next_action": "Check current CRM and user exclusions first. If still eligible, inspect the rendered ordering/enquiry journey and confirm whether the business wants a bounded audit. Retain this as a refresh of its existing draft record."
+    }
+  ],
+  "screened_out": [
+    {
+      "business_name": "John B's Barbecue",
+      "status": "SCREENED_OUT_NO_CURRENT_VERIFIED_OPENING",
+      "checked_at_utc": "2026-10-22T17:56:03.667179Z",
+      "source_urls": [
+        "https://johnbsbarbecue.com/",
+        "https://johnbsbarbecue.com/contact"
+      ],
+      "reason": "Fresh owned pages present a substantial menu, current-looking specials, direct call/email CTAs and a catering request form collecting event type/date/guest count. These source observations undermine reuse of a generic old catering-promo pitch. No meaningful unmet need was verified; do not treat an existing catering offer alone as a marketing deficiency.",
+      "contact_action": "NONE; no new candidate or outreach sequence."
+    },
+    {
+      "business_name": "Wrigley's Pizza",
+      "status": "SCREENED_OUT_NO_CURRENT_VERIFIED_OPENING",
+      "checked_at_utc": "2026-10-22T17:56:03.793957Z",
+      "source_urls": [
+        "https://wrigleyspizza.com/catering/"
+      ],
+      "reason": "The owned page has pickup ordering links, catering/contact form, professional contact details and a Bayshore Marketing Group site credit. A catering offer by itself is insufficient evidence for a new promo project, and no clear sellable gap was verified. Do not infer an absent marketing system from the generic text area alone.",
+      "contact_action": "NONE; no new candidate or outreach sequence."
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://kickincaribbean.com/",
+      "checked_at_utc": "2026-10-22T17:56:03.532321Z",
+      "http_status": 200,
+      "response_sha256": "d9dc0e756785860c831e4b4a125c32f2c8744a413ccb6614e72d2c67b53d1cd1",
+      "bounded_excerpt": "We are a mobile Caribbean cafe (better known as a food truck) / We are all over Clearwater, St. Pete, Tampa and surrounding areas."
+    },
+    {
+      "url": "https://kickincaribbean.com/https-www-ezcater-com-catering-pvt-kickin-caribbean-3/",
+      "checked_at_utc": "2026-10-22T17:56:45.942847Z",
+      "http_status": 200,
+      "response_sha256": "fe4f19ac1349620eaa96035afe3e5bc6e63cac543e704b1340fed8c9cace257c",
+      "bounded_excerpt": "You can Order online for delivery or catering.. or call us: 727-953-0357. Visit Kickin' Caribbean in Oldsmar on 3665 State Road 580",
+      "static_html_observation": "0 form elements; fetched anchors link to site navigation/social/theme references, with no actual external order destination observed. No JavaScript/browser test was run."
+    },
+    {
+      "url": "https://kickincaribbean.com/find-us/",
+      "checked_at_utc": "2026-10-22T17:56:45.944679Z",
+      "http_status": 200,
+      "response_sha256": "4d1e7074b6b4291d06de8af096044b1ad4a70c3e5ea0c60525357c3a3ba87330",
+      "bounded_excerpt": "We can always be reached at 727-953-0357 or kickincaribbean@yahoo.com / Contact Us: Your Name (required), Your Email (required), Subject, Your Message",
+      "static_html_observation": "1 form element; submission behavior not tested."
+    },
+    {
+      "url": "https://kickincaribbean.com/about-us/",
+      "checked_at_utc": "2026-10-22T17:56:45.945414Z",
+      "http_status": 200,
+      "response_sha256": "4bbb461999422ce11534272c64c9eb0cf7370273996b07ce4ae1dbc65e458218",
+      "bounded_excerpt": "The truck can even be brought to you for parties, private functions, employee appreciation days, picnics and much more. Online ordering and delivery is available along with catering."
+    },
+    {
+      "url": "https://johnbsbarbecue.com/",
+      "checked_at_utc": "2026-10-22T17:56:03.559377Z",
+      "http_status": 200,
+      "response_sha256": "8c96462850e77736a1bee0091319776d1881aba588baa27deb3165dd163a702e",
+      "bounded_excerpt": "Menu, hours, and rotating specials are always posted here first / Request a quote on our catering page or call."
+    },
+    {
+      "url": "https://johnbsbarbecue.com/contact",
+      "checked_at_utc": "2026-10-22T17:56:03.667179Z",
+      "http_status": 200,
+      "response_sha256": "da6fd988d0b38b822c14387a1eba647d92f3d5bd3792096808963c79a1acf40c",
+      "bounded_excerpt": "Request Catering / Your name / Your phone / Email (optional) / Type of event / Event date / Approximate number of guests / Any details or special requests"
+    },
+    {
+      "url": "https://wrigleyspizza.com/catering/",
+      "checked_at_utc": "2026-10-22T17:56:03.793957Z",
+      "http_status": 200,
+      "response_sha256": "b9eebb43a54ec4fe36018c54b407a4c4f6c878de9159f99411c0e4ac5400e289",
+      "bounded_excerpt": "CONTACT US FOR CATERING / Contact us with any questions and details about your event so that we can get started on a quote for you. / Site powered by Bayshore Marketing Group."
+    }
+  ]
+}

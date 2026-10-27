@@ -1,0 +1,12 @@
+{
+  "scope": "local website browser checks, no live form submission or payment",
+  "checks": {
+    "three_demo_scenarios": "passed",
+    "enquiry_validation_and_copy": "passed; email draft only, no submission",
+    "canonical_checkout_links": "passed; links only, no payment",
+    "form_storage": "none",
+    "mobile_overflow": "none",
+    "privacy_page": "passed"
+  },
+  "page_errors": []
+}

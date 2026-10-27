@@ -1,0 +1,180 @@
+{
+  "verified_at_utc": "2026-10-27T06:54:10.715814+00:00",
+  "workflow": "desktop_consolidation",
+  "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+  "source_parent_commit": "33711809853aa69113ddb8dafdc2c7ca7224a40f",
+  "business_change": [
+    "Replaced stale static-only desktop package with isolated connected website, durable enquiry/private owner review, sales and onboarding test workspace.",
+    "Preserved reviewed original preparation and stage-map/build source dependencies; unrelated user runtime/frontend changes and unfinished support draft excluded.",
+    "Fixed six-asset public ZIP, linked standalone service previews, current opening guides and disabled old farm navigation.",
+    "Bounded allowlists and alias/hardlink checks exclude arbitrary records, credentials, databases and source-overwriting outputs. Historical test/scheduler reports remain unchanged.",
+    "Packaged New York timezone and inert engine package initialization avoid Windows dependency installation and unrelated installed-package collisions."
+  ],
+  "verification": {
+    "python_tests": 63,
+    "groups": [
+      {
+        "command": "python tools/build_price_marketing_launch.py run_once --verify --output-dir review_artifacts/current-launch-build",
+        "python_passed": 42,
+        "node_ui_passed": 4
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_desktop.py; python -m unittest discover -s tests -p test_price_marketing_desktop_bundle.py",
+        "passed": 14
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py",
+        "passed": 7
+      }
+    ],
+    "browser": {
+      "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+      "checks": {
+        "extracted_package_home_and_acceptance_guide_are_current": true,
+        "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+        "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+        "packaged_ai_scope_page_and_service_selected_cta_work": true,
+        "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+        "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+        "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+      },
+      "javascript_errors": [],
+      "unexpected_requests": [],
+      "real_model_calls": 0,
+      "customer_messages_sent": 0,
+      "payments_or_publication": 0,
+      "native_windows_acceptance": false,
+      "owned_processes_stopped": true
+    },
+    "browser_checks": 7,
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-connected-desktop/package-home.png",
+      "review_artifacts/price-marketing-connected-desktop/owner-mobile.png"
+    ],
+    "coverage": [
+      "Clean extracted -I process dependency closure",
+      "Website/AI service links and enquiry receipt/private review",
+      "Duplicate replay and restart persistence with new private session",
+      "Port collision cleanup leaves unrelated listeners untouched",
+      "Manifest integrity, source/output alias and data exclusions",
+      "Timezone fallback without native IANA data or pip",
+      "Installed unrelated engine-package collision isolation"
+    ],
+    "native_windows_acceptance": false,
+    "diff_check": "Exact staged paths/hashes reviewed; diff check ignores intentional Markdown hard-break trailing spaces to preserve original authored preparation bytes."
+  },
+  "agents": {
+    "desktop_package": "Implemented bundle and extracted acceptance tests.",
+    "package_audit": "Read-only source/inclusion review; identified output/source alias defects that were corrected and tested.",
+    "verify_desktop": "Completed import isolation and final 21 desktop/extracted tests plus7 browser checks."
+  },
+  "archive": {
+    "folder": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-Connected-Desktop-v3",
+    "archive": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-Connected-Desktop-v3.zip",
+    "package_id": "price-marketing-connected-46d7abaac2f8a2b1",
+    "files": 40,
+    "archive_sha256": "8785f149b2cf12a0929a6c777e41807cda935d81711148ddc9ba3b5b10159bfd",
+    "scheduled": false,
+    "mode": "CONNECTED_LOCAL_DESKTOP_PREVIEW",
+    "native_windows_acceptance": "NOT_VERIFIED"
+  },
+  "delivery": {
+    "provider": "Google Drive",
+    "id": "19kFyVH9Z-_3Nv2fLBhkO2FXEb1zNZS0B",
+    "url": "https://drive.google.com/file/d/19kFyVH9Z-_3Nv2fLBhkO2FXEb1zNZS0B/view?usp=drivesdk",
+    "reader_access_verified": true,
+    "size_bytes": 176948
+  },
+  "source_sha256": {
+    "business_setup/START_HERE.md": "52e3f600a6c29c3e0b6020e9b51d041e47a8f0955af00aa9a64a0ac9eb4ab476",
+    "business_setup/client_operations/README.md": "2d3c3026c8036a056c9be294eff364e1a98e4699b690ede0dfc444a4473422c7",
+    "business_setup/client_operations/acceptance-checklist.md": "eec96256e4eb76bc65f8f0ab6d62dfb0c7c9a520521d0720b6ac314c1f71405c",
+    "business_setup/client_operations/client-intake.json": "25cf230c33299d6022a051f5afeeeefa24aeb21850b720183db0c1c8c0cea485",
+    "business_setup/client_operations/connected-enquiries.md": "905ac158028075ac3ecf332dc6950e1487a1b4a5b777cba25741258de9ed9fc0",
+    "business_setup/client_operations/connected-onboarding.md": "1beb902d6e0c0f95f010c9bd1466172fcbc03f0ae8f6c5f3d056ab4b9a874c36",
+    "business_setup/client_operations/connected-sales.md": "fadb0ec8d6a132c32b6a62a958a8d637238c8b5cd6e2c9941183f8940d4501b4",
+    "business_setup/client_operations/crm-template.csv": "06645e1f274b837093437d33a881a52fb342fc0abeaba56effcd7149707a23e4",
+    "business_setup/client_operations/demo-output.json": "fcb61c0d099ee0f7e787f20b2a8d2d8aae2e655eaff4ae8defc22e6b9825e100",
+    "business_setup/client_operations/demo.py": "0dcd76012af4a7a8ce01727e35d1a5583cc94dce02ad05506c043c1b3c1a769a",
+    "business_setup/client_operations/expected-output.json": "fcb61c0d099ee0f7e787f20b2a8d2d8aae2e655eaff4ae8defc22e6b9825e100",
+    "business_setup/client_operations/kickoff-template.md": "d1f4c266b8eeb73eaefb91b2f6e78c613e1f17d4551b4b54ec78f624947c9445",
+    "business_setup/client_operations/monthly-review-template.md": "d1d46891147310335c46a80775d7a8915f52040917facd39b5ead136c9af5b22",
+    "business_setup/client_operations/renewal-offboarding.md": "cba6a53902717389250b3726d6187897e4030d89ccff83d5a75c95ff5e171eb0",
+    "business_setup/client_operations/sample-input.json": "51ce5a0945485fa048ffca1913aaeabf5d6cd3163cb1a4d30cdf3a12e726323e",
+    "business_setup/client_operations/support-runbook.md": "b5cdacd04bb806c4b0cadbe706583b4c5a6b8930f94b5532dd3dccda4645ed76",
+    "business_setup/commercial/discovery-script.md": "d7d0dda8301f136be681daa26aa7cbd2f0924d8d7cf75b6f29ea01301aa4dc9c",
+    "business_setup/commercial/positioning-and-offer.md": "0498a2f7deb8cca378921e17d6e9ab70f10cec75a5a6ea20713f10ce6d966e44",
+    "business_setup/commercial/pricing-and-capacity.csv": "7df0973e8df106dbe936a0dc172d5dca5a4e044b494b909e672b15821a6145ab",
+    "business_setup/commercial/proposal-template.md": "dc71a7f2f086f9d0164dc3be03d7a4430d52e925a0840b91b6e8928fdcc96985",
+    "business_setup/commercial/scope/terms-review.md": "f82d2804956c6305c552e40c9e4ecbf63ac309027c764ad21dc6f2cee7345fdf",
+    "business_setup/commercial/service-menu.md": "61c6b8f9a19e55aea61531faad626c1c3742f8b40d20ffd853298fe5a32cbd6e",
+    "business_setup/commercial/website-copy.md": "36503d824ba2e7fa32db017356a91355b95537a07cd63171f5c3827c4e0dc192",
+    "business_setup/desktop/README.md": "a0eb9e69d259a578bc877d522b0681f3cdc46680222ba6f4bc59c4aa6ece6e4b",
+    "business_setup/desktop/START_DESKTOP_TEST.cmd": "e38bf5cf2a837f46a8e1bffac0d88178d83697d4bae3fa2d83df28560dc11596",
+    "business_setup/desktop/connected_preview.py": "c7c2d52cee51e56712447b127b2696756a502a0a5e0a7e79195bb581cf706f14",
+    "business_setup/desktop/desktop_preview.py": "caadd7ee04dd0f6e3bfde91fc650ba4eaad87e6a314b289c0282609cb9f4a49c",
+    "business_setup/desktop/timezone/America/New_York": "e9ed07d7bee0c76a9d442d091ef1f01668fee7c4f26014c0a868b19fe6c18a95",
+    "business_setup/desktop/timezone/README.txt": "c66420f511daf931c96f3fdd5007161246c63854243510ae44bfb50d21a7834e",
+    "business_setup/execution.json": "94a9ddd3b1c292f031b72c74e30749f6adfcb9963b3c5440b95d151f6b730c5c",
+    "business_setup/marketing/README.md": "f47189b7e7e882b253276738e6b1426d1900837291c356c705fde37b8e2324df",
+    "business_setup/marketing/content-calendar.csv": "0cdee0122fa87a46bdaa0966a48ad1100192fae90c26e97d89755cd1487280c8",
+    "business_setup/marketing/demo-script.md": "2b82f213a91f21003467749cd3c983b3f21b487e8853492014e9925ed6b9d4b9",
+    "business_setup/marketing/first-sale-playbook.md": "6e0e250a521a551104a818e68a5b4f33442c5d692a397f3ab3a6ca96df5ef4db",
+    "business_setup/marketing/launch-announcement.md": "c6a2efb0b1ba88571f1fc5c65bd85526a98d340c0fea0f1b31b8fb9058bf3ccc",
+    "business_setup/marketing/lead-research-template.csv": "0dd602b0be3f0ef0cde388b45c576d3ac3c839955ad540176065c51256d975fa",
+    "business_setup/marketing/measurement-scorecard.csv": "feef4ee4a53ad0ca6566120ac96da6fb26630a0113b8a218bfdf73049cc5cb5d",
+    "business_setup/marketing/outreach-templates.md": "739ec886dd8c889d07b87de28f5e79657b0de07259c4cad2d8786bfa862fe587",
+    "business_setup/marketing/prospect-research.json": "6fbb41a3c66a4d07e0c73b6b96913713716b94e42e6b1b822268a6e111ed3f03",
+    "business_setup/marketing/prospect-research.md": "1a74470d42808b5ed63c1910bd21055b73fb3f6590b05f3ff93c6b62b00536be",
+    "business_setup/verification/automation-mode.json": "5b52b5bc6018018246749ffaffa196237912f7367a86d8a34a10e079cdfc8042",
+    "business_setup/verification/flow-browser-checks.json": "161fbbd20094d4262e2ac8e9f64b22d6fd3613cce4e0eb91cd358109daadd7e4",
+    "business_setup/verification/public-link-checks.json": "69013641f5d2b97bd16c7f0c2605f68689326637ec630aa1375aa1b61032ead2",
+    "business_setup/verification/setup-validation.json": "2b58981d7e8a0a60775b90bb987e95bd019b51b8ce93813a3541d7ab0dd98d85",
+    "business_setup/verification/website-browser-checks.json": "1b2270454bd86acc9902aca91f2583d7352de44a39df2643abd5ddde7911b572",
+    "business_setup/website/README.md": "27f94888a17cd043b59b8b7a78fed01c2f3d4dd9edfa8e5f23c01519bb149f47",
+    "business_setup/website/ai-workflows.html": "0ca86ea9f9b15ea67464bcf5a151b89e6d984855759f73bd49b9d39b652ea2a0",
+    "business_setup/website/app.js": "c6b4a8973fb609046c763401fc516487dd0896fa9a7bac33f67f36e712366e8f",
+    "business_setup/website/index.html": "3423892031abb9586d174e013ec6b09850a3ae77b1971e2bf6be5133725dbc24",
+    "business_setup/website/privacy.html": "bdf7e3ec3c1cea40474ef32e22d2832a103aaf94b10c46d7a35c93a272e7e363",
+    "business_setup/website/styles.css": "2f6676f66417a76e49241bfad92d4008529e468eaa4ccf16aede893a391be5ef",
+    "business_setup/website/websites.html": "dcacfc5a4d1b555bfb2b2b4ad28ae600f52a2ca3da49cf48bd982921c48ae4cb",
+    "docs/PRICE_MARKETING_BUSINESS_PLAN.md": "7a4f49f4e7c1c127d338721712c9402c110cfa0926d7bad99ed1faa72515b854",
+    "engine/price_marketing_execution.py": "526255f4ecef854e1b0354e6b81e4d1c9dc80744166c1f935f9c42391fe08edf",
+    "engine/price_marketing_plan.py": "c349920bdb0f87748d4fecf90564d3887f966aaf792af323e9ab2a811db59ed4",
+    "frontend/price-marketing-plan.css": "4f86f827b3181d8671551e04ba275925cae04b842bc83df273e7403f3faf3fba",
+    "frontend/price-marketing-plan.js": "bf9c6014844c89d6f3681908a4ae4bb75e6ee01d0cc9e5c3817c0cb29a465b08",
+    "tests/price_marketing_connected_desktop_browser.py": "ea94c1ec40099a072b48edd0e0378c217b1700c468fb09845d9063f5ddc0a6ce",
+    "tests/price_marketing_plan_ui.test.js": "dc083914eef8be55ed437da7ade5d513b2bb42dd483947c7699351ccbf9e6083",
+    "tests/test_price_marketing_connected_desktop.py": "98825051de63d5f1006bf5742686db5266bcaf9a0742de934bcef03d26db6007",
+    "tests/test_price_marketing_demo.py": "6c30dff733a1db29399e79071c9b597e11629471e70491ac08f4355e42952267",
+    "tests/test_price_marketing_desktop.py": "4bee6890194aaca159a3eeffcdf0358cb810b73094efe03431bcb546d209e041",
+    "tests/test_price_marketing_desktop_bundle.py": "deb55d951860cb1ad14a2dd78dcbd3738b193d382140b259653cfa475c197ead",
+    "tests/test_price_marketing_execution.py": "a3c5a30b17a39f4e88c21563773650fb8879c0262a23046a67a74162dd33ee25",
+    "tests/test_price_marketing_launch.py": "9937d73749bbcb66edc45729b3f4b1fa2a18b81aca41d654b455222eca63365f",
+    "tests/test_price_marketing_plan.py": "e98904362214a5a31b323877baa75965e0ab97da0f2a1acf846224772487c491",
+    "tools/build_price_marketing_desktop.py": "1a385a1a417514421f0c4044207062f6805629349feb5100a2b3343be37ca3f6",
+    "tools/build_price_marketing_launch.py": "988a6e734cfa240fdb2dff70f322c5478a8fa408fddb4297b59c6110d420b8cb",
+    "tools/build_price_marketing_plan.py": "8ddd33e88c62dca6397c4ef93477214541b841d75e69b12e0933151f04e2e86a"
+  },
+  "boundaries": {
+    "native_windows_acceptance": false,
+    "real_model_calls": 0,
+    "customer_outreach": 0,
+    "payments_or_terms_accepted": 0,
+    "public_deployment": false,
+    "client_acceptance_or_measured_results": false,
+    "new_schedules_or_agent_loops": 0,
+    "hourly_task_verified_disabled": true
+  },
+  "remaining_blockers": [
+    "Native Windows acceptance: last direct Desktop Commander check reported monthly tool usage exhausted; no retry/reconnect or Windows execution claimed.",
+    "Actual model/provider quality and permitted data validation remain unverified.",
+    "Selected public site/domain and environment-specific production intake/private review, verified destination access and applicable publication authorization.",
+    "Actual buyer, approved scope/price, agreement/payment/intake, client system permissions, delivery and client acceptance."
+  ],
+  "next_independent_workflow": {
+    "id": "client_website_starter",
+    "status": "READY_INDEPENDENT",
+    "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically."
+  }
+}
