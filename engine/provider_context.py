@@ -130,6 +130,11 @@ def workflow_output_contract(workflow, agent_id):
               'preserving other correct files. Presence alone is not QA, approval or delivery.')
 
 
+def mission_prompt_context(title, brief):
+    """Exact already-normalized customer text shared by preflight and execution."""
+    return f'\n\nMISSION TITLE: {title}\nMISSION BRIEF: {brief}'
+
+
 def workflow_context_floors(workflow, prepared_policies, agent_prompts):
     """Yield mandatory role/stage/policy text, never a complete request estimate.
 

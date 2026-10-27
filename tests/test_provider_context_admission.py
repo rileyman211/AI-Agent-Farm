@@ -130,10 +130,11 @@ class ProviderContextAdmissionTests(unittest.TestCase):
     def test_oversized_real_engine_request_has_no_provider_usage_or_effects_after_restart(self):
         fixture = self.fixture()
         fixture.engine.provider = OllamaProvider()
-        # A fitting floor at creation does not authorize a larger dynamic brief,
-        # nor survive a later reduction in the configured allocation.
+        # Fitting known customer/stage context at creation does not survive
+        # a later reduction in the configured allocation. Full requests still
+        # require admission at execution, including after restart.
         with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192'}):
-            mission = fixture.engine.create_mission('Oversized context fixture', 'x' * 8000, run_mode='manual')
+            mission = fixture.engine.create_mission('Oversized context fixture', 'x' * 4000, run_mode='manual')
         with patch('engine.providers.urlopen') as request:
             outcome = fixture.engine.step(mission['id'])
             request.assert_not_called()

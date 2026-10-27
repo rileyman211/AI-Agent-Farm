@@ -47,7 +47,7 @@ before approval/shipping require fresh QA, as do new, changed or deleted source
 files and legacy receipts lacking source proof. Complete delivery plus an explicit
 inspection claim is still only a prerequisite: source truth, model comprehension,
 provider retention, customer usefulness and owner approval require independent
-acceptance. This guard does not resolve the 21 policy-heavy context floors or
+acceptance. This guard does not resolve the policy-heavy context floors or
 activate the offline multipart candidates.
 
 ## Context admission and the remaining operating gate
@@ -60,15 +60,22 @@ needed to fit those declared bounds and is explicitly recorded. Input is never
 truncated and context is never automatically enlarged. Explicit incomplete,
 non-stop and empty completions remain rejected with observed usage retained.
 
-The default conservative input allowance is therefore 6912 bytes. All five
-empty core-role prompts fit, but the twenty-one policy-bearing stage prompts
-are approximately 10,787–49,751 bytes even without ordinary workspace context.
-Those stages intentionally refuse the current default allocation. This is an
+The default conservative input allowance is therefore 6912 bytes. The current
+saved necessary-floor assessment records 26 blocked stages (2026-10-26),
+superseding the older 21-stage assessment. Ordinary mission/workspace context
+can make additional requests exceed this allowance. Blocked stages intentionally
+refuse the current default allocation. This is an
 operating gate, not a claim that a real tokenizer could not fit them.
 
 Direct Ollama mission creation now shares the revenue readiness check's required
 role/stage/policy context floor. Every stage is checked, including later QA with
 all pinned policies, before mission state, workspace files or model activity.
+Mission creation additionally includes the complete normalized customer title
+and brief, using the same text block as execution. A brief that fits alone can
+still refuse when combined with a later stage's mandatory context. Refusals
+export sizes and stage/workflow identifiers, not private customer text; they do
+not truncate the brief or increase any allocation. Workflow-level readiness has
+no particular customer brief and retains its necessary workflow-only scope.
 A refused queued launch records a failed job without a mission ID and does not
 relaunch that job after restart. Fitting this floor is only a necessary condition:
 dynamic briefs, workspace content, tool results and exact selected-model metadata
