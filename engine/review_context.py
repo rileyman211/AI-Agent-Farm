@@ -27,8 +27,9 @@ class ReviewContext:
         self.stage = stage
         self.require_source_review = stage.get('require_source_review', False)
         self.mission = mission
-        if self.require_source_review and (not isinstance(mission, dict) or mission.get('id') != mission_id):
-            raise RuntimeError('source review requires the current host mission context')
+        if (self.require_source_review or mission is not None) and (
+                not isinstance(mission, dict) or mission.get('id') != mission_id):
+            raise RuntimeError('review requires the current host mission context')
         self.prefix = {'research_qa': 'intelligence/', 'scope_qa': 'plans/'}.get(stage['id'], 'output/')
         self.required_text = set(stage.get('required_text_outputs', []))
         self.require_provenance = stage.get('require_output_provenance', False)
@@ -87,8 +88,11 @@ class ReviewContext:
                         'max_chars_each': REVIEW_FILE_CHARS, 'max_text_chars': REVIEW_TOTAL_CHARS}
         if self.require_source_review:
             self.receipt.update(require_source_review=True,
-                                required_source_paths=sorted(self.required_sources),
-                                mission_context_sha256=self._mission_context_sha())
+                                required_source_paths=sorted(self.required_sources))
+        if self.mission is not None:
+            # Every semantic QA request depends on its customer brief, even
+            # workflows that do not require full source-file review.
+            self.receipt['mission_context_sha256'] = self._mission_context_sha()
         self.last_prompt = None
         self._policy_block = ''
 
@@ -173,6 +177,10 @@ class ReviewContext:
                        for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
                 return False
             review = cls(workspace, mission['id'], stage, mission=mission)
+            # Legacy receipts without this binding cannot establish that the
+            # current customer requirements were reviewed. Rerun QA instead.
+            if receipt.get('mission_context_sha256') != review._mission_context_sha():
+                return False
             if (receipt.get('required_text_outputs', []) != sorted(review.required_text)
                     or receipt.get('require_output_provenance', False) is not review.require_provenance):
                 return False
@@ -220,10 +228,10 @@ class ReviewContext:
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
+        if self.mission is not None and self.receipt.get('mission_context_sha256') != self._mission_context_sha():
+            failures.append('mission brief or source inventory changed since context delivery')
         if self.require_source_review:
             required.update(self.required_sources | self._source_paths(list(current.values())))
-            if self.receipt.get('mission_context_sha256') != self._mission_context_sha():
-                failures.append('mission brief or source inventory changed since context delivery')
         verified = []
         binaries = []
         for path in sorted(claims | required):

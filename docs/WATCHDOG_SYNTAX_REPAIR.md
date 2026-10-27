@@ -11,7 +11,8 @@ Repaired reviews carry a host-owned `json_repair_context_version: 1` receipt
 marker. A saved QA attempt with recorded JSON repairs and no valid marker must
 return to QA before approval or shipping, including after restart. Updating the
 source cannot retroactively certify an older compact repair. Ordinary reviews
-without JSON repairs retain their existing proof contract.
+without JSON repairs do not require the syntax-repair marker; all saved QA
+attempts must also meet the mission-binding requirement below.
 
 This fixes an evidence gap: a compact envelope-only repair could previously
 produce a valid PASS while the host retained the earlier request's inspection
@@ -24,6 +25,20 @@ Already truncated or omitted source
 text remains incomplete. Source drift still invalidates review and approval.
 Host inclusion proves neither provider retention nor semantic model quality.
 
-The 21 policy-heavy stages still exceed the unchanged conservative defaults.
+Policy-heavy stage eligibility remains a separate gate under unchanged defaults.
 This repair does not enable multipart QA, an installed/native runtime, an
 approved customer package, publication or a sale.
+
+Every host-created WATCHDOG review now binds the mission title, brief, workflow,
+revision count and input/ingestion inventory through the existing context digest,
+including workflows without full source-review requirements. A changed customer
+requirement invalidates the saved proof before approval or shipping, even when
+the physical deliverable bytes have not changed. Changes during generation cause
+REVISE. Unchanged persisted proof remains valid; fresh QA can establish proof
+for revised requirements. Legacy receipts without the mission digest require
+fresh QA instead of being upgraded or approved automatically. Preview helpers
+without a mission cannot establish a current approval/shipping proof.
+
+This binding establishes which mission facts were supplied, not semantic
+correctness, provider retention or a useful real-model mission. No model/context
+settings or approval boundaries are relaxed.
