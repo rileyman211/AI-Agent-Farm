@@ -1,5 +1,24 @@
 # Policy delivery, local context budgets and terminal acceptance
 
+## Source review in the existing verified production pack
+
+The `verified_production` pack now selects the evidence-reviewed workflow of the
+same ID. ORACLE writes `intelligence/intake.md`; VECTOR writes
+`plans/production_plan.md`; FORGE preserves every requested output filename.
+WATCHDOG must inspect complete physical input, intake, plan and output text.
+Output-only claims, omitted source inspections and missing/truncated source text
+cannot establish PASS or reach owner approval. Complete current source review
+retains the existing host receipt, restart checks and human approval boundary.
+The generic `core_handoff` workflow retains its existing contract.
+
+The simulation provider names complete source text only when the host supplies
+the required-source-review context. This exercises the host gate; it is not real
+model comprehension or usefulness evidence. Context limits are unchanged. Large
+or binary inputs can require decomposition or further review; this workflow
+does not bypass a missing text source or prove API/Ollama eligibility. Installed
+workflow/pack adoption remains a separate, explicit reconciliation gate; no live
+jobs or local installation are changed by this source repair.
+
 ## Implemented host behavior
 
 Referenced project policies are selected from an explicit fourteen-file host
