@@ -77,6 +77,16 @@ line plus its scope cannot fit, or request/packet bounds are exceeded, export
 refuses before writes. Compact deterministic manifest JSON avoids repeating
 scope labels while retaining every fact within the existing readback bound.
 
+Collected findings retain the shared source-derived scope index and its digest,
+with scope references on each proposal. The collector also retains exact host
+hashes for the source, fragment, prompt, output and imported response. These
+fields come from current compiled requests and observed response bytes; model
+responses cannot supply or override them. Saved collections therefore preserve
+the service context delivered in a partial request, including when the service
+ID was outside its raw slice. Context provenance does not verify the proposal's
+claims or observed model execution. All-NO_FINDINGS coverage still requires
+final semantic review and creates no runtime QA receipt or approval.
+
 Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
 is not exact tokenization. Defaults remain `OLLAMA_NUM_CTX=8192` and requested
 `OLLAMA_NUM_PREDICT=4096`. The minimum output reserve defaults to 1024, with 256
