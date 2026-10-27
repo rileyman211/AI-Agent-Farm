@@ -90,7 +90,7 @@ class ServiceOfferQARequestTests(unittest.TestCase):
         manifest = json.loads(original)
         manifest['runtime_qa_eligible'] = True
         manifest_path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, 'bytes differ'):
+        with self.assertRaisesRegex(ValueError, 'bytes differ|inventory'):
             verify_requests(self.target, root=self.root)
         manifest_path.write_bytes(original)
         request = next((self.target / 'requests').glob('*.txt'))
@@ -123,7 +123,7 @@ class ServiceOfferQARequestTests(unittest.TestCase):
             verify_requests(self.target, root=self.root)
         workflow_path.write_bytes(workflow_bytes)
         with patch.dict(AGENT_PROMPTS, watchdog=AGENT_PROMPTS['watchdog'] + ' Changed role.'):
-            with self.assertRaisesRegex(ValueError, 'bytes differ'):
+            with self.assertRaisesRegex(ValueError, 'bytes differ|inventory'):
                 verify_requests(self.target, root=self.root)
         output_path = self.root / PACKET / EXPECTED[-1]
         output_path.write_bytes(output_path.read_bytes() + b'\nReviewed local-only clarification.\n')
@@ -131,7 +131,7 @@ class ServiceOfferQARequestTests(unittest.TestCase):
         metadata = json.loads(metadata_path.read_text())
         metadata['source_files_sha256'][EXPECTED[-1]] = sha(output_path.read_bytes())
         metadata_path.write_text(json.dumps(metadata))
-        with self.assertRaisesRegex(ValueError, 'bytes differ'):
+        with self.assertRaisesRegex(ValueError, 'bytes differ|inventory'):
             verify_requests(self.target, root=self.root)
 
     def test_oversized_output_or_excessive_part_count_refuses_before_writing(self):

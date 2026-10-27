@@ -16,6 +16,7 @@ from engine.policy_context import PolicyContext, PolicyContextError
 from engine.provider_context import admit_ollama_prompt, ProviderContextError
 from engine.runner import AGENT_PROMPTS
 from tools.build_service_offer_review import ROOT, EXPECTED, encoded, read, sha, sources
+from tools.service_offer_policy_scope import json_policy_scopes, fragment_scopes
 
 
 MANIFEST = 'QA_REQUEST_MANIFEST.json'
@@ -78,51 +79,84 @@ def compile_requests(*, root=ROOT):
     if prepared is None:
         raise ValueError('this request protocol requires pinned workflow policies')
     stage = next(row for row in workflow['stages'] if row['id'] == 'qa')
+    documents = []
+    for policy in prepared.manifest['files']:
+        data = prepared.content[policy['source_path']]
+        parts = split_policy(data, policy['source_path'])
+        scopes = json_policy_scopes(data) if policy['source_path'].endswith('.json') else []
+        documents.append((policy, data, parts, scopes))
     binding = {
         'version': 1, 'workflow_id': workflow['id'], 'stage_id': stage['id'],
         'policy_manifest': prepared.manifest, 'offer_manifest': offer_manifest,
         'watchdog_prompt_sha256': sha(AGENT_PROMPTS['watchdog'].encode()),
         'policy_part_bytes': POLICY_PART_BYTES,
         'policy_fragmentation': 'json_complete_lines_v1_other_utf8_v1',
+        'policy_scope_protocol': 'overlapping_json_containers_v1',
+        'policy_scope_index': {policy['source_path']: {r['pointer']: r for r in scopes}
+                               for policy, _, _, scopes in documents},
         'budget': admit_ollama_prompt('', 'UNEXECUTED_QA_REQUEST', env={}),
     }
     binding_sha = sha(encoded(binding))
-    payloads, rows, fragments = {}, [], []
-    for policy in prepared.manifest['files']:
-        data = prepared.content[policy['source_path']]
-        for start, end, fragment in split_policy(data, policy['source_path']):
-            fragments.append({
-                'source_path': policy['source_path'], 'source_sha256': policy['sha256'],
-                'start_byte': start, 'end_byte': end, 'sha256': sha(fragment),
-                'text': fragment.decode('utf-8'),
-            })
-    if len(fragments) * len(EXPECTED) > MAX_REQUESTS:
+    payloads, rows = {}, []
+    if sum(len(parts) for _, _, parts, _ in documents) * len(EXPECTED) > MAX_REQUESTS:
         raise ValueError('complete policy/output coverage exceeds bounded request count')
     for output in EXPECTED:
-        for fragment in fragments:
-            path = f'requests/{len(rows) + 1:04d}.txt'
-            descriptor = {key: value for key, value in fragment.items() if key != 'text'}
-            descriptor.update(output_path=output, output_sha256=sha(drafts[output]),
-                              output_bytes=len(drafts[output]))
-            prompt = (
-                AGENT_PROMPTS['watchdog'] + '\n\n' + stage['instructions'] +
-                '\n\nOFFLINE REQUEST CANDIDATE: NOT A RUNTIME QA ATTEMPT.\n'
-                'The policy below is PARTIAL, not an independently complete rule set. '
-                'Record only specific supported findings or unknowns. Do not return PASS, '
-                'approve delivery, infer missing policy, or claim cross-file consistency. '
-                'Full-policy semantic aggregation and supplied-evidence review remain unimplemented.\n'
-                f'SNAPSHOT BINDING: {binding_sha}\n'
-                f'REQUIRED OUTPUT SET: {json.dumps(list(EXPECTED))}\n'
-                f'EXACT BYTE DESCRIPTOR: {json.dumps(descriptor, sort_keys=True)}\n'
-                'BEGIN PARTIAL POLICY\n' + fragment['text'] + '\nEND PARTIAL POLICY\n'
-                'BEGIN COMPLETE OUTPUT\n' + drafts[output].decode('utf-8') +
-                '\nEND COMPLETE OUTPUT\n'
-            )
-            admission = admit_ollama_prompt(prompt, 'UNEXECUTED_QA_REQUEST', env={})
-            data = prompt.encode('utf-8')
-            payloads[path] = data
-            rows.append({**descriptor, 'path': path, 'prompt_sha256': sha(data),
-                         'admission': admission})
+        for policy, policy_data, _, scope_index in documents:
+            start = 0
+            while start < len(policy_data):
+                if len(rows) >= MAX_REQUESTS:
+                    raise ValueError('complete policy/output coverage exceeds bounded request count')
+                # Greedily keep the largest bounded whole-line fragment whose
+                # complete labels and output fit. Neither labels nor source text
+                # are truncated to rescue an otherwise oversized request.
+                first = split_policy(policy_data[start:], policy['source_path'])[0][2]
+                ends = [len(first)]
+                if policy['source_path'].endswith('.json'):
+                    ends = []
+                    total = 0
+                    for line in first.splitlines(keepends=True):
+                        total += len(line)
+                        ends.append(total)
+                for relative_end in reversed(ends):
+                    end = start + relative_end
+                    fragment = policy_data[start:end]
+                    scopes = fragment_scopes(scope_index, start, end) if scope_index else []
+                    descriptor = {
+                        'source_path': policy['source_path'], 'source_sha256': policy['sha256'],
+                        'start_byte': start, 'end_byte': end, 'sha256': sha(fragment),
+                        'policy_scope': [row['pointer'] for row in scopes],
+                        'output_path': output, 'output_sha256': sha(drafts[output]),
+                        'output_bytes': len(drafts[output]),
+                    }
+                    prompt = (
+                        AGENT_PROMPTS['watchdog'] + '\n\n' + stage['instructions'] +
+                        '\n\nOFFLINE REQUEST CANDIDATE: NOT A RUNTIME QA ATTEMPT.\n'
+                        'The policy below is PARTIAL, not an independently complete rule set. '
+                        'Record only specific supported findings or unknowns. Do not return PASS, '
+                        'approve delivery, infer missing policy, or claim cross-file consistency. '
+                        'Full-policy semantic aggregation and supplied-evidence review remain unimplemented.\n'
+                        f'SNAPSHOT BINDING: {binding_sha}\n'
+                        f'REQUIRED OUTPUT SET: {json.dumps(list(EXPECTED))}\n'
+                        f'EXACT BYTE DESCRIPTOR: {json.dumps(descriptor, sort_keys=True)}\n'
+                        'HOST JSON CONTAINER SCOPE (source labels only; other rule bodies may be absent): '
+                        + json.dumps(scopes, sort_keys=True, separators=(',', ':')) + '\n'
+                        'BEGIN PARTIAL POLICY\n' + fragment.decode('utf-8') + '\nEND PARTIAL POLICY\n'
+                        'BEGIN COMPLETE OUTPUT\n' + drafts[output].decode('utf-8') +
+                        '\nEND COMPLETE OUTPUT\n'
+                    )
+                    try:
+                        admission = admit_ollama_prompt(prompt, 'UNEXECUTED_QA_REQUEST', env={})
+                    except ProviderContextError:
+                        if relative_end == ends[0]:
+                            raise
+                        continue
+                    break
+                path = f'requests/{len(rows) + 1:04d}.txt'
+                data = prompt.encode('utf-8')
+                payloads[path] = data
+                rows.append({**descriptor, 'path': path, 'prompt_sha256': sha(data),
+                             'admission': admission})
+                start = end
     manifest = {
         'version': 1, 'status': 'UNEXECUTED_PARTIAL_CONTEXT_REQUEST_CANDIDATES',
         'binding': binding, 'binding_sha256': binding_sha, 'requests': rows,
@@ -131,7 +165,10 @@ def compile_requests(*, root=ROOT):
         'provider_called': False, 'owner_approved': False,
         'assurance': 'Exact pinned bytes and conservative prompt budgets only. Fragments may split rules. No model retention, semantic policy application, cross-file consistency, runtime review receipt, owner approval or sale is established.',
     }
-    payloads[MANIFEST] = encoded(manifest)
+    # Shared scope tables and compact deterministic JSON retain every fact
+    # within the unchanged manifest readback limit, without repeating labels.
+    payloads[MANIFEST] = (json.dumps(manifest, sort_keys=True, separators=(',', ':'),
+                                     ensure_ascii=False, allow_nan=False) + '\n').encode()
     if any(len(data) > 131072 for data in payloads.values()):
         raise ValueError('request packet member exceeds the bounded readback limit')
     if sum(map(len, payloads.values())) > MAX_PACKET_BYTES:

@@ -64,6 +64,19 @@ lexical property only: fragments can still lack parent scope, other rules and
 live source evidence. No packet or imported findings establish runtime QA,
 semantic PASS, owner approval or actual provider execution.
 
+JSON fragments additionally carry host-derived container scope: exact source
+byte spans, escaped JSON pointers, container kinds, and string `id`/`name`
+labels from intersecting objects. Thus a slice starting after a service ID can
+still identify its service. A shared scope index is bound into the snapshot;
+each prompt includes all intersecting container labels, and saved packet
+verification recomputes them from current source. Labels are source data, not
+authority or proof that other rule bodies were delivered. Scope indexing has
+bounded source size, depth and node count. Export greedily reduces whole-line
+fragments to fit the unchanged request allowance with complete labels; if one
+line plus its scope cannot fit, or request/packet bounds are exceeded, export
+refuses before writes. Compact deterministic manifest JSON avoids repeating
+scope labels while retaining every fact within the existing readback bound.
+
 Direct Ollama calls now apply a conservative UTF-8 byte budget before HTTP. This
 is not exact tokenization. Defaults remain `OLLAMA_NUM_CTX=8192` and requested
 `OLLAMA_NUM_PREDICT=4096`. The minimum output reserve defaults to 1024, with 256
