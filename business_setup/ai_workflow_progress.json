@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Existing hourly task rechecked enabled. This execution verified reusable fictional website build and connected local capture only; no live business gate, release or continuously running agent is established.",
+    "execution_note": "Latest user requested test servers and completion. This manual execution started cloud loopback preview and tested the connected local funnel. Existing re-enabled hourly authorization is unchanged; no new schedule, continuous agent, farm or live business action.",
     "disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,65 +24,60 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "client_website_starter",
-    "title": "Reusable scoped client website starter",
+    "id": "connected_preview_testing",
+    "title": "Connected local test servers and website-to-project acceptance",
     "status": "BLOCKED",
-    "next_action": "Activate only offers_and_delivery_economics. Use current website/AI service pages, reusable starter scope, proposal/readiness contracts and existing costing CSV to implement reviewable bounded website and AI service options with explicit delivery-hour/tool/support assumptions, capacity and margin calculations. Keep estimated prices separate from approved quotes and actual costs. No final AI price, industry niche, live billing, outreach or public offer publication is approved by a model. Preserve all live client/provider/site/native-Windows blockers.",
-    "goal": "Reusable bounded fictional client-site build, connected intake, explicit QA/handback and maintenance preparation; no real-client production without verified scope/start requirements.",
+    "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
+    "goal": "Run usable current-source website/private owner test servers and verify the real local browser path from enquiry through draft onboarding, with fictional inputs.",
     "milestones": [
       {
-        "id": "scoped_configuration_and_build",
-        "status": "LOCAL_BUILD_VERIFIED",
-        "acceptance": "Validated editable fictional content and finite page scope produce a safe reusable website with separate internal manifest/handover fields.",
-        "evidence": [
-          "business_setup/verification/client-website-starter-local.json"
-        ],
-        "verified_now": "16 strict config/build/scope/manifest tests; deterministic fictional builds, optional-page limits and exact internal handover verified."
+        "id": "source_server_operation",
+        "status": "LOCAL_VERIFIED_RUNNING_AT_CHECKPOINT",
+        "acceptance": "One command starts both loopback listeners on shared durable data; collision/restart/shutdown preserve other processes and saved records.",
+        "verified_now": "9 Python tests; 14 bounded smoke HTTP checks. Both user-requested test listeners running at checkpoint."
       },
       {
-        "id": "connected_intake_and_acceptance",
+        "id": "connected_browser_funnel",
         "status": "LOCAL_BROWSER_VERIFIED",
-        "acceptance": "Generated site serves selected pages, captures/replays/holds enquiries in durable private owner review, and survives restart; static preview is honest when capture unavailable.",
-        "evidence": [
-          "business_setup/verification/client-website-starter-local.json"
-        ],
-        "verified_now": "8 client-adapter,14 existing website and7 extracted desktop regression tests plus9 generated-site browser checks. All local fictional input; no customer action or release."
+        "acceptance": "Service enquiry -> owner disposition -> opportunity -> discovery/proposal -> readiness -> draft onboarding persists across restart.",
+        "verified_now": "10 isolated browser checks, plus9 against retained running servers, with fictional input; no JavaScript errors, model invocation or customer sends."
       },
       {
-        "id": "real_client_release",
+        "id": "native_windows_and_live_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Actual agreed scope, price, rights, content, permissions, working destination access, production controls and applicable publication/client approval."
+        "acceptance": "Actual Rileys launch acceptance and separately permitted real provider/destination/publication/client acceptance."
       }
     ],
-    "blocked_scope": "REAL_CLIENT_PRODUCTION_AND_LIVE_RELEASE_ONLY",
     "blockers": [
       {
-        "id": "actual_client_scope_and_start",
+        "id": "native_windows_execution",
         "status": "OPEN",
-        "detail": "An actual client and approved scope/price, agreement/payment/intake evidence, content/material rights, data/actions permissions and working minimum account access are not supplied/verified. The generator accepts fictional draft preparation only.",
+        "detail": "User is away from Rileys and cannot run native testing now. Last Desktop Commander response exhausted monthly allowance; no retry/reconnect attempted. Cloud loopback runs only in the managed workspace and does not establish Windows acceptance.",
         "blocks": [
-          "real_client_release"
+          "native_windows_and_live_acceptance"
         ]
       },
       {
-        "id": "production_destination_and_release",
+        "id": "existing_live_business_requirements",
         "status": "OPEN",
-        "detail": "Selected public website/hosting/domain, durable production storage/backups/retention, private owner identity, abuse controls, verified destination receipts, real QA/client acceptance and applicable publication authorization remain unverified.",
+        "detail": "Real model validation, selected external destination/website/domain, verified account access, permitted data/actions, production persistence/private identity/abuse/retention, publication authority, actual agreement/payment/client delivery and acceptance remain unverified. See preserved enquiry/website/sales/onboarding/client-starter checkpoints.",
         "blocks": [
-          "real_client_release"
+          "native_windows_and_live_acceptance"
         ]
       }
     ],
     "evidence": [
-      "business_setup/verification/client-website-starter-local.json",
-      "business_setup/client_website/README.md"
+      "business_setup/verification/connected-preview-session-local.json",
+      "tools/price_marketing_preview.py"
     ],
     "local_acceptance": {
-      "status": "LOCAL_STARTER_AND_CAPTURE_VERIFIED_REAL_CLIENT_RELEASE_BLOCKED",
-      "python_tests": 45,
-      "browser_checks": 9,
-      "report": "business_setup/verification/client-website-starter-local.json"
-    }
+      "status": "LOCAL_CONNECTED_FUNNEL_VERIFIED_TEST_SERVERS_RUNNING_AT_OBSERVATION",
+      "python_tests": 9,
+      "isolated_browser_checks": 10,
+      "running_server_browser_checks": 9,
+      "report": "business_setup/verification/connected-preview-session-local.json"
+    },
+    "next_action": "Keep the user-requested cloud test servers available while the workspace remains active. Native Windows acceptance is deferred because Riley is away; no action is requested from the PC now. When Riley returns, the existing connected ZIP launcher can be tested. Provider, live destination and publication/client commercial requirements remain separate blockers. If no further server/PC step is unblocked, preserve this workflow as BLOCKED and choose only queued offers_and_delivery_economics."
   },
   "queued_stages": [
     {
@@ -112,56 +107,56 @@
     }
   ],
   "active_session": {
-    "owner": "price-ai-client-website-starter-20261027",
+    "owner": "price-ai-test-servers-20261027",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-27T16:36:25.859497+00:00",
-    "lease_expires_at_utc": "2026-10-27T17:31:25.859497+00:00",
-    "scope": "One client-website starter workflow; one primary owner plus focused builder assistance.",
+    "started_at_utc": "2026-10-27T17:13:05.663004+00:00",
+    "lease_expires_at_utc": "2026-10-27T18:08:05.663004+00:00",
+    "scope": "One connected test-server/acceptance workflow. Focused read-only reviewer; no parallel business workstreams. User-requested ordinary test servers remain running, with no active agent loop.",
     "owned_paths": [
-      "engine/price_marketing_client_site.py",
-      "engine/price_marketing_website.py",
-      "tools/price_marketing_client_site.py",
-      "tests/test_price_marketing_client_site.py",
-      "tests/test_price_marketing_client_capture.py",
-      "tests/price_marketing_client_site_browser.py",
-      "business_setup/client_website/README.md",
-      "business_setup/client_website/fictional-config.json",
-      "business_setup/client_website/app.js",
-      "business_setup/client_website/styles.css",
+      "tools/price_marketing_preview.py",
+      "tests/test_price_marketing_preview.py",
+      "tests/price_marketing_preview_browser.py",
       "business_setup/START_HERE.md",
-      "docs/PRICE_MARKETING_BUSINESS_PLAN.md",
-      "business_setup/verification/client-website-starter-local.json",
+      "business_setup/verification/connected-preview-session-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-27T16:47:08.256837+00:00"
+    "completed_at_utc": "2026-10-27T17:20:57.158928+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-27T16:47:08.256837+00:00",
+    "completed_at_utc": "2026-10-27T17:20:57.158928+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_STARTER_AND_CAPTURE_VERIFIED_REAL_CLIENT_RELEASE_BLOCKED",
+    "status": "LOCAL_CONNECTED_FUNNEL_VERIFIED_TEST_SERVERS_RUNNING_AT_OBSERVATION",
     "changed_files": [
-      "engine/price_marketing_client_site.py",
-      "engine/price_marketing_website.py",
-      "tools/price_marketing_client_site.py",
-      "tests/test_price_marketing_client_site.py",
-      "tests/test_price_marketing_client_capture.py",
-      "tests/price_marketing_client_site_browser.py",
-      "business_setup/client_website/README.md",
-      "business_setup/client_website/fictional-config.json",
-      "business_setup/client_website/app.js",
-      "business_setup/client_website/styles.css",
+      "tools/price_marketing_preview.py",
+      "tests/test_price_marketing_preview.py",
+      "tests/price_marketing_preview_browser.py",
       "business_setup/START_HERE.md",
-      "docs/PRICE_MARKETING_BUSINESS_PLAN.md",
-      "business_setup/verification/client-website-starter-local.json",
+      "business_setup/verification/connected-preview-session-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 45,
-    "browser_checks_passed": 9,
-    "verification_report": "business_setup/verification/client-website-starter-local.json",
-    "milestone": "Reusable fictional client website + scoped capture LOCAL_VERIFIED; real client production/release BLOCKED",
-    "next_action": "Activate only offers_and_delivery_economics. Use current website/AI service pages, reusable starter scope, proposal/readiness contracts and existing costing CSV to implement reviewable bounded website and AI service options with explicit delivery-hour/tool/support assumptions, capacity and margin calculations. Keep estimated prices separate from approved quotes and actual costs. No final AI price, industry niche, live billing, outreach or public offer publication is approved by a model. Preserve all live client/provider/site/native-Windows blockers.",
+    "tests_passed": 9,
+    "browser_checks_passed": 10,
+    "running_server_browser_checks": 9,
+    "verification_report": "business_setup/verification/connected-preview-session-local.json",
+    "milestone": "Current source has a one-command isolated connected launcher; real local browser funnel passes to draft onboarding; native Windows/live acceptance BLOCKED.",
+    "next_action": "Keep the user-requested cloud test servers available while the workspace remains active. Native Windows acceptance is deferred because Riley is away; no action is requested from the PC now. When Riley returns, the existing connected ZIP launcher can be tested. Provider, live destination and publication/client commercial requirements remain separate blockers. If no further server/PC step is unblocked, preserve this workflow as BLOCKED and choose only queued offers_and_delivery_economics.",
     "live_business_gates": "NOT_VERIFIED",
-    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61"
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
+    "server_observation": {
+      "observed_at_utc": "2026-10-27T17:20:57.158928+00:00",
+      "status": "RUNNING_AT_OBSERVATION",
+      "environment": "MANAGED_CLOUD_WORKSPACE",
+      "pid": 3076,
+      "tool_session_id": 52139,
+      "website": "http://127.0.0.1:8878/",
+      "owner_base": "http://127.0.0.1:8877/",
+      "owner_link": "Private session link printed only in launch terminal; not in this report.",
+      "database": "data/price_marketing_desktop_test.sqlite3",
+      "records": "One fictional source-browser acceptance record; LOCAL_UNVERIFIED, not a customer or sale.",
+      "health": "Website capture status 200; review health 200; unauthenticated review queue 401.",
+      "availability_note": "Ordinary user-requested test servers remain up while this workspace/process remains available. No continuous agent execution or uptime guarantee. Cloud loopback is not accessible as Rileys localhost."
+    },
+    "user_availability": "Away from Rileys; cannot run desktop acceptance now. Continue independent cloud work without requiring PC action."
   },
   "source_control": {
     "branch": "codex/price-ai-enquiry-review-20261024",
@@ -171,7 +166,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "1b8d622fe472ad6f0fee69fc6f7fcaab4103bf1c"
+    "last_verified_parent_commit": "4ae27636756284c3f9ed9b27cd165c0a7cbbc2c8"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -710,6 +705,62 @@
         "browser_checks": 9,
         "report": "business_setup/verification/client-website-starter-local.json"
       }
+    },
+    "connected_preview_testing": {
+      "id": "connected_preview_testing",
+      "title": "Connected local test servers and website-to-project acceptance",
+      "status": "BLOCKED",
+      "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
+      "goal": "Run usable current-source website/private owner test servers and verify the real local browser path from enquiry through draft onboarding, with fictional inputs.",
+      "milestones": [
+        {
+          "id": "source_server_operation",
+          "status": "LOCAL_VERIFIED_RUNNING_AT_CHECKPOINT",
+          "acceptance": "One command starts both loopback listeners on shared durable data; collision/restart/shutdown preserve other processes and saved records.",
+          "verified_now": "9 Python tests; 14 bounded smoke HTTP checks. Both user-requested test listeners running at checkpoint."
+        },
+        {
+          "id": "connected_browser_funnel",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Service enquiry -> owner disposition -> opportunity -> discovery/proposal -> readiness -> draft onboarding persists across restart.",
+          "verified_now": "10 isolated browser checks, plus9 against retained running servers, with fictional input; no JavaScript errors, model invocation or customer sends."
+        },
+        {
+          "id": "native_windows_and_live_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual Rileys launch acceptance and separately permitted real provider/destination/publication/client acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "native_windows_execution",
+          "status": "OPEN",
+          "detail": "User is away from Rileys and cannot run native testing now. Last Desktop Commander response exhausted monthly allowance; no retry/reconnect attempted. Cloud loopback runs only in the managed workspace and does not establish Windows acceptance.",
+          "blocks": [
+            "native_windows_and_live_acceptance"
+          ]
+        },
+        {
+          "id": "existing_live_business_requirements",
+          "status": "OPEN",
+          "detail": "Real model validation, selected external destination/website/domain, verified account access, permitted data/actions, production persistence/private identity/abuse/retention, publication authority, actual agreement/payment/client delivery and acceptance remain unverified. See preserved enquiry/website/sales/onboarding/client-starter checkpoints.",
+          "blocks": [
+            "native_windows_and_live_acceptance"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/connected-preview-session-local.json",
+        "tools/price_marketing_preview.py"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_CONNECTED_FUNNEL_VERIFIED_TEST_SERVERS_RUNNING_AT_OBSERVATION",
+        "python_tests": 9,
+        "isolated_browser_checks": 10,
+        "running_server_browser_checks": 9,
+        "report": "business_setup/verification/connected-preview-session-local.json"
+      },
+      "next_action": "Keep the user-requested cloud test servers available while the workspace remains active. Native Windows acceptance is deferred because Riley is away; no action is requested from the PC now. When Riley returns, the existing connected ZIP launcher can be tested. Provider, live destination and publication/client commercial requirements remain separate blockers. If no further server/PC step is unblocked, preserve this workflow as BLOCKED and choose only queued offers_and_delivery_economics."
     }
   },
   "business_transition": {
@@ -718,8 +769,8 @@
       "change": "Website and AI pilot scope, acceptance, inputs and maintenance descriptions are implemented; no final AI price, permanent niche or buyer demand is established."
     },
     "own_website_and_capture": {
-      "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
-      "change": "Homepage and two service pages lead to a preselected enquiry, durable record and private owner review. Concrete publication handoff prepared.",
+      "status": "LOCAL_CONNECTED_SOURCE_FUNNEL_VERIFIED",
+      "change": "Current website intake physically tested through private owner review, opportunity, unpriced proposal, disconnected readiness and draft onboarding. One-command source launcher added and tested; local test servers running at recorded observation.",
       "live_status": "BLOCKED_NOT_PUBLISHED"
     },
     "client_website_service": {
@@ -751,7 +802,8 @@
       "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
       "change": "Current connected ZIP delivered privately with verified reader access; original preparation sources reviewed for versioning and stale opening/package instructions repaired.",
       "evidence": "business_setup/verification/desktop-connected-local.json",
-      "native_windows_acceptance": "UNVERIFIED"
+      "native_windows_acceptance": "UNVERIFIED",
+      "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json"
     }
   },
   "last_interruption": {

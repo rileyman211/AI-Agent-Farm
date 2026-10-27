@@ -18,7 +18,23 @@ The old browser-only and static desktop ZIPs are historical previews. They do no
 
 ## Run directly from source
 
-Use the same explicit test database in two terminals:
+Start both connected test servers in one terminal:
+
+```text
+python tools/price_marketing_preview.py
+```
+
+This opens the website and private owner workspace together on the same computer. Keep the terminal open; Ctrl+C stops both servers without deleting saved records. Both listeners must bind successfully before either starts serving. An occupied port leaves the existing service alone. Optional `--website-port 8898 --review-port 8897` selects other ports; `--db` selects a separate persistent test database. Use `--no-browser` on a headless/cloud workspace. Cloud localhost links do not open a server on Rileys.
+
+To check the current source without opening tabs or adding enquiries:
+
+```text
+python tools/price_marketing_preview.py --smoke --website-port 0 --review-port 0 --db data/price_marketing_smoke.sqlite3
+```
+
+The smoke check starts both local listeners, checks their pages/private reads and stops. It creates the selected database schema, prints no private session token and does not prove a sale or live integration. Source mode needs the business timezone already available; the existing connected desktop ZIP includes its own timezone resource for Windows.
+
+The individual tools remain available when separate terminals are useful. Use the same explicit test database:
 
 ```text
 python tools/price_marketing_website.py --db data/price_marketing_desktop_test.sqlite3
