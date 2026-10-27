@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "status": "INTERNAL_REVIEW_ONLY",
+  "defaults": {
+    "hourly_cost_cents": 5000,
+    "target_margin_bp": 6000,
+    "monthly_capacity_minutes": 4800,
+    "reserve_bp": 2000
+  },
+  "assumption_notes": [
+    "All modeled money amounts are USD cents. Estimates do not set a live service price.",
+    "Owner must approve actual scope, price, rights, data/actions and account access before client work.",
+    "These time and tool allowances are internal assumptions, not measured actuals or an approved quote.",
+    "General overhead and taxes are excluded; verify payment processing, contractors and provider/hosting costs before quoting.",
+    "80 monthly delivery hours and 20% reserve are illustrative; actual availability is unknown. Sales/admin time is separate.",
+    "Restaurant/catering remains a buyer-validation hypothesis; these review options are for service businesses with a confirmed need."
+  ],
+  "source_references": [
+    "business_setup/commercial/pricing-and-capacity.csv: AI pilot 12h/$100 tools and AI support 4h/$80 tools assumptions; no formulas executed.",
+    "business_setup/client_website/README.md: bounded fictional starter, not live client acceptance.",
+    "business_setup/website/websites.html and ai-workflows.html: scope discussion and separate live acceptance."
+  ],
+  "offers": {
+    "website_starter": {
+      "name": "Scoped business website starter",
+      "service_kind": "WEBSITE",
+      "billing": "ONCE",
+      "direct_tools_cents": 6000,
+      "tasks": [
+        {
+          "id": "discovery",
+          "label": "Scope, page list and responsibilities",
+          "minutes": 90
+        },
+        {
+          "id": "content",
+          "label": "Review approved copy and content rights",
+          "minutes": 120
+        },
+        {
+          "id": "pages",
+          "label": "Build scoped responsive pages",
+          "minutes": 240
+        },
+        {
+          "id": "intake",
+          "label": "Connect one form and one review destination",
+          "minutes": 120
+        },
+        {
+          "id": "qa",
+          "label": "Desktop/mobile and enquiry acceptance",
+          "minutes": 90
+        },
+        {
+          "id": "revisions",
+          "label": "Two consolidated in-scope revision rounds",
+          "minutes": 90
+        },
+        {
+          "id": "handover",
+          "label": "Owner walkthrough and handover",
+          "minutes": 60
+        },
+        {
+          "id": "stabilization",
+          "label": "Bounded post-acceptance stabilization allowance",
+          "minutes": 30
+        }
+      ],
+      "inclusions": [
+        "Up to four pages total: home/contact, privacy, optional services and optional about.",
+        "Up to four service choices, one enquiry form and one named destination.",
+        "Two proposed consolidated in-scope revision rounds; exact timing and boundaries need agreement.",
+        "Reusable configuration, acceptance evidence and owner handover within agreed platform."
+      ],
+      "exclusions": [
+        "Ecommerce, bookings, members, CMS, file uploads, custom applications, full rebrand and new AI workflow implementation.",
+        "Additional pages, destinations, copywriting or unbounded revisions; separately scope and cost changes.",
+        "Public release or a specific live integration without verified destination access and authorization."
+      ],
+      "client_inputs": [
+        "Approved business facts, copy and material rights; named owner/reviewer.",
+        "Selected domain/platform/hosting and minimum account permissions.",
+        "Approved form fields, permitted contact/data use and one review destination."
+      ],
+      "acceptance": [
+        "Agreed pages work on desktop, mobile and keyboard navigation.",
+        "Valid enquiries arrive once with original details and consent; missing details and destination outages do not show false success.",
+        "Owner reviews actual live destination receipts and authorizes release separately."
+      ],
+      "support_boundaries": [
+        "One-time build does not create a subscription.",
+        "30 minutes stabilization is a costing assumption; actual defect handling/window must be agreed.",
+        "Ongoing care, backups, retention, response window and exit terms need a separate written scope."
+      ]
+    },
+    "ai_enquiry_pilot": {
+      "name": "Enquiry-to-owner AI workflow pilot",
+      "service_kind": "AI_WORKFLOW",
+      "billing": "ONCE",
+      "direct_tools_cents": 10000,
+      "tasks": [
+        {
+          "id": "discovery",
+          "label": "Process, baseline and permission scope",
+          "minutes": 60
+        },
+        {
+          "id": "intake",
+          "label": "Durable intake and duplicate protection",
+          "minutes": 90
+        },
+        {
+          "id": "grounding",
+          "label": "Provider interface and grounded extraction/draft",
+          "minutes": 90
+        },
+        {
+          "id": "review",
+          "label": "Persistent owner-review controls",
+          "minutes": 60
+        },
+        {
+          "id": "recovery",
+          "label": "Failures, pause and manual fallback",
+          "minutes": 90
+        },
+        {
+          "id": "acceptance",
+          "label": "Normal/exception/provider/destination acceptance",
+          "minutes": 150
+        },
+        {
+          "id": "handover",
+          "label": "Owner walkthrough and operational handover",
+          "minutes": 60
+        },
+        {
+          "id": "stabilization",
+          "label": "Up to two hours stabilization within proposed 14 calendar days",
+          "minutes": 120
+        }
+      ],
+      "inclusions": [
+        "One enquiry-to-owner workflow across up to two named client-owned systems: one source and one destination.",
+        "Validated durable records, duplicate protection, grounded extraction or a draft and persistent human review.",
+        "Bounded failure/recovery controls, pause and manual fallback with explicit owner responsibility.",
+        "Proposed14 calendar days stabilization after acceptance, up to two hours in scope."
+      ],
+      "exclusions": [
+        "A full website build, more sources/channels/integrations, voice agents and bulk outreach.",
+        "Autonomous customer messages, price negotiation, quotes/bookings, payment handling or medical/financial decisions.",
+        "Guaranteed sales/time savings, unbounded model usage, new paid services or 24-hour monitoring."
+      ],
+      "client_inputs": [
+        "A named process owner, agreed workflow limits and available baseline/sample size.",
+        "Selected provider and two systems, verified minimum access and permitted data/actions.",
+        "Approved source facts, synthetic acceptance cases and separately authorized real-system trial."
+      ],
+      "acceptance": [
+        "Normal, missing/conflicting fields, duplicate, out-of-scope and opt-out cases hold or route correctly.",
+        "Provider/destination outages, uncertain outcomes, bounded retries, restart and manual fallback pass agreed tests.",
+        "Real model quality, actual destination receipts and client sign-off are verified separately before operation."
+      ],
+      "support_boundaries": [
+        "Pilot is not an active SLA, recurring support agreement or 24-hour monitored service.",
+        "Proposed business-hours acknowledgement and defect treatment require explicit agreement.",
+        "After stabilization choose handover, separate bounded care, a scoped change or offboarding."
+      ]
+    },
+    "website_care": {
+      "name": "Optional bounded website care",
+      "service_kind": "WEBSITE",
+      "billing": "PER_MONTH",
+      "direct_tools_cents": 2000,
+      "tasks": [
+        {
+          "id": "review",
+          "label": "Review health, backups and pending website issues",
+          "minutes": 30
+        },
+        {
+          "id": "updates",
+          "label": "Approved existing-page content maintenance allowance",
+          "minutes": 45
+        },
+        {
+          "id": "qa",
+          "label": "Retest agreed page/enquiry route after a change",
+          "minutes": 30
+        },
+        {
+          "id": "review_report",
+          "label": "Owner review, hours record and next actions",
+          "minutes": 15
+        }
+      ],
+      "inclusions": [
+        "Up to two modeled hours per month for agreed existing-page care and an owner review.",
+        "Changes use the current accepted scope; record hours and request approval before exceeding limits."
+      ],
+      "exclusions": [
+        "New pages/features/integrations, redesign, paid platform fees outside the allowance or 24-hour incident response.",
+        "An active subscription, automatic renewal, client account control or permission to publish."
+      ],
+      "client_inputs": [
+        "Accepted website scope, owner, permitted account actions and separate support terms.",
+        "Confirmed backup/retention responsibility and actual platform/tool costs."
+      ],
+      "acceptance": [
+        "Each approved change has a recorded result and a tested enquiry route.",
+        "Monthly review separates measured work/hours from estimates and unresolved items."
+      ],
+      "support_boundaries": [
+        "No ongoing service starts without a separate agreement and verified commercial requirements.",
+        "Response window, unused-hour treatment, changes, renewal and offboarding must be agreed."
+      ]
+    },
+    "ai_care": {
+      "name": "Optional bounded AI workflow care",
+      "service_kind": "AI_WORKFLOW",
+      "billing": "PER_MONTH",
+      "direct_tools_cents": 8000,
+      "tasks": [
+        {
+          "id": "review",
+          "label": "Review permitted run/failure history and usage",
+          "minutes": 60
+        },
+        {
+          "id": "triage",
+          "label": "Bounded incident triage and manual fallback assistance",
+          "minutes": 60
+        },
+        {
+          "id": "maintenance",
+          "label": "In-scope configuration maintenance and retest",
+          "minutes": 90
+        },
+        {
+          "id": "review_report",
+          "label": "Owner results/usage review and next actions",
+          "minutes": 30
+        }
+      ],
+      "inclusions": [
+        "Up to four modeled hours per month supporting one agreed accepted workflow.",
+        "Review agreed run/failure history, bounded triage, configuration maintenance and owner review."
+      ],
+      "exclusions": [
+        "New workflows, extra integrations/channels, unlimited usage or support, autonomous customer sends and 24-hour monitoring.",
+        "A verified result, active retainer, charge, renewal or permission to change live systems."
+      ],
+      "client_inputs": [
+        "Accepted workflow and separate support scope with named owner.",
+        "Verified usage/cost allowance, permitted observations/actions and manual fallback."
+      ],
+      "acceptance": [
+        "Record actual supported work, hours, usage and retest evidence separately from assumptions.",
+        "Results include measured period/sample limits; missing baseline or evidence remains unknown."
+      ],
+      "support_boundaries": [
+        "Four-hour/$80 tool assumptions reproduce the earlier internal model, not an approved $700 monthly price.",
+        "Actual response window, exclusions, unused hours, overages, access removal and renewal require agreement."
+      ]
+    }
+  }
+}

@@ -99,7 +99,7 @@ class ConnectedPreview:
         for server, paths, headers in (
             (self.website, ("/", "/websites.html", "/ai-workflows.html", "/privacy.html",
                             "/styles.css", "/app.js", "/api/capture-status"), {}),
-            (self.review, ("/", "/review.js", "/readiness.js", "/onboarding.js",
+            (self.review, ("/", "/review.js", "/readiness.js", "/onboarding.js", "/economics.js",
                            "/review.css", "/health", "/api/enquiries"),
              {"X-Review-Token": self.review.session_token}),
         ):

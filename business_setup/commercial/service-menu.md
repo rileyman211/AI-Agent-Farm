@@ -4,6 +4,8 @@ Prepared 2026-10-22. Prices below come from current repository configuration. Av
 
 ## A small first step
 
+The current AI Solutions transition adds **business websites and bounded AI workflows** as service options for review. Use the [connected internal costing workspace](README-economics.md) to assess the exact saved discovery scope, effort, costs and available capacity before proposing a price. The [executable review catalog](ai-website-offers.json) defines the finite page/workflow limits, acceptance, required inputs and optional care boundaries. It approves no customer rate or permanent industry niche. The configured marketing products below remain separate offers.
+
 | Offer | Price | What it is for | Deliverable and route |
 |---|---:|---|---|
 | Quick Marketing Audit | $35 | A verified website, Google-profile or call-to-action gap | Three prioritized fixes. Requires the buyer's website/profile intake and verified payment before paid fulfillment. Delivery remains reviewed. |
@@ -30,7 +32,11 @@ For a broader local-market overhaul with several material gaps. Proposed first s
 
 ## AI-assisted enquiry workflow
 
-**Catering Enquiry Handoff Pilot — scope and price after discovery.** Proposed expansion for one enquiry-intake/follow-up workflow and up to two client-owned integrations. Includes a baseline, human review/fallback, acceptance tests, handoff and bounded stabilization. It is not a current live checkout or an established AI service. Validation, technical fit, price and terms remain open. See `positioning-and-offer.md` for the ready-to-review specification.
+**Enquiry-to-owner AI workflow pilot — scope and price after discovery.** One proposed enquiry workflow across up to two named client-owned systems. Includes source validation/deduplication, grounded assistance, human review, failure/pause/manual fallback, acceptance, handover and bounded stabilization. The catalog retains the earlier internal 12-hour/$100 tool assumptions; their $1,750 modeled price is not an approved rate. Restaurants/caterers are one buyer hypothesis. Validation, provider/access, actual scope, price and terms remain open. Use the [connected review catalog and costing](README-economics.md); the earlier restaurant/catering recommendation remains historical research preparation.
+
+**Scoped business website starter — scope and price after discovery.** Proposed limit: at most four pages including home/contact and privacy with optional services/about, up to four service choices, one enquiry form and named destination, two consolidated in-scope revision rounds and owner handover. Ecommerce, bookings, members, CMS, file uploads, extra integrations and AI implementation need separate scope. A reusable fictional build and local capture are implemented; live client production still requires agreed scope, rights, permissions and verified start/release requirements.
+
+**Optional website or AI workflow care — separately agreed.** Review the catalog's two-hour website-care or four-hour AI-care assumptions, included tasks, tool allowance and exclusions. No subscription, retainer, support SLA, automatic renewal or charge is active. Confirm actual response windows, unused hours, overages, maintenance responsibilities and offboarding before offering support.
 
 ## How to choose
 

@@ -129,7 +129,7 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['mode'],'CONNECTED_PACKAGE_CHECK')
         result=self.run_launcher('--smoke','--no-browser','--data-dir',str(self.data),'--website-port','0','--review-port','0')
         self.assertEqual(result.returncode,0,result.stderr);report=json.loads(result.stdout)
-        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),13)
+        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),14)
         self.assertNotIn('session=',result.stdout);self.assertNotIn('token',result.stdout);self.assertFalse(report['scheduled'])
 
     def test_unrelated_installed_engine_cannot_override_extracted_preview(self):
