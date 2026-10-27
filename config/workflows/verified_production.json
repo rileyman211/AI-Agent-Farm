@@ -1,0 +1,41 @@
+{
+  "id": "verified_production",
+  "name": "Evidence-Reviewed Production Line",
+  "description": "The existing verified production pack requires complete physical source and output review before Commander approval.",
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "recon",
+      "agent_id": "oracle",
+      "label": "RECON / INTAKE",
+      "instructions": "Inspect the supplied physical inputs. Write intelligence/intake.md with the sourced facts, unknowns and exact input paths actually inspected. Do not replace missing evidence with assumptions."
+    },
+    {
+      "id": "route",
+      "agent_id": "vector",
+      "label": "SYNTHESIS / ROUTING",
+      "instructions": "Write plans/production_plan.md from the current intake and supplied sources. Preserve every output filename and deliverable required by the mission; define factual and usefulness checks for QA."
+    },
+    {
+      "id": "build",
+      "agent_id": "forge",
+      "label": "PRODUCTION / BUILD",
+      "instructions": "Finish all requested physical outputs with source provenance. Preserve the mission's specific multi-file contract; use output/deliverable.md only when no more specific output names are requested."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "QA / VERIFICATION",
+      "instructions": "Inspect complete supplied input sources, intelligence/intake.md, plans/production_plan.md and every current output. Name all inspected paths and compare customer-facing facts to the sources. Missing, omitted or truncated source text requires REVISE with the exact correction or context blocker. Stop at Commander approval.",
+      "require_source_review": true,
+      "on_revise": "build",
+      "on_pass": "approval"
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "HUMAN-APPROVED SHIPPING / PACKAGE"
+    }
+  ],
+  "require_approval": true
+}

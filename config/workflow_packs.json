@@ -183,7 +183,7 @@
       "label": "Verified Production Line",
       "description": "Reusable ORACLE → VECTOR → FORGE → WATCHDOG line. Stops for Commander approval before SHIPPING.",
       "enabled": true,
-      "workflow_id": "core_handoff",
+      "workflow_id": "verified_production",
       "run_mode": "auto",
       "delivery_recipe_id": null,
       "token_budget": 80000,

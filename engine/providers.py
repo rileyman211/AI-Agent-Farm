@@ -163,11 +163,18 @@ class SimulationProvider(BaseProvider):
                 reasons.append('Canonical physical file output/deliverable.md is missing.')
             if not has_provenance:
                 reasons.append('Physical deliverable is missing the required PROVENANCE line.')
+            inspected_paths = ['output/deliverable.md', 'plans/production_plan.md']
+            if 'HOST REQUIRED SOURCE REVIEW:' in workspace:
+                # Simulation exercises the same host coverage contract without
+                # asserting real model comprehension or claiming truncated text.
+                inspected_paths = sorted(set(inspected_paths + re.findall(
+                    r'^--- ((?:input|intelligence|plans|output)/[^\n]+?) \([^\n]*; complete text\) ---$',
+                    workspace, re.M)))
             payload = {
                 'decision': decision,
                 'reasons': reasons or ['Physical deliverable exists and contains explicit provenance.'],
                 'instructions': 'Add an explicit PROVENANCE line to output/deliverable.md and preserve the mission objective.' if decision == 'REVISE' else 'Request Commander approval before SHIPPING.',
-                'inspected_paths': ['output/deliverable.md', 'plans/production_plan.md'],
+                'inspected_paths': inspected_paths,
                 'writes': [{
                     'path': 'qa/latest_report.md',
                     'content': '# WATCHDOG QA Report\n\nDecision: ' + decision + '\n\n' + '\n'.join(f'- {r}' for r in (reasons or ['Physical deliverable verified.'])) + '\n',

@@ -71,7 +71,7 @@ class AutomationTests(unittest.TestCase):
         a=self.packs.compile('verified_production', {'subject':'Alpha','instructions':'Build it.'})
         b=self.packs.compile('verified_production', {'subject':'Alpha','instructions':'Build it.'})
         self.assertEqual(a['pack_hash'], b['pack_hash'])
-        self.assertEqual(a['workflow_id'], 'core_handoff')
+        self.assertEqual(a['workflow_id'], 'verified_production')
         self.assertIn('Alpha', a['title'])
         with self.assertRaises(PackError): self.packs.compile('verified_production', {'subject':'x'})
         with self.assertRaises(PackError): self.packs.compile('verified_production', {'subject':'x','instructions':'y','evil':'z'})
