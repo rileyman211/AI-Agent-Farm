@@ -25,6 +25,10 @@ LOCK_SHA = 'd75ce2861434820e798bc19e3d5f3afb2c46da5be88dc183320d9d180d3a5498'
 FENCE = "RUNTIME_SINGLETON = RuntimeSingletonLock(Path(__file__).resolve().parent / 'data' / 'runtime.singleton.lock')"
 
 
+class TaskRegistrationUnverified(RuntimeError):
+    """Registration was acknowledged, but the stored task was not verified."""
+
+
 def managed(root, name):
     if root.is_symlink() or root.resolve() != root:
         raise RuntimeError('Autostart root became an alias')
@@ -199,14 +203,18 @@ def install(root, model, *, keep_awake=False, _windows=None):
     python = Path(sys.executable).with_name('pythonw.exe')
     if not python.is_file(): python = Path(sys.executable)
     expected = task_xml(root, python, model, sid, keep_awake=keep_awake)
+    expected_contract = task_contract(expected)
+    verified = {'installed': True, 'task': TASK_NAME,
+                'task_contract_readback_verified': True, 'started_now': False,
+                'boot_before_login_configured': False, 'continuous_uptime_verified': False}
     scheduler = str(system / 'schtasks.exe')
     current = subprocess.run([scheduler, '/Query', '/TN', TASK_NAME, '/XML'],
                              capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
     if current.returncode == 0:
         # Compare owned semantics while tolerating Windows-added defaults. Never
         # overwrite a prior/user-edited task, including another installation.
-        if task_contract(current.stdout) == task_contract(expected):
-            return {'installed': True, 'state': 'ALREADY_CONFIGURED', 'task': TASK_NAME}
+        if task_contract(current.stdout) == expected_contract:
+            return {**verified, 'state': 'ALREADY_CONFIGURED'}
         raise RuntimeError('Existing ULTRON Runtime task differs; review it before replacement')
     data = managed(root, 'data'); data.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile('wb', dir=data, suffix='.xml', delete=False) as stream:
@@ -218,8 +226,19 @@ def install(root, model, *, keep_awake=False, _windows=None):
         if result.returncode: raise RuntimeError('Task registration failed; no existing task was replaced')
     finally:
         path.unlink(missing_ok=True)
-    return {'installed': True, 'task': TASK_NAME, 'state': 'REGISTERED_FOR_USER_LOGON',
-            'started_now': False, 'boot_before_login_configured': False}
+    try:
+        # A successful /Create acknowledgment does not establish what Task
+        # Scheduler stored. Inspect once; never retry registration or repair a
+        # conflicting/unknown task automatically after this side effect.
+        stored = subprocess.run([scheduler, '/Query', '/TN', TASK_NAME, '/XML'],
+                                capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+        if stored.returncode or task_contract(stored.stdout) != expected_contract:
+            raise RuntimeError('Registered task contract was not confirmed')
+    except (OSError, subprocess.SubprocessError, ET.ParseError, RuntimeError, TypeError, ValueError) as exc:
+        raise TaskRegistrationUnverified(
+            'Task registration readback is unverified; preserve the task and inspect it before retrying'
+        ) from exc
+    return {**verified, 'state': 'REGISTERED_FOR_USER_LOGON'}
 
 
 def awake(enable):
@@ -263,6 +282,13 @@ def main():
         else: run(ROOT, args.model, keep_awake=args.keep_awake)
         return 0
     except KeyboardInterrupt: return 0
+    except TaskRegistrationUnverified as exc:
+        print(json.dumps({'ok': False, 'error_kind': type(exc).__name__, 'message': str(exc),
+                          'task': TASK_NAME, 'installation_state': 'UNVERIFIED_AFTER_REGISTRATION',
+                          'registration_attempted': True, 'task_contract_readback_verified': False,
+                          'automatic_retry_performed': False, 'started_now': False,
+                          'boot_before_login_configured': False, 'continuous_uptime_verified': False}))
+        return 1
     except (OSError, RuntimeError, ValueError, ET.ParseError, subprocess.SubprocessError) as exc:
         print(json.dumps({'ok': False, 'error_kind': type(exc).__name__, 'message': str(exc)}))
         return 1
