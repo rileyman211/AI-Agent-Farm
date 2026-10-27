@@ -20,6 +20,19 @@ An identical owned task is reused; a changed/user-owned task refuses replacement
 Registration is noninteractive and never uses forced overwrite. Task Scheduler
 execution/permissions still require native Windows acceptance.
 
+Installation reports success only after querying the stored task and comparing
+the owned task-contract fields, including the selected model, user, paths,
+sign-in trigger and availability settings. Matching existing tasks carry the
+same `task_contract_readback_verified: true` field. Schema defaults already
+handled by the contract parser may be omitted by Windows.
+
+If registration is acknowledged but readback fails, times out, is malformed or
+differs, the CLI exits1 with `UNVERIFIED_AFTER_REGISTRATION`. The task may exist;
+the installer does not retry registration, overwrite, delete or run it. Inspect
+the actual task before retrying. Raw returned task XML and scheduler errors are
+not exported. Readback verifies stored contract fields at that observation;
+it does not prove future execution, native recovery, model usefulness or uptime.
+
 The delivered source must include the ordinary, empty `engine/__init__.py`.
 The guard checks that file before importing runtime code, along with the pinned
 singleton helper and executable maintenance fence. Do not invent the file only

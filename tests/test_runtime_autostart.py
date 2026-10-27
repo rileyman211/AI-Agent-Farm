@@ -173,10 +173,16 @@ RuntimeGuard(sys.argv[2],'fixture:small',original_env={'ULTRON_PORT':sys.argv[3]
                 self.assertEqual(calls.call_count,2)
 
     def test_native_create_contract_is_noninteractive_and_cleans_only_owned_xml(self):
-        observed=[]
+        observed=[];queries=0
+        python=Path(sys.executable).with_name('pythonw.exe')
+        if not python.is_file():python=Path(sys.executable)
+        expected=auto.task_xml(self.root,python,'qwen3:8b','S-1-5-21-123')
         def runner(args,**kwargs):
+            nonlocal queries
             if '/user' in args:return subprocess.CompletedProcess(args,0,'"fixture","S-1-5-21-123"\n','')
-            if '/Query' in args:return subprocess.CompletedProcess(args,1,b'',b'unavailable')
+            if '/Query' in args:
+                queries+=1
+                return subprocess.CompletedProcess(args,1 if queries==1 else 0,b'' if queries==1 else expected,b'')
             observed.append((args,kwargs))
             self.assertNotIn('/F',args)
             self.assertEqual(kwargs['stdin'],subprocess.DEVNULL)
@@ -185,6 +191,7 @@ RuntimeGuard(sys.argv[2],'fixture:small',original_env={'ULTRON_PORT':sys.argv[3]
         with patch.dict(os.environ,{'SYSTEMROOT':str(self.root)}),patch.object(auto.subprocess,'run',side_effect=runner):
             result=auto.install(self.root,'qwen3:8b',_windows=True)
         self.assertEqual(len(observed),1);self.assertTrue(result['installed']);self.assertFalse(result['started_now'])
+        self.assertEqual(queries,2);self.assertTrue(result['task_contract_readback_verified'])
         self.assertFalse(list((self.root/'data').glob('*.xml')))
 
 
