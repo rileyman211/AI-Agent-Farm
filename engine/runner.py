@@ -141,6 +141,8 @@ class WorkflowEngine:
         self._workers: Dict[str, threading.Thread] = {}
         self._provider_reconciliation_inflight = set()
         self._automation_queues = []
+        from .worker_verification import WorkerVerification
+        self.worker_verification = WorkerVerification(self)
         self._migrate_state()
 
     @staticmethod
@@ -3030,6 +3032,7 @@ class WorkflowEngine:
                 'tool_actions': [], 'provider_events': [], 'input_tokens': 0, 'output_tokens': 0,
             }
             mission['steps'].append(step_rec)
+            self.worker_verification.begin(mission, step_rec)
             self.store.save()
         self.store.event(spec['name'], f"{stage['label'].lower()} started", mission_id, stage_id=stage_id, attempt=attempt)
 
@@ -3776,10 +3779,13 @@ class WorkflowEngine:
                 mission['active_agent'] = None
                 mission['active_worker'] = None
                 mission['step_in_progress'] = False
+                self.worker_verification.prepare(mission, step_rec)
                 self.artifacts.write_manifest(mission)
                 if terminal and mission.get('status') in {'COMPLETE', 'FAILED', 'CANCELLED'}:
                     self._compact_terminal_mission_state(mission)
                 self.store.save()
+
+                self.worker_verification.commit(step_rec)
 
             if qa_gate:
                 qa = step_rec.get('qa', {})
@@ -3796,6 +3802,8 @@ class WorkflowEngine:
                 self.store.event('ERROR', mission.get('error', 'mission failed'), mission_id)
             return {'terminal': terminal, 'mission': mission}
         except Exception as exc:
+            with self.store.lock:
+                self.worker_verification.abandon(step_rec)
             self._fail(mission_id, exc)
             return {'terminal': True, 'mission': self._mission(mission_id), 'error': str(exc)}
         finally:

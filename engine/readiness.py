@@ -161,6 +161,18 @@ class RevenueLaunchDoctor:
             report['detail'] = 'Required local workflow context could not be assessed (' + type(exc).__name__ + ')'
         return report
 
+    def _worker_execution_viability(self, pack_rows):
+        from .runner import WorkflowEngine
+
+        engine = getattr(self.automation, 'engine', None)
+        try:
+            if not isinstance(engine, WorkflowEngine) or engine.provider is not self.provider:
+                raise ValueError('owning engine unavailable')
+            return engine.worker_verification.snapshot(pack_rows)
+        except Exception:
+            return {'ok': False, 'workers': [],
+                    'detail': 'Worker execution evidence is unavailable; verify an admitted manual mission on the owning engine.'}
+
     def snapshot(self) -> Dict[str, Any]:
         try:
             provider_status = self.provider.status()
@@ -181,6 +193,7 @@ class RevenueLaunchDoctor:
         host_web_ready = bool(self.host_tools is not None and getattr(self.host_tools, 'web_enabled', False))
         evidence_provider_ready = starnet_mode or (ollama_mode and host_web_ready)
         local_context = self._local_context_viability((scout_pack, prospect_pack)) if ollama_mode else None
+        worker_execution = self._worker_execution_viability((scout_pack, prospect_pack)) if ollama_mode else None
         checks = [
             self._check(
                 'provider_mode',
@@ -225,13 +238,19 @@ class RevenueLaunchDoctor:
                 local_context['detail'] if ollama_mode else 'not assessed by the direct Ollama context policy',
                 required=ollama_mode,
             ),
+            self._check(
+                'worker_execution', 'Required local workers executed admitted work',
+                bool(worker_execution.get('ok')) if ollama_mode else True,
+                worker_execution['detail'] if ollama_mode else 'StarNet has a separate native web execution probe',
+                required=ollama_mode,
+            ),
             self._check('render_stack', 'PDF + 300-DPI PNG renderer installed', render_ok, 'reportlab + PyMuPDF'),
             self._check('automation', 'Durable automation queue running', bool(auto.get('active')), f"concurrency={auto.get('max_concurrency', 'n/a')}"),
             self._check('data_write', 'Local durable state writable', data_writable, str(self.path.parent)),
             self._check('web_probe', 'ORACLE real web tool proven in last 24h', probe_fresh, (probe or {}).get('detail') or 'active probe not passed'),
         ]
         required = [c for c in checks if c.get('required')]
-        ready_to_probe = all(c['ok'] for c in required if c['id'] != 'web_probe')
+        ready_to_probe = all(c['ok'] for c in required if c['id'] not in {'web_probe', 'worker_execution'})
         ready_to_arm = all(c['ok'] for c in required)
         schedules = [s for s in (auto.get('schedules') or []) if s.get('pack_id') == 'price_marketing_scout']
         return {
@@ -243,16 +262,23 @@ class RevenueLaunchDoctor:
             'ready_to_arm': ready_to_arm,
             'provider': provider_status,
             'local_context': local_context,
+            'worker_execution': worker_execution,
             'web_probe': probe,
             'launch_profile': self._state.get('launch_profile'),
             'scout_schedules': schedules,
-            'recommendation': 'ARM REVENUE MODE' if ready_to_arm else ('RUN WEB PROBE' if ready_to_probe else 'FIX REQUIRED CHECKS'),
+            'recommendation': (
+                'ARM REVENUE MODE' if ready_to_arm else
+                'RUN WEB PROBE' if ready_to_probe and not probe_fresh else
+                'RUN ADMITTED MANUAL MISSION TO VERIFY LOCAL WORKERS'
+                if ready_to_probe and ollama_mode and not worker_execution.get('ok') else
+                'FIX REQUIRED CHECKS'
+            ),
         }
 
     def probe_web(self) -> Dict[str, Any]:
         pre = self.snapshot()
         if not pre.get('ready_to_probe'):
-            failed = [x['label'] for x in pre.get('checks', []) if x.get('required') and not x.get('ok') and x.get('id') != 'web_probe']
+            failed = [x['label'] for x in pre.get('checks', []) if x.get('required') and not x.get('ok') and x.get('id') not in {'web_probe', 'worker_execution'}]
             raise ReadinessError('web probe blocked until required checks pass: ' + '; '.join(failed))
         events = []
         mission_id = 'readiness-' + uuid.uuid4().hex[:16]

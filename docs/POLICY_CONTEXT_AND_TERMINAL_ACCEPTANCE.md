@@ -424,7 +424,37 @@ This path does not advance the workflow, deliver complete mission context or
 authorize QA/approval. Changed output bytes still require fresh mission-native
 requests. Full source delivery and cross-unit/cross-file semantic aggregation remain
 open. The standalone CLI remains unbound proposal execution by default and cannot
-claim engine integration or a useful mission from its separate receipts.
+claim engine integration, verify a worker, or establish a useful mission from its
+separate receipts.
+
+## Verified local worker admission
+
+Paperclip's pinned `AGENT-LIFECYCLE.md` separates setup, verification and ready;
+`AGENT-ARTIFACTS.md` requires current file bytes and a verified receipt before a
+deliverable is claimed. ULTRON uses its existing engine stages for verification:
+the local Ollama launch doctor can still run the bounded web probe before any
+worker is verified, but recurring launch admission also requires an accepted,
+successfully saved stage for every required role/model pair. Tags, model metadata,
+logical slots, queue registration and an isolated web result cannot satisfy this
+check. No extra generation, schedule, endpoint or model setting is introduced.
+
+The engine records an operation ID when a stage starts. A completed response
+verifies the worker only after the engine accepts the stage, saves its current
+step artifact, observed usage, manifest and state. Ollama must report a matching
+model tag, normal stop and complete nonnegative usage counters for each call.
+The receipt identifies the mission, role, model, stage, artifact bytes/hash,
+configuration digest and host-measured provider-call time. Later failed attempts
+invalidate that role/model; an older in-flight result cannot override a newer
+attempt. Missing or changed artifact bytes, authority, workflow, model, endpoint,
+allocation or loaded source invalidate the proof. A restart requires fresh
+in-process verification; saved receipts remain historical evidence only.
+
+This gate proves that a configured local worker executed one admitted stage. It
+does not establish full-workflow context eligibility, semantic quality, user
+approval, external delivery, a currently responsive installed PC or continuous
+uptime. Existing WATCHDOG current-file review and SHIPPING snapshot checks still
+govern customer outputs. Native/model acceptance remains open until the installed
+host supplies its own observed run and current files.
 
 ## OpenSSH and task usage
 
