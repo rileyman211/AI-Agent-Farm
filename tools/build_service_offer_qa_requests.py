@@ -70,8 +70,13 @@ def split_policy(data, source_path, limit=POLICY_PART_BYTES):
     return parts
 
 
-def compile_requests(*, root=ROOT):
+def compile_requests(*, root=ROOT, mode='line_fragments'):
     """Recompute from trusted complete sources, not a claimed coverage record."""
+    if mode == 'complete_units':
+        from tools.service_offer_rule_requests import compile_complete_unit_requests
+        return compile_complete_unit_requests(root=root)
+    if mode != 'line_fragments':
+        raise ValueError('unknown QA request mode')
     root = Path(root).resolve()
     drafts, offer_manifest = sources(root)
     workflow = json.loads(read(root, 'config/workflows/service_offer_factory.json'))
@@ -188,8 +193,8 @@ def report(payloads, manifest):
     }
 
 
-def verify_requests(directory, *, root=ROOT):
-    payloads, manifest = compile_requests(root=root)
+def verify_requests(directory, *, root=ROOT, mode='line_fragments'):
+    payloads, manifest = compile_requests(root=root, mode=mode)
     directory = Path(directory).absolute()
     actual = {path.relative_to(directory).as_posix() for path in regular_tree(directory, '.')}
     if actual != set(payloads):
@@ -200,7 +205,7 @@ def verify_requests(directory, *, root=ROOT):
     return report(payloads, manifest)
 
 
-def build_requests(output_dir, *, root=ROOT):
+def build_requests(output_dir, *, root=ROOT, mode='line_fragments'):
     root = Path(root).resolve()
     target = Path(output_dir)
     if not target.is_absolute():
@@ -218,23 +223,25 @@ def build_requests(output_dir, *, root=ROOT):
     target = target.resolve()
     if target == root or root in target.parents or target in root.parents:
         raise ValueError('QA request output must be separate from source')
-    payloads, _ = compile_requests(root=root)  # Refuse all budget/coverage gaps before writing.
+    payloads, _ = compile_requests(root=root, mode=mode)  # Refuse all budget/coverage gaps before writing.
     target.mkdir()
     for path, data in payloads.items():
         destination = target / path
         destination.parent.mkdir(exist_ok=True)
         with destination.open('xb') as stream:
             stream.write(data)
-    return verify_requests(target, root=root)
+    return verify_requests(target, root=root, mode=mode)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--verify-only', action='store_true')
+    parser.add_argument('--mode', choices=('line_fragments', 'complete_units'), default='line_fragments')
     args = parser.parse_args()
     try:
-        result = verify_requests(args.output_dir) if args.verify_only else build_requests(args.output_dir)
+        result = (verify_requests(args.output_dir, mode=args.mode) if args.verify_only
+                  else build_requests(args.output_dir, mode=args.mode))
         print(json.dumps(result, indent=2))
         return 0
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, StopIteration,
