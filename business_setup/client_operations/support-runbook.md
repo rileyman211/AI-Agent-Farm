@@ -2,6 +2,8 @@
 
 The [connected private support workspace](connected-support.md) now records owned, project-bound incident reports and review preparation. It performs no live support action and does not turn these proposed defaults into an SLA.
 
+For the isolated local preview, [backup/restore commands](connected-recovery.md) now preserve the workspace history and produce a verified paused copy. This local evidence does not establish hosted/client recovery or an agreed recovery target.
+
 Status: **PROPOSED OPERATING DEFAULTS — NOT AN AGREED CLIENT SLA**
 
 These windows are a draft for capacity planning. They become commitments only when the specific client agreement records the hours, timezone, scope, contact route and named owner. Do not promise 24/7 coverage or a fixed resolution time from this template. One-time purchases do not include ongoing support unless expressly agreed.

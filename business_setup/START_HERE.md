@@ -70,6 +70,7 @@ New build checks and fictional demo output go under `review_artifacts`. The buil
 - [Website/AI qualification](client_operations/connected-qualification.md): owner-recorded fit/gaps, baseline attribution and an unsent discussion brief limited to available local demonstration proof.
 - [Onboarding/delivery preparation](client_operations/connected-onboarding.md): exact scope, responsibility, QA and training/support requirements; projects remain draft/blocked.
 - [Connected support and reviews](client_operations/connected-support.md): owned incidents, uncertainty/fallback records, source counts and proposed renewal/offboarding; no live control or commercial action.
+- [Local backup and restored-copy handover](client_operations/connected-recovery.md): consistent private snapshots, checksums and a tested new-file restore with processing held; no automatic startup or external action.
 - [Client operating templates](client_operations/README.md): original blank templates and explicitly synthetic demonstration.
 - [Positioning/offer hypothesis](commercial/positioning-and-offer.md), [service menu](commercial/service-menu.md), [cost assumptions](commercial/pricing-and-capacity.csv), and [unpublished marketing drafts](marketing/README.md).
 

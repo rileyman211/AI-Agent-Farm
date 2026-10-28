@@ -23,7 +23,7 @@ OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "eco
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
                   "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py", "price_marketing_messages.py", "price_marketing_support.py",
-                  "sqlite_utils.py", "httpauth.py", "providers.py")
+                  "price_marketing_workspace_recovery.py", "sqlite_utils.py", "httpauth.py", "providers.py")
 
 
 def source_files():
@@ -34,10 +34,11 @@ def source_files():
     files.update({"frontend/price-marketing-review/"+name:"frontend/price-marketing-review/"+name for name in OWNER_ASSETS})
     files.update({"engine/"+name:"engine/"+name for name in ENGINE_MODULES})
     files.update({"tools/"+name:"tools/"+name for name in
-                  ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py")})
+                  ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py", "price_marketing_workspace.py")})
     files.update({"business_setup/client_operations/"+name:"business_setup/client_operations/"+name for name in
                   ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md")})
     files["business_setup/commercial/ai-website-offers.json"] = "business_setup/commercial/ai-website-offers.json"
+    files["business_setup/client_operations/workspace-schema.json"] = "business_setup/client_operations/workspace-schema.json"
     for name in ("enquiry-recovery-local.json", "connected-preview-session-local.json", "client-website-starter-local.json", "offer-economics-local.json"):
         files["business_setup/verification/" + name] = "business_setup/verification/" + name
     return files
@@ -53,7 +54,7 @@ HUB = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewpo
 <p>No installed farm, model, schedule, message, payment or public deployment is started. Ctrl+C stops this preview. Saved records remain in the selected data directory outside this package.</p></html>'''
 
 GUIDE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Price Marketing — connected acceptance guide</title><style>body{max-width:850px;margin:50px auto;padding:0 24px;font:17px/1.7 Arial,sans-serif;color:#173f31;background:#f6f3eb}code{font-size:14px}a{color:inherit}</style>
+<title>Price Marketing — connected acceptance guide</title><style>body{max-width:850px;margin:50px auto;padding:0 24px;font:17px/1.7 Arial,sans-serif;color:#173f31;background:#f6f3eb}code{font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}a{color:inherit}</style>
 <p><a href="index.html">Package home</a></p><h1>Check the connected desktop preview</h1>
 <p>Use fictional business details and an example.com email address. This verifies local records, not a real customer, model response, sale or launch.</p>
 <ol><li>Run START_DESKTOP_TEST.cmd. Confirm the console prints separate website and private owner links plus the persistent data directory. It should open two browser tabs.</li>
@@ -64,7 +65,14 @@ GUIDE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="view
 <li>Stop the launcher with Ctrl+C, then restart with the same data directory. Confirm the enquiry and review survive. A changed private session link is expected; use the new link.</li>
 <li>If a port is occupied, keep the existing service or choose different ports. Never stop an unrelated process or run as administrator to bypass a restriction.</li></ol>
 <p>For a private terminal-only launch: <code>python connected_preview.py --no-browser --data-dir "PATH OUTSIDE THIS PACKAGE"</code>. Optional ports: <code>--website-port 8898 --review-port 8897</code>.</p>
-<p>Native Windows acceptance must be recorded on the actual computer. Linux extracted-ZIP tests do not establish it. The IANA New York business timezone is packaged so no timezone dependency installation is required.</p></html>'''
+<p>Native Windows acceptance must be recorded on the actual computer. Linux extracted-ZIP tests do not establish it. The IANA New York business timezone is packaged so no timezone dependency installation is required.</p>
+<h2>Private workspace backup and restoration</h2>
+<p>New packages include an explicit local recovery tool. Choose paths outside this package and keep backups private. Create the new restored data folder first. The existing source/backup is never replaced; a restore adds a processing pause and starts no server or action.</p>
+<pre>python tools/price_marketing_workspace.py backup --db "PRIVATE_DATA_DIR/price_marketing_preview.sqlite3" --destination "PRIVATE_DATA_DIR/new-backup"
+python tools/price_marketing_workspace.py verify --backup "PRIVATE_DATA_DIR/new-backup"
+python tools/price_marketing_workspace.py restore --backup "PRIVATE_DATA_DIR/new-backup" --destination "NEW_PRIVATE_DATA_DIR/price_marketing_preview.sqlite3"
+python connected_preview.py --data-dir "NEW_PRIVATE_DATA_DIR" --no-browser</pre>
+<p>Use the newly printed private owner link and confirm Processing paused. Reconcile previous attempts before any separately authorized unpause/provider use. Checksums detect change, not authenticity; the local 64 MiB tool is not verified hosted/client recovery. No backup schedule or automatic retry is created.</p></html>'''
 
 
 def build_desktop(root: Path, destination: Path) -> dict:

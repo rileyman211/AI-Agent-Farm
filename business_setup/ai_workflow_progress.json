@@ -3,7 +3,7 @@
   "updated_date": "2026-10-28",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user re-enabled the existing hourly task; this execution resumed the actual preserved support draft after the completed unsent-message milestone.",
+    "source": "Latest user re-enabled the existing hourly task; continued from actual completed support checkpoint into one local recovery workflow.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Recorded with implemented/verified project-bound support and review preparation. Earlier pause/manual-only notices are historical; no new schedule, continuous agent loop, live account action or parallel business workflow.",
+    "execution_note": "Recorded with consistent snapshot/new held restore implementation and focused verification. Repeated prompts remained one execution; no new schedule, continuous loop, live client/account action or parallel business workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,61 +24,61 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "support",
-    "title": "Owned support incidents through measured review and renewal preparation",
+    "id": "local_workspace_recovery",
+    "title": "Consistent local workspace backup and verified restoration",
     "status": "BLOCKED",
-    "goal": "Connect reusable client support intake, issue ownership, manual fallback, evidence and review/renewal preparation to exact website/AI project scope; no live coverage or commercial outcomes inferred.",
-    "next_action": "Activate only local_workspace_recovery. The website launch map and support maintenance/handover require backup/restoration evidence that is still missing. Implement an explicit consistent local SQLite backup plus verified restore to a NEW file for the isolated Price Marketing preview workspace, with a private checksum/inventory and exact scope/record history retention. Preserve live/run/uncertainty/pause and authorization holds after restoration; no restored state may enable messages, model usage, payment, client control or deployment. Reject unsafe aliases, unrecognized/non-preview databases, existing destinations and public asset paths; use fictional acceptance data and do not read/copy farm configs, credentials or unrelated user data. Test corruption, restart and restored enquiry/opportunity/qualification/draft/project/support histories. This is local maintenance/offboarding preparation only; actual client exports/deletion/access removal and hosted production backups stay blocked on agreed instructions, destination/access and applicable authorization.",
+    "goal": "Back up the isolated Price Marketing SQLite workspace consistently and restore to a new held copy without changing source data or enabling external actions.",
     "milestones": [
       {
-        "id": "owned_incident_records",
+        "id": "consistent_private_snapshot",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "17 core,6 private HTTP and7 browser checks passed before adding review/renewal. Durable owner/severity/action/fallback records bind original project and preserve uncertainty/replay/restart/holds."
+        "verified_now": "Read-only pinned SQLite snapshot includes committed WAL and preserves exact full-workspace records. Strict schema, private artifacts, source integrity/relationships and checksum/inventory verified."
       },
       {
-        "id": "measured_review_renewal_preparation",
+        "id": "verified_new_copy_restore",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Final core suite34 tests includes17 monthly validation/persistence checks.10 review browser checks preserve unknowns, source periods/counts/limits, incident snapshots and proposed renewal/offboarding without actual execution."
+        "verified_now": "New held copy preserves all history/run/uncertainty records and adds one pause event. Tamper/unsafe paths/overwrites/races/deadline/lock/cleanup covered by27 focused tests."
       },
       {
-        "id": "private_workspace_and_local_integrated_acceptance",
-        "status": "LOCAL_HTTP_BROWSER_VERIFIED",
-        "verified_now": "95 Python tests and34 browser checks passed across support/private routes, review/source/extracted regressions. Screenshots/diff inspected; running cloud preview retained an explicit fictional on-hold case and unmeasured undecided review."
+        "id": "cli_package_and_integrated_acceptance",
+        "status": "LOCAL_CLI_BROWSER_VERIFIED",
+        "verified_now": "4 CLI/extracted recovery and7 existing clean-package Python tests;6 restored-workspace +7 extracted-package browser checks. Retained explicit fictional workspace actually backed up, restored and read in private UI; restored test listener stopped, original preview left running."
       },
       {
-        "id": "live_support_acceptance",
+        "id": "actual_client_hosted_recovery_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Actual agreed support coverage/project, verified accounts/permitted data/actions, scoped client acceptance, real incident/correction evidence and independently checked outcomes/decisions."
+        "acceptance": "Selected storage/destination, verified access and permitted data/actions, retention/recovery targets, actual hosted/client restoration drill/sign-off and native operating-environment acceptance."
       }
     ],
-    "blocked_scope": "LIVE_CLIENT_SUPPORT_AND_MEASURED_COMMERCIAL_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "client_support_agreement_and_access",
+        "id": "hosted_client_recovery_requirements",
         "status": "OPEN",
-        "detail": "Actual client-approved project/support terms, coverage, named contacts, permitted data/actions and verified account access are missing. No live incident, authorized correction/restoration or client-confirmed resolution has been accepted.",
+        "detail": "No selected/verified hosted storage/recovery destination, agreed retention/recovery targets, actual client instructions/access/permitted data/actions or signed-off recovery drill. Local private snapshot evidence does not meet those production/client gates.",
         "blocks": [
-          "live_support_acceptance"
+          "actual_client_hosted_recovery_acceptance"
         ]
       },
       {
-        "id": "real_outcomes_and_commercial_actions",
+        "id": "native_windows_acceptance",
         "status": "OPEN",
-        "detail": "Real source periods/counts, independently checked outcomes and client feedback/decisions are absent. Renewal/payment/offboarding account/data actions require applicable agreement, evidence and specific authorization. Existing provider/publication/native-Windows gates remain open.",
+        "detail": "Native Windows execution/ACL and operator acceptance remain unverified. Recorded remote-control usage cap was not retried or bypassed. All existing provider/publication/commercial/client gates remain open.",
         "blocks": [
-          "live_support_acceptance"
+          "actual_client_hosted_recovery_acceptance"
         ]
       }
     ],
+    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
+    "blocked_scope": "HOSTED_CLIENT_AND_NATIVE_WINDOWS_RECOVERY_ACCEPTANCE_ONLY",
     "evidence": [
-      "business_setup/verification/support-local.json",
-      "business_setup/client_operations/connected-support.md"
+      "business_setup/verification/workspace-recovery-local.json",
+      "business_setup/client_operations/connected-recovery.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_SUPPORT_AND_REVIEWS_VERIFIED",
-      "python_tests": 95,
-      "browser_checks": 34,
-      "report": "business_setup/verification/support-local.json"
+      "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+      "python_tests": 38,
+      "browser_checks": 13,
+      "report": "business_setup/verification/workspace-recovery-local.json"
     }
   },
   "queued_stages": [
@@ -122,92 +122,77 @@
     {
       "id": "local_workspace_recovery",
       "title": "Verified local maintenance backup/restore and handover",
+      "status": "BLOCKED_HOSTED_CLIENT_WINDOWS_ACCEPTANCE",
+      "dependency_note": "Website publication map and support maintenance/offboarding require consistent backup and restoration evidence; local isolated preparation can proceed without real client/account action.",
+      "evidence": "business_setup/verification/workspace-recovery-local.json"
+    },
+    {
+      "id": "own_website_release_bundle",
+      "title": "Public-only own-website release bundle and publication handoff",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "Website publication map and support maintenance/offboarding require consistent backup and restoration evidence; local isolated preparation can proceed without real client/account action."
+      "dependency_note": "Current general launch/desktop packages mix private preparation with public assets. A finite public-only candidate can be prepared locally; actual target/backend/publication remain blocked."
     }
   ],
   "active_session": {
-    "owner": "price-ai-support-20261028",
+    "owner": "price-ai-workspace-recovery-20261028",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-28T09:34:29.842639+00:00",
-    "lease_expires_at_utc": "2026-10-28T11:34:29.842639+00:00",
-    "scope": "Only support; prior owner completed and no active worker found. Re-enable and current checkpoint authorize review/testing of the paused draft; preserve original draft bytes and newer sales/qualification code.",
+    "started_at_utc": "2026-10-28T12:31:18.446212+00:00",
+    "lease_expires_at_utc": "2026-10-28T14:31:18.446212+00:00",
+    "scope": "Only local_workspace_recovery; prior run completed and no active worker/process found. Repeated scheduled prompts are the same run, not overlapping workers. Preserve all unrelated user changes.",
     "owned_paths": [
-      "engine/price_marketing_support.py",
-      "tests/test_price_marketing_support.py",
-      "tests/test_price_marketing_support_http.py",
-      "tests/price_marketing_support_browser.py",
-      "tests/price_marketing_support_review_browser.py",
-      "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/support.js",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/review.css",
+      ".gitignore",
+      "engine/price_marketing_workspace_recovery.py",
+      "tools/price_marketing_workspace.py",
+      "tests/test_price_marketing_workspace_recovery.py",
+      "tests/test_price_marketing_workspace_cli.py",
+      "tests/price_marketing_workspace_browser.py",
+      "business_setup/client_operations/workspace-schema.json",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/desktop/connected_preview.py",
-      "tools/price_marketing_preview.py",
-      "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_preview.py",
-      "business_setup/client_operations/connected-support.md",
-      "business_setup/client_operations/support-runbook.md",
-      "business_setup/client_operations/monthly-review-template.md",
-      "business_setup/client_operations/renewal-offboarding.md",
+      "business_setup/client_operations/connected-recovery.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/support-local.json",
+      "business_setup/client_operations/support-runbook.md",
+      "business_setup/verification/workspace-recovery-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-28T09:53:21.774295+00:00"
+    "completed_at_utc": "2026-10-28T12:54:56.804999+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-28T09:53:21.774295+00:00",
+    "completed_at_utc": "2026-10-28T12:54:56.804999+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_SUPPORT_AND_REVIEWS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+    "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED_EXTERNAL_ACCEPTANCE_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_support.py",
-      "tests/test_price_marketing_support.py",
-      "tests/test_price_marketing_support_http.py",
-      "tests/price_marketing_support_browser.py",
-      "tests/price_marketing_support_review_browser.py",
-      "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/support.js",
-      "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/review.css",
+      ".gitignore",
+      "engine/price_marketing_workspace_recovery.py",
+      "tools/price_marketing_workspace.py",
+      "tests/test_price_marketing_workspace_recovery.py",
+      "tests/test_price_marketing_workspace_cli.py",
+      "tests/price_marketing_workspace_browser.py",
+      "business_setup/client_operations/workspace-schema.json",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/desktop/connected_preview.py",
-      "tools/price_marketing_preview.py",
-      "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_preview.py",
-      "business_setup/client_operations/connected-support.md",
-      "business_setup/client_operations/support-runbook.md",
-      "business_setup/client_operations/monthly-review-template.md",
-      "business_setup/client_operations/renewal-offboarding.md",
+      "business_setup/client_operations/connected-recovery.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/support-local.json",
+      "business_setup/client_operations/support-runbook.md",
+      "business_setup/verification/workspace-recovery-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 95,
-    "browser_checks_passed": 34,
-    "verification_report": "business_setup/verification/support-local.json",
-    "milestone": "Paused support draft reviewed, hardened and connected through incident ownership, uncertainty/history and sourced review/renewal/offboarding preparation. Actual client/live acceptance remains BLOCKED.",
-    "next_action": "Activate only local_workspace_recovery. The website launch map and support maintenance/handover require backup/restoration evidence that is still missing. Implement an explicit consistent local SQLite backup plus verified restore to a NEW file for the isolated Price Marketing preview workspace, with a private checksum/inventory and exact scope/record history retention. Preserve live/run/uncertainty/pause and authorization holds after restoration; no restored state may enable messages, model usage, payment, client control or deployment. Reject unsafe aliases, unrecognized/non-preview databases, existing destinations and public asset paths; use fictional acceptance data and do not read/copy farm configs, credentials or unrelated user data. Test corruption, restart and restored enquiry/opportunity/qualification/draft/project/support histories. This is local maintenance/offboarding preparation only; actual client exports/deletion/access removal and hosted production backups stay blocked on agreed instructions, destination/access and applicable authorization.",
+    "tests_passed": 38,
+    "browser_checks_passed": 13,
+    "verification_report": "business_setup/verification/workspace-recovery-local.json",
+    "milestone": "Consistent local private backup/verify and new held restore now implemented/tested, with exact lifecycle histories and retained fictional UI acceptance. Hosted/client/Windows recovery remains BLOCKED.",
+    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
-      "scope": "RUNNING_CLOUD_SUPPORT_ON_EXPLICIT_FICTIONAL_RECORD",
-      "case_revision": 1,
-      "case_state": "ON_HOLD",
-      "case_evidence_mode": "SIMULATED_FIXTURE",
-      "review_revision": 1,
-      "review_metrics": [],
-      "renewal_preparation": "UNDECIDED",
-      "customer_messages_sent": 0,
-      "model_calls": 0,
-      "client_sla_or_resolution_verified": false,
-      "measured_outcomes_verified": false,
-      "renewal_or_cancellation_executed": false,
-      "owner_review_is_actual_user_approval": false,
-      "javascript_errors": [],
+      "status": "RUNNING_AT_OBSERVATION",
+      "observed_at_utc": "2026-10-28T12:54:56.804999+00:00",
+      "pid": 8774,
+      "tool_session_id": 34823,
+      "website": "http://127.0.0.1:8878/",
+      "owner_base": "http://127.0.0.1:8877/",
+      "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+      "database": "data/price_marketing_desktop_test.sqlite3",
+      "servers_left_running": true,
+      "availability": "Previous process absent at resume. Restarted authorized ordinary cloud loopback preview on retained fictional records. No guaranteed uptime or continuous agent execution; cloud links do not start servers on Rileys.",
       "http_observations": [
         {
           "port": 8878,
@@ -226,21 +211,10 @@
         },
         {
           "port": 8878,
-          "path": "/support.js",
+          "path": "/manifest.json",
           "status": 404
         }
-      ],
-      "records_retained": true,
-      "observed_at_utc": "2026-10-28T09:53:21.774295+00:00",
-      "status": "RUNNING_AT_OBSERVATION",
-      "pid": 7514,
-      "tool_session_id": 82870,
-      "website": "http://127.0.0.1:8878/",
-      "owner_base": "http://127.0.0.1:8877/",
-      "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
-      "database": "data/price_marketing_desktop_test.sqlite3",
-      "servers_left_running": true,
-      "availability": "Previous preview process absent at resume. Restarted authorized ordinary cloud loopback listeners on retained fictional data. Available only while this process/workspace remains; no continuous agent execution or guaranteed uptime. These links do not start servers on Rileys."
+      ]
     }
   },
   "source_control": {
@@ -251,7 +225,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "e23e69c1dd5966754724b5d1742c6d94457901dc"
+    "last_verified_parent_commit": "1e439e0ccbe33f150253bae177c79956639456e3"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1052,6 +1026,64 @@
         "browser_checks": 27,
         "report": "business_setup/verification/sales-messages-local.json"
       }
+    },
+    "local_workspace_recovery": {
+      "id": "local_workspace_recovery",
+      "title": "Consistent local workspace backup and verified restoration",
+      "status": "BLOCKED",
+      "goal": "Back up the isolated Price Marketing SQLite workspace consistently and restore to a new held copy without changing source data or enabling external actions.",
+      "milestones": [
+        {
+          "id": "consistent_private_snapshot",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Read-only pinned SQLite snapshot includes committed WAL and preserves exact full-workspace records. Strict schema, private artifacts, source integrity/relationships and checksum/inventory verified."
+        },
+        {
+          "id": "verified_new_copy_restore",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "New held copy preserves all history/run/uncertainty records and adds one pause event. Tamper/unsafe paths/overwrites/races/deadline/lock/cleanup covered by27 focused tests."
+        },
+        {
+          "id": "cli_package_and_integrated_acceptance",
+          "status": "LOCAL_CLI_BROWSER_VERIFIED",
+          "verified_now": "4 CLI/extracted recovery and7 existing clean-package Python tests;6 restored-workspace +7 extracted-package browser checks. Retained explicit fictional workspace actually backed up, restored and read in private UI; restored test listener stopped, original preview left running."
+        },
+        {
+          "id": "actual_client_hosted_recovery_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Selected storage/destination, verified access and permitted data/actions, retention/recovery targets, actual hosted/client restoration drill/sign-off and native operating-environment acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "hosted_client_recovery_requirements",
+          "status": "OPEN",
+          "detail": "No selected/verified hosted storage/recovery destination, agreed retention/recovery targets, actual client instructions/access/permitted data/actions or signed-off recovery drill. Local private snapshot evidence does not meet those production/client gates.",
+          "blocks": [
+            "actual_client_hosted_recovery_acceptance"
+          ]
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/ACL and operator acceptance remain unverified. Recorded remote-control usage cap was not retried or bypassed. All existing provider/publication/commercial/client gates remain open.",
+          "blocks": [
+            "actual_client_hosted_recovery_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
+      "blocked_scope": "HOSTED_CLIENT_AND_NATIVE_WINDOWS_RECOVERY_ACCEPTANCE_ONLY",
+      "evidence": [
+        "business_setup/verification/workspace-recovery-local.json",
+        "business_setup/client_operations/connected-recovery.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+        "python_tests": 38,
+        "browser_checks": 13,
+        "report": "business_setup/verification/workspace-recovery-local.json"
+      }
     }
   },
   "business_transition": {
@@ -1065,11 +1097,12 @@
       "status": "LOCAL_CONNECTED_SOURCE_FUNNEL_VERIFIED",
       "change": "Current website intake physically tested through private owner review, opportunity, unpriced proposal, disconnected readiness and draft onboarding. One-command source launcher added and tested; local test servers running at recorded observation.",
       "live_status": "BLOCKED_NOT_PUBLISHED",
-      "latest_server_observation": "Previous preview process absent at resume. Restarted authorized ordinary cloud loopback listeners on retained fictional data. Available only while this process/workspace remains; no continuous agent execution or guaranteed uptime. These links do not start servers on Rileys."
+      "latest_server_observation": "Previous process absent at resume. Restarted authorized ordinary cloud loopback preview on retained fictional records. No guaranteed uptime or continuous agent execution; cloud links do not start servers on Rileys.",
+      "next": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP."
     },
     "client_website_service": {
       "status": "LOCAL_REUSABLE_STARTER_AND_CAPTURE_VERIFIED",
-      "next": "Scoped starter and downstream draft support are locally verified. Actual client-specific build/release needs agreed scope/access and authorization; next local bridge is maintenance backup/restore and handover.",
+      "next": "Reusable starter, draft support and local recovery handover verified. Actual client-specific build/release needs agreed scope/access/authorization; own-site public-only release preparation is next.",
       "change": "Configuration-driven scoped website build now physically generates public pages plus private handover/manifest, connects project-specific service enquiries to owner review and passes local desktop/mobile acceptance.",
       "evidence": "business_setup/client_website/README.md",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
@@ -1083,7 +1116,7 @@
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Exact unsent customer drafts and scope-bound support/renewal preparation are locally verified. Actual customer sends, agreement/payment/intake, client delivery/start and renewal remain separately blocked. Next independent implementation: local maintenance backup/restore.",
+      "next": "Actual sends, agreement/payment/intake and client start remain blocked. Saved sales/delivery/support histories now survive verified local recovery; next independent workflow is the own-website release handoff.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
       "qualification": {
@@ -1103,8 +1136,13 @@
       "status": "LOCAL_SUPPORT_AND_REVIEW_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
       "evidence": "business_setup/client_operations/connected-support.md",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Activate only local_workspace_recovery. The website launch map and support maintenance/handover require backup/restoration evidence that is still missing. Implement an explicit consistent local SQLite backup plus verified restore to a NEW file for the isolated Price Marketing preview workspace, with a private checksum/inventory and exact scope/record history retention. Preserve live/run/uncertainty/pause and authorization holds after restoration; no restored state may enable messages, model usage, payment, client control or deployment. Reject unsafe aliases, unrecognized/non-preview databases, existing destinations and public asset paths; use fictional acceptance data and do not read/copy farm configs, credentials or unrelated user data. Test corruption, restart and restored enquiry/opportunity/qualification/draft/project/support histories. This is local maintenance/offboarding preparation only; actual client exports/deletion/access removal and hosted production backups stay blocked on agreed instructions, destination/access and applicable authorization.",
-      "change": "Saved delivery scope now reaches durable owned support incidents, uncertain-action reconciliation reports and exact-snapshot monthly/renewal/offboarding preparation. Source counts and decisions remain attributed, not verified business outcomes."
+      "next": "Keep actual support/client/results gates blocked. Local backup/restore handover is verified; next independent workflow is own_website_release_bundle.",
+      "change": "Saved delivery scope now reaches durable owned support incidents, uncertain-action reconciliation reports and exact-snapshot monthly/renewal/offboarding preparation. Source counts and decisions remain attributed, not verified business outcomes.",
+      "local_recovery": {
+        "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+        "change": "Maintenance/handover can now create a consistent private snapshot and verified new paused copy retaining enquiry-to-support histories. Actual client/hosted recovery and native acceptance remain open.",
+        "evidence": "business_setup/client_operations/connected-recovery.md"
+      }
     },
     "desktop_and_source_preservation": {
       "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
@@ -1112,7 +1150,7 @@
       "evidence": "business_setup/verification/desktop-connected-local.json",
       "native_windows_acceptance": "UNVERIFIED",
       "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
-      "latest_local_package_evidence": "business_setup/verification/support-local.json"
+      "latest_local_package_evidence": "business_setup/verification/workspace-recovery-local.json"
     }
   },
   "last_interruption": {
@@ -1138,10 +1176,10 @@
     }
   },
   "next_workflow": {
-    "id": "local_workspace_recovery",
-    "title": "Consistent local workspace backup and verified restoration",
+    "id": "own_website_release_bundle",
+    "title": "Public-only website release artifact and tested handoff",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only local_workspace_recovery. The website launch map and support maintenance/handover require backup/restoration evidence that is still missing. Implement an explicit consistent local SQLite backup plus verified restore to a NEW file for the isolated Price Marketing preview workspace, with a private checksum/inventory and exact scope/record history retention. Preserve live/run/uncertainty/pause and authorization holds after restoration; no restored state may enable messages, model usage, payment, client control or deployment. Reject unsafe aliases, unrecognized/non-preview databases, existing destinations and public asset paths; use fictional acceptance data and do not read/copy farm configs, credentials or unrelated user data. Test corruption, restart and restored enquiry/opportunity/qualification/draft/project/support histories. This is local maintenance/offboarding preparation only; actual client exports/deletion/access removal and hosted production backups stay blocked on agreed instructions, destination/access and applicable authorization."
+    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",
