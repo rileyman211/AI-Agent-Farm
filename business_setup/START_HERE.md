@@ -1,5 +1,7 @@
 # Price Marketing — open the current connected test
 
+The private owner workspace now also prepares [saved customer replies/discovery invitations and internal reviews](client_operations/connected-messages.md) from current discovery and qualification. Drafts remain unsent; no mail service is connected by this feature.
+
 Price Marketing is being prepared for business websites and AI workflow services. This workspace contains a working local enquiry-to-owner-review/sales/onboarding implementation and separate commercial/marketing preparation. Public launch, real AI behavior, buyer demand, payment and client acceptance remain separate unverified gates. The restaurant/catering niche and internal AI price estimates remain hypotheses.
 
 ## Start the complete desktop test

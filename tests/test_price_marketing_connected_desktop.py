@@ -121,6 +121,8 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertEqual(len(json.loads(self.request(restarted['review_port'],'/api/enquiries',token=restarted['token'])[1])['records']),1)
         self.assertFalse(detail['record']['can_send']);self.assertEqual(detail['record']['model_status'],'NOT_RUN')
         self.assertIsNone(detail['service_qualification']['latest'])
+        self.assertIsNone(detail['sales_messages']['latest'])
+        self.assertTrue(detail['sales_messages']['basis']['holds'])
         self.assertEqual(len(detail['service_qualification']['proofs']),4)
         self.assertTrue(all(row['status']=='AVAILABLE_LOCAL_RECORD' for row in detail['service_qualification']['proofs']))
         self.assertTrue((self.data/'price_marketing_preview.sqlite3').is_file())
@@ -132,7 +134,7 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['mode'],'CONNECTED_PACKAGE_CHECK')
         result=self.run_launcher('--smoke','--no-browser','--data-dir',str(self.data),'--website-port','0','--review-port','0')
         self.assertEqual(result.returncode,0,result.stderr);report=json.loads(result.stdout)
-        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),15)
+        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),16)
         self.assertNotIn('session=',result.stdout);self.assertNotIn('token',result.stdout);self.assertFalse(report['scheduled'])
 
     def test_unrelated_installed_engine_cannot_override_extracted_preview(self):

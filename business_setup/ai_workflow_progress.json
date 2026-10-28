@@ -3,7 +3,7 @@
   "updated_date": "2026-10-28",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user expressly reauthorized the existing hourly task; this execution resumed actual partial qualification code after the workspace interruption.",
+    "source": "Latest user re-enabled the existing hourly task; this execution continued from the actual completed qualification checkpoint into one independent unsent-message workflow.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,8 +11,8 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Latest re-enable authorization supersedes older disabled/manual-only notes and is recorded with this verified implementation/checkpoint. Repeated resume prompts did not create parallel runs, a new schedule or continuous agent loop.",
-    "disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
+    "execution_note": "Scheduler authorization is recorded with concrete message preparation, private review, focused tests and preserved checkpoint. No new schedule, continuous agent loop, customer send, paid call or public deployment.",
+    "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
     "maximum_active_workflows": 1,
@@ -24,62 +24,54 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "ai_service_qualification",
-    "title": "Website/AI discovery qualification and truthful proof for sales preparation",
+    "id": "sales_message_preparation",
+    "title": "Version-bound customer-message drafts for owner review",
     "status": "BLOCKED",
-    "blocked_scope": "ACTUAL_BUYER_AND_LIVE_VALIDATION_ONLY",
-    "goal": "Persist an owner-recorded fit/gap decision tied to exact discovery scope, with unknowns and local proof limits explicit; prepare an internal unsent brief.",
+    "goal": "Save exact unsent enquiry replies and discovery invitations from current discovery and qualification, with selected local proof limits and recipient/source holds.",
     "milestones": [
       {
-        "id": "durable_scope_bound_assessment",
+        "id": "durable_bound_drafts",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "17 core tests: unknowns, website/AI/combined reported decisions, baseline attribution, strict fields, source/scope/proof holds, immutable history, replay/concurrency/restart and audit rollback."
+        "verified_now": "18 core tests: deterministic truthful wording, strict recipients/options, scope/source/qualification/proof holds, snapshots, concurrent/restart replay and audit rollback."
       },
       {
-        "id": "private_owner_qualification_and_proof_brief",
+        "id": "private_owner_review_and_history",
         "status": "LOCAL_HTTP_VERIFIED",
-        "verified_now": "5 new private HTTP tests and34 review regressions; finite proof metadata and deterministic internal brief persist without price, task, buyer or send approval."
+        "verified_now": "6 private HTTP tests and 34 review regressions; source-bound immutable drafts and reviewed-unsent/revise/discard dispositions never authorize sending."
       },
       {
         "id": "local_integrated_acceptance",
         "status": "LOCAL_BROWSER_VERIFIED",
-        "verified_now": "11 qualification +10 connected-funnel +7 extracted-package browser checks passed.9 source-launch/7 extracted Python regressions also passed; running cloud preview inspected on retained fictional record."
+        "verified_now": "10 message browser checks plus 10 connected-funnel and 7 extracted-package regressions.9 source-launch and7 clean-extraction Python tests pass. Running preview inspected on retained fictional record; no actual owner/send approval inferred."
       },
       {
-        "id": "actual_buyer_and_live_validation",
+        "id": "authorized_actual_customer_communication",
         "status": "BLOCKED",
-        "acceptance": "Real buyer facts and demand, actual permissions and selected systems/provider, approved scope/price and applicable client/live acceptance."
+        "acceptance": "Verified intended recipient/consent/suppression; exact current text review and specific applicable send authorization; selected verified account connection before any external use."
       }
     ],
     "blockers": [
       {
-        "id": "real_buyer_and_reported_facts",
+        "id": "actual_send_authorization",
         "status": "OPEN",
-        "detail": "No actual buyer discovery, willingness to pay, provider/destination access or permitted data/actions have been independently verified. Local candidate status and entered baseline references remain unverified.",
+        "detail": "Actual recipient/consent verification, applicable explicit send authorization and selected verified mail/account connection are absent; no customer dispatch is implemented or authorized.",
         "blocks": [
-          "actual_buyer_and_live_validation"
-        ]
-      },
-      {
-        "id": "separate_commercial_and_live_acceptance",
-        "status": "OPEN",
-        "detail": "Owner-approved final prices/capacity, actual agreement/payment/intake, production destination controls, real model/system receipts, publication authority and client acceptance remain open; nativeWindows remains blocked by last usage cap and no acceptance evidence.",
-        "blocks": [
-          "actual_buyer_and_live_validation"
+          "authorized_actual_customer_communication"
         ]
       }
     ],
+    "next_action": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction.",
+    "blocked_scope": "AUTHORIZED_EXTERNAL_COMMUNICATION_ONLY",
     "evidence": [
-      "business_setup/verification/service-qualification-local.json",
-      "business_setup/client_operations/connected-qualification.md"
+      "business_setup/verification/sales-messages-local.json",
+      "business_setup/client_operations/connected-messages.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
-      "python_tests": 72,
-      "browser_checks": 28,
-      "report": "business_setup/verification/service-qualification-local.json"
-    },
-    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
+      "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED",
+      "python_tests": 74,
+      "browser_checks": 27,
+      "report": "business_setup/verification/sales-messages-local.json"
+    }
   },
   "queued_stages": [
     {
@@ -114,81 +106,77 @@
     },
     {
       "id": "sales_message_preparation",
-      "status": "READY_INDEPENDENT",
-      "dependency_note": "Current saved qualification/discovery can support controlled, unsent customer-message preparation without claiming buyer validation or dispatch authority."
+      "status": "BLOCKED_AUTHORIZED_EXTERNAL_USE",
+      "dependency_note": "Current saved qualification/discovery can support controlled, unsent customer-message preparation without claiming buyer validation or dispatch authority.",
+      "evidence": "business_setup/verification/sales-messages-local.json"
     }
   ],
   "active_session": {
-    "owner": "price-ai-qualification-resume-20261027",
+    "owner": "price-ai-sales-messages-20261028",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-27T20:32:17.239064+00:00",
-    "lease_expires_at_utc": "2026-10-28T08:25:11.838756+00:00",
-    "scope": "Same qualification workflow resumed after queued hourly prompts/environment reselection. No earlier agents/processes active; preserve partial code and verify it. No overlapping business workstream.",
+    "started_at_utc": "2026-10-28T08:38:57.794008+00:00",
+    "lease_expires_at_utc": "2026-10-28T10:38:57.794008+00:00",
+    "scope": "Only sales_message_preparation; prior owner completed and no active worker/process found. Preserve unrelated modifications and unfinished support draft.",
     "owned_paths": [
-      "engine/price_marketing_qualification.py",
-      "tests/test_price_marketing_qualification.py",
+      "engine/price_marketing_messages.py",
+      "tests/test_price_marketing_messages.py",
+      "tests/test_price_marketing_messages_http.py",
+      "tests/price_marketing_messages_browser.py",
       "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/qualification.js",
+      "frontend/price-marketing-review/messages.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_qualification_http.py",
-      "tests/price_marketing_qualification_browser.py",
       "tools/build_price_marketing_desktop.py",
       "business_setup/desktop/connected_preview.py",
       "tools/price_marketing_preview.py",
       "tests/test_price_marketing_connected_desktop.py",
       "tests/test_price_marketing_preview.py",
-      "business_setup/client_operations/connected-qualification.md",
+      "business_setup/client_operations/connected-messages.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/service-qualification-local.json",
+      "business_setup/verification/sales-messages-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "resumed_at_utc": "2026-10-28T07:30:11.838756+00:00",
-    "completed_at_utc": "2026-10-28T07:36:42.527758+00:00"
+    "completed_at_utc": "2026-10-28T08:50:51.421885+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-28T07:36:42.527758+00:00",
+    "completed_at_utc": "2026-10-28T08:50:51.421885+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+    "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED_EXTERNAL_USE_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_qualification.py",
-      "tests/test_price_marketing_qualification.py",
+      "engine/price_marketing_messages.py",
+      "tests/test_price_marketing_messages.py",
+      "tests/test_price_marketing_messages_http.py",
+      "tests/price_marketing_messages_browser.py",
       "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/qualification.js",
+      "frontend/price-marketing-review/messages.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.js",
-      "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_qualification_http.py",
-      "tests/price_marketing_qualification_browser.py",
       "tools/build_price_marketing_desktop.py",
       "business_setup/desktop/connected_preview.py",
       "tools/price_marketing_preview.py",
       "tests/test_price_marketing_connected_desktop.py",
       "tests/test_price_marketing_preview.py",
-      "business_setup/client_operations/connected-qualification.md",
+      "business_setup/client_operations/connected-messages.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/service-qualification-local.json",
+      "business_setup/verification/sales-messages-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 72,
-    "browser_checks_passed": 28,
-    "verification_report": "business_setup/verification/service-qualification-local.json",
-    "milestone": "Interrupted qualification workflow recovered, implemented and verified locally; actual buyer/live validation BLOCKED.",
-    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified.",
+    "tests_passed": 74,
+    "browser_checks_passed": 27,
+    "verification_report": "business_setup/verification/sales-messages-local.json",
+    "milestone": "Enquiry reply/discovery invitation preparation and persistent internal review implemented and locally verified. Actual external communication remains BLOCKED.",
+    "next_action": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
-      "scope": "RUNNING_CLOUD_QUALIFICATION_ON_EXPLICIT_FICTIONAL_RECORD",
-      "existing_test_records_retained": 1,
-      "assessment_revision": 1,
-      "outcome": "NEEDS_DISCOVERY",
-      "buyer_verified": false,
-      "baseline_count": null,
-      "can_send": false,
-      "proposal_price_status": "NOT_QUOTED",
-      "real_model_calls": 0,
-      "customer_sends_or_charges": 0,
+      "scope": "RUNNING_CLOUD_UNSENT_MESSAGE_ON_EXPLICIT_FICTIONAL_RECORD",
+      "draft_revision": 1,
+      "review_disposition": "REVISE_REQUIRED",
+      "owner_review_is_actual_user_approval": false,
+      "customer_messages_sent": 0,
+      "model_calls": 0,
+      "meeting_booked": false,
+      "payment_or_public_deployment": false,
       "javascript_errors": [],
       "http_observations": [
         {
@@ -208,20 +196,21 @@
         },
         {
           "port": 8878,
-          "path": "/business_setup/verification/enquiry-recovery-local.json",
+          "path": "/messages.js",
           "status": 404
         }
       ],
-      "servers_left_running": true,
-      "observed_at_utc": "2026-10-28T07:36:42.527758+00:00",
-      "pid": 3293,
-      "tool_session_id": 50656,
+      "records_retained": true,
+      "observed_at_utc": "2026-10-28T08:50:51.421885+00:00",
       "status": "RUNNING_AT_OBSERVATION",
+      "pid": 5010,
+      "tool_session_id": 35162,
       "website": "http://127.0.0.1:8878/",
       "owner_base": "http://127.0.0.1:8877/",
       "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
       "database": "data/price_marketing_desktop_test.sqlite3",
-      "availability": "Restarted on retained fictional data after the previous process was absent. Cloud loopback only while this workspace/process is available; no uptime guarantee or continuous agent loop."
+      "servers_left_running": true,
+      "availability": "Previous preview was absent on resume. Restarted the authorized ordinary loopback preview on retained fictional data. Available only while this cloud process/workspace remains available; no uninterrupted uptime or continuous agent loop is claimed."
     }
   },
   "source_control": {
@@ -232,7 +221,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "c94af2b98aa72ddb2eacd21c308095c9823391c0"
+    "last_verified_parent_commit": "4ae0e3b831553275a6cc92ee0c078062f155c2d9"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -949,6 +938,56 @@
         "report": "business_setup/verification/service-qualification-local.json"
       },
       "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
+    },
+    "sales_message_preparation": {
+      "id": "sales_message_preparation",
+      "title": "Version-bound customer-message drafts for owner review",
+      "status": "BLOCKED",
+      "goal": "Save exact unsent enquiry replies and discovery invitations from current discovery and qualification, with selected local proof limits and recipient/source holds.",
+      "milestones": [
+        {
+          "id": "durable_bound_drafts",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "18 core tests: deterministic truthful wording, strict recipients/options, scope/source/qualification/proof holds, snapshots, concurrent/restart replay and audit rollback."
+        },
+        {
+          "id": "private_owner_review_and_history",
+          "status": "LOCAL_HTTP_VERIFIED",
+          "verified_now": "6 private HTTP tests and 34 review regressions; source-bound immutable drafts and reviewed-unsent/revise/discard dispositions never authorize sending."
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "10 message browser checks plus 10 connected-funnel and 7 extracted-package regressions.9 source-launch and7 clean-extraction Python tests pass. Running preview inspected on retained fictional record; no actual owner/send approval inferred."
+        },
+        {
+          "id": "authorized_actual_customer_communication",
+          "status": "BLOCKED",
+          "acceptance": "Verified intended recipient/consent/suppression; exact current text review and specific applicable send authorization; selected verified account connection before any external use."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "actual_send_authorization",
+          "status": "OPEN",
+          "detail": "Actual recipient/consent verification, applicable explicit send authorization and selected verified mail/account connection are absent; no customer dispatch is implemented or authorized.",
+          "blocks": [
+            "authorized_actual_customer_communication"
+          ]
+        }
+      ],
+      "next_action": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction.",
+      "blocked_scope": "AUTHORIZED_EXTERNAL_COMMUNICATION_ONLY",
+      "evidence": [
+        "business_setup/verification/sales-messages-local.json",
+        "business_setup/client_operations/connected-messages.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED",
+        "python_tests": 74,
+        "browser_checks": 27,
+        "report": "business_setup/verification/sales-messages-local.json"
+      }
     }
   },
   "business_transition": {
@@ -962,11 +1001,11 @@
       "status": "LOCAL_CONNECTED_SOURCE_FUNNEL_VERIFIED",
       "change": "Current website intake physically tested through private owner review, opportunity, unpriced proposal, disconnected readiness and draft onboarding. One-command source launcher added and tested; local test servers running at recorded observation.",
       "live_status": "BLOCKED_NOT_PUBLISHED",
-      "latest_server_observation": "Earlier preview process was not running on resume. Restarted authorized ordinary local test servers on same saved database and then refreshed them to this implementation; no uninterrupted uptime is claimed."
+      "latest_server_observation": "Previous preview was absent on resume. Restarted the authorized ordinary loopback preview on retained fictional data. Available only while this cloud process/workspace remains available; no uninterrupted uptime or continuous agent loop is claimed."
     },
     "client_website_service": {
       "status": "LOCAL_REUSABLE_STARTER_AND_CAPTURE_VERIFIED",
-      "next": "Activate only offers_and_delivery_economics. Use current website/AI service pages, reusable starter scope, proposal/readiness contracts and existing costing CSV to implement reviewable bounded website and AI service options with explicit delivery-hour/tool/support assumptions, capacity and margin calculations. Keep estimated prices separate from approved quotes and actual costs. No final AI price, industry niche, live billing, outreach or public offer publication is approved by a model. Preserve all live client/provider/site/native-Windows blockers.",
+      "next": "Reusable fictional starter is locally verified; actual client-specific build/release remains blocked by agreed scope, access and applicable authorization. Next independent connected preparation is support; see next_workflow.",
       "change": "Configuration-driven scoped website build now physically generates public pages plus private handover/manifest, connects project-specific service enquiries to owner review and passes local desktop/mobile acceptance.",
       "evidence": "business_setup/client_website/README.md",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
@@ -975,11 +1014,12 @@
       "status": "DRAFTS_PREPARED_UNPUBLISHED",
       "evidence": "business_setup/marketing/",
       "buyer_demand": "UNVERIFIED",
-      "qualification_and_proof": "Local proof-limited discussion briefs are now generated from source-bound saved qualification, not client results or demand. Nothing published/sent."
+      "qualification_and_proof": "Local proof-limited discussion briefs are now generated from source-bound saved qualification, not client results or demand. Nothing published/sent.",
+      "customer_message_preparation": "Exact enquiry replies/discovery invitations are implemented privately from saved service/qualification and selected local proof limits. They remain unsent; no publication or buyer demand is established."
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Keep actual commercial acceptance blocked on approved client scope/price, agreement/payment/intake evidence, selected systems/access and delivery authorization. Reusable draft project preparation is now connected; independent support preparation is next.",
+      "next": "Actual agreement/payment/intake and delivery start remain blocked. Local message preparation is now verified and held for separate external-use authorization. Next independent workflow: client support preparation.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
       "qualification": {
@@ -987,13 +1027,19 @@
         "change": "Private sales preparation now includes a usable, persistent qualification decision and evidence-limited internal brief alongside discovery/costing/onboarding. No buyer demand or commercial stage was fabricated.",
         "evidence": "business_setup/client_operations/connected-qualification.md",
         "buyer_demand_and_live_acceptance": "UNVERIFIED"
+      },
+      "messages": {
+        "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED",
+        "change": "The saved qualification now reaches exact recipient-bound reply/invitation templates and immutable internal review history. Source/proof changes and opt-out hold preparation; reviewed-unsent never enables sending. No meeting, demand, price, sale or receipt was fabricated.",
+        "evidence": "business_setup/client_operations/connected-messages.md",
+        "external_use": "BLOCKED_NO_SPECIFIC_AUTHORIZATION_OR_VERIFIED_MAIL_ACCESS"
       }
     },
     "onboarding_delivery_support": {
       "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
       "evidence": "business_setup/client_operations/connected-onboarding.md",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
+      "next": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction.",
       "change": "Durable draft projects and explicit QA/handover preparation are connected to exact sales scope. Actual delivery, acceptance, training and support agreement remain unverified."
     },
     "desktop_and_source_preservation": {
@@ -1021,10 +1067,10 @@
     "commit_or_push_this_execution": false
   },
   "next_workflow": {
-    "id": "sales_message_preparation",
-    "title": "Version-bound customer-message drafts for owner review",
+    "id": "support",
+    "title": "Client website/AI support case and handover preparation",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
+    "next_action": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",

@@ -10,6 +10,7 @@
   <script src="/onboarding.js" defer></script>
   <script src="/economics.js" defer></script>
   <script src="/qualification.js" defer></script>
+  <script src="/messages.js" defer></script>
   <script src="/review.js" defer></script>
 </head>
 <body>
@@ -70,6 +71,24 @@
             <p id="qualification-notice" class="notice" role="status" aria-live="polite" hidden></p><div id="qualification-result" class="qualification-result" aria-live="polite"></div><ul id="qualification-gaps" class="issue-list"></ul><ul id="qualification-warnings" class="issue-list"></ul>
             <label for="qualification-brief" class="field-label">Saved internal discussion brief · not sent</label><textarea id="qualification-brief" rows="14" readonly></textarea>
             <details><summary>Immutable assessment history</summary><label for="qualification-snapshots" class="field-label">Saved assessment revision</label><select id="qualification-snapshots"></select><button id="view-qualification-snapshot" class="quiet" type="button">View read-only snapshot</button><label for="qualification-snapshot-text" class="field-label">Original scope, reported information and proof references</label><textarea id="qualification-snapshot-text" rows="12" readonly></textarea></details>
+          </article>
+          <article id="messages-card" class="card" hidden>
+            <p class="eyebrow">CUSTOMER MESSAGE · OWNER PREPARATION</p><h3>Prepare the next conversation.</h3>
+            <p id="messages-summary" class="muted"></p><p class="muted">Save an exact template from current discovery and qualification. Internal notes and estimated fees are excluded. This screen cannot send, book a call or approve external use.</p>
+            <ul id="messages-holds" class="issue-list"></ul>
+            <form id="messages-form"><fieldset id="messages-fields"><legend class="visually-hidden">Unsent customer-message options</legend>
+              <div class="form-row"><div><label for="messages-owner" class="field-label">Prepared by</label><input id="messages-owner" maxlength="240" required></div><div><label for="messages-kind" class="field-label">Draft purpose</label><select id="messages-kind"><option value="ENQUIRY_REPLY">Reply to the enquiry</option><option value="DISCOVERY_INVITATION">Invite a discovery conversation</option></select></div></div>
+              <p class="field-label">Questions to ask · choose one to five</p><div id="messages-questions"></div>
+              <label class="checkbox"><input id="messages-proof" type="checkbox"><span>Include the selected qualification proof with its local-test limitations</span></label>
+            </fieldset><p id="messages-editing-basis" class="muted"></p><p id="messages-unsaved" class="muted"></p><div class="form-actions"><button id="prepare-message" type="submit" class="primary">Prepare &amp; save unsent draft</button><button id="reload-messages" type="button" class="quiet">Reload saved messages</button><button id="reset-messages" type="button" class="quiet">Start from current inputs</button></div></form>
+            <p id="messages-notice" class="notice" role="status" aria-live="polite" hidden></p>
+            <div id="messages-result" class="qualification-result" aria-live="polite"></div>
+            <label for="messages-recipient" class="field-label">Saved source recipient · not independently verified</label><input id="messages-recipient" readonly>
+            <label for="messages-subject" class="field-label">Saved subject · not sent</label><input id="messages-subject" readonly>
+            <label for="messages-body" class="field-label">Exact saved customer draft · deterministic template, no AI run</label><textarea id="messages-body" rows="18" readonly></textarea>
+            <form id="message-review-form"><fieldset id="message-review-fields"><legend>Review this saved draft</legend><label for="message-review-owner" class="field-label">Review owner</label><input id="message-review-owner" maxlength="240" required><label for="message-review-disposition" class="field-label">Internal disposition</label><select id="message-review-disposition"><option value="REVISE_REQUIRED">Revision needed</option><option value="REVIEWED_UNSENT">Reviewed · still unsent</option><option value="DISCARDED">Discard this draft</option></select><label for="message-review-note" class="field-label">Review note / remaining checks</label><textarea id="message-review-note" maxlength="1500" rows="3" required></textarea><p class="muted">Reviewed means internal text review only. It never grants sending permission or verifies recipient consent. A discarded draft stays in history.</p></fieldset><button id="save-message-review" type="submit" class="quiet">Record internal review</button></form>
+            <ul id="message-review-history" class="history"></ul>
+            <details><summary>Immutable unsent draft history</summary><label for="messages-snapshots" class="field-label">Draft revision</label><select id="messages-snapshots"></select><button id="view-message-snapshot" type="button" class="quiet">View read-only snapshot</button><label for="messages-snapshot-text" class="field-label">Original inputs, exact text and internal reviews</label><textarea id="messages-snapshot-text" rows="12" readonly></textarea></details>
           </article>
           <article id="economics-card" class="card" hidden>
             <p class="eyebrow">INTERNAL OFFER &amp; DELIVERY REVIEW</p><h3>Price the work you can deliver.</h3>

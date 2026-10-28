@@ -19,6 +19,7 @@ from .price_marketing_readiness import ReadinessStore
 from .price_marketing_onboarding import OnboardingStore
 from .price_marketing_economics import EconomicsStore
 from .price_marketing_qualification import QualificationStore
+from .price_marketing_messages import SalesMessageStore
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "frontend/price-marketing-review"
@@ -48,6 +49,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
         ("/onboarding.js", "onboarding.js", "text/javascript; charset=utf-8"),
         ("/economics.js", "economics.js", "text/javascript; charset=utf-8"),
         ("/qualification.js", "qualification.js", "text/javascript; charset=utf-8"),
+        ("/messages.js", "messages.js", "text/javascript; charset=utf-8"),
         ("/review.css", "review.css", "text/css; charset=utf-8"),
     ):
         path = ASSETS / name
@@ -62,6 +64,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
     onboarding = OnboardingStore(readiness)
     economics = EconomicsStore(discovery)
     qualification = QualificationStore(discovery)
+    messages = SalesMessageStore(qualification)
     session_token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -145,7 +148,11 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                                                  "sales_discovery": discovery.bundle(opportunity_id), "sales_readiness": readiness.bundle(opportunity_id),
                                                  "offer_economics": economics.bundle(opportunity_id),
                                                  "service_qualification": qualification.bundle(opportunity_id),
+                                                 "sales_messages": messages.bundle(opportunity_id),
                                                  "delivery_project": onboarding.bundle(opportunity_id)})
+                message_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/messages/([1-9][0-9]{0,9})", parsed.path)
+                if message_match and not parsed.query:
+                    return self.json_reply(200, {"message": messages.snapshot(int(message_match[1]), int(message_match[2]))})
                 qualification_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/qualification/([1-9][0-9]{0,9})", parsed.path)
                 if qualification_match and not parsed.query:
                     return self.json_reply(200, {"qualification": qualification.snapshot(int(qualification_match[1]), int(qualification_match[2]))})
@@ -169,6 +176,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                                                  "sales_readiness": readiness.bundle(opportunity["id"]) if opportunity else None,
                                                  "offer_economics": economics.bundle(opportunity["id"]) if opportunity else None,
                                                  "service_qualification": qualification.bundle(opportunity["id"]) if opportunity else None,
+                                                 "sales_messages": messages.bundle(opportunity["id"]) if opportunity else None,
                                                  "delivery_project": onboarding.bundle(opportunity["id"]) if opportunity else None})
                 self.error(404, "Review endpoint not found.")
             except EnquiryError as exc:
@@ -181,7 +189,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 return
             parsed = urlsplit(self.path)
             match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/(review|resolve-model|opportunity)", parsed.path)
-            opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/(update|discovery|proposal-draft|readiness|readiness-check|project|economics|qualification)", parsed.path)
+            opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/(update|discovery|proposal-draft|readiness|readiness-check|project|economics|qualification|messages|message-review)", parsed.path)
             is_control = parsed.path == '/api/processing'
             if (not match and not is_control and not opportunity_match) or parsed.query or parsed.scheme or parsed.netloc:
                 return self.error(404, "Review endpoint not found.")
@@ -200,7 +208,11 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 payload = json.loads(raw.decode("utf-8"))
                 sales_fields = {'expected_enquiry_version','owner','next_action','next_action_due_date','note'}
                 discovery_fields = {'expected_opportunity_version','expected_enquiry_version','owner'}
-                if opportunity_match and opportunity_match[2] == 'qualification':
+                if opportunity_match and opportunity_match[2] == 'messages':
+                    fields = {'expected_revision','expected_binding_sha256','owner','options'}
+                elif opportunity_match and opportunity_match[2] == 'message-review':
+                    fields = {'expected_message_revision','expected_review_revision','expected_body_sha256','disposition','owner','note'}
+                elif opportunity_match and opportunity_match[2] == 'qualification':
                     fields = discovery_fields | {'expected_revision','expected_discovery_revision','expected_proof_sha256','assessment'}
                 elif opportunity_match and opportunity_match[2] == 'economics':
                     fields = discovery_fields | {'expected_revision','expected_discovery_revision','expected_catalog_sha256','assumptions'}
@@ -226,7 +238,11 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                     fields = {"expected_version", "disposition", "owner", "note"}
                 if not isinstance(payload, dict) or set(payload) != fields:
                     return self.error(400, "Review fields are missing or unsupported.")
-                if opportunity_match and opportunity_match[2] == 'qualification':
+                if opportunity_match and opportunity_match[2] in {'messages','message-review'}:
+                    action = messages.prepare if opportunity_match[2] == 'messages' else messages.review
+                    result = action(int(opportunity_match[1]), **payload)
+                    self.json_reply(200, {'message': result['record'], 'duplicate': result['duplicate'], 'saved': True, 'messages_sent': 0, 'model_calls': 0})
+                elif opportunity_match and opportunity_match[2] == 'qualification':
                     result = qualification.save(int(opportunity_match[1]), **payload)
                     self.json_reply(200, {'qualification': result['record'], 'duplicate': result['duplicate'], 'saved': True, 'buyer_verified': False, 'messages_sent': 0})
                 elif opportunity_match and opportunity_match[2] == 'economics':

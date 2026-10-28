@@ -7,7 +7,7 @@
   let token = '', records = [], selected = null, needsReload = false, saving = false, loadingDetail = false, detailRequest = 0;
   let control = null, controlNeedsReload = false, recoveryRun = null;
   let salesRecord = null, salesEnquiryId = null, salesNeedsReload = false;
-  let readinessPanel = null, onboardingPanel = null, economicsPanel = null, qualificationPanel = null;
+  let readinessPanel = null, onboardingPanel = null, economicsPanel = null, qualificationPanel = null, messagesPanel = null;
   let discoveryBundle = null, discoveryEnquiryId = null, discoveryNeedsReload = false, discoveryDirty = false, viewedDraft = null, draftRequest = 0;
   const discoveryTextFields = ['problem','current_process','strengths','desired_outcome','baseline','systems_permissions','decision_budget_timing','unknowns','support_handoff'];
   const discoveryListFields = ['deliverables','exclusions','acceptance','client_inputs'];
@@ -50,6 +50,7 @@
     onboardingPanel?.sync();
     economicsPanel?.sync();
     qualificationPanel?.sync();
+    messagesPanel?.sync();
   }
   function recoveryChoice() { const retry = $('recovery-decision').value === 'AUTHORIZE_RETRY'; $('recovery-attestation-label').hidden = !retry; $('recovery-attestation').required = retry; }
   async function loadControl(keepDraft = false) {
@@ -127,6 +128,7 @@
     onboardingPanel?.render(data, keepDraft);
     economicsPanel?.render(data, keepDraft);
     qualificationPanel?.render(data, keepDraft);
+    messagesPanel?.render(data, keepDraft);
   }
   function evidenceChoice() {
     const recorded = $('disc-evidence_kind').value === 'OPERATOR_NOTES';
@@ -383,6 +385,10 @@
     setSaving:value=>{saving=value;busy();},
     refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});
   qualificationPanel = window.PriceQualification({request,notice,
+    getContext:()=>({record:selected,opportunity:salesRecord,busy:saving||loadingDetail,requireReload:needsReload||salesNeedsReload||discoveryNeedsReload}),
+    setSaving:value=>{saving=value;busy();},
+    refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});
+  messagesPanel = window.PriceMessages({request,notice,
     getContext:()=>({record:selected,opportunity:salesRecord,busy:saving||loadingDetail,requireReload:needsReload||salesNeedsReload||discoveryNeedsReload}),
     setSaving:value=>{saving=value;busy();},
     refresh:async()=>{await loadDetail(selected.id);await loadSalesBoard();},reload:async()=>{await loadDetail(selected.id,true);}});

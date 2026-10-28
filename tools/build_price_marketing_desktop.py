@@ -19,10 +19,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 PUBLIC_ASSETS = ("index.html", "styles.css", "app.js", "privacy.html", "websites.html", "ai-workflows.html")
-OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "review.css")
+OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "messages.js", "review.css")
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
-                  "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py",
+                  "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py", "price_marketing_messages.py",
                   "sqlite_utils.py", "httpauth.py", "providers.py")
 
 
