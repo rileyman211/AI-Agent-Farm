@@ -61,10 +61,10 @@ def parse_response(raw, row, binding):
     return value
 
 
-def collect_findings(packet_dir, responses_dir, *, root=ROOT):
+def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragments'):
     # Recompute against trusted source, rather than trusting a claimed manifest.
-    packet = verify_requests(packet_dir, root=root)
-    payloads, manifest = compile_requests(root=root)
+    packet = verify_requests(packet_dir, root=root, mode=mode)
+    payloads, manifest = compile_requests(root=root, mode=mode)
     scope_index = manifest['binding']['policy_scope_index']
     if read(Path(packet_dir), MANIFEST) != payloads[MANIFEST]:
         raise ValueError('QA request sources changed during collection')
@@ -92,18 +92,23 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
         row = expected[name]
         value = parse_response(raw, row, manifest['binding_sha256'])
         digests[name] = sha(raw)
+        policy_receipt = ({'policy_unit_id': row['policy_unit_id'],
+                           'policy_unit_sha256': row['policy_unit_sha256'],
+                           'required_peer_requests': list(row['required_peer_requests'])}
+                          if mode == 'complete_units' else
+                          {'policy_fragment_sha256': row['sha256'],
+                           'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
+                           'policy_scope': list(row['policy_scope'])})
         accepted.append({'request_path': row['path'], 'output_path': row['output_path'],
                          'request_prompt_sha256': row['prompt_sha256'],
                          'response_sha256': digests[name], 'output_sha256': row['output_sha256'],
                          'policy_source_path': row['source_path'],
                          'policy_source_sha256': row['source_sha256'],
-                         'policy_fragment_sha256': row['sha256'],
-                         'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
-                         'policy_scope': list(row['policy_scope']),
+                         **policy_receipt,
                          'outcome': value['outcome'], 'findings': value['findings'],
                          'unknowns': value['unknowns']})
     # A response cannot launder a packet/source change during the read.
-    if verify_requests(packet_dir, root=root) != packet:
+    if verify_requests(packet_dir, root=root, mode=mode) != packet:
         raise ValueError('QA request sources changed during collection')
     missing = sorted(set(expected) - set(actual))
     findings = sum(len(row['findings']) for row in accepted)
@@ -111,7 +116,9 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
     status = ('REVISION_PROPOSED' if findings else 'INCOMPLETE_PROPOSALS'
               if missing or unknowns else 'REQUIRES_FINAL_SEMANTIC_REVIEW')
     return {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
-            'scope_binding_version': 1, 'policy_scope_index': scope_index,
+            'scope_binding_version': 2 if mode == 'complete_units' else 1, 'policy_scope_index': scope_index,
+            **({'policy_unit_index': manifest['binding']['policy_unit_index']}
+               if mode == 'complete_units' else {}),
             'policy_scope_index_sha256': sha(encoded(scope_index)),
             'request_packet_sha256': packet['packet_sha256'],
             'response_inventory_sha256': sha(encoded(digests)),
@@ -120,7 +127,10 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT):
             'proposals': accepted, 'runtime_qa_eligible': False, 'semantic_qa_passed': False,
             'provider_called_by_collector': False, 'provider_execution_verified': False,
             'owner_approved': False,
-            'assurance': 'Scope labels and content bindings are host-derived request context, '
+            'assurance': ('Complete-unit bodies and required peer passes remain offline request context; '
+                          'cross-unit dependency application is not verified. '
+                          if mode == 'complete_units' else '') +
+                         'Scope labels and content bindings are host-derived request context, '
                          'not model inspection or verification of a proposal. '
                          'Imported text is untrusted findings proposals, not observed provider execution '
                          'or semantic review. Mechanical completeness cannot certify rule dependencies, '
@@ -131,9 +141,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--packet-dir', type=Path, required=True)
     parser.add_argument('--responses-dir', type=Path, required=True)
+    parser.add_argument('--mode', choices=('line_fragments', 'complete_units'), default='line_fragments')
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(collect_findings(args.packet_dir, args.responses_dir), indent=2, allow_nan=False))
+        print(json.dumps(collect_findings(args.packet_dir, args.responses_dir, mode=args.mode), indent=2, allow_nan=False))
         return 0  # A readable collection, never a QA PASS.
     except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
         # Response bodies and parser error details may contain private text.

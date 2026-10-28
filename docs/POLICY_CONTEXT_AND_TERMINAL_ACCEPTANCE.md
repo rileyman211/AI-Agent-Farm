@@ -301,6 +301,32 @@ not a read-only native maintenance probe or an idle lock. Safe maintenance still
 requires the existing runtime lock, fresh mission/global queue observations and
 the stopped-runtime checks; zero loaded Ollama models does not prove job idleness.
 
+## Offline complete policy-unit review
+
+The existing line-fragment request protocol remains the default. For the pinned
+service catalog, an explicit `complete_units` mode delivers every complete
+service object and all non-service root fields in separate dependent passes for
+each of the seven existing offer outputs. Only whitespace outside JSON strings
+is removed; quoted strings and numeric token bytes are preserved. Each unit binds
+the full source hash and exact raw source spans. The global projection omits the
+`services` member; its complete objects are the other required passes. Unit
+splitting does not prove that cross-unit dependencies were applied correctly.
+
+```bash
+python -m tools.build_service_offer_qa_requests --mode complete_units --output-dir /absolute/new/packet
+python -m tools.build_service_offer_qa_requests --mode complete_units --verify-only --output-dir /absolute/new/packet
+python -m tools.collect_service_offer_qa_findings --mode complete_units --packet-dir /absolute/new/packet --responses-dir /absolute/responses
+```
+
+These commands make no provider calls. The producer refuses all prompt/count/
+packet-size gaps before creating the destination and never overwrites a packet.
+The collector recomputes current sources, unit bodies, dependencies and request
+bytes. Missing peer responses remain incomplete; even every `NO_FINDINGS`
+response yields `REQUIRES_FINAL_SEMANTIC_REVIEW`, never runtime QA or approval.
+Complete source/mission evidence, cross-file review and runtime orchestration
+remain separate gates. No context growth, model retention or measured token
+eligibility is established by conservative byte admission.
+
 ## OpenSSH and task usage
 
 OpenSSH is optional for local acceptance. A server installation does not by itself
