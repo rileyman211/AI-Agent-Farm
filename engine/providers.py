@@ -576,12 +576,19 @@ class OllamaProvider(BaseProvider):
             raise RuntimeError(f'Ollama unavailable at {self.url}: {exc}') from exc
         text = str(payload.get('response', '')).strip()
         identity = self._response_model_identity(selected_model, payload)
+        # Zero is a reported count only when the server actually supplies an
+        # integer zero. Missing/malformed counters remain unavailable; retain
+        # any valid counter as a reported lower bound, never coerce booleans,
+        # numeric strings or fractional/negative values into measured usage.
+        counts = [payload.get(key) for key in ('prompt_eval_count', 'eval_count')]
+        reported = [type(value) is int and value >= 0 for value in counts]
         result = ProviderResult(
             text=text,
-            input_tokens=int(payload.get('prompt_eval_count', 0) or 0),
-            output_tokens=int(payload.get('eval_count', 0) or 0),
+            input_tokens=counts[0] if reported[0] else 0,
+            output_tokens=counts[1] if reported[1] else 0,
             metadata={
                 'provider': self.name,
+                'token_usage_observed': all(reported),
                 # Legacy endpoints retain the requested routing label, with an
                 # explicit missing/unverified identity receipt. A supplied tag
                 # records what was actually observed, including rejected results.
