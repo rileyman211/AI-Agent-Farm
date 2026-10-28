@@ -120,6 +120,9 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertEqual(detail['record']['status'],'READY_FOR_DISCOVERY');self.assertEqual(detail['opportunity']['owner'],'Riley')
         self.assertEqual(len(json.loads(self.request(restarted['review_port'],'/api/enquiries',token=restarted['token'])[1])['records']),1)
         self.assertFalse(detail['record']['can_send']);self.assertEqual(detail['record']['model_status'],'NOT_RUN')
+        self.assertIsNone(detail['service_qualification']['latest'])
+        self.assertEqual(len(detail['service_qualification']['proofs']),4)
+        self.assertTrue(all(row['status']=='AVAILABLE_LOCAL_RECORD' for row in detail['service_qualification']['proofs']))
         self.assertTrue((self.data/'price_marketing_preview.sqlite3').is_file())
         self.assertFalse(any(self.package.rglob('*.sqlite3')))
 
@@ -129,7 +132,7 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['mode'],'CONNECTED_PACKAGE_CHECK')
         result=self.run_launcher('--smoke','--no-browser','--data-dir',str(self.data),'--website-port','0','--review-port','0')
         self.assertEqual(result.returncode,0,result.stderr);report=json.loads(result.stdout)
-        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),14)
+        self.assertEqual(report['mode'],'CONNECTED_LOCAL_SMOKE');self.assertEqual(len(report['checks']),15)
         self.assertNotIn('session=',result.stdout);self.assertNotIn('token',result.stdout);self.assertFalse(report['scheduled'])
 
     def test_unrelated_installed_engine_cannot_override_extracted_preview(self):
@@ -181,7 +184,7 @@ finally:app.close()
         self.assertEqual(result.returncode,2);self.assertFalse((self.package/'records').exists())
         app=self.launch()
         for port in (app['website_port'],app['review_port']):
-            for path in ('/engine/price_marketing_enquiries.py','/package-manifest.json','/timezone/America/New_York','/data/price_marketing_preview.sqlite3','/README.md'):
+            for path in ('/engine/price_marketing_enquiries.py','/package-manifest.json','/timezone/America/New_York','/data/price_marketing_preview.sqlite3','/README.md','/business_setup/verification/enquiry-recovery-local.json'):
                 self.assertEqual(self.request(port,path)[0],404)
 
     def test_hardlinked_existing_database_is_rejected_without_mutating_it(self):

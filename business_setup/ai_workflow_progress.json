@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updated_date": "2026-10-27",
+  "updated_date": "2026-10-28",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user expressly reauthorized execution of this existing hourly business task; resume continued from f86aa85 and actual checkpoint.",
+    "source": "Latest user expressly reauthorized the existing hourly task; this execution resumed actual partial qualification code after the workspace interruption.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Scheduled execution is authorized again by latest user instruction, superseding older manual-only notices. This verified implementation/checkpoint records that authority; no new schedule, continuous agent loop, provider spend, customer send or public deployment was created.",
+    "execution_note": "Latest re-enable authorization supersedes older disabled/manual-only notes and is recorded with this verified implementation/checkpoint. Repeated resume prompts did not create parallel runs, a new schedule or continuous agent loop.",
     "disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,62 +24,62 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "offers_and_delivery_economics",
-    "title": "Bounded website/AI offers and internal delivery costing",
+    "id": "ai_service_qualification",
+    "title": "Website/AI discovery qualification and truthful proof for sales preparation",
     "status": "BLOCKED",
-    "blocked_scope": "OWNER_COMMERCIAL_AND_BUYER_VALIDATION_ONLY",
-    "goal": "Connect bounded internal website/AI options and auditable scope-bound cost/capacity estimates to private sales preparation. No approved prices or customer commitments.",
+    "blocked_scope": "ACTUAL_BUYER_AND_LIVE_VALIDATION_ONLY",
+    "goal": "Persist an owner-recorded fit/gap decision tied to exact discovery scope, with unknowns and local proof limits explicit; prepare an internal unsent brief.",
     "milestones": [
       {
-        "id": "bounded_catalog_and_cost_model",
+        "id": "durable_scope_bound_assessment",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Four bounded review options, task-level effort, strict integer-cent costs/fees/margin and hypothetical capacity reproduce historical AI assumptions without price approval.16 core tests."
+        "verified_now": "17 core tests: unknowns, website/AI/combined reported decisions, baseline attribution, strict fields, source/scope/proof holds, immutable history, replay/concurrency/restart and audit rollback."
       },
       {
-        "id": "persistent_scope_bound_sales_review",
+        "id": "private_owner_qualification_and_proof_brief",
         "status": "LOCAL_HTTP_VERIFIED",
-        "verified_now": "Private save/replay/history endpoints bind exact discovery/source/catalog revisions; scopes, proposals and payment fields remain untouched.5 newHTTP and34 private-review regressions."
+        "verified_now": "5 new private HTTP tests and34 review regressions; finite proof metadata and deterministic internal brief persist without price, task, buyer or send approval."
       },
       {
         "id": "local_integrated_acceptance",
         "status": "LOCAL_BROWSER_VERIFIED",
-        "verified_now": "9 costing browser cases,10 connected-funnel and7 extracted-package browser cases; source launcher9/extracted desktop7 Python regressions. Current cloud preview serves the calculator."
+        "verified_now": "11 qualification +10 connected-funnel +7 extracted-package browser checks passed.9 source-launch/7 extracted Python regressions also passed; running cloud preview inspected on retained fictional record."
       },
       {
-        "id": "commercial_owner_and_buyer_validation",
+        "id": "actual_buyer_and_live_validation",
         "status": "BLOCKED",
-        "acceptance": "Actual scope/price approval, confirmed costs/capacity and buyer-specific validation; live provider/website/client gates remain separate."
+        "acceptance": "Real buyer facts and demand, actual permissions and selected systems/provider, approved scope/price and applicable client/live acceptance."
       }
     ],
     "blockers": [
       {
-        "id": "owner_final_offer_cost_capacity_price_review",
+        "id": "real_buyer_and_reported_facts",
         "status": "OPEN",
-        "detail": "Four service options, labor/tool/contractor/fee allowances, delivery hours, reserve, support boundaries and modeled prices are assumptions. Actual availability/costs and approved final service prices are not supplied or verified.",
+        "detail": "No actual buyer discovery, willingness to pay, provider/destination access or permitted data/actions have been independently verified. Local candidate status and entered baseline references remain unverified.",
         "blocks": [
-          "commercial_owner_and_buyer_validation"
+          "actual_buyer_and_live_validation"
         ]
       },
       {
-        "id": "buyer_and_client_validation",
+        "id": "separate_commercial_and_live_acceptance",
         "status": "OPEN",
-        "detail": "Actual buyer problem, approved client scope and willingness to pay remain unverified; no restaurant/catering niche, sale, provider behavior, live connection or accepted client delivery follows from local costing tests.",
+        "detail": "Owner-approved final prices/capacity, actual agreement/payment/intake, production destination controls, real model/system receipts, publication authority and client acceptance remain open; nativeWindows remains blocked by last usage cap and no acceptance evidence.",
         "blocks": [
-          "commercial_owner_and_buyer_validation"
+          "actual_buyer_and_live_validation"
         ]
       }
     ],
     "evidence": [
-      "business_setup/verification/offer-economics-local.json",
-      "business_setup/commercial/README-economics.md"
+      "business_setup/verification/service-qualification-local.json",
+      "business_setup/client_operations/connected-qualification.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_PRIVATE_COSTING_AND_CAPACITY_VERIFIED",
-      "python_tests": 71,
-      "browser_checks": 26,
-      "report": "business_setup/verification/offer-economics-local.json"
+      "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+      "python_tests": 72,
+      "browser_checks": 28,
+      "report": "business_setup/verification/service-qualification-local.json"
     },
-    "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft."
+    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
   },
   "queued_stages": [
     {
@@ -109,80 +109,86 @@
     },
     {
       "id": "ai_service_qualification",
+      "status": "BLOCKED_ACTUAL_BUYER_VALIDATION",
+      "dependency_note": "Local qualification and proof-limited internal brief acceptance passed; actual buyer/live evidence remains open."
+    },
+    {
+      "id": "sales_message_preparation",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "Can improve owner discovery/fit and evidence-backed preparation using saved enquiries and internal options, without approving price, contacting buyers or selecting paid services."
+      "dependency_note": "Current saved qualification/discovery can support controlled, unsent customer-message preparation without claiming buyer validation or dispatch authority."
     }
   ],
   "active_session": {
-    "owner": "price-ai-offer-economics-20261027",
+    "owner": "price-ai-qualification-resume-20261027",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-27T18:30:31.050199+00:00",
-    "lease_expires_at_utc": "2026-10-27T19:25:31.050199+00:00",
-    "scope": "One offers/economics workflow; primary integration owner with focused core agent. Existing authorized preview normal listeners only.",
+    "started_at_utc": "2026-10-27T20:32:17.239064+00:00",
+    "lease_expires_at_utc": "2026-10-28T08:25:11.838756+00:00",
+    "scope": "Same qualification workflow resumed after queued hourly prompts/environment reselection. No earlier agents/processes active; preserve partial code and verify it. No overlapping business workstream.",
     "owned_paths": [
-      "engine/price_marketing_economics.py",
-      "business_setup/commercial/ai-website-offers.json",
-      "tests/test_price_marketing_economics.py",
+      "engine/price_marketing_qualification.py",
+      "tests/test_price_marketing_qualification.py",
       "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/economics.js",
+      "frontend/price-marketing-review/qualification.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.js",
       "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_economics_http.py",
-      "tests/price_marketing_economics_browser.py",
-      "business_setup/commercial/service-menu.md",
-      "business_setup/commercial/README-economics.md",
-      "business_setup/verification/offer-economics-local.json",
-      "business_setup/ai_workflow_progress.json",
+      "tests/test_price_marketing_qualification_http.py",
+      "tests/price_marketing_qualification_browser.py",
       "tools/build_price_marketing_desktop.py",
       "business_setup/desktop/connected_preview.py",
       "tools/price_marketing_preview.py",
       "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_preview.py"
+      "tests/test_price_marketing_preview.py",
+      "business_setup/client_operations/connected-qualification.md",
+      "business_setup/START_HERE.md",
+      "business_setup/verification/service-qualification-local.json",
+      "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-27T18:44:25.519607+00:00"
+    "resumed_at_utc": "2026-10-28T07:30:11.838756+00:00",
+    "completed_at_utc": "2026-10-28T07:36:42.527758+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-27T18:44:25.519607+00:00",
+    "completed_at_utc": "2026-10-28T07:36:42.527758+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_PRIVATE_COSTING_AND_CAPACITY_VERIFIED",
+    "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
     "changed_files": [
-      "engine/price_marketing_economics.py",
-      "business_setup/commercial/ai-website-offers.json",
-      "tests/test_price_marketing_economics.py",
+      "engine/price_marketing_qualification.py",
+      "tests/test_price_marketing_qualification.py",
       "engine/price_marketing_review.py",
-      "frontend/price-marketing-review/economics.js",
+      "frontend/price-marketing-review/qualification.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.js",
       "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_economics_http.py",
-      "tests/price_marketing_economics_browser.py",
-      "business_setup/commercial/service-menu.md",
-      "business_setup/commercial/README-economics.md",
-      "business_setup/verification/offer-economics-local.json",
-      "business_setup/ai_workflow_progress.json",
+      "tests/test_price_marketing_qualification_http.py",
+      "tests/price_marketing_qualification_browser.py",
       "tools/build_price_marketing_desktop.py",
       "business_setup/desktop/connected_preview.py",
       "tools/price_marketing_preview.py",
       "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_preview.py"
+      "tests/test_price_marketing_preview.py",
+      "business_setup/client_operations/connected-qualification.md",
+      "business_setup/START_HERE.md",
+      "business_setup/verification/service-qualification-local.json",
+      "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 71,
-    "browser_checks_passed": 26,
-    "verification_report": "business_setup/verification/offer-economics-local.json",
-    "milestone": "Four bounded website/AI internal options and immutable scope-bound costing/capacity review implemented and verified locally. Final commercial/buyer validation BLOCKED.",
-    "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft.",
+    "tests_passed": 72,
+    "browser_checks_passed": 28,
+    "verification_report": "business_setup/verification/service-qualification-local.json",
+    "milestone": "Interrupted qualification workflow recovered, implemented and verified locally; actual buyer/live validation BLOCKED.",
+    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
-      "scope": "RUNNING_CLOUD_LOCAL_INTERNAL_ESTIMATE_ON_FICTIONAL_SOURCE",
+      "scope": "RUNNING_CLOUD_QUALIFICATION_ON_EXPLICIT_FICTIONAL_RECORD",
       "existing_test_records_retained": 1,
-      "internal_estimate_revision": 1,
-      "price_approved": false,
+      "assessment_revision": 1,
+      "outcome": "NEEDS_DISCOVERY",
+      "buyer_verified": false,
+      "baseline_count": null,
+      "can_send": false,
       "proposal_price_status": "NOT_QUOTED",
       "real_model_calls": 0,
       "customer_sends_or_charges": 0,
-      "live_acceptance": false,
       "javascript_errors": [],
       "http_observations": [
         {
@@ -202,21 +208,20 @@
         },
         {
           "port": 8878,
-          "path": "/business_setup/commercial/ai-website-offers.json",
+          "path": "/business_setup/verification/enquiry-recovery-local.json",
           "status": 404
         }
       ],
       "servers_left_running": true,
-      "observed_at_utc": "2026-10-27T18:44:25.519607+00:00",
-      "pid": 5451,
-      "tool_session_id": 68606,
+      "observed_at_utc": "2026-10-28T07:36:42.527758+00:00",
+      "pid": 3293,
+      "tool_session_id": 50656,
       "status": "RUNNING_AT_OBSERVATION",
       "website": "http://127.0.0.1:8878/",
       "owner_base": "http://127.0.0.1:8877/",
-      "owner_session_link": "Private launch terminal only; excluded from this report.",
+      "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
       "database": "data/price_marketing_desktop_test.sqlite3",
-      "continuity": "Earlier preview process was not running on resume. Restarted authorized ordinary local test servers on same saved database and then refreshed them to this implementation; no uninterrupted uptime is claimed.",
-      "availability": "Cloud loopback only while this workspace/process remains available. No agent loop, public access or uptime guarantee."
+      "availability": "Restarted on retained fictional data after the previous process was absent. Cloud loopback only while this workspace/process is available; no uptime guarantee or continuous agent loop."
     }
   },
   "source_control": {
@@ -227,7 +232,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "f86aa85b332b4d0d1d7fd7f9fac7d39cce537edb"
+    "last_verified_parent_commit": "c94af2b98aa72ddb2eacd21c308095c9823391c0"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -886,6 +891,64 @@
         "report": "business_setup/verification/offer-economics-local.json"
       },
       "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft."
+    },
+    "ai_service_qualification": {
+      "id": "ai_service_qualification",
+      "title": "Website/AI discovery qualification and truthful proof for sales preparation",
+      "status": "BLOCKED",
+      "blocked_scope": "ACTUAL_BUYER_AND_LIVE_VALIDATION_ONLY",
+      "goal": "Persist an owner-recorded fit/gap decision tied to exact discovery scope, with unknowns and local proof limits explicit; prepare an internal unsent brief.",
+      "milestones": [
+        {
+          "id": "durable_scope_bound_assessment",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "17 core tests: unknowns, website/AI/combined reported decisions, baseline attribution, strict fields, source/scope/proof holds, immutable history, replay/concurrency/restart and audit rollback."
+        },
+        {
+          "id": "private_owner_qualification_and_proof_brief",
+          "status": "LOCAL_HTTP_VERIFIED",
+          "verified_now": "5 new private HTTP tests and34 review regressions; finite proof metadata and deterministic internal brief persist without price, task, buyer or send approval."
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "11 qualification +10 connected-funnel +7 extracted-package browser checks passed.9 source-launch/7 extracted Python regressions also passed; running cloud preview inspected on retained fictional record."
+        },
+        {
+          "id": "actual_buyer_and_live_validation",
+          "status": "BLOCKED",
+          "acceptance": "Real buyer facts and demand, actual permissions and selected systems/provider, approved scope/price and applicable client/live acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_buyer_and_reported_facts",
+          "status": "OPEN",
+          "detail": "No actual buyer discovery, willingness to pay, provider/destination access or permitted data/actions have been independently verified. Local candidate status and entered baseline references remain unverified.",
+          "blocks": [
+            "actual_buyer_and_live_validation"
+          ]
+        },
+        {
+          "id": "separate_commercial_and_live_acceptance",
+          "status": "OPEN",
+          "detail": "Owner-approved final prices/capacity, actual agreement/payment/intake, production destination controls, real model/system receipts, publication authority and client acceptance remain open; nativeWindows remains blocked by last usage cap and no acceptance evidence.",
+          "blocks": [
+            "actual_buyer_and_live_validation"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/service-qualification-local.json",
+        "business_setup/client_operations/connected-qualification.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+        "python_tests": 72,
+        "browser_checks": 28,
+        "report": "business_setup/verification/service-qualification-local.json"
+      },
+      "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
     }
   },
   "business_transition": {
@@ -911,13 +974,20 @@
     "marketing_acquisition": {
       "status": "DRAFTS_PREPARED_UNPUBLISHED",
       "evidence": "business_setup/marketing/",
-      "buyer_demand": "UNVERIFIED"
+      "buyer_demand": "UNVERIFIED",
+      "qualification_and_proof": "Local proof-limited discussion briefs are now generated from source-bound saved qualification, not client results or demand. Nothing published/sent."
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
       "next": "Keep actual commercial acceptance blocked on approved client scope/price, agreement/payment/intake evidence, selected systems/access and delivery authorization. Reusable draft project preparation is now connected; independent support preparation is next.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
-      "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery."
+      "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
+      "qualification": {
+        "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+        "change": "Private sales preparation now includes a usable, persistent qualification decision and evidence-limited internal brief alongside discovery/costing/onboarding. No buyer demand or commercial stage was fabricated.",
+        "evidence": "business_setup/client_operations/connected-qualification.md",
+        "buyer_demand_and_live_acceptance": "UNVERIFIED"
+      }
     },
     "onboarding_delivery_support": {
       "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
@@ -951,9 +1021,45 @@
     "commit_or_push_this_execution": false
   },
   "next_workflow": {
-    "id": "ai_service_qualification",
-    "title": "Website/AI discovery qualification and truthful proof for sales preparation",
+    "id": "sales_message_preparation",
+    "title": "Version-bound customer-message drafts for owner review",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft."
+    "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
+  },
+  "interruption_recovery": {
+    "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",
+    "previous_session": {
+      "owner": "price-ai-qualification-20261027",
+      "status": "IN_PROGRESS",
+      "started_at_utc": "2026-10-27T19:34:39.293372+00:00",
+      "lease_expires_at_utc": "2026-10-27T20:29:39.293372+00:00",
+      "scope": "One qualification workflow; primary integration owner and focused core agent. No other business workstreams.",
+      "owned_paths": [
+        "engine/price_marketing_qualification.py",
+        "tests/test_price_marketing_qualification.py",
+        "engine/price_marketing_review.py",
+        "frontend/price-marketing-review/qualification.js",
+        "frontend/price-marketing-review/index.html",
+        "frontend/price-marketing-review/review.js",
+        "frontend/price-marketing-review/review.css",
+        "tests/test_price_marketing_qualification_http.py",
+        "tests/price_marketing_qualification_browser.py",
+        "tools/build_price_marketing_desktop.py",
+        "business_setup/desktop/connected_preview.py",
+        "tools/price_marketing_preview.py",
+        "tests/test_price_marketing_connected_desktop.py",
+        "tests/test_price_marketing_preview.py",
+        "business_setup/client_operations/connected-qualification.md",
+        "business_setup/START_HERE.md",
+        "business_setup/verification/service-qualification-local.json",
+        "business_setup/ai_workflow_progress.json"
+      ]
+    },
+    "previous_execution_result": "Environment running/offline interrupted edits; pending root/child exec cells cancelled; zero qualification tests confirmed. RemotePR checkpoint recorded interruption at c94af2b.",
+    "actual_files_on_resume": "Core module and review server/HTML/review.js changes present; qualification.js, qualification tests and CSS edit absent. Uncommitted user work preserved.",
+    "verification_status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+    "latest_resume_utc": "2026-10-28T07:30:11.838756+00:00",
+    "verified_at_utc": "2026-10-28T07:36:42.527758+00:00",
+    "report": "business_setup/verification/service-qualification-local.json"
   }
 }

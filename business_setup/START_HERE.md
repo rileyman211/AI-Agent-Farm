@@ -65,6 +65,7 @@ New build checks and fictional demo output go under `review_artifacts`. The buil
 - [Website and publication handoff](website/README.md): current local capture contract and exact remaining production requirements.
 - [Enquiry intake/model/review](client_operations/connected-enquiries.md): durable records, attribution, pause, recovery and manual fallback.
 - [Sales preparation](client_operations/connected-sales.md): owned next actions, discovery, internal proposals and unverified commercial/intake evidence.
+- [Website/AI qualification](client_operations/connected-qualification.md): owner-recorded fit/gaps, baseline attribution and an unsent discussion brief limited to available local demonstration proof.
 - [Onboarding/delivery preparation](client_operations/connected-onboarding.md): exact scope, responsibility, QA and training/support requirements; projects remain draft/blocked.
 - [Client operating templates](client_operations/README.md): original blank templates and explicitly synthetic demonstration.
 - [Positioning/offer hypothesis](commercial/positioning-and-offer.md), [service menu](commercial/service-menu.md), [cost assumptions](commercial/pricing-and-capacity.csv), and [unpublished marketing drafts](marketing/README.md).
