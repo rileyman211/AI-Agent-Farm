@@ -86,7 +86,7 @@ def main():
                     page.locator('#use-saved-project').click()
                     checks['lost_save_acknowledgement_reconciles_one_revision_without_auto_retry_or_lost_fields']=True
 
-                    page.locator('#project-card > details').locator('summary').click()
+                    page.get_by_text('Immutable project history',exact=True).click()
                     page.locator('#project-snapshots').select_option('1')
                     page.locator('#view-project-snapshot').click()
                     expect(page.locator('#project-snapshot-text')).to_have_value(re.compile(r'"revision": 1'))

@@ -23,7 +23,7 @@ OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "eco
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
                   "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py", "price_marketing_messages.py", "price_marketing_support.py",
-                  "price_marketing_workspace_recovery.py", "sqlite_utils.py", "httpauth.py", "providers.py")
+                  "price_marketing_workspace_recovery.py", "price_marketing_website_qa.py", "price_marketing_client_site.py", "sqlite_utils.py", "httpauth.py", "providers.py")
 
 
 def source_files():
@@ -34,7 +34,7 @@ def source_files():
     files.update({"frontend/price-marketing-review/"+name:"frontend/price-marketing-review/"+name for name in OWNER_ASSETS})
     files.update({"engine/"+name:"engine/"+name for name in ENGINE_MODULES})
     files.update({"tools/"+name:"tools/"+name for name in
-                  ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py", "price_marketing_workspace.py")})
+                  ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py", "price_marketing_workspace.py", "price_marketing_website_qa.py")})
     files.update({"business_setup/client_operations/"+name:"business_setup/client_operations/"+name for name in
                   ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md")})
     files["business_setup/commercial/ai-website-offers.json"] = "business_setup/commercial/ai-website-offers.json"
@@ -72,7 +72,8 @@ GUIDE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="view
 python tools/price_marketing_workspace.py verify --backup "PRIVATE_DATA_DIR/new-backup"
 python tools/price_marketing_workspace.py restore --backup "PRIVATE_DATA_DIR/new-backup" --destination "NEW_PRIVATE_DATA_DIR/price_marketing_preview.sqlite3"
 python connected_preview.py --data-dir "NEW_PRIVATE_DATA_DIR" --no-browser</pre>
-<p>Use the newly printed private owner link and confirm Processing paused. Reconcile previous attempts before any separately authorized unpause/provider use. Checksums detect change, not authenticity; the local 64 MiB tool is not verified hosted/client recovery. No backup schedule or automatic retry is created.</p></html>'''
+<p>Use the newly printed private owner link and confirm Processing paused. Reconcile previous attempts before any separately authorized unpause/provider use. Checksums detect change, not authenticity; the local 64 MiB tool is not verified hosted/client recovery. No backup schedule or automatic retry is created.</p>
+<h2>Fictional website artifact QA</h2><p>The private draft-project panel can show saved local website QA and stale artifact/project evidence. New packages include <code>tools/price_marketing_website_qa.py</code> for explicit inspect/run commands against an existing generated fictional site outside this package. Inspect prints the exact project and manifest hashes/pages to review before running. Run needs an existing Playwright/Chromium installation; this package installs neither. Missing tools fail without recording a pass. Only the four website technical checks are reported; prose scope fit, AI tests, client acceptance and release stay separate. New planning revisions require fresh QA; the original evidence stays in history.</p></html>'''
 
 
 def build_desktop(root: Path, destination: Path) -> dict:

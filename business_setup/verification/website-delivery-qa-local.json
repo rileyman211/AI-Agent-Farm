@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "workflow": "scoped_website_delivery_qa",
+  "executed_at_utc": "2026-10-28T18:47:43.694273+00:00",
+  "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+  "source_parent_commit": "12fdad92f6cbc10b42571e2ac5953661d58bc376",
+  "implementation": {
+    "core": "engine/price_marketing_website_qa.py",
+    "cli": "tools/price_marketing_website_qa.py",
+    "guide": "business_setup/client_operations/connected-onboarding.md",
+    "change": "An explicitly selected fictional generated website now reaches saved draft delivery QA: finite actual local browser checks, exact artifact/project hashes, immutable report/history, current stale checks and effective pending evidence. No new disconnected planner or automatic client gate.",
+    "persistence": "Existing price_delivery_revisions.plan_json and audit transaction; schema contract unchanged. Original report is separate from editable plan/API inputs.",
+    "controls": [
+      "Recognized existing isolated preview database only; no arbitrary command runner or real client build.",
+      "Explicit project revision/hash, manifest/config/scope/assets, distinct expected page inventory, selected deliverable, named operator and UUIDv4 run key. Scope association stays OPERATOR_SELECTED_UNVERIFIED.",
+      "Separate temporary fixture database/listeners; actual business enquiry count stays unchanged. Page egress limited to owned loopback ports.",
+      "Four website technical checks only. Prose scope/AI cases and client start/acceptance/training/support/release remain unverified.",
+      "Exact completed request replay reads original result without redispatch; conflicts/concurrent source/project/artifact changes hold save. Reads do not run tests.",
+      "Changed/unavailable artifact or later project/source marks original evidence stale and artifact-derived passes pending without rewriting original results.",
+      "Missing browser tooling/launch failure and partial listener/thread startup clean up and save no false pass; no automatic installer/retry. Optimized Python is rejected before checks.",
+      "Named dependencies included in new packages; extracted CLI runs with only packaged New York timezone when native/site timezone unavailable. Prior delivered v3 ZIP unchanged."
+    ]
+  },
+  "verification": {
+    "python_tests": 79,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_qa.py -q",
+        "passed": 29
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_onboarding.py -v",
+        "passed": 16
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_workspace_recovery.py -v",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      }
+    ],
+    "browser_acceptance_checks": 25,
+    "browser_suites": {
+      "artifact_and_private_project": {
+        "scope": "LOCAL_GENERATED_ARTIFACT_DRAFT_PROJECT_QA_FICTIONAL_INPUTS",
+        "checks": {
+          "four_actual_local_checks_saved_on_exact_draft_artifact_without_acceptance_or_workspace_test_leads": true,
+          "same_explicit_run_key_reads_saved_result_without_retesting_or_duplicate_revision": true,
+          "private_project_ui_displays_original_report_exact_hashes_fixture_limits_and_client_holds": true,
+          "private_http_cannot_smuggle_artifact_results_through_operator_project_fields": true,
+          "artifact_change_is_stale_on_reload_and_preserves_original_hashes_without_automatic_run": true,
+          "actual_mobile_failure_is_persisted_in_new_revision_without_overwriting_previous_pass_or_client_holds": true,
+          "later_planning_revision_requires_fresh_qa_and_retains_stale_previous_result": true,
+          "restart_and_mobile_private_ui_retain_history_with_new_session_and_no_client_start": true,
+          "clean_extracted_cli_inspects_runs_and_replays_exact_evidence_in_existing_private_project": true
+        },
+        "actual_runner_checks": {
+          "normal_artifact": 4,
+          "deliberate_overflow_artifact": 4,
+          "extracted_cli_artifact": 4,
+          "expected_failure": "website-mobile FAIL_REPORTED"
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "public_deployment": false,
+        "client_acceptance_verified": false,
+        "owned_test_servers_stopped": true
+      },
+      "existing_onboarding": {
+        "scope": "LOCAL_ONBOARDING_FICTIONAL_INPUTS",
+        "checks": {
+          "read_does_not_create_project_and_explicit_partial_save_keeps_missing_start_gates": true,
+          "owners_dates_training_and_literal_text_save_against_read_only_scope": true,
+          "qa_report_requires_actual_evidence_and_preserves_simulated_attribution": true,
+          "lost_save_acknowledgement_reconciles_one_revision_without_auto_retry_or_lost_fields": true,
+          "historical_snapshot_keeps_original_test_state_and_does_not_replace_editing_fields": true,
+          "revised_readiness_requires_explicit_current_basis_and_preserves_prior_revisions": true,
+          "closed_source_holds_new_revisions_without_losing_notes_or_claiming_delivery": true,
+          "mobile_restart_reads_same_blocked_project_with_usable_fields_and_no_overflow": true,
+          "no_javascript_errors_model_calls_customer_sends_or_commercial_acceptance": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "client_production_or_deployments": 0,
+        "live_client_acceptance_verified": false,
+        "owned_server_stopped": true
+      },
+      "extracted_desktop": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "actual_qa_case_exercises": {
+      "source_normal": 4,
+      "source_deliberate_overflow": 4,
+      "extracted_cli_normal": 4,
+      "retained_workspace_normal": 4,
+      "expected_negative_result": "The deliberate 2000px body fixture recorded website-mobile FAIL_REPORTED and retained the previous pass in immutable history. This expected failure is not counted as a passing client/site outcome."
+    },
+    "syntax": "py_compile core/onboarding/CLI/tests; node --check onboarding.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "review": "Primary inspected actual code/diff, private UI/inventory and three screenshots. Prior focused agent authored simulated binding tests; current focused read-only review independently confirmed optimized-Python false pass before fix and accepted current fail-closed guard. Partial listener cleanup and stale effective-pending semantics hardened. One old browser selector was updated to identify Immutable project history after adding the QA details panel.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-website-delivery-qa/saved-local-qa.png",
+      "review_artifacts/price-marketing-website-delivery-qa/stale-mobile-qa.png",
+      "review_artifacts/price-marketing-website-delivery-qa/retained-acceptance/retained-private-qa.png"
+    ]
+  },
+  "retained_fictional_workspace_acceptance": {
+    "scope": "RETAINED_EXPLICIT_FICTIONAL_WORKSPACE_ACTUAL_LOCAL_QA",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "project_revision_id": 2,
+    "project_revision": 2,
+    "tested_project_revision_id": 1,
+    "artifact": {
+      "path": "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-website-delivery-qa/retained-acceptance/site",
+      "manifest_sha256": "ca99ed4c73da3a1698b7beffca250fc5ad0610ac3e82ecd212f087113b22f5c6",
+      "config_sha256": "9ad7adcd5319e5b6695e070f2c61299ac0db86dfab019264f5b38c8d34c4164d",
+      "scope_sha256": "ea822e61c8efb92a71ae26d48baa1e378960141be9513f897d522f8fd180e7a4",
+      "pages": [
+        "index.html",
+        "privacy.html"
+      ],
+      "asset_sha256": "3310b2de943850639ab56fd3c4864bbaa4710fc291a34c5a79cd184cac305111"
+    },
+    "run_key": "0f60e2bc-f21e-45f1-9434-61bb8267a7da",
+    "checks": [
+      {
+        "case_id": "website-desktop",
+        "result": "PASS_REPORTED",
+        "actual_result": "Local page titles/descriptions and named internal links loaded. Business facts, scope fit and visual approval remain unverified."
+      },
+      {
+        "case_id": "website-mobile",
+        "result": "PASS_REPORTED",
+        "actual_result": "All named HTML pages fit a 390 px viewport without horizontal overflow. This is a local layout check, not client visual approval."
+      },
+      {
+        "case_id": "website-accessibility",
+        "result": "PASS_REPORTED",
+        "actual_result": "Named form controls have labels; Tab reaches the next control and required-input validation holds an empty form. This is not a complete accessibility audit."
+      },
+      {
+        "case_id": "website-enquiry",
+        "result": "PASS_REPORTED",
+        "actual_result": "Fictional intake reached the local owner with opt-out; replay/conflict/invalid input, bounded 503 retry/manual copy and database retention after website restart checked. No external CRM or real client acceptance."
+      }
+    ],
+    "evidence_mode": "SIMULATED_FIXTURE",
+    "duplicate_replay": true,
+    "business_enquiries_before_and_after": 1,
+    "project_status": "DRAFT_BLOCKED",
+    "pending_scope_checks": [
+      "scope-1",
+      "scope-2"
+    ],
+    "client_acceptance_verified": false,
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "support_note": "Older support records retain their original project binding and may now be stale; no automatic rebind or client confirmation.",
+    "observed_at_utc": "2026-10-28T18:41:29.281168+00:00",
+    "private_browser_readback": {
+      "reported_local_checks": 4,
+      "project_status": "DRAFT_BLOCKED",
+      "artifact_stale": false,
+      "client_acceptance_verified": false,
+      "javascript_errors": []
+    }
+  },
+  "running_preview": {
+    "status": "RUNNING_AT_OBSERVATION",
+    "observed_at_utc": "2026-10-28T18:47:43.694273+00:00",
+    "pid": 17396,
+    "tool_session_id": 1286,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Printed privately in launch terminal; omitted from source/evidence.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "servers_left_running": true,
+    "availability": "Previous preview absent at resume. Authorized ordinary cloud loopback preview restarted on retained fictional records; no guaranteed uptime or continuous agent execution. Cloud localhost does not start servers on Rileys.",
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/site-manifest.json",
+        "status": 404
+      }
+    ]
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED; no real provider called",
+    "external_crm_or_client_system": "UNVERIFIED; only isolated local fixture intake/owner checks",
+    "public_deployment": false,
+    "customer_messages_sent": 0,
+    "charges_or_terms_acceptance": 0,
+    "actual_client_delivery_training_signoff": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750 setup/$700 support are illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED",
+    "third_party_platform_adoption": "None; read-only architecture research remains separate, no installation/migration."
+  },
+  "blockers": [
+    {
+      "id": "actual_client_scope_start_and_acceptance",
+      "status": "OPEN",
+      "detail": "No independently verified actual client scope/price, agreement/payment/intake/start authority, approved facts/material rights, permitted data/actions and selected source/destination/hosting access. Fictional generated-site technical QA and operator-selected deliverable association cannot establish scope fit, real provider/CRM behavior, client training/sign-off, release or measured outcomes."
+    },
+    {
+      "id": "native_windows_and_browser_tooling",
+      "status": "OPEN",
+      "detail": "Native Windows execution, installed Playwright/Chromium availability and operator/client acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed. Real operating-environment and production acceptance must be tested separately."
+    }
+  ],
+  "next_independent_workflow": "destination_handoff_contract"
+}

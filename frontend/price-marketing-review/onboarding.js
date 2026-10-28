@@ -61,9 +61,12 @@
       editingId=c.opportunity?.id||null;bundle=data.delivery_project||null;needsReload=false;
       $('project-card').hidden=!c.opportunity||!bundle?.basis;
       const row=bundle?.latest;
+      const qa=bundle?.latest_website_qa;
+      $('project-website-qa-summary').textContent=qa?'Run '+qa.report.run_key+' · SIMULATED_FIXTURE · '+qa.report.checks.filter(check=>check.result==='PASS_REPORTED').length+' of '+qa.report.checks.length+' local checks reported pass'+(qa.stale?' · STALE — project or artifact changed/unavailable.':' · Artifact bytes match at this read. Scope fit and client acceptance remain unverified.'):'No generated-site QA saved. Inspect/run an explicitly selected fictional artifact with tools/price_marketing_website_qa.py.';
+      $('project-website-qa-report').value=qa?JSON.stringify(qa,null,2):'';
       $('project-summary').textContent=row?'Project '+row.project_id+' · revision '+row.revision+' · DRAFT / DELIVERY BLOCKED'+(row.stale?' · STALE — source, scope or readiness changed.':''):'No delivery project saved. Prepare a draft from the saved scope; missing live start gates remain blocked.';
       const blockers=[...(row?.live_blockers||['Agreement, payment, intake, rights/access and delivery authorization remain unverified.']),...(row?.missing_plan_fields||[]).map(key=>'Planning detail to complete: '+missingLabel(key))];
-      if(row?.pending_checks.length)blockers.push(row.pending_checks.length+' test cases have no reported pass. Reported passes still require source review and actual client acceptance.');
+      if(row?.pending_checks.length)blockers.push(row.pending_checks.length+' test cases need a current reported pass. Reported passes still require source review and actual client acceptance.');
       $('project-blockers').replaceChildren(...blockers.map(text=>node('li',text)));
       const selection=$('project-snapshots').value;
       $('project-snapshots').replaceChildren(...(bundle?.history||[]).map(record=>{const option=node('option','Revision '+record.revision+' · readiness '+record.readiness_id+' · '+record.owner);option.value=record.id;return option;}));

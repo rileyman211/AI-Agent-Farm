@@ -3,7 +3,7 @@
   "updated_date": "2026-10-28",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user re-enabled existing hourly task; resumed actual completed recovery checkpoint into one public-only website release workflow.",
+    "source": "Latest user re-enabled existing hourly task and authorized resuming preserved delivery QA after completed research/rulebook requests.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "User scheduler re-enable authorization remains recorded with substantive release implementation and verification. No scheduler API recheck or change, new task, continuous agent loop or parallel business workflow.",
+    "execution_note": "Scheduler user authorization recorded with substantive verified QA implementation; no scheduler API recheck/change, new schedule, continuous agent loop or parallel business workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,56 +24,52 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "own_website_release_bundle",
-    "title": "Public-only website release artifact and tested handoff",
+    "id": "scoped_website_delivery_qa",
     "status": "BLOCKED",
-    "goal": "Prepare and verify exactly the six existing public assets with separate private inventory and handoff. No publication or production backend claim.",
+    "title": "Generated website artifact to source-bound draft delivery QA",
+    "goal": "Bind an explicitly selected fictional generated site to a saved draft project and persist finite actual local QA, without production or client acceptance.",
     "milestones": [
       {
-        "id": "public_only_build",
+        "id": "artifact_project_binding",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Six original public assets; deterministic root ZIP, private inventory/handoff, source/route/payload/overwrite/tamper and ordinary ZIP metadata boundaries verified."
+        "verified_now": "Exact artifact/project/manifest/page/deliverable binding, immutable result revision/audit, replay/conflict/stale and pending-current-evidence controls persisted in existing schema."
       },
       {
-        "id": "extracted_static_and_connected_acceptance",
-        "status": "LOCAL_BROWSER_VERIFIED",
-        "verified_now": "11 checks on extracted assets: static/manual fallback, service routes, fictional demo, incompatible contract, real local intake/opt-out/review, exact replay/conflict, uncertain response, bounded outage, mobile/no-JS and restart."
+        "id": "bounded_local_checks_and_private_history",
+        "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+        "verified_now": "79 Python tests,25 browser acceptance checks;16 actual local QA case exercises including expected deliberate mobile failure; retained fictional workspace run/replay/private UI readback."
       },
       {
-        "id": "production_destination_and_publication",
+        "id": "actual_client_delivery_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Selected and verified destination/access, production backend/storage/private identity/public controls/data lifecycle/CRM, content/commercial review, real environment acceptance/rollback and applicable publication authorization."
+        "acceptance": "Approved real scope/start, facts/rights/data/actions/access, actual hosting/provider/destination QA, client training/acceptance/release and operating-environment sign-off."
       }
     ],
+    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
+    "blocked_scope": "ACTUAL_CLIENT_AND_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "selected_destination_access_authority",
+        "id": "actual_client_scope_start_and_acceptance",
         "status": "OPEN",
-        "detail": "No selected intended hosting/domain/site/base path, verified account access, named release owner or specific publication authorization."
+        "detail": "No independently verified actual client scope/price, agreement/payment/intake/start authority, approved facts/material rights, permitted data/actions and selected source/destination/hosting access. Fictional generated-site technical QA and operator-selected deliverable association cannot establish scope fit, real provider/CRM behavior, client training/sign-off, release or measured outcomes."
       },
       {
-        "id": "production_intake_owner_and_crm",
+        "id": "native_windows_and_browser_tooling",
         "status": "OPEN",
-        "detail": "Environment-specific HTTPS availability/intake/acknowledgement contract, durable storage, owner identity/access, public abuse controls, permitted data/actions, actual CRM mapping/receipts, outage and restart acceptance are not implemented or verified for a selected production environment."
-      },
-      {
-        "id": "privacy_commercial_and_release_acceptance",
-        "status": "OPEN",
-        "detail": "Production processors/retention/deletion/backups/restoration, approved contact/privacy/offer/checkout details and actual domain-to-record-to-owner acceptance with release/rollback sign-off remain open. No final AI price, payment, client result or niche validation is established."
+        "detail": "Native Windows execution, installed Playwright/Chromium availability and operator/client acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed. Real operating-environment and production acceptance must be tested separately."
       }
     ],
-    "blocked_scope": "PRODUCTION_DESTINATION_AND_PUBLICATION_ACCEPTANCE_ONLY",
-    "local_acceptance": {
-      "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED",
-      "python_tests": 38,
-      "browser_checks": 11,
-      "report": "business_setup/verification/website-release-local.json"
-    },
     "evidence": [
-      "business_setup/verification/website-release-local.json",
-      "business_setup/website/release-handoff.md"
+      "business_setup/verification/website-delivery-qa-local.json",
+      "business_setup/client_operations/connected-onboarding.md"
     ],
-    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
+    "local_acceptance": {
+      "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
+      "python_tests": 79,
+      "browser_acceptance_checks": 25,
+      "actual_qa_case_exercises": 16,
+      "report": "business_setup/verification/website-delivery-qa-local.json"
+    }
   },
   "queued_stages": [
     {
@@ -129,71 +125,80 @@
     },
     {
       "id": "scoped_website_delivery_qa",
+      "status": "BLOCKED_ACTUAL_CLIENT_ENVIRONMENT_ACCEPTANCE",
+      "dependency_note": "All independent local binding/runtime/private history/package work verified. Actual client scope/start/real-system/operating-environment acceptance remains open.",
+      "evidence": "business_setup/verification/website-delivery-qa-local.json"
+    },
+    {
+      "id": "destination_handoff_contract",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "Local draft-project QA can bind existing fictional generated site artifacts without public publication or real client start. Actual client delivery/start/acceptance remain blocked."
+      "dependency_note": "One local fake-destination intent/receipt contract can bridge durable owner review to later selected CRM adapters without real external authority or account changes."
     }
   ],
   "active_session": {
-    "owner": "price-ai-website-release-20261028",
+    "owner": "price-ai-delivery-qa-resume-20261028",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-28T13:30:41.688504+00:00",
-    "lease_expires_at_utc": "2026-10-28T15:30:41.688504+00:00",
-    "scope": "Only own_website_release_bundle. Previous owner completed; no active workers found. Preserve unrelated user changes.",
+    "started_at_utc": "2026-10-28T14:34:44.533283+00:00",
+    "lease_expires_at_utc": "2026-10-28T20:33:58.229975+00:00",
+    "scope": "Only preserved scoped_website_delivery_qa. Research completed; no active worker/process found. Current user scheduler re-enable authorizes resume. Preserve unrelated work and pause copies.",
     "owned_paths": [
-      "tools/price_marketing_public_assets.py",
-      "tools/build_price_marketing_website_release.py",
-      "tools/build_price_marketing_launch.py",
+      "engine/price_marketing_website_qa.py",
+      "engine/price_marketing_onboarding.py",
+      "tools/price_marketing_website_qa.py",
+      "tests/test_price_marketing_website_qa.py",
+      "tests/price_marketing_website_qa_browser.py",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/onboarding.js",
       "tools/build_price_marketing_desktop.py",
-      "tests/test_price_marketing_website_release.py",
-      "tests/price_marketing_website_release_browser.py",
-      "business_setup/website/release-handoff.md",
-      "business_setup/website/README.md",
+      "business_setup/client_operations/connected-onboarding.md",
+      "business_setup/client_website/README.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/website-release-local.json",
-      "business_setup/ai_workflow_progress.json"
+      "business_setup/verification/website-delivery-qa-local.json",
+      "business_setup/ai_workflow_progress.json",
+      "tests/price_marketing_onboarding_browser.py"
     ],
-    "completed_at_utc": "2026-10-28T13:41:42.043856+00:00"
+    "paused_at_utc": "2026-10-28T18:13:17.839313+00:00",
+    "resumed_at_utc": "2026-10-28T18:33:58.229975+00:00",
+    "completed_at_utc": "2026-10-28T18:47:43.694273+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-28T13:41:42.043856+00:00",
+    "completed_at_utc": "2026-10-28T18:47:43.694273+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED_PUBLICATION_BLOCKED",
+    "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
     "changed_files": [
-      "tools/price_marketing_public_assets.py",
-      "tools/build_price_marketing_website_release.py",
-      "tools/build_price_marketing_launch.py",
+      "engine/price_marketing_website_qa.py",
+      "engine/price_marketing_onboarding.py",
+      "tools/price_marketing_website_qa.py",
+      "tests/test_price_marketing_website_qa.py",
+      "tests/price_marketing_website_qa_browser.py",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/onboarding.js",
       "tools/build_price_marketing_desktop.py",
-      "tests/test_price_marketing_website_release.py",
-      "tests/price_marketing_website_release_browser.py",
-      "business_setup/website/release-handoff.md",
-      "business_setup/website/README.md",
+      "business_setup/client_operations/connected-onboarding.md",
+      "business_setup/client_website/README.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/website-release-local.json",
-      "business_setup/ai_workflow_progress.json"
+      "business_setup/verification/website-delivery-qa-local.json",
+      "business_setup/ai_workflow_progress.json",
+      "tests/price_marketing_onboarding_browser.py"
     ],
-    "tests_passed": 38,
-    "browser_checks_passed": 11,
-    "verification_report": "business_setup/verification/website-release-local.json",
-    "milestone": "Public-only six-file release candidate, independent private manifest/handoff and extracted browser/local owner acceptance verified; actual publication remains BLOCKED.",
-    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED.",
+    "tests_passed": 79,
+    "browser_checks_passed": 25,
+    "verification_report": "business_setup/verification/website-delivery-qa-local.json",
+    "milestone": "Generated fictional website artifacts now have actual finite local QA bound to saved draft projects, with persistent source/extracted/private UI evidence. Actual client/environment acceptance stays BLOCKED.",
+    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
       "status": "RUNNING_AT_OBSERVATION",
-      "observed_at_utc": "2026-10-28T13:41:42.043856+00:00",
-      "pid": 11038,
-      "tool_session_id": 44166,
+      "observed_at_utc": "2026-10-28T18:47:43.694273+00:00",
+      "pid": 17396,
+      "tool_session_id": 1286,
       "website": "http://127.0.0.1:8878/",
       "owner_base": "http://127.0.0.1:8877/",
-      "owner_session_link": "Kept private in launch terminal; omitted from source/evidence.",
+      "owner_session_link": "Printed privately in launch terminal; omitted from source/evidence.",
       "database": "data/price_marketing_desktop_test.sqlite3",
       "servers_left_running": true,
-      "retained_explicit_fictional_records": {
-        "enquiries": 1,
-        "support_cases": 1,
-        "support_reviews": 1
-      },
-      "availability": "Previous preview absent at resume; authorized ordinary cloud loopback preview restarted on retained fictional data. No guaranteed uptime or continuous agent execution; cloud localhost does not start servers on Rileys.",
+      "availability": "Previous preview absent at resume. Authorized ordinary cloud loopback preview restarted on retained fictional records; no guaranteed uptime or continuous agent execution. Cloud localhost does not start servers on Rileys.",
       "http_observations": [
         {
           "port": 8878,
@@ -212,7 +217,7 @@
         },
         {
           "port": 8878,
-          "path": "/release-manifest.json",
+          "path": "/site-manifest.json",
           "status": 404
         }
       ]
@@ -226,7 +231,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "169fb944fff2b84ee462e2797717db37c8fb6bdf"
+    "last_verified_parent_commit": "12fdad92f6cbc10b42571e2ac5953661d58bc376"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1137,6 +1142,54 @@
         "business_setup/website/release-handoff.md"
       ],
       "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
+    },
+    "scoped_website_delivery_qa": {
+      "id": "scoped_website_delivery_qa",
+      "status": "BLOCKED",
+      "title": "Generated website artifact to source-bound draft delivery QA",
+      "goal": "Bind an explicitly selected fictional generated site to a saved draft project and persist finite actual local QA, without production or client acceptance.",
+      "milestones": [
+        {
+          "id": "artifact_project_binding",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Exact artifact/project/manifest/page/deliverable binding, immutable result revision/audit, replay/conflict/stale and pending-current-evidence controls persisted in existing schema."
+        },
+        {
+          "id": "bounded_local_checks_and_private_history",
+          "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+          "verified_now": "79 Python tests,25 browser acceptance checks;16 actual local QA case exercises including expected deliberate mobile failure; retained fictional workspace run/replay/private UI readback."
+        },
+        {
+          "id": "actual_client_delivery_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Approved real scope/start, facts/rights/data/actions/access, actual hosting/provider/destination QA, client training/acceptance/release and operating-environment sign-off."
+        }
+      ],
+      "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
+      "blocked_scope": "ACTUAL_CLIENT_AND_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_scope_start_and_acceptance",
+          "status": "OPEN",
+          "detail": "No independently verified actual client scope/price, agreement/payment/intake/start authority, approved facts/material rights, permitted data/actions and selected source/destination/hosting access. Fictional generated-site technical QA and operator-selected deliverable association cannot establish scope fit, real provider/CRM behavior, client training/sign-off, release or measured outcomes."
+        },
+        {
+          "id": "native_windows_and_browser_tooling",
+          "status": "OPEN",
+          "detail": "Native Windows execution, installed Playwright/Chromium availability and operator/client acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed. Real operating-environment and production acceptance must be tested separately."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/website-delivery-qa-local.json",
+        "business_setup/client_operations/connected-onboarding.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
+        "python_tests": 79,
+        "browser_acceptance_checks": 25,
+        "actual_qa_case_exercises": 16,
+        "report": "business_setup/verification/website-delivery-qa-local.json"
+      }
     }
   },
   "business_transition": {
@@ -1155,10 +1208,10 @@
       "evidence": "business_setup/verification/website-release-local.json"
     },
     "client_website_service": {
-      "status": "LOCAL_REUSABLE_STARTER_AND_CAPTURE_VERIFIED",
-      "next": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED.",
-      "change": "Configuration-driven scoped website build now physically generates public pages plus private handover/manifest, connects project-specific service enquiries to owner review and passes local desktop/mobile acceptance.",
-      "evidence": "business_setup/client_website/README.md",
+      "status": "LOCAL_REUSABLE_STARTER_AND_DRAFT_ARTIFACT_QA_VERIFIED",
+      "next": "Actual client-specific scope/start/access and acceptance remain blocked. Next independent workflow: destination_handoff_contract.",
+      "change": "A selected generated fictional site now reaches exact draft-project artifact hashes, actual bounded local browser QA, immutable result/history and current stale/pending evidence. No customer production or client acceptance is established.",
+      "evidence": "business_setup/verification/website-delivery-qa-local.json",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
     },
     "marketing_acquisition": {
@@ -1196,6 +1249,12 @@
         "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
         "change": "Maintenance/handover can now create a consistent private snapshot and verified new paused copy retaining enquiry-to-support histories. Actual client/hosted recovery and native acceptance remain open.",
         "evidence": "business_setup/client_operations/connected-recovery.md"
+      },
+      "website_artifact_qa": {
+        "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
+        "evidence": "business_setup/client_operations/connected-onboarding.md",
+        "change": "Existing project QA rows now connect to a real bounded local runner and original artifact/project report. Prose/AI acceptance and all client gates stay separate.",
+        "actual_client_acceptance": "UNVERIFIED"
       }
     },
     "desktop_and_source_preservation": {
@@ -1204,36 +1263,26 @@
       "evidence": "business_setup/verification/desktop-connected-local.json",
       "native_windows_acceptance": "UNVERIFIED",
       "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
-      "latest_local_package_evidence": "business_setup/verification/workspace-recovery-local.json"
+      "latest_local_package_evidence": "business_setup/verification/website-delivery-qa-local.json"
     }
   },
   "last_interruption": {
-    "stopped_at_utc": "2026-10-25T03:05:51.944460+00:00",
-    "reason": "User disabled hourly prompts in this chat.",
-    "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
-    "scheduler_enabled": false,
-    "workflow": "support",
-    "implementation_status": "INCOMPLETE_UNVERIFIED",
-    "preserved_drafts": [
-      "engine/price_marketing_support.py",
-      "review_artifacts/price-marketing-support/paused-review-integration.patch"
-    ],
-    "workspace_safety": "Unfinished review-server integration detached; prior committed workspace remains usable. Existing user modifications preserved.",
-    "tests": "Syntax compilation only before interruption; no support tests or acceptance completed.",
-    "external_actions": 0,
-    "commit_or_push_this_execution": false,
-    "resolution": {
-      "resolved_at_utc": "2026-10-28T09:53:21.774295+00:00",
-      "status": "PRESERVED_DRAFT_NOW_LOCALLY_VERIFIED_AND_CONNECTED",
-      "evidence": "business_setup/verification/support-local.json",
-      "note": "Historical scheduler-disabled/unfinished state is superseded by latest authority/current_workflow. Original draft and patch retained; all live support gates remain blocked."
-    }
+    "at_utc": "2026-10-28T18:13:17.839313+00:00",
+    "reason": "User requested best analogous open-source GitHub project and architecture study during the same QA execution. No overlapping implementation started.",
+    "workflow": "scoped_website_delivery_qa",
+    "source_state": "Uncommitted QA implementation/test/UI work preserved in place plus private pause copies. No commit, deployment or completed QA acceptance claim.",
+    "checkpoint": "review_artifacts/price-marketing-website-delivery-qa/paused-qa-changes.patch",
+    "research_completed_at_utc": "2026-10-28T18:19:41.322429+00:00",
+    "research_result": "review_artifacts/architecture-review/activepieces-study.md",
+    "research_evidence": "review_artifacts/architecture-review/source-evidence.json",
+    "recommendation": "Activepieces Community core: study/evaluate typed connectors, durable waitpoints and versioned execution through one isolated flow. Preserve current business records, grounding, owner authority and UNCERTAIN reconciliation; no broad rewrite or installation performed.",
+    "resolution": "Research and workspace rulebook requests completed separately; preserved QA source resumed in place, hardened and verified. Pause snapshots retained; no stale patch applied."
   },
   "next_workflow": {
-    "id": "scoped_website_delivery_qa",
-    "title": "Generated website artifact to source-bound draft delivery QA",
+    "id": "destination_handoff_contract",
+    "title": "Explicit local destination intent, receipt and reconciliation contract",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
+    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",

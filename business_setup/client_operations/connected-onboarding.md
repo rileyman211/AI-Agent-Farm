@@ -41,6 +41,39 @@ The existing private session header, exact local Host, matching Origin, no-store
 
 Plan records have named planning fields, one responsibility row per saved deliverable and all expected QA case IDs. Unknown fields, invalid dates, misbound hashes, stale versions, fictional tests mislabeled as live reports, incomplete test evidence and oversized revisions are rejected. There is no production-start endpoint.
 
+## Generated website artifact QA — explicit local checks
+
+The project now connects to a verified [fictional client-site artifact](../client_website/README.md). An explicit terminal run tests that artifact in an installed browser against a separate temporary database, then appends a draft project revision containing the original report and exact project/configuration/scope/manifest/asset hashes. It adds no test enquiries to the business workspace. Ordinary project/API fields cannot inject the internal artifact report.
+
+Use an existing saved website or combined-service project, a generated fictional site and its exact page inventory. First inspect the proposed binding (replace example paths/IDs with the selected existing files):
+
+```text
+python tools/price_marketing_website_qa.py inspect --db PRIVATE_WORKSPACE.sqlite3 --opportunity 1 --site FICTIONAL_SITE_FOLDER --deliverable-index 1
+```
+
+Review the returned saved deliverable, project revision/hash, manifest hash and page list. Selecting an artifact does not prove its contents fit the agreed scope. The association remains `OPERATOR_SELECTED_UNVERIFIED`. To run, provide those exact values, a named operator and a new UUIDv4 run key:
+
+```text
+python tools/price_marketing_website_qa.py run --db PRIVATE_WORKSPACE.sqlite3 --opportunity 1 --site FICTIONAL_SITE_FOLDER --deliverable-index 1 --project-revision-id SAVED_ID --project-sha256 SAVED_HASH --manifest-sha256 MANIFEST_HASH --page index.html --page privacy.html --owner "Local test operator" --run-key UUIDV4
+```
+
+Include one `--page` per actual inspected page, including any `about.html` or `services.html`; a mismatched list is held before execution. `inspect` runs no browser or QA and writes no project revision. Both commands require a recognized existing complete isolated-preview database, and refuse unrelated databases before initializing preview stores. Data and generated artifacts stay outside the extracted package/public assets. This is not an arbitrary command runner or a build/release command.
+
+The four technical checks are deliberately limited:
+
+- `website-desktop`: named pages, titles/descriptions and local links/anchors load; business facts, scope fit and client visual approval remain unverified.
+- `website-mobile`: named pages fit a 390 px viewport without horizontal overflow.
+- `website-accessibility`: form controls have labels, Tab navigation reaches the next control, and required input validation holds an empty form. This is not a complete accessibility audit.
+- `website-enquiry`: fictional local intake/opt-out, owner readback, duplicate/conflicting replay, invalid input, simulated 503 bounded retries/manual copy and retained records after website restart. No external CRM, message or model is used.
+
+These are actual local checks with fictional inputs, recorded as `SIMULATED_FIXTURE` / `PASS_REPORTED`, `FAIL_REPORTED` or `BLOCKED`. Prose `scope-*` acceptance and all AI cases are preserved; the runner does not automatically pass them. A deliberately broken but manifest-consistent layout can save a failed mobile result. Every client-start/acceptance/training/support/release gate remains false.
+
+Open **Generated website · local QA evidence** in the private project to review the original report and fresh artifact/project stale flags. Reload checks the selected artifact's integrity only; it never reruns QA. Changing/removing the artifact, source/readiness, or saved project marks old evidence stale. Stale artifact-derived checks count as pending current evidence, while their original reported results stay unchanged. A later planning revision does not silently inherit QA: the latest earlier report remains visible as stale, with immutable snapshots retained. The panel shows the latest artifact report within the latest 100 project revisions; older immutable records remain retrievable by revision ID.
+
+Reusing the exact completed run key and inputs returns its original revision without retesting. Conflicting reuse, concurrent project changes, wrong hashes or an artifact changed during testing hold the save. No automatic retry occurs. If the terminal response is lost, inspect the private project/history and replay the exact original request key before choosing a new run. A process/browser failure before commit records no pass or partial project revision; inspect its error and history before another explicit run. Listener/thread/browser startup failures close the test resources already owned by the runner.
+
+`run` requires normal Python mode and already installed Playwright/Chromium. Optimized `-O`/`-OO` execution is rejected because it disables QA assertions. Missing tooling fails clearly and installs nothing. New desktop packages include the named QA CLI/core dependencies and New York timezone; the browser tooling is not bundled. Linux/extracted-package checks do not establish native Windows acceptance. Existing local backup/restore retains the report and check rows in project history without changing the database schema. A database restore does not copy the selected website folder; an unavailable or changed artifact stays stale until explicitly reviewed and tested again. Previously delivered desktop ZIPs are unchanged.
+
 ## Remaining live requirements
 
 The actual buyer, final approved scope/price and required agreement/payment/intake evidence must be established through selected systems and verified permitted access. Verify material rights, business facts, data/action boundaries and minimum account invitations; obtain applicable client-work authorization. Then perform only the agreed customer-specific build, real provider/destination QA and client review. Actual training/handover, maintenance terms, publication permission and measured outcomes must be evidenced separately. This local feature is not client acceptance, delivery completion or a sale.

@@ -163,6 +163,7 @@ class OnboardingStore:
     def _public(self, db, row):
         result = dict(row); result.pop("request_sha256")
         result["scope"] = json.loads(result.pop("scope_json")); result["plan"] = json.loads(result.pop("plan_json"))
+        website_qa = result['plan'].pop('_local_website_qa', None)
         opportunity_id = db.execute("SELECT opportunity_id FROM price_delivery_projects WHERE id=?", (row["project_id"],)).fetchone()[0]
         basis, _scope, ready = self._basis(db, opportunity_id)
         result["readiness_revision"] = db.execute("SELECT revision FROM price_sales_readiness WHERE id=?", (row["readiness_id"],)).fetchone()[0]
@@ -170,6 +171,15 @@ class OnboardingStore:
         result["stale"] = bool(basis["stale"] or row["revision"] != latest or any(row[key] != basis[key] for key in
             ("readiness_id", "readiness_sha256", "proposal_id", "proposal_sha256", "opportunity_version", "source_enquiry_version")))
         plan = result["plan"]
+        if website_qa:
+            from .price_marketing_website_qa import inspect_saved
+            result['website_qa'] = dict(report=website_qa, **inspect_saved(website_qa, result['stale']))
+        else:
+            result['website_qa'] = None
+        current_qa = result['website_qa']
+        stale_website_checks = [item['case_id'] for item in plan['checks']
+            if item['evidence_reference'].startswith('local-website-qa:') and
+            (not current_qa or current_qa['stale'] or item['evidence_reference'] != 'local-website-qa:'+current_qa['report']['run_key'])]
         missing = [key for key in PLAN_FIELDS if key not in {"open_items", "client_acceptance_ref", "training_record_ref", "support_agreement_ref", "release_authorization_ref"} and not plan[key]]
         for item in plan["deliverables"]:
             missing += ["deliverable-" + str(item["scope_index"]) + "." + key for key in ("owner", "proposed_due_date", "client_dependency") if not item[key]]
@@ -179,13 +189,14 @@ class OnboardingStore:
                       client_acceptance_verified=False, training_verified=False, support_agreed=False, release_authorized=False,
                       source_data_kind=basis["source_data_kind"],
                       evidence_mode="SIMULATED_RECORD" if basis["source_data_kind"] == "SYNTHETIC" else "OPERATOR_PREPARATION_UNVERIFIED", missing_plan_fields=missing,
-                      pending_checks=[item["case_id"] for item in plan["checks"] if item["result"] != "PASS_REPORTED"],
+                      pending_checks=[item["case_id"] for item in plan["checks"] if item["result"] != "PASS_REPORTED" or item['case_id'] in stale_website_checks],
+                      stale_local_website_checks=stale_website_checks,
                       readiness_missing_fields=ready["missing_fields"], live_blockers=LIVE_BLOCKERS,
                       case_catalog=case_catalog(result["scope"]))
         return result
 
     def save(self, opportunity_id, *, expected_revision, expected_opportunity_version, expected_enquiry_version,
-             readiness_id, readiness_sha256, proposal_id, proposal_sha256, owner, plan):
+             readiness_id, readiness_sha256, proposal_id, proposal_sha256, owner, plan, _website_qa=None):
         opportunity_id = _positive_int(opportunity_id, "opportunity_id")
         if type(expected_revision) is not int or expected_revision < 0:
             raise EnquiryError("expected_revision must be zero or a positive integer")
@@ -198,6 +209,8 @@ class OnboardingStore:
         digest = _hash(dict(opportunity_id=opportunity_id, expected_revision=expected_revision, expected_opportunity_version=expected_opportunity_version,
             expected_enquiry_version=expected_enquiry_version, readiness_id=readiness_id, readiness_sha256=readiness_sha256,
             proposal_id=proposal_id, proposal_sha256=proposal_sha256, owner=owner, plan=plan))
+        if _website_qa is not None:
+            digest = _hash(dict(request=digest, local_website_qa=_website_qa))
         with self.store._db() as db:
             db.execute("BEGIN IMMEDIATE")
             project = db.execute("SELECT * FROM price_delivery_projects WHERE opportunity_id=?", (opportunity_id,)).fetchone()
@@ -219,6 +232,10 @@ class OnboardingStore:
             if basis["stale"]:
                 raise EnquiryConflict("Readiness or proposal is stale/held. Refresh sales preparation before a new project revision.")
             clean = validate_plan(plan, scope, basis["source_data_kind"]); now = _now()
+            if _website_qa is not None:
+                if _website_qa.get('evidence_mode') != 'SIMULATED_FIXTURE' or len(json.dumps(_website_qa).encode()) > 6000:
+                    raise EnquiryError('Local website QA must be a bounded fictional test report.')
+                clean['_local_website_qa'] = _website_qa
             if not project:
                 project_id = db.execute("INSERT INTO price_delivery_projects(opportunity_id,created_at) VALUES(?,?)", (opportunity_id, now)).lastrowid
             else:
@@ -245,7 +262,9 @@ class OnboardingStore:
                 template = draft_plan(scope, record["readiness"]["intake"])
             rows = db.execute("""SELECT r.* FROM price_delivery_revisions r JOIN price_delivery_projects p ON p.id=r.project_id
                 WHERE p.opportunity_id=? ORDER BY r.revision DESC LIMIT 100""", (opportunity_id,)).fetchall()
+            qa_row = next((row for row in rows if '_local_website_qa' in json.loads(row['plan_json'])), None)
             return dict(latest=self._public(db, rows[0]) if rows else None, basis=basis, scope=scope, template=template,
+                latest_website_qa=self._public(db, qa_row)['website_qa'] if qa_row else None,
                 case_catalog=case_catalog(scope) if scope else {}, live_start_enabled=False,
                 history=[dict(id=row["id"], project_id=row["project_id"], revision=row["revision"], readiness_id=row["readiness_id"],
                               proposal_id=row["proposal_id"], owner=row["owner"], created_at=row["created_at"]) for row in rows])
