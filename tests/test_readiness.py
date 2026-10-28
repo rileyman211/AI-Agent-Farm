@@ -109,10 +109,15 @@ class RevenueReadinessTests(unittest.TestCase):
 
     def doctor(self, provider=None, live=True, host_tools=None):
         provider=provider or FakeProvider()
-        return RevenueLaunchDoctor(
+        doctor = RevenueLaunchDoctor(
             self.root,provider,self.packs,self.automation,FakeRevenue(self.automation,live=live),
             self.store,host_tools=host_tools
         )
+        # These tests isolate web/context/arming behavior. Actual engine-owned
+        # worker acceptance and failure cases live in test_worker_verification.
+        doctor._worker_execution_viability = lambda rows: {
+            'ok': True, 'workers': [], 'detail': 'Explicit verified-worker fixture'}
+        return doctor
 
     def test_passive_checks_require_active_web_probe(self):
         d=self.doctor(); snap=d.snapshot()
