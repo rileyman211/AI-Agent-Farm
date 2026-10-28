@@ -299,6 +299,14 @@ class WorkflowEngine:
                 mission.setdefault('stage_token_limit', DEFAULT_STAGE_TOKEN_LIMIT)
                 mission.setdefault('tokens_used', sum(int(s.get('input_tokens', 0) or 0) + int(s.get('output_tokens', 0) or 0) for s in mission.get('steps', [])))
                 mission.setdefault('budget_remaining', max(0, int(mission.get('token_budget', 0)) - int(mission.get('tokens_used', 0))) if int(mission.get('token_budget', 0)) > 0 else None)
+                # Older call receipts omitted this flag but retained it on the
+                # stage. Recover that evidence without fabricating call records.
+                for step in mission.get('steps', []):
+                    if self._unreported_token_usage(step):
+                        step['token_usage_unreported'] = True
+                        mission['token_usage_unreported'] = True
+                if mission.get('token_usage_unreported'):
+                    mission['budget_remaining'] = None
                 mission.setdefault('delivery_policy', 'human_approved_shipping')
                 mission.setdefault('recovery_required', False)
                 execution = mission.get('external_execution') or {}
@@ -1037,6 +1045,11 @@ class WorkflowEngine:
             budget = int(mission.get('token_budget', 0) or 0)
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
             context['mission_tokens_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+            if mission.get('token_usage_unreported'):
+                context['mission_tokens_remaining'] = None
+                context['token_usage_unreported'] = True
+            if step.get('token_usage_unreported'):
+                context['stage_tokens_remaining'] = None
         provider_started_ns = time.monotonic_ns()
         try:
             result = self.provider.generate(prompt, context=context)
@@ -1091,6 +1104,13 @@ class WorkflowEngine:
                 receipt[key] = value[key]
         return receipt
 
+    @staticmethod
+    def _unreported_token_usage(step):
+        return (step.get('token_usage_unreported') is True
+                or (step.get('provider_metadata') or {}).get('token_usage_observed') is False
+                or any(call.get('token_usage_observed') is False
+                       for call in step.get('provider_calls', [])))
+
     def _record_stage_result(self, mission, step, result, *, purpose, accepted=True, host_elapsed_ns=None):
         incoming = max(0, int(result.input_tokens or 0))
         outgoing = max(0, int(result.output_tokens or 0))
@@ -1103,6 +1123,16 @@ class WorkflowEngine:
                 'provider': self.provider.name,
                 'model': (result.metadata or {}).get('model', self.provider.model),
             }
+            # Preserve explicit availability independently of numeric counters.
+            # Missing legacy flags are not upgraded to observed usage. Reported
+            # counts still enforce existing guards, but cannot prove the total
+            # or remaining budget when any call has unreported usage.
+            observed = (result.metadata or {}).get('token_usage_observed')
+            if type(observed) is bool:
+                call['token_usage_observed'] = observed
+            if observed is False or self._unreported_token_usage(step):
+                step['token_usage_unreported'] = True
+                mission['token_usage_unreported'] = True
             # Host-measured around provider.generate only, never copied from
             # provider metadata or inferred from UTC stage timestamps. The call
             # can include metadata checks, transport and provider-side tools;
@@ -1128,7 +1158,8 @@ class WorkflowEngine:
             step['raw_output'] = result.text
             mission['tokens_used'] = int(mission.get('tokens_used', 0) or 0) + incoming + outgoing
             budget = int(mission.get('token_budget', 0) or 0)
-            mission['budget_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
+            mission['budget_remaining'] = (max(0, budget - mission['tokens_used'])
+                                           if budget > 0 and not mission.get('token_usage_unreported') else None)
             self.store.state['metrics']['input_tokens'] += incoming
             self.store.state['metrics']['output_tokens'] += outgoing
             self.store.save()
@@ -4963,7 +4994,7 @@ class WorkflowEngine:
             + f"\nREADABLE PATH PREFIXES: {allowed.get('read_paths', [])}"
             + f"\nWRITABLE PATH PREFIXES: {allowed.get('write_paths', [])}"
             + f"\nDELIVERY POLICY: {mission.get('delivery_policy', 'human_approved_shipping')} - artifact approval does NOT authorize external mutation. Preferred path: SHIPPING proposes host-defined action_recipes; raw external_actions are disabled unless the Commander explicitly enables legacy mode. A second approval is bound to the compiled exact action-plan hash."
-            + f"\nTOKEN BUDGET REMAINING BEFORE THIS STAGE: {mission.get('budget_remaining')}"
+            + f"\nTOKEN BUDGET REMAINING BEFORE THIS STAGE: {'UNKNOWN (usage unreported; counters are reported lower bounds)' if mission.get('token_usage_unreported') else mission.get('budget_remaining')}"
             + f"\nCOMMANDER POWER TIER: {power_tier}"
             + "\nHOST TOOL AVAILABILITY (this stage): " + tool_availability
             + '\nHOST TOOL CONTRACT: Request necessary listed tools in host_actions as JSON objects; every request remains subject to path, role, grant and safety checks at execution. An empty tools list means no host tool access for this stage. NORMAL power does not grant filesystem or shell tools. Workspace snapshots and validated writes[] remain the ordinary role interface. If enabled, web.search takes {"tool":"web.search","query":"...","limit":8}, web.fetch takes {"tool":"web.fetch","url":"https://..."}, and fs.read takes {"tool":"fs.read","path":"workspace:output/example.md"}. Never claim a tool ran until a successful HOST TOOL RESULT is returned. Native provider tools are separate from this host list and may not exist. For SHIPPING, prefer the listed action_recipes; a proposal never authorizes execution.'
