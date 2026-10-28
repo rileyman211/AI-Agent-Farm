@@ -114,6 +114,16 @@ needed to fit those declared bounds and is explicitly recorded. Input is never
 truncated and context is never automatically enlarged. Explicit incomplete,
 non-stop and empty completions remain rejected with observed usage retained.
 
+Ollama usage availability requires both `prompt_eval_count` and `eval_count` to
+be present as nonnegative JSON integers. An explicit integer zero is reported
+usage. Missing, null, boolean, string, negative or fractional counters are
+unavailable, not coerced into measured zero. Any valid companion counter remains
+a reported lower bound. The provider emits `token_usage_observed: false` when
+either counter is unavailable; existing engine receipts then preserve unknown
+total usage and remaining budget across retries and reloads. Valid counters
+continue to enforce existing budget guards. These are server-reported counters,
+not independent tokenization/calibration or native-model execution proof.
+
 The default conservative input allowance is therefore 6912 bytes. The current
 saved necessary-floor assessment records 26 blocked stages (2026-10-26),
 superseding the older 21-stage assessment. Ordinary mission/workspace context
@@ -326,6 +336,41 @@ response yields `REQUIRES_FINAL_SEMANTIC_REVIEW`, never runtime QA or approval.
 Complete source/mission evidence, cross-file review and runtime orchestration
 remain separate gates. No context growth, model retention or measured token
 eligibility is established by conservative byte admission.
+
+## Explicit single-call local proposal execution
+
+`tools/run_service_offer_qa_pass.py` can bridge a verified `complete_units`
+packet to host-recorded local Ollama proposal calls. It previews by default:
+
+```bash
+python -m tools.run_service_offer_qa_pass --packet-dir /absolute/packet --state-dir /absolute/session
+```
+
+Only an explicit `--execute-local-ollama` invokes one provider call. Actual native
+source/activity/model eligibility checks must precede using that flag; this tool
+does not establish PC connectivity, idle runtime/jobs, model installation or free
+provider infrastructure. It accepts the existing Ollama provider at a loopback
+HTTP endpoint, changes no configuration, downloads no models, starts no runtime,
+and never calls a paid-provider adapter. Every execution prompt, including the
+short response-format suffix, must fit the unchanged conservative allowance.
+
+A separate session records durable intent before provider HTTP, actual execution
+prompt/response hashes, returned usage availability and host elapsed time around
+`provider.generate` (metadata/transport included, not inference-only latency).
+File data and directory metadata are synchronized before execution. A platform
+or volume without the required directory-sync capability refuses before HTTP;
+native Windows journal acceptance remains unverified. No weaker fallback is used.
+Source/provider snapshots and request prefixes are checked on resume. Exclusive
+locking prevents overlapping invocations. Unknown transport, interrupted intent,
+changed sources, rejected completion and invalid proposals block further calls;
+there is no automatic replay, reset, action application or approval route. Do not
+delete a lock/journal to retry an uncertain call without reconciling its outcome.
+
+Even a complete session returns `REQUIRES_FINAL_SEMANTIC_REVIEW`. This is observed
+proposal execution, not live-mission QA orchestration: current mission sources,
+cross-unit/cross-file semantic review, cancellation integration and final runtime
+approval remain separate gates. Imported responses are never relabelled as
+provider calls. Loopback fixture acceptance is not real-model execution evidence.
 
 ## OpenSSH and task usage
 
