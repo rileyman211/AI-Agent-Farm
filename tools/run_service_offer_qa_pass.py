@@ -1,8 +1,8 @@
 """One explicitly invoked loopback-Ollama proposal pass, never runtime QA.
 
 This bridges unexecuted complete-unit candidates to host-recorded provider
-observations. It does not integrate a live mission, certify semantics or apply
-model-proposed actions. An uncertain call blocks the session without replay.
+observations. Optional host binding reserves engine admission and accounts usage;
+it does not certify semantics, schedule a worker or apply model-proposed actions. An uncertain call blocks the session without replay.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import uuid
 from engine.fs_safety import checked_path
 from engine.provider_context import ProviderContextError, admit_ollama_prompt
 from engine.providers import OllamaProvider
+from engine.mission_review_binding import MissionReviewBinding, MissionReviewCancelled
 from tools.build_service_offer_qa_requests import compile_requests, report, verify_requests
 from tools.build_service_offer_review import ROOT, encoded, sha
 from tools.collect_service_offer_qa_findings import parse_response, unique_pairs, MAX_RESPONSE_BYTES
@@ -103,11 +104,11 @@ def _summary(session, total):
             'reported_output_tokens': sum(c.get('output_tokens', 0) for c in calls),
             'all_usage_reported': bool(calls) and all(c.get('token_usage_observed') is True for c in calls),
             'runtime_qa_eligible': False, 'semantic_qa_passed': False, 'owner_approved': False,
-            'assurance': 'Host-recorded local-provider proposal calls only. No live mission integration, '
+            'assurance': 'Host-recorded local-provider proposal calls only. No actual-model usefulness, '
                          'full source/cross-unit/cross-file semantic review, approval or sale is established.'}
 
 
-def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
+def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding=None):
     provider = provider if provider is not None else OllamaProvider()
     if type(provider) is not OllamaProvider:
         raise ValueError('only the existing local Ollama provider is supported')
@@ -117,6 +118,15 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
             or endpoint.path != '/api/generate'):
         raise ValueError('execution requires a loopback Ollama endpoint without credentials')
     verified, manifest, prompts = _current(packet_dir, root)
+    def current_mission_binding(current_manifest):
+        if mission_binding is None:
+            return None
+        if (type(mission_binding) is not MissionReviewBinding
+                or mission_binding.project_root != Path(root).resolve()
+                or mission_binding.engine.provider is not provider):
+            raise ValueError('mission binding requires the current engine/root/provider')
+        return mission_binding.snapshot(current_manifest)
+    current_mission_binding(manifest)  # Refuse cancelled/mismatched work before state creation.
     directory = Path(state_dir)
     if not directory.is_absolute() or not directory.parent.is_dir():
         raise ValueError('session requires an absolute path with an existing parent')
@@ -135,6 +145,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
         _sync_directory(directory)
     except FileExistsError as exc:
         raise RuntimeError('active or interrupted session lock requires explicit reconciliation') from exc
+    lease_started = completed = provider_started = False
+    call = None
     try:
         # Re-read under the lock; neither a packet nor source drift can be hidden
         # by a journal carried over from another invocation.
@@ -145,6 +157,9 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
                     'endpoint_sha256': sha(provider.url.encode()), 'suffix_sha256': sha(SUFFIX.encode()),
                     'runner_sha256': sha(Path(__file__).read_bytes()),
                     'provider_source_sha256': sha(Path(inspect.getfile(OllamaProvider)).read_bytes())}
+        bound_mission = current_mission_binding(manifest)
+        if bound_mission is not None:
+            snapshot['mission_binding'] = bound_mission
         path = checked_path(directory, 'SESSION.json')
         if path.exists():
             with path.open('rb') as stream:
@@ -177,13 +192,34 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
             return _summary(session, len(rows))
         index = len(session['calls'])
         row, prompt = rows[index], prompts[index]
+        if current_mission_binding(manifest) != bound_mission:
+            raise ValueError('mission dependencies changed before provider intent')
         call = {'request_path': row['path'], 'source_prompt_sha256': row['prompt_sha256'],
                 'execution_prompt_sha256': sha(prompt.encode()), 'status': 'IN_FLIGHT'}
+        if mission_binding is not None:
+            call['engine_call_id'] = uuid.uuid4().hex
+            mission_binding.begin(manifest, call['engine_call_id'])
+            lease_started = True
         session['calls'].append(call)
         _save(directory, session)  # Durable intent precedes any provider HTTP.
+        if mission_binding is not None:
+            try:
+                if current_mission_binding(manifest) != bound_mission:
+                    raise ValueError('mission dependencies changed after intent')
+            except MissionReviewCancelled:
+                call['status'] = 'CANCELLED'
+                _save(directory, session)
+                completed = True
+                return _summary(session, len(rows))
+            except (OSError, ValueError, RuntimeError):
+                call['status'] = 'STALE_SOURCE'
+                _save(directory, session)
+                completed = True
+                return _summary(session, len(rows))
         started = time.monotonic_ns()
         result = None
         try:
+            provider_started = True
             result = provider.generate(prompt)
         except Exception as exc:
             result = getattr(exc, 'observed_result', None)
@@ -196,13 +232,23 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
             call.update(input_tokens=result.input_tokens, output_tokens=result.output_tokens,
                         token_usage_observed=(result.metadata or {}).get('token_usage_observed') is True,
                         response_sha256=sha(result.text.encode()))
+            if mission_binding is not None:
+                mission_binding.account(result, call['host_elapsed_ns'],
+                                        returned_normally=call['status'] == 'IN_FLIGHT')
+                if call['status'] == 'IN_FLIGHT' and mission_binding.budget_error():
+                    call['status'] = 'BUDGET_EXCEEDED'
         _save(directory, session)  # Keep returned usage even when later validation fails.
         if call['status'] != 'IN_FLIGHT':
+            completed = True
             return _summary(session, len(rows))
         try:
-            current, _, _ = _current(packet_dir, root)
+            current, current_manifest, _ = _current(packet_dir, root)
             if current != verified or snapshot['runner_sha256'] != sha(Path(__file__).read_bytes()) or snapshot['provider_source_sha256'] != sha(Path(inspect.getfile(OllamaProvider)).read_bytes()):
                 raise ValueError('source changed during provider call')
+            if current_mission_binding(current_manifest) != bound_mission:
+                raise ValueError('mission dependencies changed during provider call')
+        except MissionReviewCancelled:
+            call['status'] = 'CANCELLED'
         except (OSError, ValueError, RuntimeError):
             call['status'] = 'STALE_SOURCE'
         else:
@@ -212,8 +258,12 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None):
             except (ValueError, UnicodeError, TypeError):
                 call['status'] = 'INVALID_PROPOSAL'
         _save(directory, session)
+        completed = True
         return _summary(session, len(rows))
     finally:
+        if lease_started:
+            mission_binding.finish(call['status'] if completed else 'ABORTED',
+                uncertain=(call['status'] == 'UNCERTAIN' or (provider_started and not completed)))
         # A hard crash intentionally leaves LOCK and/or IN_FLIGHT evidence.
         # Never remove a different invocation's lock or auto-clear uncertainty.
         if checked_path(directory, 'LOCK').read_text() == token:

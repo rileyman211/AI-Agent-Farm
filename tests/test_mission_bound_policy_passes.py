@@ -1,0 +1,166 @@
+"""Actual engine dependency binding with owned loopback proposal fixtures."""
+import copy
+import json
+import unittest
+from unittest.mock import patch
+
+from engine.mission_review_binding import MissionReviewBinding, MissionReviewCancelled
+from engine.providers import OllamaProvider
+from tests import test_engine
+from tests import test_ollama_completion_acceptance as http_fixtures
+from tools.build_service_offer_qa_requests import build_requests, compile_requests
+from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
+from tools.run_service_offer_qa_pass import run_next
+
+
+class MissionBoundPolicyPassTests(unittest.TestCase):
+    def setUp(self):
+        self.case=test_engine.EngineTests('runTest');self.case.setUp();self.addCleanup(self.case.tearDown)
+        self.http=http_fixtures.OllamaCompletionAcceptanceTests('runTest');self.http.setUp();self.addCleanup(self.http.tearDown)
+        self.http.payload['response']=json.dumps({'outcome':'NO_FINDINGS','findings':[],'unknowns':[]})
+        self.mission=self.create_mission()
+        # Stage isolation: SimulationProvider staged the mission. These tests do
+        # not certify ordinary Ollama workflow creation/default-context eligibility.
+        self.case.engine.provider=OllamaProvider()
+        self.guard=MissionReviewBinding(self.case.engine,self.mission['id'])
+        self.packet=self.case.base/'packet';self.state=self.case.base/'observed'
+        build_requests(self.packet,root=ROOT,mode='complete_units')
+
+    def create_mission(self):
+        original=self.case.engine.provider
+        from engine.providers import SimulationProvider
+        self.case.engine.provider=SimulationProvider()
+        try:
+            mission=self.case.engine.create_mission('Existing offer binding fixture','Private brief remains hashed; no real buyer.',
+                'service_offer_factory','manual',inputs=[{'name':'buyer_evidence.txt','content':'Current price49; demand unverified.'}])
+        finally:self.case.engine.provider=original
+        root=self.case.workspace.root(mission['id'])
+        (root/'plans/service_offer_plan.md').write_text('Fixture plan; preserve source facts.')
+        for p in EXPECTED:(root/p).write_bytes((ROOT/PACKET/p).read_bytes())
+        mission.update(status='PAUSED',next_stage_id='qa',approval={'status':'NOT_REQUESTED'})
+        self.case.store.save()
+        return mission
+
+    def execute(self,provider=None,guard=None):
+        return run_next(self.packet,self.state,root=ROOT,provider=provider or self.case.engine.provider,
+                        mission_binding=guard or self.guard)
+
+    def test_exact_current_mission_is_bound_without_advancing_or_claiming_source_delivery(self):
+        before=copy.deepcopy(self.mission)
+        result=self.execute();saved=json.loads((self.state/'SESSION.json').read_text())
+        binding=saved['snapshot']['mission_binding']
+        self.assertEqual(binding['mission_id'],self.mission['id'])
+        self.assertIn('input/buyer_evidence.txt',binding['files'])
+        self.assertIn('plans/service_offer_plan.md',binding['files'])
+        self.assertTrue(set(EXPECTED).issubset(binding['files']))
+        self.assertFalse(binding['source_content_delivered']);self.assertFalse(binding['semantic_qa_passed'])
+        self.assertNotIn(self.mission['brief'],json.dumps(binding))
+        for key in ('status', 'next_stage_id', 'approval', 'steps'):
+            self.assertEqual(self.mission[key],before[key])
+        self.assertEqual(self.mission['tokens_used'],before['tokens_used']+48)
+        self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
+        for key in ['runtime_qa_eligible','semantic_qa_passed','owner_approved']:self.assertFalse(result[key])
+
+    def test_output_mismatch_or_missing_input_plan_refuses_before_http_or_session_creation(self):
+        root=self.case.workspace.root(self.mission['id'])
+        for p in [EXPECTED[0],'input/buyer_evidence.txt','plans/service_offer_plan.md']:
+            with self.subTest(path=p):
+                path=root/p;original=path.read_bytes()
+                if p.startswith('output/'):path.write_bytes(original+b' changed')
+                else:path.unlink()
+                try:
+                    with self.assertRaises((ValueError,RuntimeError)):self.execute()
+                    self.assertFalse(self.state.exists());self.assertEqual(len(self.http.requests),0)
+                finally:path.write_bytes(original)
+
+    def test_mission_facts_source_bytes_and_new_source_invalidate_saved_binding(self):
+        self.execute();root=self.case.workspace.root(self.mission['id'])
+        for field,value in [('brief','Changed requirements'),('revision_count',3),('qa_feedback','New correction')]:
+            original=self.mission.get(field);self.mission[field]=value
+            try:
+                with self.assertRaises(ValueError):self.execute()
+            finally:self.mission[field]=original
+        source=root/'input/buyer_evidence.txt';old=source.read_bytes();source.write_bytes(old+b' changed')
+        with self.assertRaises(ValueError):self.execute()
+        source.write_bytes(old);extra=root/'input/new_source.txt';extra.write_text('New supplied evidence.')
+        with self.assertRaises(ValueError):self.execute()
+        self.assertEqual(len(self.http.requests),1)
+
+    def test_other_mission_cannot_reuse_proposals_with_identical_output_bytes(self):
+        self.execute();other=self.create_mission();guard=MissionReviewBinding(self.case.engine,other['id'])
+        with self.assertRaises(ValueError):self.execute(guard=guard)
+        self.assertEqual(len(self.http.requests),1)
+
+    def test_cancellation_during_call_keeps_usage_and_blocks_proposal_and_replay(self):
+        provider=self.case.engine.provider;original=provider.generate
+        def cancel(*args,**kwargs):
+            result=original(*args,**kwargs);self.case.engine.cancel(self.mission['id']);return result
+        provider.generate=cancel
+        report=self.execute();call=json.loads((self.state/'SESSION.json').read_text())['calls'][0]
+        self.assertEqual(report['status'],'CANCELLED');self.assertEqual(call['input_tokens'],37)
+        self.assertNotIn('proposal',call);self.assertEqual(self.mission['status'],'CANCELLED')
+        with self.assertRaises(MissionReviewCancelled):self.execute()
+        self.assertEqual(len(self.http.requests),1)
+
+    def test_source_edit_during_call_keeps_observation_below_qa(self):
+        provider=self.case.engine.provider;original=provider.generate
+        def drift(*args,**kwargs):
+            result=original(*args,**kwargs)
+            (self.case.workspace.root(self.mission['id'])/'plans/service_offer_plan.md').write_text('Changed plan')
+            return result
+        provider.generate=drift
+        report=self.execute();call=json.loads((self.state/'SESSION.json').read_text())['calls'][0]
+        self.assertEqual(report['status'],'STALE_SOURCE');self.assertEqual(call['output_tokens'],11)
+        self.assertNotIn('proposal',call);self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_pinned_policy_active_work_and_different_provider_refuse(self):
+        policy=next(row['path'] for row in self.mission['input_files'] if row['path'].startswith('input/_ultron_policy/'))
+        path=self.case.workspace.root(self.mission['id'])/policy;old=path.read_bytes();path.write_bytes(old+b'\n')
+        with self.assertRaises(RuntimeError):self.execute()
+        path.write_bytes(old);self.mission['step_in_progress']=True
+        with self.assertRaises(RuntimeError):self.execute()
+        self.mission['step_in_progress']=False
+        with self.assertRaises(ValueError):self.execute(provider=OllamaProvider())
+        self.assertEqual(len(self.http.requests),0)
+
+    def test_cancellation_after_intent_prevents_provider_http_and_invented_usage(self):
+        from tools import run_service_offer_qa_pass as runner
+        original=runner._save;calls=[]
+        def save(directory,session):
+            original(directory,session);calls.append(1)
+            if len(calls)==1:self.case.engine.cancel(self.mission['id'])
+        with patch.object(runner,'_save',save):report=self.execute()
+        self.assertEqual(report['status'],'CANCELLED');self.assertEqual(len(self.http.requests),0)
+        call=json.loads((self.state/'SESSION.json').read_text())['calls'][0]
+        self.assertNotIn('input_tokens',call);self.assertNotIn('response_sha256',call)
+
+    def authority_copy(self):
+        path=self.case.base/'authority.json'
+        path.write_bytes(self.case.permissions.path.read_bytes())
+        self.case.permissions.path=path
+        self.assertTrue(self.case.permissions.source_is_current())
+        return path
+
+    def revoke_model(self,path):
+        data=json.loads(path.read_text())
+        next(a for a in data['agents'] if a['id']=='watchdog')['deny'].append('model')
+        path.write_text(json.dumps(data))
+
+    def test_authority_source_change_blocks_before_state_or_provider(self):
+        path=self.authority_copy();self.revoke_model(path)
+        self.assertFalse(self.case.permissions.source_is_current())
+        with self.assertRaises(RuntimeError):self.execute()
+        self.assertFalse(self.state.exists());self.assertEqual(len(self.http.requests),0)
+
+    def test_authority_revocation_during_call_retains_usage_and_rejects_proposal(self):
+        path=self.authority_copy();provider=self.case.engine.provider;original=provider.generate
+        def revoke(*args,**kwargs):
+            result=original(*args,**kwargs);self.revoke_model(path);return result
+        provider.generate=revoke
+        report=self.execute();call=json.loads((self.state/'SESSION.json').read_text())['calls'][0]
+        self.assertEqual(report['status'],'STALE_SOURCE');self.assertEqual(call['input_tokens'],37)
+        self.assertNotIn('proposal',call);self.assertEqual(len(self.http.requests),1)
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+
+if __name__=='__main__':unittest.main()

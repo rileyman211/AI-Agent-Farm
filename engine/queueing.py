@@ -77,6 +77,9 @@ class AutomationQueue:
         self.thread: threading.Thread | None = None
         self._init_db()
         self._recover()
+        # Register this in-process controller for atomic proposal admission.
+        if hasattr(engine, '_automation_queues'):
+            engine._automation_queues.append(self)
 
     def _connect(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -611,6 +614,9 @@ class AutomationQueue:
 
     def _claim_next(self) -> Optional[Dict[str, Any]]:
         with self.lock, self._connect() as con:
+            with self.store.lock:
+                if getattr(self.engine, '_proposal_execution_blocked_locked', lambda: False)():
+                    return None
             con.execute('BEGIN IMMEDIATE')
             rows = con.execute("SELECT * FROM jobs WHERE state='QUEUED' ORDER BY created_at ASC LIMIT 200").fetchall()
             if not rows:

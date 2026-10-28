@@ -372,6 +372,60 @@ cross-unit/cross-file semantic review, cancellation integration and final runtim
 approval remain separate gates. Imported responses are never relabelled as
 provider calls. Loopback fixture acceptance is not real-model execution evidence.
 
+## Optional host mission dependency guard
+
+A trusted host can supply `MissionReviewBinding(engine, mission_id)` to
+`run_next(..., provider=engine.provider, mission_binding=guard)`. This is an
+in-process API, not an imported JSON attestation or a new scheduled worker.
+The guard requires the same project/provider and an idle manual service-offer
+mission at QA, without cancellation, active engine work or recovery holds.
+Pinned mission policies must verify against the current source and physical copy.
+Every packet output must match the current required output bytes exactly.
+Current input evidence, upstream plan, added source files, mission facts, stage
+contract and role permissions are bound by host hashes. Private brief/source
+bodies are not copied into the binding receipt or claimed delivered to a model.
+Loaded engine/workspace authority must match its current source bytes; a disk
+revocation cannot continue using cached role permissions. Authority changes during
+a call retain observed usage but reject the proposal before any QA promotion.
+
+Binding is checked before session creation, after durable intent and after the
+provider returns. Cancellation after intent blocks HTTP; cancellation or source
+drift during an admitted call retains observed usage and rejects the proposal.
+Changed facts or another mission cannot reuse an earlier session even when all
+output bytes match. Changed mission outputs require fresh reviewed requests
+bound to their current bytes.
+
+Each explicitly invoked bound pass now reserves the idle engine and its registered
+automation queue under the same queue/store locks as claim and manual admission.
+Active engine workers, unresolved provider/external runs and STARTING/RUNNING SQL
+jobs refuse admission. Queue claims, STEP, RESUME, auto-start, provider reconciliation
+and approved external-batch admission respect the hold. No concurrency setting is
+increased and no new dispatch endpoint, background worker or schedule is added.
+
+An exclusive data/proposal_execution.lock is flushed and directory-synced before
+provider HTTP, separately from ordinary state.json replacement. Unsupported sync
+refuses execution. Uncertain transport, interruption or post-call persistence
+failure keeps the hold, even for a different session directory or a lost ordinary
+state marker. Restart does not replay or clear it. Explicit reconciliation must
+compare the exact SESSION journal, engine call ID, provider outcome and charged
+usage before any manual recovery; there is deliberately no automatic reset API.
+Windows filesystem sync and actual installed-host behavior remain unverified.
+
+Returned and rejected-result usage is charged once into mission totals, host
+metrics and a separate policy_proposal_usage aggregate before stop/content checks.
+It is never represented as a successful QA step. Reported counts enforce mission
+and QA-stage budgets, including subsequent full QA remaining-token context.
+Over-budget results retain usage but no proposal; exhausted budgets refuse another
+call. Missing usage stays unknown, with no full remaining-budget claim, and blocks
+another bound proposal pending reconciliation. Cancellation before HTTP invents
+no usage; cancellation after an admitted result retains observed counters.
+
+This path does not advance the workflow, deliver complete mission context or
+authorize QA/approval. Changed output bytes still require fresh mission-native
+requests. Full source delivery and cross-unit/cross-file semantic aggregation remain
+open. The standalone CLI remains unbound proposal execution by default and cannot
+claim engine integration or a useful mission from its separate receipts.
+
 ## OpenSSH and task usage
 
 OpenSSH is optional for local acceptance. A server installation does not by itself

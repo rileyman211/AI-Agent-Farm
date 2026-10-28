@@ -140,6 +140,7 @@ class WorkflowEngine:
         self.allow_raw_external_actions = os.environ.get('ULTRON_ALLOW_RAW_EXTERNAL_ACTIONS', '').strip() == '1'
         self._workers: Dict[str, threading.Thread] = {}
         self._provider_reconciliation_inflight = set()
+        self._automation_queues = []
         self._migrate_state()
 
     @staticmethod
@@ -273,6 +274,14 @@ class WorkflowEngine:
                 })
             st['agents'] = agents
             for mission in st.get('missions', []):
+                proposal = mission.get('policy_proposal_execution') or {}
+                if proposal.get('status') == 'RUNNING':
+                    proposal['status'] = 'UNCERTAIN'
+                    mission['recovery_required'] = True
+                    mission['recovery_note'] = 'Runtime restarted during a proposal call; reconcile journal/usage before execution.'
+                    if not proposal.get('usage_accounted'):
+                        mission['token_usage_unreported'] = True
+                        mission['budget_remaining'] = None
                 mission.setdefault('input_files', [])
                 mission.setdefault('workspace_files', [])
                 mission.setdefault('tool_audit', [])
@@ -466,6 +475,8 @@ class WorkflowEngine:
 
     def start_auto(self, mission_id: str):
         with self.store.lock:
+            if self._proposal_execution_blocked_locked():
+                return
             existing = self._workers.get(mission_id)
             if existing and existing.is_alive():
                 return
@@ -582,6 +593,8 @@ class WorkflowEngine:
 
     def resume(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
+            if self._proposal_execution_blocked_locked():
+                raise RuntimeError('proposal execution requires completion/reconciliation before RESUME')
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
@@ -605,6 +618,8 @@ class WorkflowEngine:
     def reconcile_provider_runs(self, mission_id: str) -> Dict[str, Any]:
         """Observe up to eight known runs; never generate, stop, resume or apply output."""
         with self.store.lock:
+            if self._proposal_execution_blocked_locked():
+                raise RuntimeError('proposal execution must complete before provider reconciliation')
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
@@ -766,6 +781,8 @@ class WorkflowEngine:
         if not self.external_actions:
             raise RuntimeError('external action broker is unavailable')
         with self.store.lock:
+            if self._proposal_execution_blocked_locked():
+                raise RuntimeError('proposal execution must complete before external action execution')
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
@@ -935,6 +952,11 @@ class WorkflowEngine:
         self.store.event('APPROVAL', 'Commander rejected the candidate output and returned it to FORGE', mission_id, note=rejection['note'])
         return mission
 
+    def _proposal_execution_blocked_locked(self):
+        return os.path.lexists(self.store.path.parent / 'proposal_execution.lock') or any(
+                   (row.get('policy_proposal_execution') or {}).get('status') in {'RUNNING', 'UNCERTAIN'}
+                   for row in self.store.state['missions'])
+
     def _budget_preflight_locked(self, mission: Dict[str, Any]):
         budget = int(mission.get('token_budget', 0) or 0)
         used = int(mission.get('tokens_used', 0) or 0)
@@ -1007,6 +1029,9 @@ class WorkflowEngine:
     @staticmethod
     def _stage_budget_error(mission, step, *, before_call=False):
         stage_used = int(step.get('input_tokens', 0)) + int(step.get('output_tokens', 0))
+        if step.get('stage_id') == 'qa':
+            proposals = mission.get('policy_proposal_usage') or {}
+            stage_used += int(proposals.get('input_tokens', 0)) + int(proposals.get('output_tokens', 0))
         stage_limit = int(mission.get('stage_token_limit', 0) or 0)
         budget = int(mission.get('token_budget', 0) or 0)
         used = int(mission.get('tokens_used', 0) or 0)
@@ -1044,11 +1069,16 @@ class WorkflowEngine:
             stage_limit = int(mission.get('stage_token_limit', 0) or 0)
             budget = int(mission.get('token_budget', 0) or 0)
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
+            if stage_limit > 0 and stage.get('id') == 'qa':
+                proposals = mission.get('policy_proposal_usage') or {}
+                context['stage_tokens_remaining'] = max(0, context['stage_tokens_remaining']
+                    - int(proposals.get('input_tokens', 0)) - int(proposals.get('output_tokens', 0)))
             context['mission_tokens_remaining'] = max(0, budget - mission['tokens_used']) if budget > 0 else None
             if mission.get('token_usage_unreported'):
                 context['mission_tokens_remaining'] = None
                 context['token_usage_unreported'] = True
-            if step.get('token_usage_unreported'):
+            if (step.get('token_usage_unreported') or (stage.get('id') == 'qa'
+                    and (mission.get('policy_proposal_usage') or {}).get('token_usage_unreported'))):
                 context['stage_tokens_remaining'] = None
         provider_started_ns = time.monotonic_ns()
         try:
@@ -2927,6 +2957,8 @@ class WorkflowEngine:
 
     def step(self, mission_id: str) -> Dict[str, Any]:
         with self.store.lock:
+            if self._proposal_execution_blocked_locked():
+                raise RuntimeError('proposal execution requires completion/reconciliation before STEP')
             mission = self._mission(mission_id)
             if not mission:
                 raise KeyError(mission_id)
