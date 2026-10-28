@@ -3,7 +3,7 @@
   "updated_date": "2026-10-28",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user re-enabled the existing hourly task; continued from actual completed support checkpoint into one local recovery workflow.",
+    "source": "Latest user re-enabled existing hourly task; resumed actual completed recovery checkpoint into one public-only website release workflow.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Recorded with consistent snapshot/new held restore implementation and focused verification. Repeated prompts remained one execution; no new schedule, continuous loop, live client/account action or parallel business workflow.",
+    "execution_note": "User scheduler re-enable authorization remains recorded with substantive release implementation and verification. No scheduler API recheck or change, new task, continuous agent loop or parallel business workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,62 +24,56 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "local_workspace_recovery",
-    "title": "Consistent local workspace backup and verified restoration",
+    "id": "own_website_release_bundle",
+    "title": "Public-only website release artifact and tested handoff",
     "status": "BLOCKED",
-    "goal": "Back up the isolated Price Marketing SQLite workspace consistently and restore to a new held copy without changing source data or enabling external actions.",
+    "goal": "Prepare and verify exactly the six existing public assets with separate private inventory and handoff. No publication or production backend claim.",
     "milestones": [
       {
-        "id": "consistent_private_snapshot",
+        "id": "public_only_build",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Read-only pinned SQLite snapshot includes committed WAL and preserves exact full-workspace records. Strict schema, private artifacts, source integrity/relationships and checksum/inventory verified."
+        "verified_now": "Six original public assets; deterministic root ZIP, private inventory/handoff, source/route/payload/overwrite/tamper and ordinary ZIP metadata boundaries verified."
       },
       {
-        "id": "verified_new_copy_restore",
-        "status": "LOCAL_VERIFIED",
-        "verified_now": "New held copy preserves all history/run/uncertainty records and adds one pause event. Tamper/unsafe paths/overwrites/races/deadline/lock/cleanup covered by27 focused tests."
+        "id": "extracted_static_and_connected_acceptance",
+        "status": "LOCAL_BROWSER_VERIFIED",
+        "verified_now": "11 checks on extracted assets: static/manual fallback, service routes, fictional demo, incompatible contract, real local intake/opt-out/review, exact replay/conflict, uncertain response, bounded outage, mobile/no-JS and restart."
       },
       {
-        "id": "cli_package_and_integrated_acceptance",
-        "status": "LOCAL_CLI_BROWSER_VERIFIED",
-        "verified_now": "4 CLI/extracted recovery and7 existing clean-package Python tests;6 restored-workspace +7 extracted-package browser checks. Retained explicit fictional workspace actually backed up, restored and read in private UI; restored test listener stopped, original preview left running."
-      },
-      {
-        "id": "actual_client_hosted_recovery_acceptance",
+        "id": "production_destination_and_publication",
         "status": "BLOCKED",
-        "acceptance": "Selected storage/destination, verified access and permitted data/actions, retention/recovery targets, actual hosted/client restoration drill/sign-off and native operating-environment acceptance."
+        "acceptance": "Selected and verified destination/access, production backend/storage/private identity/public controls/data lifecycle/CRM, content/commercial review, real environment acceptance/rollback and applicable publication authorization."
       }
     ],
     "blockers": [
       {
-        "id": "hosted_client_recovery_requirements",
+        "id": "selected_destination_access_authority",
         "status": "OPEN",
-        "detail": "No selected/verified hosted storage/recovery destination, agreed retention/recovery targets, actual client instructions/access/permitted data/actions or signed-off recovery drill. Local private snapshot evidence does not meet those production/client gates.",
-        "blocks": [
-          "actual_client_hosted_recovery_acceptance"
-        ]
+        "detail": "No selected intended hosting/domain/site/base path, verified account access, named release owner or specific publication authorization."
       },
       {
-        "id": "native_windows_acceptance",
+        "id": "production_intake_owner_and_crm",
         "status": "OPEN",
-        "detail": "Native Windows execution/ACL and operator acceptance remain unverified. Recorded remote-control usage cap was not retried or bypassed. All existing provider/publication/commercial/client gates remain open.",
-        "blocks": [
-          "actual_client_hosted_recovery_acceptance"
-        ]
+        "detail": "Environment-specific HTTPS availability/intake/acknowledgement contract, durable storage, owner identity/access, public abuse controls, permitted data/actions, actual CRM mapping/receipts, outage and restart acceptance are not implemented or verified for a selected production environment."
+      },
+      {
+        "id": "privacy_commercial_and_release_acceptance",
+        "status": "OPEN",
+        "detail": "Production processors/retention/deletion/backups/restoration, approved contact/privacy/offer/checkout details and actual domain-to-record-to-owner acceptance with release/rollback sign-off remain open. No final AI price, payment, client result or niche validation is established."
       }
     ],
-    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
-    "blocked_scope": "HOSTED_CLIENT_AND_NATIVE_WINDOWS_RECOVERY_ACCEPTANCE_ONLY",
-    "evidence": [
-      "business_setup/verification/workspace-recovery-local.json",
-      "business_setup/client_operations/connected-recovery.md"
-    ],
+    "blocked_scope": "PRODUCTION_DESTINATION_AND_PUBLICATION_ACCEPTANCE_ONLY",
     "local_acceptance": {
-      "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+      "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED",
       "python_tests": 38,
-      "browser_checks": 13,
-      "report": "business_setup/verification/workspace-recovery-local.json"
-    }
+      "browser_checks": 11,
+      "report": "business_setup/verification/website-release-local.json"
+    },
+    "evidence": [
+      "business_setup/verification/website-release-local.json",
+      "business_setup/website/release-handoff.md"
+    ],
+    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
   },
   "queued_stages": [
     {
@@ -129,70 +123,77 @@
     {
       "id": "own_website_release_bundle",
       "title": "Public-only own-website release bundle and publication handoff",
+      "status": "BLOCKED_PRODUCTION_PUBLICATION_ACCEPTANCE",
+      "dependency_note": "Finite six-file local release, private inventory/handoff and extracted static/connected acceptance now verified. Actual selected destination/backend/access/acceptance/authorization remain blocked.",
+      "evidence": "business_setup/verification/website-release-local.json"
+    },
+    {
+      "id": "scoped_website_delivery_qa",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "Current general launch/desktop packages mix private preparation with public assets. A finite public-only candidate can be prepared locally; actual target/backend/publication remain blocked."
+      "dependency_note": "Local draft-project QA can bind existing fictional generated site artifacts without public publication or real client start. Actual client delivery/start/acceptance remain blocked."
     }
   ],
   "active_session": {
-    "owner": "price-ai-workspace-recovery-20261028",
+    "owner": "price-ai-website-release-20261028",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-28T12:31:18.446212+00:00",
-    "lease_expires_at_utc": "2026-10-28T14:31:18.446212+00:00",
-    "scope": "Only local_workspace_recovery; prior run completed and no active worker/process found. Repeated scheduled prompts are the same run, not overlapping workers. Preserve all unrelated user changes.",
+    "started_at_utc": "2026-10-28T13:30:41.688504+00:00",
+    "lease_expires_at_utc": "2026-10-28T15:30:41.688504+00:00",
+    "scope": "Only own_website_release_bundle. Previous owner completed; no active workers found. Preserve unrelated user changes.",
     "owned_paths": [
-      ".gitignore",
-      "engine/price_marketing_workspace_recovery.py",
-      "tools/price_marketing_workspace.py",
-      "tests/test_price_marketing_workspace_recovery.py",
-      "tests/test_price_marketing_workspace_cli.py",
-      "tests/price_marketing_workspace_browser.py",
-      "business_setup/client_operations/workspace-schema.json",
+      "tools/price_marketing_public_assets.py",
+      "tools/build_price_marketing_website_release.py",
+      "tools/build_price_marketing_launch.py",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_website_release.py",
+      "tests/price_marketing_website_release_browser.py",
+      "business_setup/website/release-handoff.md",
+      "business_setup/website/README.md",
       "business_setup/START_HERE.md",
-      "business_setup/client_operations/support-runbook.md",
-      "business_setup/verification/workspace-recovery-local.json",
+      "business_setup/verification/website-release-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-28T12:54:56.804999+00:00"
+    "completed_at_utc": "2026-10-28T13:41:42.043856+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-28T12:54:56.804999+00:00",
+    "completed_at_utc": "2026-10-28T13:41:42.043856+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED_EXTERNAL_ACCEPTANCE_BLOCKED",
+    "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED_PUBLICATION_BLOCKED",
     "changed_files": [
-      ".gitignore",
-      "engine/price_marketing_workspace_recovery.py",
-      "tools/price_marketing_workspace.py",
-      "tests/test_price_marketing_workspace_recovery.py",
-      "tests/test_price_marketing_workspace_cli.py",
-      "tests/price_marketing_workspace_browser.py",
-      "business_setup/client_operations/workspace-schema.json",
+      "tools/price_marketing_public_assets.py",
+      "tools/build_price_marketing_website_release.py",
+      "tools/build_price_marketing_launch.py",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_website_release.py",
+      "tests/price_marketing_website_release_browser.py",
+      "business_setup/website/release-handoff.md",
+      "business_setup/website/README.md",
       "business_setup/START_HERE.md",
-      "business_setup/client_operations/support-runbook.md",
-      "business_setup/verification/workspace-recovery-local.json",
+      "business_setup/verification/website-release-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
     "tests_passed": 38,
-    "browser_checks_passed": 13,
-    "verification_report": "business_setup/verification/workspace-recovery-local.json",
-    "milestone": "Consistent local private backup/verify and new held restore now implemented/tested, with exact lifecycle histories and retained fictional UI acceptance. Hosted/client/Windows recovery remains BLOCKED.",
-    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
+    "browser_checks_passed": 11,
+    "verification_report": "business_setup/verification/website-release-local.json",
+    "milestone": "Public-only six-file release candidate, independent private manifest/handoff and extracted browser/local owner acceptance verified; actual publication remains BLOCKED.",
+    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
       "status": "RUNNING_AT_OBSERVATION",
-      "observed_at_utc": "2026-10-28T12:54:56.804999+00:00",
-      "pid": 8774,
-      "tool_session_id": 34823,
+      "observed_at_utc": "2026-10-28T13:41:42.043856+00:00",
+      "pid": 11038,
+      "tool_session_id": 44166,
       "website": "http://127.0.0.1:8878/",
       "owner_base": "http://127.0.0.1:8877/",
-      "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+      "owner_session_link": "Kept private in launch terminal; omitted from source/evidence.",
       "database": "data/price_marketing_desktop_test.sqlite3",
       "servers_left_running": true,
-      "availability": "Previous process absent at resume. Restarted authorized ordinary cloud loopback preview on retained fictional records. No guaranteed uptime or continuous agent execution; cloud links do not start servers on Rileys.",
+      "retained_explicit_fictional_records": {
+        "enquiries": 1,
+        "support_cases": 1,
+        "support_reviews": 1
+      },
+      "availability": "Previous preview absent at resume; authorized ordinary cloud loopback preview restarted on retained fictional data. No guaranteed uptime or continuous agent execution; cloud localhost does not start servers on Rileys.",
       "http_observations": [
         {
           "port": 8878,
@@ -211,7 +212,7 @@
         },
         {
           "port": 8878,
-          "path": "/manifest.json",
+          "path": "/release-manifest.json",
           "status": 404
         }
       ]
@@ -225,7 +226,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "1e439e0ccbe33f150253bae177c79956639456e3"
+    "last_verified_parent_commit": "169fb944fff2b84ee462e2797717db37c8fb6bdf"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1084,6 +1085,58 @@
         "browser_checks": 13,
         "report": "business_setup/verification/workspace-recovery-local.json"
       }
+    },
+    "own_website_release_bundle": {
+      "id": "own_website_release_bundle",
+      "title": "Public-only website release artifact and tested handoff",
+      "status": "BLOCKED",
+      "goal": "Prepare and verify exactly the six existing public assets with separate private inventory and handoff. No publication or production backend claim.",
+      "milestones": [
+        {
+          "id": "public_only_build",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Six original public assets; deterministic root ZIP, private inventory/handoff, source/route/payload/overwrite/tamper and ordinary ZIP metadata boundaries verified."
+        },
+        {
+          "id": "extracted_static_and_connected_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "11 checks on extracted assets: static/manual fallback, service routes, fictional demo, incompatible contract, real local intake/opt-out/review, exact replay/conflict, uncertain response, bounded outage, mobile/no-JS and restart."
+        },
+        {
+          "id": "production_destination_and_publication",
+          "status": "BLOCKED",
+          "acceptance": "Selected and verified destination/access, production backend/storage/private identity/public controls/data lifecycle/CRM, content/commercial review, real environment acceptance/rollback and applicable publication authorization."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "selected_destination_access_authority",
+          "status": "OPEN",
+          "detail": "No selected intended hosting/domain/site/base path, verified account access, named release owner or specific publication authorization."
+        },
+        {
+          "id": "production_intake_owner_and_crm",
+          "status": "OPEN",
+          "detail": "Environment-specific HTTPS availability/intake/acknowledgement contract, durable storage, owner identity/access, public abuse controls, permitted data/actions, actual CRM mapping/receipts, outage and restart acceptance are not implemented or verified for a selected production environment."
+        },
+        {
+          "id": "privacy_commercial_and_release_acceptance",
+          "status": "OPEN",
+          "detail": "Production processors/retention/deletion/backups/restoration, approved contact/privacy/offer/checkout details and actual domain-to-record-to-owner acceptance with release/rollback sign-off remain open. No final AI price, payment, client result or niche validation is established."
+        }
+      ],
+      "blocked_scope": "PRODUCTION_DESTINATION_AND_PUBLICATION_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED",
+        "python_tests": 38,
+        "browser_checks": 11,
+        "report": "business_setup/verification/website-release-local.json"
+      },
+      "evidence": [
+        "business_setup/verification/website-release-local.json",
+        "business_setup/website/release-handoff.md"
+      ],
+      "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
     }
   },
   "business_transition": {
@@ -1094,15 +1147,16 @@
       "commercial_validation": "BLOCKED_UNAPPROVED_ASSUMPTIONS"
     },
     "own_website_and_capture": {
-      "status": "LOCAL_CONNECTED_SOURCE_FUNNEL_VERIFIED",
-      "change": "Current website intake physically tested through private owner review, opportunity, unpriced proposal, disconnected readiness and draft onboarding. One-command source launcher added and tested; local test servers running at recorded observation.",
+      "status": "LOCAL_PUBLIC_ONLY_RELEASE_AND_CAPTURE_VERIFIED",
+      "change": "Existing AI/website pages and durable local funnel now have a finite public-only release builder/verifier, exact manifest and separate production handoff. Extracted public assets physically tested through static fallback and local owner disposition. Public assets remain local-preview content; no production capture or publication implied.",
       "live_status": "BLOCKED_NOT_PUBLISHED",
-      "latest_server_observation": "Previous process absent at resume. Restarted authorized ordinary cloud loopback preview on retained fictional records. No guaranteed uptime or continuous agent execution; cloud links do not start servers on Rileys.",
-      "next": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP."
+      "latest_server_observation": "Previous preview absent at resume; authorized ordinary cloud loopback preview restarted on retained fictional data. No guaranteed uptime or continuous agent execution; cloud localhost does not start servers on Rileys.",
+      "next": "Select intended site/domain/access and actual production acceptance/authority; all unblocked local release work is complete. Next independent workflow: scoped_website_delivery_qa.",
+      "evidence": "business_setup/verification/website-release-local.json"
     },
     "client_website_service": {
       "status": "LOCAL_REUSABLE_STARTER_AND_CAPTURE_VERIFIED",
-      "next": "Reusable starter, draft support and local recovery handover verified. Actual client-specific build/release needs agreed scope/access/authorization; own-site public-only release preparation is next.",
+      "next": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED.",
       "change": "Configuration-driven scoped website build now physically generates public pages plus private handover/manifest, connects project-specific service enquiries to owner review and passes local desktop/mobile acceptance.",
       "evidence": "business_setup/client_website/README.md",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
@@ -1176,10 +1230,10 @@
     }
   },
   "next_workflow": {
-    "id": "own_website_release_bundle",
-    "title": "Public-only website release artifact and tested handoff",
+    "id": "scoped_website_delivery_qa",
+    "title": "Generated website artifact to source-bound draft delivery QA",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP."
+    "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",

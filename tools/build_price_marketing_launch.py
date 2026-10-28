@@ -17,7 +17,7 @@ from tools.build_price_marketing_plan import build_snapshot
 from engine.price_marketing_plan import build_price_marketing_plan
 
 
-PUBLIC_ASSETS = ("index.html", "websites.html", "ai-workflows.html", "privacy.html", "styles.css", "app.js")
+from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file as _source
 PREVIEW_PAGES = {
     "index.html": "price-marketing-website-preview.html",
     "websites.html": "price-marketing-websites-preview.html",
@@ -66,13 +66,6 @@ GUIDE_PATHS = {
     'business_setup/website/README.md', 'business_setup/client_operations/connected-enquiries.md',
     'business_setup/client_operations/connected-sales.md', 'business_setup/client_operations/connected-onboarding.md',
 }
-
-
-def _source(root: Path, relative: str) -> Path:
-    path = root / relative
-    if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1 or path.resolve() != path:
-        raise RuntimeError('A required package source is missing or is an alias: ' + relative)
-    return path
 
 
 def _output(root: Path, output: Path) -> Path:

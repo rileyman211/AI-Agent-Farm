@@ -42,6 +42,8 @@ Browser checks use the already installed Playwright and Chromium; no installer o
 
 ## Remaining launch gates
 
+The [public-only release handoff](release-handoff.md) now connects these assets to a new-output-only builder and verifier. Run `python tools/build_price_marketing_website_release.py build --destination review_artifacts/PriceMarketing-Public-NEW`, then `verify --release` with that folder. Only its six-file `public/` folder or public ZIP is an upload candidate; manifest and handoff stay outside. Static capture remains unavailable and publication remains blocked. This is separate from the general launch kit and executable desktop package.
+
 Keep public launch blocked until the correct hosting/domain/site destination and authority are selected; durable hosted storage/backups, retention/deletion, TLS, public abuse controls and owner authentication are implemented for that environment; the actual destination/CRM handoff and acknowledgement are tested; contact/privacy details and canonical offer eligibility/checkout/fulfilment are rechecked. This loopback server must not be exposed publicly as a production service.
 
 Service-detail pages and the publication route map below are prepared locally. Environment-specific implementation remains blocked on the selected destination and access. Real-model/provider quality and client-system acceptance remain blocked in the preserved enquiry workflow. The browser workflow demonstration remains prewritten, fictional and explicitly labeled; it is not inference or customer proof. Existing Stripe links are copied from canonical marketing configuration; this work makes no payment or availability verification.

@@ -51,6 +51,7 @@ Model processing is explicit and separately configured. Intake and browser revie
 
 - **Connected desktop ZIP:** executable local test workspace, with a shared durable test database kept outside served assets. See [desktop instructions](desktop/README.md).
 - **Website ZIP:** only the six public website assets, including both service pages. Static assets alone cannot capture enquiries; the page shows capture unavailable without its backend. This ZIP is not a production deployment.
+- **Verified public release candidate:** [build/verify commands and private handoff](website/release-handoff.md) keep the same six files separate from checksums and private release instructions. No production destination/backend or publication is authorized by the build.
 - **Launch kit:** internal preparation, operating guides and a static business-flow snapshot. Commercial assumptions, prospect research and templates are internal; keep this kit off public hosting.
 - **Standalone HTML previews:** linked static copies of the homepage, service pages and privacy page. They are presentation previews with no working backend or owner access.
 

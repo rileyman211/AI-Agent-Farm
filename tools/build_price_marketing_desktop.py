@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-PUBLIC_ASSETS = ("index.html", "styles.css", "app.js", "privacy.html", "websites.html", "ai-workflows.html")
+from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file
 OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "messages.js", "support.js", "review.css")
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
@@ -82,9 +82,10 @@ def build_desktop(root: Path, destination: Path) -> dict:
         raise FileExistsError("Use a new desktop package folder and ZIP path; existing work is preserved.")
     files = source_files()
     for relative in files.values():
-        source = root/relative
-        if source.is_symlink() or not source.is_file() or source.stat().st_nlink != 1 or source.resolve() != source:
-            raise ValueError("Required desktop source is missing or is an alias: " + relative)
+        try:
+            source_file(root, relative)
+        except RuntimeError as error:
+            raise ValueError(str(error)) from error
     destination.mkdir(parents=True)
     for relative, source_name in files.items():
         target = destination/relative; target.parent.mkdir(parents=True, exist_ok=True)
