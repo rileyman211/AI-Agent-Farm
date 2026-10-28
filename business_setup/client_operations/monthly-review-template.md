@@ -1,5 +1,7 @@
 # Monthly client review
 
+Use the [connected private support review](connected-support.md) to preserve exact project/incident snapshots, source counts and limitations. Its locally saved reports remain unverified and do not execute renewal or customer communication.
+
 Client / project / agreement: [fill]
 Reporting period and timezone: [fill]
 Prepared by / review date: [fill]

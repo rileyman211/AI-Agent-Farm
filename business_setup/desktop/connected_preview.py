@@ -116,7 +116,7 @@ class ConnectedPreview:
         checks = []
         for server, paths, headers in (
             (self.website, ["/api/capture-status", "/", "/websites.html", "/ai-workflows.html", "/privacy.html", "/app.js", "/styles.css"], {}),
-            (self.review, ["/api/enquiries", "/", "/review.js", "/readiness.js", "/onboarding.js", "/economics.js", "/qualification.js", "/messages.js", "/review.css"], {"X-Review-Token":self.review.session_token}),
+            (self.review, ["/api/enquiries", "/", "/review.js", "/readiness.js", "/onboarding.js", "/economics.js", "/qualification.js", "/messages.js", "/support.js", "/review.css"], {"X-Review-Token":self.review.session_token}),
         ):
             for path in paths:
                 client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)

@@ -1,5 +1,7 @@
 # Renewal, expansion and offboarding
 
+The [connected support review](connected-support.md) records owned renewal/change/offboarding proposals. It cannot accept terms, charge, cancel, export/delete client data, remove access or notify a customer.
+
 Client / project: [fill]
 Current agreement, term and notice requirements: [fill]
 Owner and decision date: [fill]

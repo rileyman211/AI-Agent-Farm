@@ -130,7 +130,7 @@ class ConnectedSourcePreviewTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertTrue(report['ok'])
-        self.assertEqual(len(report['checks']), 17)
+        self.assertEqual(len(report['checks']), 18)
         self.assertNotIn('session=', result.stdout)
         self.assertNotIn('token', result.stdout)
         self.assertEqual(EnquiryStore(self.db).queue(), [])

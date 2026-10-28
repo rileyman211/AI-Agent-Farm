@@ -45,7 +45,7 @@ python tools/price_marketing_review.py --db data/price_marketing_desktop_test.sq
 
 Open the printed same-computer URLs. Keep the private owner session link private. Use fictional enquiries; check the saved receipt, original details/consent and owner disposition. Review sales preparation through opportunities, discovery, internal proposal, readiness and draft delivery projects. Restart with the same database to verify persistence.
 
-Model processing is explicit and separately configured. Intake and browser review run no model. The website scenario demonstration is prewritten and fictional. The unfinished support module is not connected or accepted.
+Model processing is explicit and separately configured. Intake and browser review run no model. The website scenario demonstration is prewritten and fictional. Scoped support reports and review/renewal preparation are now connected locally; live coverage, resolution, measured outcomes and client acceptance remain unverified.
 
 ## Understand the packages
 
@@ -69,6 +69,7 @@ New build checks and fictional demo output go under `review_artifacts`. The buil
 - [Sales preparation](client_operations/connected-sales.md): owned next actions, discovery, internal proposals and unverified commercial/intake evidence.
 - [Website/AI qualification](client_operations/connected-qualification.md): owner-recorded fit/gaps, baseline attribution and an unsent discussion brief limited to available local demonstration proof.
 - [Onboarding/delivery preparation](client_operations/connected-onboarding.md): exact scope, responsibility, QA and training/support requirements; projects remain draft/blocked.
+- [Connected support and reviews](client_operations/connected-support.md): owned incidents, uncertainty/fallback records, source counts and proposed renewal/offboarding; no live control or commercial action.
 - [Client operating templates](client_operations/README.md): original blank templates and explicitly synthetic demonstration.
 - [Positioning/offer hypothesis](commercial/positioning-and-offer.md), [service menu](commercial/service-menu.md), [cost assumptions](commercial/pricing-and-capacity.csv), and [unpublished marketing drafts](marketing/README.md).
 
