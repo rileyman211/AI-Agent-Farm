@@ -21,6 +21,8 @@ PROVENANCE: Proposed internal fulfillment procedure for existing local_promo_cop
 ## Independent review
 
 - Compare every business fact, price, date and call to action against the approved brief.
+- Compare wording and tone with the buyer's approved style guide or examples when
+  supplied; flag unclear voice requirements for buyer review.
 - Check every promised draft is physically present and complete, with no unfinished markers.
 - Read the copy for clarity and usefulness; file presence and word count alone are insufficient.
 - Confirm there is no engagement, revenue or ranking guarantee.
