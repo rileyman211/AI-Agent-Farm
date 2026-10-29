@@ -427,6 +427,20 @@ refuses collection. A missing source pass remains incomplete; even 49 matching
 collector neither proves the imported text came from a provider nor changes the
 WATCHDOG, SHIPPING or owner approval states.
 
+For an existing `run_next` journal, the trusted in-process host may instead call
+`collect_recorded_mission_findings(packet_dir, state_dir, root=ROOT,
+provider=engine.provider, mission_binding=guard)`. This read-only bridge accepts
+only a current mission packet and a journal with an exact provider/source snapshot,
+contiguous `RECORDED` request prefix, matching proposal digests and call IDs,
+usage and host elapsed time in the engine's separate usage ledger. A lock,
+uncertain/rejected call, changed file, altered call or ledger mismatch refuses
+collection without replay. Missing remaining peers stay explicit. Unreported
+token usage returns `USAGE_RECONCILIATION_REQUIRED`; it is never treated as a
+fresh full budget. The report identifies host-recorded call counts and timing,
+while retaining false QA and approval flags. A locally editable journal and
+engine store cannot independently prove actual model identity or the original
+response bytes, much less useful output or semantic review.
+
 Each explicitly invoked bound pass now reserves the idle engine and its registered
 automation queue under the same queue/store locks as claim and manual admission.
 Active engine workers, unresolved provider/external runs and STARTING/RUNNING SQL

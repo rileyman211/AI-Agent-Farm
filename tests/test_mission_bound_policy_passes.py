@@ -12,6 +12,7 @@ from tools.build_service_offer_qa_requests import build_requests, compile_reques
 from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
 from tools.collect_service_offer_qa_findings import collect_findings
 from tools.run_service_offer_qa_pass import run_next
+from tools import run_service_offer_qa_pass as proposal_runner
 
 
 class MissionBoundPolicyPassTests(unittest.TestCase):
@@ -165,6 +166,74 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                              mission_binding=self.guard)
+
+    def test_recorded_mission_proposal_joins_current_corrections_and_engine_usage(self):
+        packet=self.case.base/'recorded-packet';state=self.case.base/'recorded-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                 mission_binding=self.guard,request_mode='mission_complete_units')
+        report=proposal_runner.collect_recorded_mission_findings(
+            packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(report['host_recorded_calls'],1)
+        self.assertEqual(report['expected_responses'],49)
+        self.assertEqual(report['collected_responses'],1)
+        self.assertEqual(report['reported_input_tokens'],37)
+        self.assertEqual(report['reported_output_tokens'],11)
+        self.assertTrue(report['engine_usage_ledger_matched'])
+        self.assertTrue(report['all_usage_reported'])
+        self.assertEqual(report['mission_corrections'][0]['missing_source_request_path'],None)
+        self.assertEqual(len(report['mission_corrections'][0]['missing_policy_request_paths']),6)
+        self.assertEqual(report['status'],'INCOMPLETE_PROPOSALS')
+        self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+        self.assertEqual(len(self.http.requests),1)
+        journal_path=state/'SESSION.json';original_journal=journal_path.read_bytes()
+        journal=json.loads(original_journal)
+        journal['calls'][0]['input_tokens']+=1
+        journal_path.write_text(json.dumps(journal))
+        with self.assertRaises(ValueError):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        journal_path.write_bytes(original_journal)
+        output=self.case.workspace.root(self.mission['id'])/EXPECTED[0]
+        output.write_bytes(output.read_bytes()+b' changed after recorded call')
+        with self.assertRaises(ValueError):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(len(self.http.requests),1)
+
+    def test_uncertain_mission_proposal_cannot_be_collected_or_replayed(self):
+        packet=self.case.base/'uncertain-packet';state=self.case.base/'uncertain-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        provider=self.case.engine.provider;original=provider.generate
+        def uncertain(*args,**kwargs):
+            original(*args,**kwargs)
+            raise RuntimeError('fixture transport uncertainty')
+        provider.generate=uncertain
+        self.assertEqual(run_next(packet,state,root=ROOT,provider=provider,
+                         mission_binding=self.guard,request_mode='mission_complete_units')['status'],'UNCERTAIN')
+        with self.assertRaises((RuntimeError,ValueError)):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=provider,mission_binding=self.guard)
+        self.assertEqual(len(self.http.requests),1)
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_recorded_proposal_with_unreported_usage_keeps_reconciliation_hold(self):
+        packet=self.case.base/'unreported-packet';state=self.case.base/'unreported-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.http.payload.pop('prompt_eval_count')
+        run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                 mission_binding=self.guard,request_mode='mission_complete_units')
+        report=proposal_runner.collect_recorded_mission_findings(
+            packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(report['host_recorded_calls'],1)
+        self.assertFalse(report['all_usage_reported'])
+        self.assertTrue(report['usage_reconciliation_required'])
+        self.assertEqual(report['status'],'USAGE_RECONCILIATION_REQUIRED')
+        self.assertEqual(report['collection_status'],'INCOMPLETE_PROPOSALS')
+        self.assertFalse(report['runtime_qa_eligible'])
+        self.assertTrue(self.mission['token_usage_unreported'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
 
     def test_oversized_mission_source_refuses_without_packet_or_provider(self):
         root=self.case.workspace.root(self.mission['id'])
