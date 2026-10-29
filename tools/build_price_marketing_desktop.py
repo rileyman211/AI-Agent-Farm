@@ -30,6 +30,7 @@ ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", 
 def source_files():
     files = {name:"business_setup/desktop/"+name for name in
              ("connected_preview.py", "desktop_preview.py", "START_DESKTOP_TEST.cmd", "README.md")}
+    files["price_marketing_proof.py"] = "price_marketing_proof.py"
     files.update({"timezone/"+name:"business_setup/desktop/timezone/"+name for name in ("America/New_York", "README.txt")})
     files.update({"business_setup/website/"+name:"business_setup/website/"+name for name in PUBLIC_ASSETS})
     files.update({"frontend/price-marketing-review/"+name:"frontend/price-marketing-review/"+name for name in OWNER_ASSETS})
@@ -37,10 +38,10 @@ def source_files():
     files.update({"tools/"+name:"tools/"+name for name in
                   ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py", "price_marketing_workspace.py", "price_marketing_website_qa.py", "price_marketing_destination.py", "price_marketing_ai_delivery.py")})
     files.update({"business_setup/client_operations/"+name:"business_setup/client_operations/"+name for name in
-                  ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md", "connected-destination.md", "connected-ai-delivery.md")})
+                  ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md", "connected-destination.md", "connected-ai-delivery.md", "connected-qualification.md", "connected-messages.md")})
     files["business_setup/commercial/ai-website-offers.json"] = "business_setup/commercial/ai-website-offers.json"
     files["business_setup/client_operations/workspace-schema.json"] = "business_setup/client_operations/workspace-schema.json"
-    for name in ("enquiry-recovery-local.json", "connected-preview-session-local.json", "client-website-starter-local.json", "offer-economics-local.json"):
+    for name in ("enquiry-recovery-local.json", "connected-preview-session-local.json", "client-website-starter-local.json", "offer-economics-local.json", "website-delivery-qa-local.json", "scoped-ai-delivery-local.json"):
         files["business_setup/verification/" + name] = "business_setup/verification/" + name
     return files
 

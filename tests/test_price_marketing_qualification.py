@@ -155,7 +155,7 @@ class QualificationProofTests(unittest.TestCase):
             data = json.loads(original)
             if proof_id == 'enquiry_review':data['checks'][0]['passed'] = False
             elif proof_id == 'website_capture':data['python']['failures'] = 1
-            elif proof_id == 'client_site_starter':data['verification']['python_tests'] += 1
+            elif proof_id in {'client_site_starter','website_delivery_qa','scoped_ai_delivery'}:data['verification']['python_tests'] += 1
             else:data['browser_checks']['passed'] += 1
             path.write_text(json.dumps(data))
             self.assertEqual(next(row for row in load_proofs(self.root)[0] if row['id'] == proof_id)['status'], 'UNAVAILABLE')

@@ -31,10 +31,10 @@
     }
     function baselineMode(){const unknown=$('qualification-baseline_mode').value==='UNKNOWN';$('qualification-baseline-fields').querySelectorAll('input,textarea').forEach(el=>{el.disabled=unknown;});}
     function proofChoices(value,savedProofs=null){
-      const choices=new Map(bundle.proofs.map(proof=>[proof.id,proof]));(savedProofs||[]).forEach(proof=>choices.set(proof.id,proof));
+      const current=new Map(bundle.proofs.map(proof=>[proof.id,proof])),choices=new Map(current);(savedProofs||[]).forEach(proof=>choices.set(proof.id,proof));
       $('qualification-proofs').replaceChildren(...Array.from(choices.values(),proof=>{
-        const row=node('div'),label=node('label'),checkbox=node('input');row.className='qualification-proof';label.className='checkbox';checkbox.type='checkbox';checkbox.id='qualification-proof-'+proof.id;checkbox.dataset.proof=proof.id;checkbox.checked=value.proof_ids.includes(proof.id);checkbox.disabled=proof.status!=='AVAILABLE_LOCAL_RECORD';
-        label.append(checkbox,node('span',proof.title+' · '+(proof.status==='AVAILABLE_LOCAL_RECORD'?'recorded local evidence':'unavailable')));row.append(label,node('p',proof.establishes),node('p',Array.isArray(proof.limits)?proof.limits.join(' '):proof.limits),node('small',(savedProofs?.some(item=>item.id===proof.id)?'Original saved reference: ':'Current local reference: ')+proof.path+' · '+(proof.sha256||'No readable source')));return row;
+        const row=node('div'),label=node('label'),checkbox=node('input');row.className='qualification-proof';label.className='checkbox';checkbox.type='checkbox';checkbox.id='qualification-proof-'+proof.id;checkbox.dataset.proof=proof.id;checkbox.checked=value.proof_ids.includes(proof.id);checkbox.disabled=current.get(proof.id)?.status!=='AVAILABLE_LOCAL_RECORD';
+        label.append(checkbox,node('span',proof.title+' · '+(proof.status==='AVAILABLE_LOCAL_RECORD'?'recorded local evidence':'unavailable')));row.append(label,node('p',proof.establishes),node('p',Array.isArray(proof.limits)?proof.limits.join(' '):proof.limits),node('small',(savedProofs?.some(item=>item.id===proof.id)?'Original saved reference: ':'Current local reference: ')+proof.path+' · '+(proof.sha256||'No readable source')));if(savedProofs?.some(item=>item.id===proof.id)&&(current.get(proof.id)?.status!==proof.status||current.get(proof.id)?.sha256!==proof.sha256))row.append(node('p','Current local record '+(current.get(proof.id)?.status==='AVAILABLE_LOCAL_RECORD'?'changed':'unavailable')+'. Original saved reference retained; review current evidence before a new qualification or draft.'));return row;
       }));
     }
     function fill(value,basis,savedProofs=null){

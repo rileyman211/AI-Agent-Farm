@@ -14,6 +14,7 @@ import re
 from .price_marketing_discovery import _hash
 from .price_marketing_enquiries import EnquiryConflict, EnquiryError, _now, _positive_int, _text
 from .price_marketing_opportunities import SELECT, _today
+from price_marketing_proof import snapshot as proof_snapshot, _read as read_proof, _pairs, _reject_constant
 
 ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = {"NEEDS_DISCOVERY", "WEBSITE_ONLY", "AI_CANDIDATE", "WEBSITE_AND_AI_CANDIDATE", "NOT_A_FIT", "PAUSED"}
@@ -30,6 +31,10 @@ PROOF_SOURCES = {
         establishes="Recorded local fixture/HTTP/browser technical evidence for the connected website-to-draft-project route.", limits=LIMITS),
     "client_site_starter": dict(title="Recorded local reusable website starter evidence", path="business_setup/verification/client-website-starter-local.json",
         establishes="Recorded local fixture/HTTP/browser technical evidence for a bounded fictional client-site build and capture.", limits=LIMITS),
+    "website_delivery_qa": dict(title="Recorded local generated-website QA evidence", path="business_setup/verification/website-delivery-qa-local.json",
+        establishes="Recorded local checks of fictional generated pages: navigation, mobile layout, form controls and enquiry handoff. These are limited checks, not a complete accessibility audit.", limits=LIMITS),
+    "scoped_ai_delivery": dict(title="Recorded local scripted AI-workflow rehearsal evidence", path="business_setup/verification/scoped-ai-delivery-local.json",
+        establishes="Recorded nine local scripted workflow exercises for owner review, opt-out, duplicates, outages, reopening and manual fallback. AI responses and owner decisions were scripted fixtures; real model quality remains untested.", limits=LIMITS),
     "delivery_costing": dict(title="Recorded local internal-costing evidence", path="business_setup/verification/offer-economics-local.json",
         establishes="Recorded local fixture/HTTP/browser technical evidence for internal offer estimates and hypothetical capacity.", limits=LIMITS),
 }
@@ -85,14 +90,6 @@ def _supported_report(proof_id, value):
             and all(isinstance(row, dict) and row.get("passed") is True
                     and ("browser_checks" not in row or _passing_flags(row["browser_checks"])) for row in checks)
             and any(_positive_count(row.get("tests")) for row in checks))
-    if proof_id == "website_capture":
-        tests, browser = value.get("python"), value.get("isolated_browser")
-        return (value.get("scope") == "LOCAL_SOURCE_CONNECTED_TEST_SERVERS_FICTIONAL_INPUTS"
-            and value.get("workflow") == "connected_preview_testing"
-            and isinstance(tests, dict) and _positive_count(tests.get("passed"))
-            and type(tests.get("failures")) is int and tests["failures"] == 0
-            and _passing_browser(browser)
-            and browser.get("scope") == "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT")
     if proof_id == "client_site_starter":
         verification = value.get("verification")
         if not isinstance(verification, dict):
@@ -121,34 +118,35 @@ def _supported_report(proof_id, value):
     return False
 
 
-def _unique_json_pairs(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Repeated local proof JSON key")
-        result[key] = value
-    return result
+SHARED_PROOF_IDS = {"website_capture": "website-capture", "website_delivery_qa": "website-checks", "scoped_ai_delivery": "ai-rehearsal"}
 
 
 def load_proofs(root=ROOT):
-    """Read only four named local report files; return metadata, never report data."""
+    """Read six named historical records; export fixed copy and safe metadata only.
+
+    Website capture/QA and AI rehearsal use the same strict recognizer as the
+    public projection. Adding the catalog entries intentionally makes saved old
+    catalog bindings stale; original qualifications/messages remain immutable.
+    """
     root = Path(root).absolute()
     if root.resolve() != root or not root.is_dir():
         raise EnquiryError("Proof root must be an ordinary source/package directory.")
+    shared = {row["id"]: row for row in proof_snapshot(root)}
     proofs = []
     for proof_id, definition in PROOF_SOURCES.items():
         row = dict(id=proof_id, **definition, sha256=None, status="UNAVAILABLE")
-        path = root / definition["path"]
-        try:
-            if path.resolve() == path and path.is_file() and not path.is_symlink() and path.stat().st_nlink == 1 and path.stat().st_size <= 262144:
-                with path.open("rb") as handle:
-                    raw = handle.read(262145)
-                if len(raw) <= 262144:
-                    row["sha256"] = hashlib.sha256(raw).hexdigest()
-                    if _supported_report(proof_id, json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_pairs)):
-                        row["status"] = "AVAILABLE_LOCAL_RECORD"
-        except (OSError, UnicodeError, ValueError, RecursionError):
-            pass
+        if proof_id in SHARED_PROOF_IDS:
+            recognized = shared[SHARED_PROOF_IDS[proof_id]]
+            if recognized["state"] == "RECORDED_LOCAL_TESTS":
+                row.update(sha256=recognized["record_sha256"], status="AVAILABLE_LOCAL_RECORD")
+        else:
+            try:
+                raw = read_proof(root / definition["path"])
+                row["sha256"] = hashlib.sha256(raw).hexdigest()
+                if _supported_report(proof_id, json.loads(raw, object_pairs_hook=_pairs, parse_constant=_reject_constant)):
+                    row["status"] = "AVAILABLE_LOCAL_RECORD"
+            except (OSError, UnicodeError, ValueError, TypeError, KeyError, RecursionError):
+                pass
         proofs.append(row)
     return proofs, _hash(proofs)
 

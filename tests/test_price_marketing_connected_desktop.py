@@ -125,7 +125,7 @@ class ExtractedDesktopTests(unittest.TestCase):
         self.assertIsNone(detail['support']['basis'])
         self.assertFalse(detail['support']['live_support_enabled'])
         self.assertTrue(detail['sales_messages']['basis']['holds'])
-        self.assertEqual(len(detail['service_qualification']['proofs']),4)
+        self.assertEqual(len(detail['service_qualification']['proofs']),6)
         self.assertTrue(all(row['status']=='AVAILABLE_LOCAL_RECORD' for row in detail['service_qualification']['proofs']))
         self.assertTrue((self.data/'price_marketing_preview.sqlite3').is_file())
         self.assertFalse(any(self.package.rglob('*.sqlite3')))

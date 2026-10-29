@@ -26,7 +26,9 @@ Baseline defaults are blank/unknown. A reported baseline needs its source refere
 
 ## Use only the available proof
 
-Four named local report sources are selectable: enquiry/recovery, connected website capture, reusable website starter and internal costing. The application checks each source's expected report identity and recorded passing-test shape, then preserves its SHA256 and metadata. It does not rerun those historical tests or certify a live system. Empty, failed, unrelated, missing or aliased files show as unavailable; an unavailable source cannot be selected as proof. There is no arbitrary file-path input.
+Six named local report sources are selectable: enquiry/recovery, connected website capture, reusable website starter, internal costing, generated-website QA and scripted AI-workflow rehearsal. The application checks each source's expected report identity and recorded passing-test shape, then preserves its SHA256 and metadata. It does not rerun those historical tests or certify a live system. Empty, failed, unrelated, missing or aliased files show as unavailable; an unavailable source cannot be selected as proof. There is no arbitrary file-path input.
+
+Website capture, website QA and AI rehearsal use the same bounded recognizer as the website proof cards. It requires the exact known primary checks, passing counts, explicit unverified live gates and a valid past UTC timestamp; arbitrary positive checks cannot substitute. The new website QA record is limited technical coverage, not a complete accessibility audit. The AI rehearsal used nine scripted exercises: model responses and owner decisions are fixtures, not verified model quality or actual human acceptance.
 
 The saved internal brief includes only the selected proof references and their limits. Those reports establish local technical preparation with fictional inputs. They do not establish real model behavior, connected client accounts, customer demand, a sale, public deployment, client acceptance or measured outcomes. A brief with no proof selected says so explicitly. It remains internal and unsent; the UI contains no send or live-action control.
 
@@ -36,4 +38,6 @@ Each saved revision preserves its original assessment, discovery scope, selected
 
 If a save receipt is lost or unreadable, the form holds another write and preserves the editing fields. Reload the saved assessment/history before deciding what to do next. There is no automatic retry. Restarting on the same database preserves revisions and creates a new private browser session.
 
-New desktop builds include this module, its private UI and the four named local evidence records. The previously delivered v3 ZIP remains its earlier snapshot. Local browser/package tests are separate from native Windows acceptance, real buyer discovery, actual provider/account permissions and applicable approval to use customer-facing material.
+The six-entry catalog changes the proof digest, so qualifications and message drafts saved against the older four-entry catalog become stale. Their exact original text, proof snapshots and reviews remain readable. Explicitly review current discovery and use **Start from current scope** to save a current qualification before preparing or reviewing a new unsent draft; no automatic rewrite or approval occurs.
+
+New desktop builds include this module, its shared recognizer, private UI, both qualification/message guides and the six named local evidence records. The previously delivered v3 ZIP remains its earlier snapshot. Local browser/package tests are separate from native Windows acceptance, real buyer discovery, actual provider/account permissions and applicable approval to use customer-facing material.

@@ -25,6 +25,10 @@ QUESTIONS = {
 }
 PROOF_TOPICS = {"enquiry_review": "enquiry review and recovery", "website_capture": "website enquiry capture and owner handoff",
     "client_site_starter": "a fictional website starter", "delivery_costing": "internal delivery-cost calculations"}
+PROOF_DESCRIPTIONS = {
+    "website_delivery_qa": "Recorded local checks covered generated fictional website pages: navigation, mobile layout, form controls and an enquiry handoff. These are limited technical checks, not a complete accessibility audit.",
+    "scoped_ai_delivery": "Recorded local AI-workflow rehearsal used nine scripted exercises for owner review, opt-out, duplicates, outages, reopening and manual fallback. AI responses and owner decisions were scripted fixtures; real model quality remains untested.",
+}
 DISPOSITIONS = {"REVIEWED_UNSENT", "REVISE_REQUIRED", "DISCARDED"}
 TRUTH = "Unsent template for owner review. No recipient, buyer demand, meeting, price, live AI, sale or result is verified. Separate explicit authorization and verified access are required for any external use."
 
@@ -67,7 +71,14 @@ def _compose(customer, service_kind, options, proof_snapshots):
         lines += ["Before we suggest a scope for " + customer["business_name"] + ", could you help us with these questions?", ""]
     lines += ["- " + QUESTIONS[key] for key in options["question_ids"]]
     if options["include_local_proof"]:
-        lines += ["", "Our prepared demonstration material includes recorded local tests for " + ", ".join(PROOF_TOPICS[row["id"]] for row in proof_snapshots) + ". These use fictional inputs and local technical checks. They do not establish live model behavior, connected client accounts, a public deployment or verified customer results."]
+        topics = [PROOF_TOPICS[row["id"]] for row in proof_snapshots if row["id"] in PROOF_TOPICS]
+        lines += [""]
+        if topics:
+            lines += ["Our prepared demonstration material includes recorded local tests for " + ", ".join(topics) + "."]
+        lines += [PROOF_DESCRIPTIONS[row["id"]] for row in proof_snapshots if row["id"] in PROOF_DESCRIPTIONS]
+        lines += ["These use fictional inputs and local technical checks. They do not establish live model behavior, connected client accounts, a public deployment or verified customer results."]
+        if any(row["id"] in PROOF_DESCRIPTIONS for row in proof_snapshots):
+            lines += ["We can discuss a local walkthrough of this test material. No public demonstration link is provided here."]
     lines += ["", "We would confirm the scope, access, responsibilities and price with you before any delivery work. No price, delivery date or outcome is promised here."]
     if service_kind != "WEBSITE":
         lines += ["Any proposed AI work would need the chosen provider and permitted data checked first, with a person responsible for review and a manual fallback."]

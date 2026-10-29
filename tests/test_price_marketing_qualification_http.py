@@ -49,7 +49,7 @@ class QualificationHttpTests(unittest.TestCase):
 
     def test_private_read_returns_finite_proof_metadata_without_creating_assessment(self):
         status,data=self.request('/api/enquiries/1');self.assertEqual(status,200)
-        bundle=data['service_qualification'];self.assertIsNone(bundle['latest']);self.assertEqual(len(bundle['proofs']),4)
+        bundle=data['service_qualification'];self.assertIsNone(bundle['latest']);self.assertEqual(len(bundle['proofs']),6)
         self.assertTrue(all(proof['status']=='AVAILABLE_LOCAL_RECORD' for proof in bundle['proofs']))
         self.assertEqual(self.qualification.bundle(1)['history'],[])
         self.assertEqual(self.request('/qualification.js')[0],200)
