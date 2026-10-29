@@ -164,6 +164,7 @@ class OnboardingStore:
         result = dict(row); result.pop("request_sha256")
         result["scope"] = json.loads(result.pop("scope_json")); result["plan"] = json.loads(result.pop("plan_json"))
         website_qa = result['plan'].pop('_local_website_qa', None)
+        ai_delivery = result['plan'].pop('_local_ai_delivery', None)
         opportunity_id = db.execute("SELECT opportunity_id FROM price_delivery_projects WHERE id=?", (row["project_id"],)).fetchone()[0]
         basis, _scope, ready = self._basis(db, opportunity_id)
         result["readiness_revision"] = db.execute("SELECT revision FROM price_sales_readiness WHERE id=?", (row["readiness_id"],)).fetchone()[0]
@@ -176,6 +177,15 @@ class OnboardingStore:
             result['website_qa'] = dict(report=website_qa, **inspect_saved(website_qa, result['stale']))
         else:
             result['website_qa'] = None
+        if ai_delivery:
+            from .price_marketing_ai_delivery import inspect_saved as inspect_ai
+            result['ai_delivery'] = dict(report=ai_delivery, **inspect_ai(ai_delivery,result['stale']))
+        else:
+            result['ai_delivery'] = None
+        current_ai = result['ai_delivery']
+        stale_ai_checks = [item['case_id'] for item in plan['checks']
+            if item['evidence_reference'].startswith('local-ai-delivery:') and
+            (not current_ai or current_ai['stale'] or item['evidence_reference']!='local-ai-delivery:'+current_ai['report']['run_key'])]
         current_qa = result['website_qa']
         stale_website_checks = [item['case_id'] for item in plan['checks']
             if item['evidence_reference'].startswith('local-website-qa:') and
@@ -189,14 +199,15 @@ class OnboardingStore:
                       client_acceptance_verified=False, training_verified=False, support_agreed=False, release_authorized=False,
                       source_data_kind=basis["source_data_kind"],
                       evidence_mode="SIMULATED_RECORD" if basis["source_data_kind"] == "SYNTHETIC" else "OPERATOR_PREPARATION_UNVERIFIED", missing_plan_fields=missing,
-                      pending_checks=[item["case_id"] for item in plan["checks"] if item["result"] != "PASS_REPORTED" or item['case_id'] in stale_website_checks],
+                      pending_checks=[item["case_id"] for item in plan["checks"] if item["result"] != "PASS_REPORTED" or item['case_id'] in stale_website_checks or item['case_id'] in stale_ai_checks],
                       stale_local_website_checks=stale_website_checks,
+                      stale_local_ai_checks=stale_ai_checks,
                       readiness_missing_fields=ready["missing_fields"], live_blockers=LIVE_BLOCKERS,
                       case_catalog=case_catalog(result["scope"]))
         return result
 
     def save(self, opportunity_id, *, expected_revision, expected_opportunity_version, expected_enquiry_version,
-             readiness_id, readiness_sha256, proposal_id, proposal_sha256, owner, plan, _website_qa=None):
+             readiness_id, readiness_sha256, proposal_id, proposal_sha256, owner, plan, _website_qa=None, _ai_delivery=None):
         opportunity_id = _positive_int(opportunity_id, "opportunity_id")
         if type(expected_revision) is not int or expected_revision < 0:
             raise EnquiryError("expected_revision must be zero or a positive integer")
@@ -211,6 +222,8 @@ class OnboardingStore:
             proposal_id=proposal_id, proposal_sha256=proposal_sha256, owner=owner, plan=plan))
         if _website_qa is not None:
             digest = _hash(dict(request=digest, local_website_qa=_website_qa))
+        if _ai_delivery is not None:
+            digest = _hash(dict(request=digest, local_ai_delivery=_ai_delivery))
         with self.store._db() as db:
             db.execute("BEGIN IMMEDIATE")
             project = db.execute("SELECT * FROM price_delivery_projects WHERE opportunity_id=?", (opportunity_id,)).fetchone()
@@ -236,6 +249,10 @@ class OnboardingStore:
                 if _website_qa.get('evidence_mode') != 'SIMULATED_FIXTURE' or len(json.dumps(_website_qa).encode()) > 6000:
                     raise EnquiryError('Local website QA must be a bounded fictional test report.')
                 clean['_local_website_qa'] = _website_qa
+            if _ai_delivery is not None:
+                if _ai_delivery.get('evidence_mode')!='SIMULATED_FIXTURE' or len(json.dumps(_ai_delivery,ensure_ascii=False).encode())>20000:
+                    raise EnquiryError('Local AI delivery must be a bounded fictional rehearsal report.')
+                clean['_local_ai_delivery'] = _ai_delivery
             if not project:
                 project_id = db.execute("INSERT INTO price_delivery_projects(opportunity_id,created_at) VALUES(?,?)", (opportunity_id, now)).lastrowid
             else:
@@ -263,8 +280,10 @@ class OnboardingStore:
             rows = db.execute("""SELECT r.* FROM price_delivery_revisions r JOIN price_delivery_projects p ON p.id=r.project_id
                 WHERE p.opportunity_id=? ORDER BY r.revision DESC LIMIT 100""", (opportunity_id,)).fetchall()
             qa_row = next((row for row in rows if '_local_website_qa' in json.loads(row['plan_json'])), None)
+            ai_row = next((row for row in rows if '_local_ai_delivery' in json.loads(row['plan_json'])), None)
             return dict(latest=self._public(db, rows[0]) if rows else None, basis=basis, scope=scope, template=template,
                 latest_website_qa=self._public(db, qa_row)['website_qa'] if qa_row else None,
+                latest_ai_delivery=self._public(db, ai_row)['ai_delivery'] if ai_row else None,
                 case_catalog=case_catalog(scope) if scope else {}, live_start_enabled=False,
                 history=[dict(id=row["id"], project_id=row["project_id"], revision=row["revision"], readiness_id=row["readiness_id"],
                               proposal_id=row["proposal_id"], owner=row["owner"], created_at=row["created_at"]) for row in rows])

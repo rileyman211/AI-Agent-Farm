@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "workflow": "scoped_ai_workflow_delivery",
+  "executed_at_utc": "2026-10-29T04:37:42.197164+00:00",
+  "status": "LOCAL_SCOPED_AI_REHEARSAL_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+  "source_parent_commit": "9bfd4ebb0625c33ebafb58792c26fcc38cd93a53",
+  "implementation": {
+    "core": "engine/price_marketing_ai_delivery.py",
+    "cli": "tools/price_marketing_ai_delivery.py",
+    "guide": "business_setup/client_operations/connected-ai-delivery.md",
+    "change": "Existing saved draft AI/combined deliverable now reaches a closed reusable configuration, nine explicit existing-component fixture exercises, original immutable project evidence and prepared handover steps. No second workflow engine, real provider/destination or actual client runtime.",
+    "persistence": "Hidden report in existing price_delivery_revisions.plan_json through existing revision/audit transaction. Public editable plan excludes report. Schema/backup contract unchanged.",
+    "controls": [
+      "Current exact project/source/readiness/proposal and canonical configuration SHA256, selected saved deliverable, UUIDv4 key and named operator bind a run. Completed replay reads original report without rerunning; conflicting keys or source/project changes hold save.",
+      "Configuration is closed: fixture excerpts/local fake, no endpoints/secrets/commands/external actions. Bounded validated UTF-8/plain text and exact scalar types; bytes are canonical normalized JSON, not authentication.",
+      "Nine fixed cases reuse durable intake, model validation, owner review, shared pause/recovery and separate fake destination. Model responses/uncertainty flags and owner decisions are scripted; temporary records add no business leads.",
+      "Only nine AI technical QA rows updated as SIMULATED_FIXTURE; prose scope/website rows and all actual client/start/training/release flags remain unverified/blocked.",
+      "Private instance clock advances only fictional restart lease. Ordinary destination default clock/CLI unchanged; no global clock alteration or real time/process acceptance claim.",
+      "Private read-only project panel shows original config/results, current stale flags and handover steps. Ordinary project HTTP/API cannot inject hidden report or start work. New project/source revisions make previous AI passes pending current evidence, preserving original results.",
+      "Fail-closed runtime checks also work under optimized Python. Unknown future cases cannot inherit a pass. Multiline fallback uses hashed single-line evidence; bounded UTF-8 report admits valid Unicode configuration.",
+      "Current new packages include explicit CLI/module/guide and packaged timezone support. Previously delivered v3 ZIP unchanged; native Windows unverified."
+    ],
+    "limits": [
+      "Fixed fictional ENQUIRY_TO_OWNER_REVIEW pattern; operator-selected scope association is not actual agreed-scope fit.",
+      "Provider behavior and owner decisions are scripted; flags exercise handling, not model detection/quality. No actual client training is established by a prepared checklist.",
+      "No durable in-flight rehearsal claim: concurrent explicit processes may duplicate isolated fixture work before one project save wins. Completed replay is no-rerun; interrupted rehearsal is not automatically resumed. Do not overlap runs.",
+      "Canonical configuration snapshot is preserved; later input-file changes do not rewrite or invalidate that original snapshot. Later project/source revisions require fresh evidence."
+    ]
+  },
+  "verification": {
+    "python_tests": 144,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_ai_delivery.py -q",
+        "passed": 31
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_destination.py -q",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_onboarding.py -q",
+        "passed": 16
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_qa.py -q",
+        "passed": 29
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_workspace_recovery.py -q",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      }
+    ],
+    "browser_acceptance_checks": 25,
+    "browser_suites": {
+      "scoped_ai_delivery": {
+        "scope": "LOCAL_SCOPED_AI_REHEARSAL_SOURCE_EXTRACTED_PRIVATE_UI",
+        "checks": {
+          "reads_inspect_and_private_panel_run_no_models_fixtures_or_project_writes": true,
+          "actual_nine_fixture_exercises_bind_exact_project_configuration_without_business_test_leads_or_scope_website_passes": true,
+          "private_panel_retains_original_hashes_limits_handover_and_unverified_training_client_gates": true,
+          "completed_exact_replay_never_reruns_and_changed_unsafe_configuration_cannot_rewrite_saved_evidence": true,
+          "private_auth_and_ordinary_project_api_cannot_inject_machine_report_or_start_delivery": true,
+          "new_planning_revision_keeps_original_results_but_requires_nine_fresh_ai_checks": true,
+          "clean_extracted_cli_contains_named_dependencies_guide_and_saves_exact_replay_without_real_ai": true,
+          "restart_mobile_and_source_withdrawal_preserve_history_stale_flags_and_client_holds": true,
+          "no_javascript_errors_unexpected_requests_real_models_sends_payments_or_deployments": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "external_crm_connected": false,
+        "public_deployment": false,
+        "client_acceptance_verified": false,
+        "training_completed": false,
+        "native_windows_verified": false,
+        "owned_servers_stopped": true
+      },
+      "existing_onboarding": {
+        "command": "python tests/price_marketing_onboarding_browser.py",
+        "passed": 9,
+        "scope": "LOCAL_ONBOARDING_FICTIONAL_INPUTS",
+        "javascript_errors": [],
+        "client_acceptance_verified": false,
+        "owned_server_stopped": true
+      },
+      "existing_extracted_desktop": {
+        "command": "python tests/price_marketing_connected_desktop_browser.py",
+        "passed": 7,
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "review": "Primary inspected actual core/CLI/unit/browser/code diffs and desktop/mobile plus retained private UI screenshots. Focused same-workflow reviewer independently reproduced future-case false-pass, multiline fallback and Unicode report-limit bugs; fixed with regression tests. Focused unit author wrote 30 cases; primary added combined Unicode/multiline/invalid-UTF8 regression. All simulated faults explicitly labelled.",
+    "syntax": "py_compile core/destination/onboarding/CLI/tests; node --check onboarding.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-ai-delivery/retained-20261029/retained-ai-panel.png",
+      "review_artifacts/price-marketing-ai-delivery/mobile-ai-rehearsal.png"
+    ]
+  },
+  "retained_fictional_acceptance": {
+    "path": "review_artifacts/price-marketing-ai-delivery/retained-20261029",
+    "database": "review_artifacts/price-marketing-ai-delivery/retained-20261029/workspace.sqlite3",
+    "project_revision_id": 2,
+    "project_revision": 2,
+    "tested_project_revision_id": 1,
+    "tested_project_sha256": "d9b7c75244910a3d1cb4469242981f25b02482083cf02d06c6ad111fa5283166",
+    "configuration_sha256": "da88e215b096d60beef8014f1659c0aca4b3a6e6f212a5829995f854c797d980",
+    "run_key": "0770ec16-ed48-4b62-8bcc-3dd856c67397",
+    "checks_passed": 9,
+    "evidence_mode": "SIMULATED_FIXTURE",
+    "source_enquiries_before_and_after": 1,
+    "source_model_status": "NOT_RUN",
+    "project_status": "DRAFT_BLOCKED",
+    "client_acceptance_verified": false,
+    "training_verified": false,
+    "scope_mapping": "OPERATOR_SELECTED_UNVERIFIED",
+    "pending_scope_checks": [
+      "scope-1"
+    ],
+    "exact_replay_duplicate": true,
+    "project_revisions": 2,
+    "real_model_calls": 0,
+    "external_actions": 0,
+    "owned_listener_stopped": true,
+    "javascript_errors": []
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED; no actual provider called",
+    "external_crm": "UNVERIFIED; local fake only",
+    "customer_messages_sent": 0,
+    "payments": 0,
+    "public_deployment": false,
+    "client_scope_fit_acceptance_training": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750/$700 illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "approved_client_scope_start_and_scope_fit",
+      "status": "OPEN",
+      "detail": "The selected draft deliverable association is OPERATOR_SELECTED_UNVERIFIED. No independently verified actual client scope/price, agreement/payment/intake/start authority, facts/rights/data/actions or client training/acceptance/release. A generic fictional enquiry rehearsal cannot prove actual scope fit or customer delivery."
+    },
+    {
+      "id": "real_provider_source_destination_acceptance",
+      "status": "OPEN",
+      "detail": "No selected verified real source/provider/CRM destination and minimum account access with specifically permitted data/actions and applicable external action authority. Scripted provider responses/flags/owner decisions and local fake receipts do not validate real AI classification, grounding quality, connector semantics or live acceptance."
+    },
+    {
+      "id": "native_windows_and_operating_environment",
+      "status": "OPEN",
+      "detail": "Native Windows execution/permissions/hardlink/tooling and operator/client operating-environment acceptance remain unverified. Recorded Desktop Commander monthly usage restriction not retried or bypassed."
+    }
+  ],
+  "next_independent_workflow": "own_website_evidence_demo",
+  "servers_left_running": false
+}

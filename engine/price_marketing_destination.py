@@ -170,8 +170,11 @@ class LocalFakeDestination:
 
 
 class DestinationHandoff:
-    def __init__(self, store):
+    def __init__(self, store, *, _clock=None):
         self.store = store
+        # Private dependency injection for an explicitly simulated rehearsal.
+        # Ordinary callers retain the real clock; no CLI accepts a clock override.
+        self._clock = _clock if _clock is not None else lambda: _now()
 
     @staticmethod
     def _paused(db):
@@ -222,7 +225,7 @@ class DestinationHandoff:
         _, source = self._source(db, state['source']['enquiry_id'])
         return dict(state, source_stale=source != state['source'], processing_paused=self._paused(db),
                     requires_reconciliation=state['status'] in {'UNCERTAIN','MANUAL_REQUIRED'} or
-                        (state['status']=='RUNNING' and state['expires_at']<=_now().isoformat()),
+                        (state['status']=='RUNNING' and state['expires_at']<=self._clock().isoformat()),
                     can_send=False, real_destination_connected=False, evidence_mode='SIMULATED_FIXTURE', truth_boundary=TRUTH)
 
     def get(self, intent_id):
@@ -260,8 +263,8 @@ class DestinationHandoff:
             action = dict(contract='price-local-destination-v1', kind='CREATE_REVIEWED_ENQUIRY', destination=target, source=source, payload=payload)
             state = dict(request_sha256=_sha(request), run_key=key, destination=target, source=source, action=action,
                 action_sha256=_sha(action), revision=1, status='PREPARED', attempt_count=0, attempts=[], receipt=None,
-                owner=owner,note=note,created_at=_now().isoformat(),unresolved_write=False)
-            self.store._event(db,enquiry_id,PREPARED+key,owner,state,_now().isoformat())
+                owner=owner,note=note,created_at=self._clock().isoformat(),unresolved_write=False)
+            self.store._event(db,enquiry_id,PREPARED+key,owner,state,self._clock().isoformat())
             intent_id = db.execute('SELECT last_insert_rowid()').fetchone()[0]
             return self._public(db,dict(state,intent_id=intent_id))
 
@@ -275,7 +278,7 @@ class DestinationHandoff:
         return state
 
     def _save(self, db, state, owner, note):
-        state.update(revision=state['revision']+1,owner=owner,note=note,updated_at=_now().isoformat())
+        state.update(revision=state['revision']+1,owner=owner,note=note,updated_at=self._clock().isoformat())
         self.store._event(db,state['source']['enquiry_id'],UPDATED,owner,state,state['updated_at'])
         return self._public(db,state)
 
@@ -297,7 +300,7 @@ class DestinationHandoff:
             if state['status'] not in {'PREPARED','RETRY_AUTHORIZED'} or state['attempt_count']>=MAX_ATTEMPTS:
                 raise EnquiryConflict('No dispatch authorized; reconcile/resolve the saved attempt. Reads never retry.')
             self._current(db,state)
-            claim = str(uuid.uuid4()); now = _now(); previous_unresolved = state['unresolved_write']
+            claim = str(uuid.uuid4()); now = self._clock(); previous_unresolved = state['unresolved_write']
             state.update(status='RUNNING',attempt_count=state['attempt_count']+1,claim=claim,
                          expires_at=(now+timedelta(seconds=LEASE_SECONDS)).isoformat(),unresolved_write=True,
                          reconciliation=None)
@@ -327,7 +330,7 @@ class DestinationHandoff:
             if status=='APPLIED' and (source!=state['source'] or self._paused(db)):
                 status='APPLIED_HELD'
             latest.update(status=status,receipt=receipt,unresolved_write=status=='UNCERTAIN')
-            latest['attempts'][-1].update(status=status,error_code=error,completed_at=_now().isoformat())
+            latest['attempts'][-1].update(status=status,error_code=error,completed_at=self._clock().isoformat())
             return self._save(db,latest,owner,note)
 
     def reconcile(self, intent_id, *, expected_revision, action_sha256, destination, owner, note):
@@ -337,7 +340,7 @@ class DestinationHandoff:
             state = self._check(db,intent_id,expected_revision,action_sha256,destination)
             if state['status'] not in {'UNCERTAIN','RUNNING','MANUAL_REQUIRED'} or not state['attempt_count']:
                 raise EnquiryConflict('Only interrupted/uncertain attempts need receipt reconciliation.')
-            if state['status']=='RUNNING' and state['expires_at']>_now().isoformat():
+            if state['status']=='RUNNING' and state['expires_at']>self._clock().isoformat():
                 raise EnquiryConflict('Attempt lease remains active; do not overlap a running worker.')
         # Read-only lookup. Failure leaves the saved uncertain/in-flight state.
         receipt = destination.lookup(state['run_key'],state['action_sha256'],state['action']['payload'])
@@ -349,9 +352,9 @@ class DestinationHandoff:
             status = ('APPLIED_HELD' if source!=state['source'] or self._paused(db) else 'APPLIED') if receipt else 'UNCERTAIN'
             state.update(status=status,receipt=receipt,unresolved_write=receipt is None,
                          reconciliation=dict(observation='MATCHED_FAKE_RECEIPT' if receipt else 'NOT_FOUND_IS_NOT_PROOF_OF_NO_WRITE',
-                                             observed_at=_now().isoformat(),owner=owner,
+                                             observed_at=self._clock().isoformat(),owner=owner,
                                              after_attempt=state['attempt_count'],claim=state['claim']))
-            state['attempts'][-1].update(status=status,reconciled_at=_now().isoformat())
+            state['attempts'][-1].update(status=status,reconciled_at=self._clock().isoformat())
             return self._save(db,state,owner,note)
 
     def resolve(self, intent_id, *, expected_revision, action_sha256, disposition, owner, note,
