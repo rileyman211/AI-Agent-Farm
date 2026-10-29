@@ -33,6 +33,16 @@ def _digest(value):
                                      allow_nan=False).encode()).hexdigest()
 
 
+def require_declared_review_outputs(files, required_text, prefix):
+    """Refuse current text outputs that WATCHDOG must inspect but the packet omits."""
+    extra = sorted(row['path'] for row in files
+                   if row['path'].startswith(prefix) and row['kind'] != 'binary_metadata'
+                   and row['path'] not in required_text)
+    if extra:
+        raise ValueError('additional current QA output outside the bounded packet: '
+                         + extra[0] + (f' (+{len(extra) - 1} more)' if len(extra) > 1 else ''))
+
+
 class MissionReviewCancelled(RuntimeError):
     pass
 
@@ -177,6 +187,9 @@ class MissionReviewBinding:
                     or manifest['binding']['stage_id'] != 'qa'):
                 raise ValueError('proposal packet differs from current pinned mission policies')
             review = ReviewContext(self.engine.workspace,self.mission_id,stage,mission=mission)
+            current_files = self.engine.workspace.list_files(
+                self.mission_id, agent_id='watchdog', include_preview=False)
+            require_declared_review_outputs(current_files, review.required_text, review.prefix)
             required = set(review.explicit) | review.required_sources | review.required_text
             if len(required) > REVIEW_FILES:
                 raise ValueError('mission dependencies exceed bounded review inventory')

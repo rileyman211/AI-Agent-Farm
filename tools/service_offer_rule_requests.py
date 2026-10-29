@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from engine.mission_review_binding import MissionReviewBinding
+from engine.mission_review_binding import MissionReviewBinding, require_declared_review_outputs
 from engine.policy_context import PolicyContext
 from engine.provider_context import admit_ollama_prompt
 from engine.review_context import REVIEW_FILES, ReviewContext
@@ -113,6 +113,7 @@ def _mission_materials(root, mission_binding):
             raise ValueError('mission packet differs from the bounded seven-output QA contract')
         current = {row['path']: row for row in engine.workspace.list_files(
             mission['id'], agent_id='watchdog', include_preview=False)}
+        require_declared_review_outputs(current.values(), review.required_text, review.prefix)
         mission_root = engine.workspace.root(mission['id'])
         files, payloads, drafts = {}, {}, {}
         for path in sorted(required):

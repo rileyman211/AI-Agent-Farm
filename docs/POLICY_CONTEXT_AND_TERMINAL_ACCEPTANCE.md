@@ -409,6 +409,11 @@ text alongside that output. Each policy-unit request names its required source
 request. Verification rebuilds the whole packet and refuses changed, missing or
 added dependencies before provider HTTP. An oversized complete source prompt
 refuses the packet before creation under the unchanged conservative limit.
+WATCHDOG must also inspect every current readable `output/` text file. This
+fixed seven-output packet therefore refuses an additional current QA output by
+path at creation and verification; it cannot silently omit an extra customer
+file or reuse an older packet after one appears. A changed output contract needs
+a separately reviewed packet design.
 Source and policy are still **separate model calls**: neither complete request
 collection nor a model's `NO_FINDINGS` answers establish combined reasoning,
 cross-file semantic QA or approval. The binding does not claim observed model

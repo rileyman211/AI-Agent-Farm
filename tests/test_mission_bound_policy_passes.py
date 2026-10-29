@@ -274,6 +274,22 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
                      mission_binding=self.guard,request_mode='mission_complete_units')
         self.assertFalse(state.exists());self.assertEqual(len(self.http.requests),0)
 
+    def test_added_customer_output_refuses_packet_and_existing_packet_reuse(self):
+        packet=self.case.base/'seven-output-packet';state=self.case.base/'extra-output-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        extra=self.case.workspace.root(self.mission['id'])/'output/extra_customer_note.md'
+        extra.write_text('Additional customer-facing output requiring WATCHDOG inspection.')
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            verify_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertFalse(state.exists());self.assertEqual(len(self.http.requests),0)
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            build_requests(self.case.base/'new-extra-output-packet',root=ROOT,
+                           mode='mission_complete_units',mission_binding=self.guard)
+        self.assertFalse((self.case.base/'new-extra-output-packet').exists())
+
     def test_mission_packet_source_edit_during_call_keeps_usage_below_qa(self):
         packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
         build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
