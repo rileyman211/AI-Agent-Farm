@@ -8,7 +8,7 @@ from engine.mission_review_binding import MissionReviewBinding, MissionReviewCan
 from engine.providers import OllamaProvider
 from tests import test_engine
 from tests import test_ollama_completion_acceptance as http_fixtures
-from tools.build_service_offer_qa_requests import build_requests, compile_requests
+from tools.build_service_offer_qa_requests import build_requests, compile_requests, verify_requests
 from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
 from tools.run_service_offer_qa_pass import run_next
 
@@ -60,6 +60,82 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertEqual(self.mission['tokens_used'],before['tokens_used']+48)
         self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
         for key in ['runtime_qa_eligible','semantic_qa_passed','owner_approved']:self.assertFalse(result[key])
+
+    def test_mission_packet_uses_changed_output_and_complete_current_dependencies(self):
+        root=self.case.workspace.root(self.mission['id'])
+        path=root/EXPECTED[0];path.write_bytes(path.read_bytes()+b'\nCurrent mission revision only.\n')
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        report=build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.assertEqual(report['request_count'],42)
+        self.assertLessEqual(report['max_prompt_utf8_bytes'],report['input_allowance_utf8_bytes'])
+        self.assertEqual((packet/'mission_files'/EXPECTED[0]).read_bytes(),path.read_bytes())
+        self.assertEqual((packet/'mission_files/input/buyer_evidence.txt').read_bytes(),
+                         (root/'input/buyer_evidence.txt').read_bytes())
+        self.assertEqual((packet/'mission_files/plans/service_offer_plan.md').read_bytes(),
+                         (root/'plans/service_offer_plan.md').read_bytes())
+        self.assertEqual((packet/'mission_brief.txt').read_text(),self.mission['brief'])
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        self.assertEqual(manifest['binding']['mission_materials']['mission_id'],self.mission['id'])
+        self.assertFalse(manifest['semantic_qa_passed'])
+        result=run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertIn('Current mission revision only.',self.http.requests[0]['prompt'])
+        self.assertNotIn(self.mission['brief'],self.http.requests[0]['prompt'])
+        self.assertFalse(json.loads((state/'SESSION.json').read_text())['snapshot']['mission_binding']['source_content_delivered'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_packet_drift_refuses_before_provider_or_session(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        path=self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt'
+        path.write_bytes(path.read_bytes()+b' changed')
+        with self.assertRaises(ValueError):
+            verify_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(len(self.http.requests),0);self.assertFalse(state.exists())
+
+    def test_mission_packet_copy_brief_and_new_source_drift_refuse(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        copy=packet/'mission_files/input/buyer_evidence.txt';copy.write_bytes(copy.read_bytes()+b' altered')
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        copy.write_bytes((self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt').read_bytes())
+        self.mission['brief']='Revised private requirements.'
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.mission['brief']='Private brief remains hashed; no real buyer.'
+        (self.case.workspace.root(self.mission['id'])/'input/new_source.txt').write_text('New evidence')
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertFalse(state.exists());self.assertEqual(len(self.http.requests),0)
+
+    def test_mission_packet_source_edit_during_call_keeps_usage_below_qa(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        provider=self.case.engine.provider;original=provider.generate
+        def drift(*args,**kwargs):
+            result=original(*args,**kwargs)
+            (self.case.workspace.root(self.mission['id'])/'plans/service_offer_plan.md').write_text('Changed plan')
+            return result
+        provider.generate=drift
+        report=run_next(packet,state,root=ROOT,provider=provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        call=json.loads((state/'SESSION.json').read_text())['calls'][0]
+        self.assertEqual(report['status'],'STALE_SOURCE')
+        self.assertEqual(call['input_tokens'],37);self.assertEqual(call['output_tokens'],11)
+        self.assertNotIn('proposal',call);self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_packet_requires_exact_host_binding(self):
+        with self.assertRaises(ValueError):
+            build_requests(self.case.base/'unbound',root=ROOT,mode='mission_complete_units')
+        self.assertFalse((self.case.base/'unbound').exists())
 
     def test_output_mismatch_or_missing_input_plan_refuses_before_http_or_session_creation(self):
         root=self.case.workspace.root(self.mission['id'])

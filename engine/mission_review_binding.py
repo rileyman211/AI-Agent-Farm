@@ -185,6 +185,15 @@ class MissionReviewBinding:
                 raise ValueError('required mission input,plan or output is missing or omitted')
             files = {path:{key:physical[path][key] for key in ('sha256','size','kind')}
                      for path in sorted(required)}
+            materials = manifest['binding'].get('mission_materials')
+            if materials is not None and (
+                    materials.get('mission_id') != self.mission_id
+                    or materials.get('files') != files
+                    or materials.get('brief_sha256') != hashlib.sha256(
+                        mission['brief'].encode('utf-8')).hexdigest()
+                    or materials.get('complete_dependency_bytes_in_packet') is not True
+                    or materials.get('source_content_delivered_to_model') is not False):
+                raise ValueError('mission packet differs from current complete dependency bytes')
             outputs = {}
             for row in manifest['requests']:
                 old = outputs.setdefault(row['output_path'],row['output_sha256'])

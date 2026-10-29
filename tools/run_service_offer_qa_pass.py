@@ -39,9 +39,11 @@ def _sync_directory(path):
         os.close(descriptor)
 
 
-def _current(packet_dir, root):
-    verified = verify_requests(packet_dir, root=root, mode='complete_units')
-    payloads, manifest = compile_requests(root=root, mode='complete_units')
+def _current(packet_dir, root, *, request_mode='complete_units', mission_binding=None):
+    verified = verify_requests(packet_dir, root=root, mode=request_mode,
+                               mission_binding=mission_binding)
+    payloads, manifest = compile_requests(root=root, mode=request_mode,
+                                          mission_binding=mission_binding)
     if report(payloads, manifest) != verified:
         raise ValueError('source changed during execution preparation')
     prompts = [payloads[row['path']].decode('utf-8') + SUFFIX for row in manifest['requests']]
@@ -50,8 +52,9 @@ def _current(packet_dir, root):
     return verified, manifest, prompts
 
 
-def preview(packet_dir, *, root=ROOT):
-    verified, _, prompts = _current(packet_dir, root)
+def preview(packet_dir, *, root=ROOT, request_mode='complete_units', mission_binding=None):
+    verified, _, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                     mission_binding=mission_binding)
     return {**verified, 'max_execution_prompt_bytes': max(len(p.encode()) for p in prompts),
             'calls_per_execution': 1, 'provider_called_by_runner': False}
 
@@ -108,7 +111,8 @@ def _summary(session, total):
                          'full source/cross-unit/cross-file semantic review, approval or sale is established.'}
 
 
-def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding=None):
+def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding=None,
+             request_mode='complete_units'):
     provider = provider if provider is not None else OllamaProvider()
     if type(provider) is not OllamaProvider:
         raise ValueError('only the existing local Ollama provider is supported')
@@ -117,7 +121,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment
             or endpoint.path != '/api/generate'):
         raise ValueError('execution requires a loopback Ollama endpoint without credentials')
-    verified, manifest, prompts = _current(packet_dir, root)
+    verified, manifest, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                           mission_binding=mission_binding)
     def current_mission_binding(current_manifest):
         if mission_binding is None:
             return None
@@ -150,7 +155,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
     try:
         # Re-read under the lock; neither a packet nor source drift can be hidden
         # by a journal carried over from another invocation.
-        verified, manifest, prompts = _current(packet_dir, root)
+        verified, manifest, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                               mission_binding=mission_binding)
         rows = manifest['requests']
         snapshot = {'binding_sha256': manifest['binding_sha256'],
                     'packet_sha256': verified['packet_sha256'], 'model': provider.model,
@@ -242,7 +248,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             completed = True
             return _summary(session, len(rows))
         try:
-            current, current_manifest, _ = _current(packet_dir, root)
+            current, current_manifest, _ = _current(packet_dir, root, request_mode=request_mode,
+                                                     mission_binding=mission_binding)
             if current != verified or snapshot['runner_sha256'] != sha(Path(__file__).read_bytes()) or snapshot['provider_source_sha256'] != sha(Path(inspect.getfile(OllamaProvider)).read_bytes()):
                 raise ValueError('source changed during provider call')
             if current_mission_binding(current_manifest) != bound_mission:

@@ -395,6 +395,21 @@ Changed facts or another mission cannot reuse an earlier session even when all
 output bytes match. Changed mission outputs require fresh reviewed requests
 bound to their current bytes.
 
+A trusted in-process host can now build those fresh requests with
+`build_requests(new_absolute_dir, root=ROOT, mode='mission_complete_units',
+mission_binding=guard)` and invoke `run_next(...,
+request_mode='mission_complete_units', mission_binding=guard)`. This explicit
+mode reads the current seven required output files, every required readable
+input/plan/source file and the mission brief from the same engine-owned mission.
+The packet retains their exact bytes under `mission_files/` and
+`mission_brief.txt`, with current size/hash bindings. Each bounded policy-unit
+prompt uses the current output bytes; verification rebuilds the whole packet and
+refuses changed, missing or added dependencies before provider HTTP. The source
+and brief copies remain local packet evidence: those bytes are **not** included
+in the policy-unit model prompts and do not establish source inspection,
+cross-file semantic QA or approval. The standalone CLI remains the older static
+packet path because it has no host mission binding.
+
 Each explicitly invoked bound pass now reserves the idle engine and its registered
 automation queue under the same queue/store locks as claim and manual admission.
 Active engine workers, unresolved provider/external runs and STARTING/RUNNING SQL
@@ -421,9 +436,9 @@ another bound proposal pending reconciliation. Cancellation before HTTP invents
 no usage; cancellation after an admitted result retains observed counters.
 
 This path does not advance the workflow, deliver complete mission context or
-authorize QA/approval. Changed output bytes still require fresh mission-native
-requests. Full source delivery and cross-unit/cross-file semantic aggregation remain
-open. The standalone CLI remains unbound proposal execution by default and cannot
+authorize QA/approval. Full source delivery to the model and cross-unit/cross-file
+semantic aggregation remain open. The standalone CLI remains unbound proposal
+execution by default and cannot
 claim engine integration, verify a worker, or establish a useful mission from its
 separate receipts.
 
