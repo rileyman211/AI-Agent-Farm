@@ -61,10 +61,12 @@ def parse_response(raw, row, binding):
     return value
 
 
-def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragments'):
+def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragments',
+                     mission_binding=None):
     # Recompute against trusted source, rather than trusting a claimed manifest.
-    packet = verify_requests(packet_dir, root=root, mode=mode)
-    payloads, manifest = compile_requests(root=root, mode=mode)
+    mission_mode = mode == 'mission_complete_units'
+    packet = verify_requests(packet_dir, root=root, mode=mode, mission_binding=mission_binding)
+    payloads, manifest = compile_requests(root=root, mode=mode, mission_binding=mission_binding)
     scope_index = manifest['binding']['policy_scope_index']
     if read(Path(packet_dir), MANIFEST) != payloads[MANIFEST]:
         raise ValueError('QA request sources changed during collection')
@@ -92,33 +94,46 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
         row = expected[name]
         value = parse_response(raw, row, manifest['binding_sha256'])
         digests[name] = sha(raw)
-        policy_receipt = ({'policy_unit_id': row['policy_unit_id'],
-                           'policy_unit_sha256': row['policy_unit_sha256'],
-                           'required_peer_requests': list(row['required_peer_requests'])}
-                          if mode == 'complete_units' else
-                          {'policy_fragment_sha256': row['sha256'],
-                           'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
-                           'policy_scope': list(row['policy_scope'])})
+        if mission_mode and row.get('request_kind') == 'source_review':
+            materials = manifest['binding']['mission_materials']
+            policy_receipt = {
+                'request_kind': 'source_review', 'mission_id': materials['mission_id'],
+                'brief_sha256': row['brief_sha256'],
+                'required_source_files': {path: materials['files'][path]
+                                          for path in row['source_paths']}}
+        elif mode in ('complete_units', 'mission_complete_units'):
+            policy_receipt = {'request_kind': 'policy_unit',
+                              'policy_unit_id': row['policy_unit_id'],
+                              'policy_unit_sha256': row['policy_unit_sha256'],
+                              'required_peer_requests': list(row['required_peer_requests'])}
+            if mission_mode:
+                policy_receipt['required_source_request'] = row['required_source_request']
+        else:
+            policy_receipt = {'policy_fragment_sha256': row['sha256'],
+                              'policy_start_byte': row['start_byte'], 'policy_end_byte': row['end_byte'],
+                              'policy_scope': list(row['policy_scope'])}
         accepted.append({'request_path': row['path'], 'output_path': row['output_path'],
                          'request_prompt_sha256': row['prompt_sha256'],
                          'response_sha256': digests[name], 'output_sha256': row['output_sha256'],
-                         'policy_source_path': row['source_path'],
-                         'policy_source_sha256': row['source_sha256'],
+                         **({'policy_source_path': row['source_path'],
+                             'policy_source_sha256': row['source_sha256']}
+                            if 'source_path' in row else {}),
                          **policy_receipt,
                          'outcome': value['outcome'], 'findings': value['findings'],
                          'unknowns': value['unknowns']})
     # A response cannot launder a packet/source change during the read.
-    if verify_requests(packet_dir, root=root, mode=mode) != packet:
+    if verify_requests(packet_dir, root=root, mode=mode, mission_binding=mission_binding) != packet:
         raise ValueError('QA request sources changed during collection')
     missing = sorted(set(expected) - set(actual))
     findings = sum(len(row['findings']) for row in accepted)
     unknowns = sum(len(row['unknowns']) for row in accepted)
     status = ('REVISION_PROPOSED' if findings else 'INCOMPLETE_PROPOSALS'
               if missing or unknowns else 'REQUIRES_FINAL_SEMANTIC_REVIEW')
-    return {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
-            'scope_binding_version': 2 if mode == 'complete_units' else 1, 'policy_scope_index': scope_index,
+    report = {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
+            'scope_binding_version': 4 if mission_mode else 2 if mode == 'complete_units' else 1,
+            'policy_scope_index': scope_index,
             **({'policy_unit_index': manifest['binding']['policy_unit_index']}
-               if mode == 'complete_units' else {}),
+               if mode in ('complete_units', 'mission_complete_units') else {}),
             'policy_scope_index_sha256': sha(encoded(scope_index)),
             'request_packet_sha256': packet['packet_sha256'],
             'response_inventory_sha256': sha(encoded(digests)),
@@ -127,7 +142,10 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
             'proposals': accepted, 'runtime_qa_eligible': False, 'semantic_qa_passed': False,
             'provider_called_by_collector': False, 'provider_execution_verified': False,
             'owner_approved': False,
-            'assurance': ('Complete-unit bodies and required peer passes remain offline request context; '
+            'assurance': ('Current mission source and policy responses are untrusted separate proposals; '
+                          'host compilation supplies missing peers and exact file bindings, not combined '
+                          'semantic judgment. ' if mission_mode else
+                          'Complete-unit bodies and required peer passes remain offline request context; '
                           'cross-unit dependency application is not verified. '
                           if mode == 'complete_units' else '') +
                          'Scope labels and content bindings are host-derived request context, '
@@ -135,6 +153,46 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
                          'Imported text is untrusted findings proposals, not observed provider execution '
                          'or semantic review. Mechanical completeness cannot certify rule dependencies, '
                          'cross-file consistency, mission evidence, runtime QA, shipping or owner approval.'}
+    if mission_mode:
+        materials = manifest['binding']['mission_materials']
+        by_path = {row['request_path']: row for row in accepted}
+        corrections = []
+        for source_row in (row for row in manifest['requests']
+                           if row.get('request_kind') == 'source_review'):
+            output = source_row['output_path']
+            policy_rows = [row for row in manifest['requests']
+                           if row['output_path'] == output and 'policy_unit_id' in row]
+            peers = [source_row, *policy_rows]
+            corrections.append({
+                'mission_id': materials['mission_id'], 'output_path': output,
+                'output_sha256': source_row['output_sha256'],
+                'source_request_path': source_row['path'],
+                'brief_sha256': materials['brief_sha256'],
+                'required_source_files': {path: materials['files'][path]
+                                          for path in source_row['source_paths']},
+                'required_policy_request_paths': [row['path'] for row in policy_rows],
+                'missing_source_request_path': (source_row['path']
+                                                if source_row['path'] not in by_path else None),
+                'missing_policy_request_paths': [row['path'] for row in policy_rows
+                                                 if row['path'] not in by_path],
+                'missing_peer_request_paths': [row['path'] for row in peers
+                                               if row['path'] not in by_path],
+                'findings': [{'request_path': row['path'],
+                              'request_kind': 'source_review' if row is source_row else 'policy_unit',
+                              'text': item}
+                             for row in peers if row['path'] in by_path
+                             for item in by_path[row['path']]['findings']],
+                'unknowns': [{'request_path': row['path'],
+                              'request_kind': 'source_review' if row is source_row else 'policy_unit',
+                              'text': item}
+                             for row in peers if row['path'] in by_path
+                             for item in by_path[row['path']]['unknowns']],
+            })
+        report['mission_corrections'] = corrections
+        report['mission_id'] = materials['mission_id']
+        report['mission_files'] = materials['files']
+        report['mission_brief_sha256'] = materials['brief_sha256']
+    return report
 
 
 def main(argv=None):

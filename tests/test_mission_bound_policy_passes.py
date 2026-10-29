@@ -10,6 +10,7 @@ from tests import test_engine
 from tests import test_ollama_completion_acceptance as http_fixtures
 from tools.build_service_offer_qa_requests import build_requests, compile_requests, verify_requests
 from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
+from tools.collect_service_offer_qa_findings import collect_findings
 from tools.run_service_offer_qa_pass import run_next
 
 
@@ -109,6 +110,61 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertIn((root/'input/buyer_evidence.txt').read_text(),self.http.requests[0]['prompt'])
         self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_findings_compile_current_file_corrections_and_missing_peers(self):
+        packet=self.case.base/'findings-packet';responses=self.case.base/'findings-responses'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        responses.mkdir()
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        rows=manifest['requests']
+        def respond(row, *, findings=(), unknowns=()):
+            value={'version':1,'request_path':row['path'],
+                   'binding_sha256':manifest['binding_sha256'],
+                   'prompt_sha256':row['prompt_sha256'],
+                   'outcome':'FINDINGS' if findings else 'UNKNOWN' if unknowns else 'NO_FINDINGS',
+                   'findings':list(findings),'unknowns':list(unknowns)}
+            (responses/(row['path'].split('/')[-1].replace('.txt','.json'))).write_text(json.dumps(value))
+        respond(rows[0],findings=['Correct the first output against the current buyer evidence.'])
+        respond(rows[7],unknowns=['The policy exception needs a cross-pass check.'])
+        report=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                mission_binding=self.guard)
+        first=report['mission_corrections'][0]
+        self.assertEqual(report['status'],'REVISION_PROPOSED')
+        self.assertEqual(len(report['mission_corrections']),7)
+        self.assertEqual([row['output_path'] for row in report['mission_corrections']],list(EXPECTED))
+        self.assertEqual(len(report['mission_files']),9)
+        self.assertEqual(first['output_path'],EXPECTED[0])
+        self.assertEqual(first['output_sha256'],manifest['binding']['mission_materials']['files'][EXPECTED[0]]['sha256'])
+        self.assertEqual(first['source_request_path'],rows[0]['path'])
+        self.assertEqual(len(first['missing_policy_request_paths']),5)
+        self.assertEqual(first['findings'][0]['text'],'Correct the first output against the current buyer evidence.')
+        self.assertEqual(first['unknowns'][0]['text'],'The policy exception needs a cross-pass check.')
+        self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+        self.assertEqual(len(self.http.requests),0)
+        for row in rows[1:]:
+            if not (responses/(row['path'].split('/')[-1].replace('.txt','.json'))).exists():
+                respond(row)
+        complete=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                  mission_binding=self.guard)
+        self.assertEqual(complete['status'],'REVISION_PROPOSED')
+        self.assertEqual(complete['missing_response_files'],[])
+        self.assertTrue(all(not r['missing_peer_request_paths'] for r in complete['mission_corrections']))
+        respond(rows[0]);respond(rows[7])
+        clear=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                               mission_binding=self.guard)
+        self.assertEqual(clear['status'],'REQUIRES_FINAL_SEMANTIC_REVIEW')
+        self.assertFalse(clear['runtime_qa_eligible'])
+        (responses/'0001.json').unlink()
+        missing_source=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                        mission_binding=self.guard)
+        self.assertEqual(missing_source['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(missing_source['mission_corrections'][0]['missing_source_request_path'],rows[0]['path'])
+        self.assertEqual(missing_source['mission_corrections'][0]['missing_peer_request_paths'],[rows[0]['path']])
+        (self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt').write_text('Changed source')
+        with self.assertRaises(ValueError):
+            collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                             mission_binding=self.guard)
 
     def test_oversized_mission_source_refuses_without_packet_or_provider(self):
         root=self.case.workspace.root(self.mission['id'])

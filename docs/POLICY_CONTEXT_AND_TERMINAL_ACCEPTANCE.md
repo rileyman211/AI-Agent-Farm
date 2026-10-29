@@ -415,6 +415,18 @@ cross-file semantic QA or approval. The binding does not claim observed model
 delivery before an actual provider response. The standalone CLI remains the older
 static packet path because it has no host mission binding.
 
+The same trusted host can call `collect_findings(packet_dir, responses_dir,
+root=ROOT, mode='mission_complete_units', mission_binding=guard)` to compile
+imported proposal text against the exact current mission. Its
+`mission_corrections` entries cover all seven output files and bind each output
+hash, mission brief hash, required source file hashes, source-review request and
+six policy-unit peers. They name each missing response path and attach findings
+or unknowns to the request that supplied them. A changed mission file or packet
+refuses collection. A missing source pass remains incomplete; even 49 matching
+`NO_FINDINGS` imports still require final semantic review. This in-process
+collector neither proves the imported text came from a provider nor changes the
+WATCHDOG, SHIPPING or owner approval states.
+
 Each explicitly invoked bound pass now reserves the idle engine and its registered
 automation queue under the same queue/store locks as claim and manual admission.
 Active engine workers, unresolved provider/external runs and STARTING/RUNNING SQL
