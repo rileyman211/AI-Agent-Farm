@@ -12,6 +12,7 @@ from decimal import Decimal
 from .price_marketing_discovery import _hash
 from .price_marketing_enquiries import EnquiryConflict, EnquiryError, _now, _positive_int, _text
 from .price_marketing_opportunities import _due, _today
+from .price_marketing_onboarding import WEBSITE_CASES, AI_CASES
 
 CASE_TEXT = {"title":240,"affected_system":240,"impact":1200,"owner":240,"next_action":1000,
              "manual_fallback":1200,"report_reference":1000,"actions_needing_authorization":1000,
@@ -24,6 +25,60 @@ CASE_STATES = {"OPEN","ON_HOLD","RESOLUTION_REPORTED"}
 CASE_SEVERITIES = {"CRITICAL","HIGH","NORMAL","CHANGE_REQUEST"}
 MODES = {"SIMULATED_FIXTURE","OPERATOR_RECORDED_UNVERIFIED"}
 TRUTH = "Local attributed preparation only. No live incident, SLA, resolution, client confirmation, measured outcome, renewal or cancellation is independently verified. No external action is authorized."
+HANDOFF_KEY = '_delivery_handoff'
+HANDOFF_LIMITS = 'Draft-project technical evidence only. Website checks are limited, not a full accessibility audit. AI responses and owner decisions are scripted fixtures; real model quality is untested. Scope fit, training, support coverage, client acceptance and release remain unverified.'
+
+
+def _technical_evidence(value, kind):
+    """Project finite report identity/outcomes; never arbitrary report prose/config."""
+    out = dict(state='NOT_RECORDED', reference='', report_sha256='', checks=[])
+    if value is None:
+        return out
+    out['state'] = 'UNSUPPORTED'
+    if not isinstance(value, dict) or not isinstance(value.get('report'), dict):
+        return out
+    try:
+        report = value['report']
+        raw = json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
+        if len(raw) > 32000:
+            return out
+        out['report_sha256'] = _hash(report)
+        expected = WEBSITE_CASES if kind == 'website' else AI_CASES
+        checks = report['checks']
+        if (type(report.get('schema')) is not int or report['schema'] != 1 or report.get('evidence_mode') != 'SIMULATED_FIXTURE'
+                or report.get('scope_mapping') != 'OPERATOR_SELECTED_UNVERIFIED'
+                or report.get('client_acceptance_verified') is not False or report.get('public_deployment') is not False
+                or type(report.get('real_model_calls')) is not int or report['real_model_calls'] != 0
+                or type(report.get('customer_messages_sent')) is not int or report['customer_messages_sent'] != 0
+                or not isinstance(checks, list) or len(checks) != len(expected)
+                or any(not isinstance(c, dict) or c.get('case_id') != case or c.get('result') not in {'PASS_REPORTED','FAIL_REPORTED','BLOCKED'} for case,c in zip(expected,checks))
+                or not isinstance(report.get('run_key'), str) or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', report['run_key'])
+                or type(value.get('stale')) is not bool):
+            return out
+        out['reference'] = ('local-website-qa:' if kind == 'website' else 'local-ai-delivery:') + report['run_key']
+        out['checks'] = [dict(case_id=c['case_id'], result=c['result']) for c in checks]
+        out['state'] = ('STALE_OR_UNAVAILABLE' if value['stale'] else
+                        'RECORDED_LOCAL_PASS' if all(c['result']=='PASS_REPORTED' for c in checks) else 'RECORDED_LOCAL_FAILURE')
+    except (TypeError, ValueError, KeyError, RecursionError):
+        pass
+    return out
+
+
+def delivery_handoff(project):
+    """Current read-only handover snapshot. Its digest is part of support binding."""
+    website = _technical_evidence(project.get('website_qa'), 'website')
+    ai = _technical_evidence(project.get('ai_delivery'), 'ai')
+    return dict(version=1, scope='LOCAL_DRAFT_TECHNICAL_HANDOFF_ONLY', project_revision_id=project['id'],
+        website=website, ai=ai, pending_checks=list(project['pending_checks']),
+        source_or_project_stale=bool(project['stale']),
+        technical_hold=any(r['state'] in {'STALE_OR_UNAVAILABLE','UNSUPPORTED','RECORDED_LOCAL_FAILURE'} for r in (website,ai)),
+        manual_fallback=project['plan']['release_rollback_plan'], support_plan=project['plan']['support_plan'],
+        steps=['Inspect the original project scope, pending checks and exact saved technical reports.',
+               'Keep uncertain outcomes on hold; compare original source and receipts before any separately authorized retry.',
+               'Review the proposed manual fallback with the named owner. No fallback or system change is executed here.',
+               'Confirm actual client coverage, training, acceptance and release authority separately.'],
+        limits=HANDOFF_LIMITS, client_acceptance_verified=False, training_verified=False,
+        coverage_verified=False, measured_outcomes_verified=False, release_authorized=False)
 
 
 def _sha256(value, field):
@@ -211,12 +266,14 @@ class SupportStore:
             WHERE r.id=? AND p.opportunity_id=?""",(revision_id,opportunity_id)).fetchone()
         if not row:
             raise EnquiryConflict("Project revision does not belong to this opportunity.")
-        digest=_hash(dict(row))
         public=self.projects._public(db,row)
+        public['delivery_handoff']=delivery_handoff(public)
+        digest=_hash(dict(binding_version=2, project=dict(row), delivery_handoff=public['delivery_handoff']))
         return public,digest
 
     def _case_public(self,db,row):
         result=dict(row);result.pop("request_sha256");result["case"]=json.loads(result.pop("payload_json"))
+        original=result['case'].pop(HANDOFF_KEY, None)
         case=db.execute("SELECT * FROM price_support_cases WHERE id=?",(row["case_id"],)).fetchone()
         project,digest=self._project(db,case["opportunity_id"],row["project_revision_id"])
         latest=db.execute("SELECT max(revision) FROM price_support_revisions WHERE case_id=?",(row["case_id"],)).fetchone()[0]
@@ -224,6 +281,8 @@ class SupportStore:
             superseded=row["revision"]!=latest,overdue=result["case"]["next_action_due_date"]<_today().isoformat() and result["case"]["state"]!="RESOLUTION_REPORTED",
             project_scope=project["scope"],sla_verified=False,resolution_verified=False,client_confirmation_verified=False,
             can_send=False,can_control_system=False,external_actions=0,truth_boundary=TRUTH)
+        result.update(delivery_handoff=original,current_delivery_handoff=project['delivery_handoff'],
+                      handoff_changed=original!=project['delivery_handoff'],legacy_binding=original is None)
         return result
 
     def save_case(self,opportunity_id,*,case_key,expected_revision,project_revision_id,project_sha256,owner,case):
@@ -247,10 +306,21 @@ class SupportStore:
                 latest=db.execute("SELECT max(revision) FROM price_support_revisions WHERE case_id=?",(header["id"],)).fetchone()[0] or 0
             if latest!=expected_revision:raise EnquiryConflict("Case changed. Reload saved support.")
             project,binding=self._project(db,opportunity_id,project_revision_id)
-            if binding!=project_sha256:raise EnquiryConflict("Project hash changed. Reload and inspect the exact scope.")
             clean=validate_case(case,project["source_data_kind"])
-            if project["stale"] and clean["state"]!="ON_HOLD":
-                raise EnquiryConflict("Stale project permits an ON_HOLD incident record only. Review current scope before reporting progress.")
+            handoff=project['delivery_handoff']
+            if binding!=project_sha256:
+                # Preserve the existing manual path: an ON_HOLD update may stay
+                # explicitly on its last saved scope/evidence, never progress or
+                # silently rebind to newer evidence. New cases need current input.
+                previous=db.execute('SELECT * FROM price_support_revisions WHERE case_id=? AND revision=?',
+                                    (header['id'],latest)).fetchone() if header else None
+                if (clean['state']!='ON_HOLD' or not previous or previous['project_revision_id']!=project_revision_id
+                        or previous['project_sha256']!=project_sha256):
+                    raise EnquiryConflict("Project/evidence hash changed. Reload and inspect the exact handover.")
+                handoff=json.loads(previous['payload_json']).get(HANDOFF_KEY)
+            if (project["stale"] or project['delivery_handoff']['technical_hold']) and clean["state"]!="ON_HOLD":
+                raise EnquiryConflict("Stale project or held technical evidence permits an ON_HOLD incident record only. Review current scope and handover before reporting progress.")
+            clean[HANDOFF_KEY]=handoff
             now=_now();case_id=header["id"] if header else db.execute("INSERT INTO price_support_cases(case_key,opportunity_id,created_at) VALUES(?,?,?)",(case_key,opportunity_id,now)).lastrowid
             cursor=db.execute("""INSERT INTO price_support_revisions(case_id,revision,project_revision_id,project_sha256,owner,request_sha256,payload_json,created_at)
                 VALUES(?,?,?,?,?,?,?,?)""",(case_id,latest+1,project_revision_id,project_sha256,owner,digest,json.dumps(clean,ensure_ascii=False),now))
@@ -269,6 +339,7 @@ class SupportStore:
 
     def _review_public(self,db,row):
         result=dict(row);result.pop("request_sha256");result["review"]=json.loads(result.pop("payload_json"));result["case_snapshot"]=json.loads(result.pop("case_snapshot_json"))
+        original=result['review'].pop(HANDOFF_KEY, None)
         project,binding=self._project(db,row["opportunity_id"],row["project_revision_id"])
         _snapshot,support_hash=self._snapshot(db,row["opportunity_id"])
         latest=db.execute("SELECT max(revision) FROM price_support_reviews WHERE opportunity_id=?",(row["opportunity_id"],)).fetchone()[0]
@@ -276,6 +347,8 @@ class SupportStore:
             project_scope=project["scope"],metric_values=[metric_values(item) for item in result["review"]["metrics"]],
             measured_outcomes_verified=False,renewal_executed=False,cancellation_verified=False,
             can_send=False,can_control_system=False,external_actions=0,truth_boundary=TRUTH)
+        result.update(delivery_handoff=original,current_delivery_handoff=project['delivery_handoff'],
+                      handoff_changed=original!=project['delivery_handoff'],legacy_binding=original is None)
         return result
 
     def save_review(self,opportunity_id,*,expected_revision,project_revision_id,project_sha256,support_sha256,owner,review):
@@ -295,6 +368,7 @@ class SupportStore:
             if project["stale"] or binding!=project_sha256 or support_hash!=support_sha256:
                 raise EnquiryConflict("Project or incident snapshot changed. Reload before preparing the review.")
             clean=validate_review(review,project["source_data_kind"]);now=_now()
+            clean[HANDOFF_KEY]=project['delivery_handoff']
             cursor=db.execute("""INSERT INTO price_support_reviews(opportunity_id,revision,project_revision_id,project_sha256,support_sha256,
                 case_snapshot_json,owner,request_sha256,payload_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (opportunity_id,latest+1,project_revision_id,project_sha256,support_sha256,json.dumps(snapshot),owner,digest,json.dumps(clean,ensure_ascii=False),now))
@@ -311,7 +385,8 @@ class SupportStore:
             basis=None
             if project_row:
                 project,binding=self._project(db,opportunity_id,project_row[0]);basis=dict(project_revision_id=project["id"],project_revision=project["revision"],project_sha256=binding,
-                    stale=project["stale"],source_data_kind=project["source_data_kind"],service_kind=project["scope"]["service_kind"],manual_fallback=project["plan"]["release_rollback_plan"],support_plan=project["plan"]["support_plan"])
+                    stale=project["stale"],source_data_kind=project["source_data_kind"],service_kind=project["scope"]["service_kind"],manual_fallback=project["plan"]["release_rollback_plan"],support_plan=project["plan"]["support_plan"],
+                    binding_version=2,delivery_handoff=project['delivery_handoff'],technical_hold=project['delivery_handoff']['technical_hold'])
             cases=[self._case_public(db,row) for row in self._case_rows(db,opportunity_id)]
             rank={"CRITICAL":0,"HIGH":1,"NORMAL":2,"CHANGE_REQUEST":3}
             cases.sort(key=lambda row:(row["case"]["state"]=="RESOLUTION_REPORTED",row["case"]["next_action_due_date"],rank[row["case"]["severity"]],row["case_id"]))

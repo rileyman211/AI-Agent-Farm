@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "workflow": "delivery_evidence_support_handoff",
+  "executed_at_utc": "2026-10-29T11:48:27.070387+00:00",
+  "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+  "source_parent_commit": "b2443f28bc0d53bc517055d5ce92ee60348acc5c",
+  "implementation": {
+    "module": "engine/price_marketing_support.py",
+    "guide": "business_setup/client_operations/connected-support.md",
+    "change": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
+    "controls": [
+      "Support binding version 2 hashes the existing raw project revision plus a bounded current technical projection. External artifact changes can invalidate support even when the database project row is unchanged. Reads check existing artifact/configuration evidence only; no QA, model, destination or fallback execution.",
+      "Finite website/AI report recognition requires exact ordered case IDs, explicit fixture attribution, supported result states, UUID references, zero real model/sends and false client/publication flags. Only fixed states, case IDs/results, opaque report hash/reference leave raw reports; arbitrary report prose/configuration is excluded.",
+      "Saved case/review payloads privately retain original _delivery_handoff inside existing JSON columns. The API returns it separately from editable fields with current handover/change/legacy flags. Strict existing validators reject reserved-snapshot injection; no schema migration or rewrite of user records.",
+      "Unrecorded evidence stays NOT_RECORDED. Failed, unsupported or stale/unavailable recorded evidence creates a technical hold; new case progress is held. An existing case can record ON_HOLD against its exact last saved binding/snapshot. Explicit current binding is needed for progress; old evidence is never silently replaced.",
+      "A current internal review may document a known technical hold without fabricated metrics. Older support bindings remain readable/stale with no invented original snapshot. Existing exact replay/conflict/transaction/audit, private access, lost-acknowledgement, restart, source closure and manual fallback remain.",
+      "Read-only private handover panel shows current fixed limitations, exact report references/fingerprints, pending checks and manual steps. Original snapshots remain in case/review history. Mobile fingerprint clipping found in visual inspection was fixed with scoped wrapping and a text-boundary browser assertion.",
+      "Current extracted package includes existing named module/UI/CSS changes; clean isolated package reads the same saved handover and current hold. Previously delivered ZIPs remain unchanged. No new package was sent or publicly deployed."
+    ]
+  },
+  "verification": {
+    "python_tests": 165,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_support_handoff.py -q",
+        "passed": 10
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_support.py -q",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_support_http.py -q",
+        "passed": 11
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_workspace_recovery.py -q",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_onboarding.py -q",
+        "passed": 16
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_qa.py -q",
+        "passed": 29
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_ai_delivery.py -q",
+        "passed": 31
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      }
+    ],
+    "browser_acceptance_checks": 33,
+    "browser_suites": {
+      "new_project_support_handoff": {
+        "scope": "LOCAL_PROJECT_SUPPORT_HANDOFF_FICTIONAL_INPUTS",
+        "checks": {
+          "read_only_current_handover_shows_fixture_limits_pending_scope_and_no_live_acceptance": true,
+          "case_and_unknown_outcome_review_save_original_exact_handover_without_copying_qa_to_metrics": true,
+          "external_artifact_change_holds_progress_and_review_without_editing_project_or_original_evidence": true,
+          "on_hold_manual_path_preserves_old_snapshot_until_explicit_current_binding": true,
+          "explicit_current_review_records_known_technical_hold_and_leaves_business_outcomes_unmeasured": true,
+          "lost_review_receipt_reconciles_one_saved_handover_without_retry_or_field_loss": true,
+          "private_auth_and_reserved_snapshot_injection_controls_remain_enforced": true,
+          "clean_extracted_package_reads_same_handover_history_and_current_hold_without_actions": true,
+          "mobile_restart_retains_original_and_current_snapshots_with_new_private_session_and_no_commercial_change": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "qa_outcomes": "INJECTED_SIMULATED_FIXTURES_NOT_FRESH_WEBSITE_QA",
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "external_actions": 0,
+        "client_acceptance": false,
+        "measured_outcomes": false,
+        "public_deployment": false,
+        "payments": 0,
+        "native_windows_acceptance": false,
+        "owned_servers_stopped": true
+      },
+      "incidents_regression": {
+        "scope": "LOCAL_SUPPORT_INCIDENTS_FICTIONAL_INPUTS",
+        "checks": {
+          "scoped_owned_report_saves_literal_text_without_live_sla_or_resolution": true,
+          "uncertainty_requires_reconciliation_before_reported_resolution_and_queue_filter_is_honest": true,
+          "lost_case_receipt_preserves_fields_and_reconciles_one_revision_before_further_save": true,
+          "historical_report_retains_original_project_scope_without_replacing_editing_fields": true,
+          "new_project_holds_old_scope_and_requires_explicit_rebinding_for_progress": true,
+          "mobile_and_restart_preserve_all_case_revisions_with_new_private_session": true,
+          "closed_source_allows_only_recording_hold_and_never_controls_a_client_system": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "external_actions": 0,
+        "real_model_calls": 0,
+        "live_support_verified": false
+      },
+      "reviews_regression": {
+        "scope": "LOCAL_SUPPORT_REVIEWS_FICTIONAL_INPUTS",
+        "checks": {
+          "empty_review_saves_unknown_metrics_with_exact_incident_and_project_snapshot": true,
+          "unmeasured_metric_stays_blank_and_unsafe_looking_labels_render_as_text": true,
+          "reported_rate_requires_coherent_source_counts_and_zero_eligible_events_has_no_percentage": true,
+          "renewal_and_offboarding_require_owned_proposed_terms_or_plan_without_execution": true,
+          "lost_review_confirmation_reconciles_once_with_unsaved_fields_preserved": true,
+          "historical_review_keeps_original_unknowns_cases_and_scope_without_replacing_editor": true,
+          "changed_incident_holds_old_review_until_explicit_blank_current_snapshot": true,
+          "changed_project_requires_current_review_binding_and_retains_prior_history": true,
+          "responsive_reload_and_server_restart_keep_review_and_incident_snapshots": true,
+          "closed_source_holds_new_reviews_without_sending_renewing_cancelling_or_charging": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "external_actions": 0,
+        "real_model_calls": 0,
+        "measured_outcomes_verified": false,
+        "renewal_executed": false,
+        "cancellation_verified": false
+      },
+      "extracted_desktop": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "syntax_and_diff": "py_compile changed Python, node --check support.js and git diff --check passed.",
+    "review": "Primary inspected actual diff, support binding and hold/replay paths, saved projection, private UI and desktop/mobile screenshots. Initial regression exposed the need to preserve existing on-hold recording against old evidence; this explicit path was retained and all 34 existing support tests passed. New fixture paths/return unpacking and UI-selection/label assertions were corrected without weakening production controls.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-support-handoff/desktop.png",
+      "review_artifacts/price-marketing-support-handoff/mobile.png"
+    ],
+    "simulation": "New handover fixtures inject website QA/AI exercise outcomes into existing explicit attachment interfaces with SIMULATED_FIXTURE attribution. Tests verify actual local persistence, artifact change detection, API/browser holds and package/restart behavior; they do not establish fresh full website QA, real model quality, actual human decisions or client acceptance.",
+    "limits": [
+      "Local filesystem evidence is a point-in-time snapshot, not atomic or authenticated client-system observation. Fingerprints detect change only.",
+      "Saved snapshots survive backup/restart; selected website artifact files remain separate and need availability checks after restore.",
+      "No ordinary preview was left running and no continuous agent uptime is claimed."
+    ]
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm": "UNVERIFIED",
+    "customer_messages_sent": 0,
+    "external_actions": 0,
+    "public_deployment": false,
+    "payments": 0,
+    "sale": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "client_acceptance_training_support_coverage": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750 setup/$700 monthly are illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "actual_client_support_scope_and_acceptance",
+      "status": "OPEN",
+      "detail": "No verified actual client start, agreed support scope/coverage/SLA/contact owner, permitted systems/data/actions, scoped live verification, training/sign-off or client acceptance. Local snapshots and operator references do not authorize a live action, establish a resolved incident or prove an agreed service."
+    },
+    {
+      "id": "provider_destination_publication_commercial_evidence",
+      "status": "OPEN",
+      "detail": "Real model/provider quality, selected verified actual source/CRM access and receipts, intended site/domain/production/publication authority, agreement/payment, buyer demand and measured outcomes remain unverified. No send, retry, account change, deployment, renewal, cancellation, charge or offboarding action is authorized by a support record."
+    },
+    {
+      "id": "native_windows_acceptance",
+      "status": "OPEN",
+      "detail": "Native Windows execution/permissions/operator acceptance remain unverified; the recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+    }
+  ],
+  "servers_left_running": false,
+  "next_independent_workflow": "acquisition_research_reconciliation"
+}

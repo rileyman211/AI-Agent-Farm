@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Latest user scheduler re-enable recorded with substantive verified qualification/current-proof/unsent-sales implementation. No scheduler API change/recheck, new task, continuous agent loop or parallel business workflow.",
+    "execution_note": "Latest user re-enable of existing hourly task recorded with substantive verified project-evidence/support-handover implementation and checkpoint. No scheduler API change/recheck, new task, continuous agent loop or parallel business workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,55 +24,54 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "qualified_proof_to_sales_draft",
-    "title": "Current bounded proof into qualification and unsent sales preparation",
+    "id": "delivery_evidence_support_handoff",
+    "title": "Current project QA and rehearsal evidence into support handover/review",
     "status": "BLOCKED",
-    "goal": "Reuse finite website proof recognition for exact selected website-QA/AI-rehearsal evidence in immutable internal qualification and unsent customer drafts. No publication, external send or commercial proof.",
+    "goal": "Current bounded project technical evidence and manual handover into persistent support cases/reviews, preserving original snapshots and live-client holds.",
     "milestones": [
       {
-        "id": "shared_bounded_proof_catalog",
+        "id": "current_technical_handoff_binding",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Six selectable finite historical sources; website capture/QA and AI rehearsal share standalone strict recognizer, safe metadata and unchanged public projection."
+        "verified_now": "Version-2 exact support binding includes current finite QA/rehearsal projection and manual handover; immutable original snapshots use existing private JSON records."
       },
       {
-        "id": "proof_limited_draft_and_persistent_owner_acceptance",
+        "id": "persistent_owner_acceptance_and_package",
         "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
-        "verified_now": "120 Python tests and 37 browser checks; selected proof limits/local walkthrough, exact unsent draft/review, old four-entry migration, changed/withdrawn proof, lost receipt, duplicate/conflict, opt-out, restart and desktop/mobile verified with fictional inputs."
+        "verified_now": "165 Python tests and 33 browser checks passed with fictional inputs; actual artifact-change invalidation, explicit old-hold/current-rebind, unknown metrics, reserved injection protection, replay/restart and mobile package behavior verified."
       },
       {
-        "id": "actual_buyer_and_external_use",
+        "id": "actual_client_support_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Verified actual recipient/consent/suppression, exact current text review, selected email account/access and specific sending authority; actual buyer/commercial/live evidence remains absent."
+        "acceptance": "Actual client agreed scope/start/coverage/contacts, permitted systems/data/actions, live verification, training/sign-off and applicable specific external-action authority."
       }
     ],
-    "next_action": "Activate only delivery_evidence_support_handoff. Inspect OnboardingStore._public current website_qa/ai_delivery/pending-check projections and SupportStore._project/_case_public/_review_public/bundle before code. Support currently binds raw project/case hashes but exposes only scope/manual fallback/support notes; a changed external website artifact can change computed QA readiness without changing the raw project row. Bridge current bounded technical QA/rehearsal state, exact references/limits and manual handover into existing private support preparation; preserve original snapshots and require explicit renewed review when material evidence changes. Reuse existing draft-project and support records rather than build a second support engine. Never turn fixture QA into client acceptance, SLA/resolution, measured business outcome or renewal; keep unknown measurements unknown. Verify source/artifact/project changes, old revisions, unavailable/failed evidence, duplicate/conflicting save and restart through the same private owner flow and clean package. Actual client agreement/coverage/access/sign-off remain BLOCKED. No customer send, provider spend, account change, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
-    "blocked_scope": "ACTUAL_BUYER_AND_AUTHORIZED_EXTERNAL_USE_ONLY",
+    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
+    "blocked_scope": "ACTUAL_CLIENT_SUPPORT_AND_LIVE_COMMERCIAL_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "actual_recipient_and_authorized_external_use",
+        "id": "actual_client_support_scope_and_acceptance",
         "status": "OPEN",
-        "detail": "Actual buyer/recipient identity and applicable consent/suppression checks, exact current text review, specific send authorization and selected verified email account/access are absent. No provider transport, customer send or outreach is enabled; REVIEWED_UNSENT remains internal only."
+        "detail": "No verified actual client start, agreed support scope/coverage/SLA/contact owner, permitted systems/data/actions, scoped live verification, training/sign-off or client acceptance. Local snapshots and operator references do not authorize a live action, establish a resolved incident or prove an agreed service."
       },
       {
-        "id": "real_ai_crm_and_publication_acceptance",
+        "id": "provider_destination_publication_commercial_evidence",
         "status": "OPEN",
-        "detail": "New proof is historical fictional/scripted local evidence, not real AI/provider quality, CRM receipts, client training/sign-off, publication, payment, sale, buyer demand or measured results. Intended site/domain/production backend/access and applicable publication authority remain unselected/unverified."
+        "detail": "Real model/provider quality, selected verified actual source/CRM access and receipts, intended site/domain/production/publication authority, agreement/payment, buyer demand and measured outcomes remain unverified. No send, retry, account change, deployment, renewal, cancellation, charge or offboarding action is authorized by a support record."
       },
       {
         "id": "native_windows_acceptance",
         "status": "OPEN",
-        "detail": "Native Windows execution/permissions and operator acceptance remain unverified. Desktop Commander monthly usage restriction was not retried or bypassed."
+        "detail": "Native Windows execution/permissions/operator acceptance remain unverified; the recorded Desktop Commander monthly usage restriction was not retried or bypassed."
       }
     ],
     "evidence": [
-      "business_setup/verification/qualified-proof-local.json",
-      "business_setup/client_operations/connected-qualification.md",
-      "business_setup/client_operations/connected-messages.md"
+      "business_setup/verification/support-handoff-local.json",
+      "business_setup/client_operations/connected-support.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED_EXTERNAL_USE_BLOCKED",
-      "python_tests": 120,
-      "browser_acceptance_checks": 37
+      "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+      "python_tests": 165,
+      "browser_acceptance_checks": 33
     }
   },
   "queued_stages": [
@@ -159,68 +158,62 @@
     },
     {
       "id": "delivery_evidence_support_handoff",
+      "status": "BLOCKED_ACTUAL_CLIENT_SUPPORT_ACCEPTANCE",
+      "dependency_note": "All independent current technical evidence/support snapshot/owner/package acceptance work verified; actual client coverage/system/training/sign-off and live/commercial acceptance remain open.",
+      "evidence": "business_setup/verification/support-handoff-local.json"
+    },
+    {
+      "id": "acquisition_research_reconciliation",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "Observed existing support context omits current computed project technical QA/rehearsal state; raw project hash can remain unchanged when an external artifact makes QA stale. Connect this bounded evidence to manual handover/review without claiming a live client/SLA or measured outcomes."
+      "dependency_note": "Existing research-only candidate is disconnected from current AI/website qualification/proof and still lacks current prior-contact/suppression clearance. Prepare internal source-bound owner vetting and next action, without duplicate leads/contact sequences or customer outreach preparation."
     }
   ],
   "active_session": {
-    "owner": "price-qualified-proof-20261029",
+    "owner": "price-support-handoff-20261029",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-29T10:30:57.583853+00:00",
-    "lease_expires_at_utc": "2026-10-29T12:30:57.583853+00:00",
-    "scope": "Only qualified_proof_to_sales_draft. Prior owner COMPLETED; no other price preview/test processes observed. Preserve unrelated work and all live gates.",
+    "started_at_utc": "2026-10-29T11:35:17.684444+00:00",
+    "lease_expires_at_utc": "2026-10-29T13:35:17.684444+00:00",
+    "scope": "Only delivery_evidence_support_handoff; previous owner completed, no running price test/preview processes observed. Preserve unrelated work and all external gates.",
     "owned_paths": [
-      "price_marketing_proof.py",
-      "engine/price_marketing_qualification.py",
-      "engine/price_marketing_messages.py",
-      "tools/price_marketing_website_proof.py",
-      "tools/build_price_marketing_desktop.py",
-      "frontend/price-marketing-review/qualification.js",
-      "tests/test_price_marketing_qualification.py",
-      "tests/test_price_marketing_qualification_http.py",
-      "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_qualified_proof.py",
-      "tests/price_marketing_qualified_proof_browser.py",
-      "business_setup/client_operations/connected-qualification.md",
-      "business_setup/client_operations/connected-messages.md",
-      "business_setup/verification/qualified-proof-local.json",
+      "engine/price_marketing_support.py",
+      "frontend/price-marketing-review/support.js",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "tests/test_price_marketing_support_handoff.py",
+      "tests/price_marketing_support_handoff_browser.py",
+      "business_setup/client_operations/connected-support.md",
+      "business_setup/verification/support-handoff-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-29T10:40:26.095190+00:00"
+    "completed_at_utc": "2026-10-29T11:48:27.070387+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-29T10:40:26.095190+00:00",
+    "completed_at_utc": "2026-10-29T11:48:27.070387+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED_EXTERNAL_USE_BLOCKED",
+    "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
     "changed_files": [
-      "price_marketing_proof.py",
-      "engine/price_marketing_qualification.py",
-      "engine/price_marketing_messages.py",
-      "tools/price_marketing_website_proof.py",
-      "tools/build_price_marketing_desktop.py",
-      "frontend/price-marketing-review/qualification.js",
-      "tests/test_price_marketing_qualification.py",
-      "tests/test_price_marketing_qualification_http.py",
-      "tests/test_price_marketing_connected_desktop.py",
-      "tests/test_price_marketing_qualified_proof.py",
-      "tests/price_marketing_qualified_proof_browser.py",
-      "business_setup/client_operations/connected-qualification.md",
-      "business_setup/client_operations/connected-messages.md",
-      "business_setup/verification/qualified-proof-local.json",
+      "engine/price_marketing_support.py",
+      "frontend/price-marketing-review/support.js",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "tests/test_price_marketing_support_handoff.py",
+      "tests/price_marketing_support_handoff_browser.py",
+      "business_setup/client_operations/connected-support.md",
+      "business_setup/verification/support-handoff-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 120,
-    "browser_checks_passed": 37,
-    "verification_report": "business_setup/verification/qualified-proof-local.json",
-    "milestone": "Six-entry qualification catalog now includes generated-website QA and scoped scripted AI rehearsal; selected current safe metadata reaches exact recipient-bound reply/invitation text and persistent internal owner review.",
-    "next_action": "Activate only delivery_evidence_support_handoff. Inspect OnboardingStore._public current website_qa/ai_delivery/pending-check projections and SupportStore._project/_case_public/_review_public/bundle before code. Support currently binds raw project/case hashes but exposes only scope/manual fallback/support notes; a changed external website artifact can change computed QA readiness without changing the raw project row. Bridge current bounded technical QA/rehearsal state, exact references/limits and manual handover into existing private support preparation; preserve original snapshots and require explicit renewed review when material evidence changes. Reuse existing draft-project and support records rather than build a second support engine. Never turn fixture QA into client acceptance, SLA/resolution, measured business outcome or renewal; keep unknown measurements unknown. Verify source/artifact/project changes, old revisions, unavailable/failed evidence, duplicate/conflicting save and restart through the same private owner flow and clean package. Actual client agreement/coverage/access/sign-off remain BLOCKED. No customer send, provider spend, account change, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "tests_passed": 165,
+    "browser_checks_passed": 33,
+    "verification_report": "business_setup/verification/support-handoff-local.json",
+    "milestone": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
+    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
       "status": "NOT_RUNNING_AT_OBSERVATION",
-      "observed_at_utc": "2026-10-29T10:40:26.095190+00:00",
+      "observed_at_utc": "2026-10-29T11:48:27.070387+00:00",
       "servers_left_running": false,
-      "availability": "All owned temporary private/static/connected acceptance listeners stopped. No continuous agent or server uptime claim."
+      "availability": "All owned finite support/private/package test listeners stopped. No ordinary preview or continuous agent/server uptime claim."
     }
   },
   "source_control": {
@@ -231,7 +224,7 @@
     "preserved_existing_work": "Only this session’s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "99a9dcc99a3c51d19211b8dda38ffa8b321bc2a1"
+    "last_verified_parent_commit": "b2443f28bc0d53bc517055d5ce92ee60348acc5c"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1398,6 +1391,57 @@
         "python_tests": 120,
         "browser_acceptance_checks": 37
       }
+    },
+    "delivery_evidence_support_handoff": {
+      "id": "delivery_evidence_support_handoff",
+      "title": "Current project QA and rehearsal evidence into support handover/review",
+      "status": "BLOCKED",
+      "goal": "Current bounded project technical evidence and manual handover into persistent support cases/reviews, preserving original snapshots and live-client holds.",
+      "milestones": [
+        {
+          "id": "current_technical_handoff_binding",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Version-2 exact support binding includes current finite QA/rehearsal projection and manual handover; immutable original snapshots use existing private JSON records."
+        },
+        {
+          "id": "persistent_owner_acceptance_and_package",
+          "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "165 Python tests and 33 browser checks passed with fictional inputs; actual artifact-change invalidation, explicit old-hold/current-rebind, unknown metrics, reserved injection protection, replay/restart and mobile package behavior verified."
+        },
+        {
+          "id": "actual_client_support_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual client agreed scope/start/coverage/contacts, permitted systems/data/actions, live verification, training/sign-off and applicable specific external-action authority."
+        }
+      ],
+      "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
+      "blocked_scope": "ACTUAL_CLIENT_SUPPORT_AND_LIVE_COMMERCIAL_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_support_scope_and_acceptance",
+          "status": "OPEN",
+          "detail": "No verified actual client start, agreed support scope/coverage/SLA/contact owner, permitted systems/data/actions, scoped live verification, training/sign-off or client acceptance. Local snapshots and operator references do not authorize a live action, establish a resolved incident or prove an agreed service."
+        },
+        {
+          "id": "provider_destination_publication_commercial_evidence",
+          "status": "OPEN",
+          "detail": "Real model/provider quality, selected verified actual source/CRM access and receipts, intended site/domain/production/publication authority, agreement/payment, buyer demand and measured outcomes remain unverified. No send, retry, account change, deployment, renewal, cancellation, charge or offboarding action is authorized by a support record."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/permissions/operator acceptance remain unverified; the recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/support-handoff-local.json",
+        "business_setup/client_operations/connected-support.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+        "python_tests": 165,
+        "browser_acceptance_checks": 33
+      }
     }
   },
   "business_transition": {
@@ -1417,7 +1461,7 @@
     },
     "client_website_service": {
       "status": "LOCAL_REUSABLE_STARTER_AND_DRAFT_ARTIFACT_QA_VERIFIED",
-      "next": "Actual scoped client start/access/acceptance remains blocked. Local website/AI evidence is connected to qualification and unsent drafts; next independent bridge is support handover.",
+      "next": "Current local website/AI technical evidence now reaches persistent support handover and original/current hold review. Actual client scope/start/access/training/sign-off remain blocked.",
       "change": "A selected generated fictional site now reaches exact draft-project artifact hashes, actual bounded local browser QA, immutable result/history and current stale/pending evidence. No customer production or client acceptance is established.",
       "evidence": "business_setup/verification/website-delivery-qa-local.json",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
@@ -1428,7 +1472,7 @@
       "buyer_demand": "UNVERIFIED",
       "qualification_and_proof": "Six finite historical sources now include strict generated-site QA and scripted AI rehearsal evidence; exact selected hashes/limits reach source-bound qualification and unsent customer preparation.",
       "customer_message_preparation": "Selected website QA/AI rehearsal produce specific fixed limitation wording and local walkthrough discussion; no report prose/private path, invented public link, price or client result enters customer text. Still unsent.",
-      "next": "Actual authorized external use and buyer evidence remain blocked. Next independent workflow is current delivery-evidence support handover.",
+      "next": "Reconcile existing historical research against current AI/website fit and current prior-contact/exclusion unknowns internally. No validated buyer demand or authority for new outreach is established.",
       "website_proof": {
         "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_VERIFIED",
         "change": "Three historical local prototype proof cards and limits now reach relevant service/contact CTA without publishing raw evidence or claiming client outcomes.",
@@ -1441,7 +1485,7 @@
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Current local evidence now reaches qualification and persistent exact unsent drafts/internal review. Actual buyer conversation, authorized send, agreement/payment and sale remain blocked; next independent bridge is project QA into support handover.",
+      "next": "Exact proof-limited unsent messages and current-evidence support handover are locally verified. Actual buyer conversations/sends/agreement/payment/sale remain blocked; next independent acquisition step is internal research reconciliation.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
       "qualification": {
@@ -1464,11 +1508,11 @@
       }
     },
     "onboarding_delivery_support": {
-      "status": "LOCAL_SUPPORT_AND_REVIEW_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
-      "evidence": "business_setup/client_operations/connected-support.md",
+      "status": "LOCAL_PROJECT_EVIDENCE_SUPPORT_HANDOVER_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+      "evidence": "business_setup/verification/support-handoff-local.json",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Actual client/system/results gates remain blocked. Queue delivery_evidence_support_handoff to expose current project QA/rehearsal state in private support preparation without granting client acceptance.",
-      "change": "Saved delivery scope now reaches durable owned support incidents, uncertain-action reconciliation reports and exact-snapshot monthly/renewal/offboarding preparation. Source counts and decisions remain attributed, not verified business outcomes.",
+      "next": "Actual client coverage/system/training/sign-off and outcomes stay blocked. Next independent workflow is bounded reconciliation of existing acquisition research; no outreach authorized.",
+      "change": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
       "local_recovery": {
         "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
         "change": "Maintenance/handover can now create a consistent private snapshot and verified new paused copy retaining enquiry-to-support histories. Actual client/hosted recovery and native acceptance remain open.",
@@ -1485,6 +1529,11 @@
         "change": "Existing saved draft AI/combined deliverable now reaches a closed reusable configuration, nine explicit existing-component fixture exercises, original immutable project evidence and prepared handover steps. No second workflow engine, real provider/destination or actual client runtime.",
         "evidence": "business_setup/verification/scoped-ai-delivery-local.json",
         "actual_scope_provider_client_acceptance": "BLOCKED_UNVERIFIED"
+      },
+      "technical_handover": {
+        "status": "LOCAL_CURRENT_SNAPSHOT_AND_OWNER_HOLD_REVIEW_VERIFIED",
+        "evidence": "business_setup/verification/support-handoff-local.json",
+        "client_support_acceptance": "BLOCKED_UNVERIFIED"
       }
     },
     "desktop_and_source_preservation": {
@@ -1493,7 +1542,7 @@
       "evidence": "business_setup/verification/desktop-connected-local.json",
       "native_windows_acceptance": "UNVERIFIED",
       "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
-      "latest_local_package_evidence": "business_setup/verification/qualified-proof-local.json"
+      "latest_local_package_evidence": "business_setup/verification/support-handoff-local.json"
     }
   },
   "last_interruption": {
@@ -1509,10 +1558,10 @@
     "resolution": "Research and workspace rulebook requests completed separately; preserved QA source resumed in place, hardened and verified. Pause snapshots retained; no stale patch applied."
   },
   "next_workflow": {
-    "id": "delivery_evidence_support_handoff",
-    "title": "Current project QA and rehearsal evidence into support handover/review",
+    "id": "acquisition_research_reconciliation",
+    "title": "Existing research into bounded AI/website fit and prior-contact owner review",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only delivery_evidence_support_handoff. Inspect OnboardingStore._public current website_qa/ai_delivery/pending-check projections and SupportStore._project/_case_public/_review_public/bundle before code. Support currently binds raw project/case hashes but exposes only scope/manual fallback/support notes; a changed external website artifact can change computed QA readiness without changing the raw project row. Bridge current bounded technical QA/rehearsal state, exact references/limits and manual handover into existing private support preparation; preserve original snapshots and require explicit renewed review when material evidence changes. Reuse existing draft-project and support records rather than build a second support engine. Never turn fixture QA into client acceptance, SLA/resolution, measured business outcome or renewal; keep unknown measurements unknown. Verify source/artifact/project changes, old revisions, unavailable/failed evidence, duplicate/conflicting save and restart through the same private owner flow and clean package. Actual client agreement/coverage/access/sign-off remain BLOCKED. No customer send, provider spend, account change, public deployment, live-client action, native-PC retry, new schedule or parallel workflow."
+    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",
