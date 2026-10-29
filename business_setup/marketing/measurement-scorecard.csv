@@ -1,0 +1,19 @@
+metric_id,metric_name,definition,period_start,period_end,cohort,numerator,denominator,observed_value,currency,evidence_reference,owner,state
+M01,Qualified prospects,Distinct sourced active businesses that pass fit second-pass and suppression checks in the period,,,,,,,,,,NOT_MEASURED
+M02,Prepared outreach drafts,Exact draft records prepared during the period; not sent messages,,,,,,,,,,NOT_MEASURED
+M03,Approved outbound drafts,Exact current draft approvals during the period; not observed sends,,,,,,,,,,NOT_MEASURED
+M04,Observed initial sends,Distinct initial outbound messages with actual send evidence; exclude draft creation and followups,,,,,,,,,,NOT_MEASURED
+M05,Observed replies,Prospects with an actual reply linked to an observed outbound message,,,,,,,,,,NOT_MEASURED
+M06,Reply rate,Distinct replying prospects divided by distinct prospects with observed initial sends in the same defined cohort; do not calculate with a zero denominator,,,,,,,,,,NOT_MEASURED
+M07,Positive replies,Observed replies expressing interest or asking a relevant buying/discovery question; keep declines separate,,,,,,,,,,NOT_MEASURED
+M08,Discovery conversations completed,Actual two-way discovery conversations recorded with notes; exclude booked but unattended calls,,,,,,,,,,NOT_MEASURED
+M09,Fixed-scope proposals delivered,Actual reviewed fixed-price proposals delivered to qualified buyers with evidence,,,,,,,,,,NOT_MEASURED
+M10,Verified paid buyers,Distinct buyers with actual verified payment evidence in the period; product clicks and stated intent do not count,,,,,,,,,,NOT_MEASURED
+M11,Net observed cash,Sum actual verified payments less recorded refunds for the period; quoted value and bank settlement are separate,,,,,,,USD,,,NOT_MEASURED
+M12,Proposal paid conversion,Verified paid service wins divided by delivered service proposals in a defined cohort; exclude direct DIY purchases and keep pending outcomes pending,,,,,,,,,,NOT_MEASURED
+M13,Accepted deliveries on time,Deliverables accepted by the agreed due date divided by deliverables due; record agreed pauses explicitly,,,,,,,,,,NOT_MEASURED
+M14,Fixed-project gross margin,Project revenue minus actual direct delivery and tooling/contractor costs divided by project revenue; overhead and tax separate; leave unknown costs unresolved,,,,,,,,,,NOT_MEASURED
+M15,AI intake completeness,Eligible pilot enquiries containing the agreed required non-sensitive fields divided by eligible pilot enquiries; use synthetic test evidence separately from real client results,,,,,,,,,,NOT_MEASURED
+M16,AI human-review compliance,Customer-facing pilot actions actually reviewed as required divided by customer-facing pilot actions requiring review; label synthetic tests and real operation separately,,,,,,,,,,NOT_MEASURED
+M17,AI response time,Median elapsed time from actual enquiry receipt to meaningful reviewed response in the agreed comparable period; no synthetic/live mixing,,,,,,,,,,NOT_MEASURED
+M18,Repeat fixed-project buyers,Buyers with a separate subsequent agreed and paid project; exclude support already included in the original purchase,,,,,,,,,,NOT_MEASURED

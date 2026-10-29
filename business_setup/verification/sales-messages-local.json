@@ -1,0 +1,197 @@
+{
+  "workflow": "sales_message_preparation",
+  "scope": "LOCAL_UNSENT_CUSTOMER_MESSAGE_PREPARATION",
+  "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED_EXTERNAL_USE_BLOCKED",
+  "verified_at_utc": "2026-10-28T08:50:51.421885+00:00",
+  "implementation": {
+    "templates": [
+      "ENQUIRY_REPLY",
+      "DISCOVERY_INVITATION"
+    ],
+    "template_version": 1,
+    "model_behavior": "DETERMINISTIC_TEMPLATES_NO_AI_RUN",
+    "binding": "Exact source/opportunity versions, source recipient, saved discovery and qualification snapshot/hash and finite local proof fingerprint. Customer body excludes raw internal notes, reported baseline metrics and estimates.",
+    "storage": "Immutable draft and internal review revisions with exact recipient/subject/body SHA256 and transactional opportunity audit; no second next-action task.",
+    "holds": [
+      "source_opt_out_or_sensitive_incomplete_closed",
+      "opportunity_held_or_closed",
+      "invalid_plain_mailbox",
+      "missing_or_stale_discovery",
+      "missing_changed_or_stale_qualification",
+      "paused_declined_restricted_qualification",
+      "changed_local_proof",
+      "stale_superseded_or_discarded_review"
+    ],
+    "review_dispositions": [
+      "REVIEWED_UNSENT",
+      "REVISE_REQUIRED",
+      "DISCARDED"
+    ],
+    "authorization_status": "NOT_AUTHORIZED",
+    "transport": "NONE"
+  },
+  "verification": {
+    "python_tests": 74,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_messages.py' -v",
+        "passed": 18
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_messages_http.py' -v",
+        "passed": 6
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_review.py' -v",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_preview.py' -v",
+        "passed": 9
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_connected_desktop.py' -v",
+        "passed": 7
+      }
+    ],
+    "browser_checks": 27,
+    "browser_suites": {
+      "messages": {
+        "scope": "LOCAL_UNSENT_CUSTOMER_MESSAGES_FICTIONAL_INPUTS",
+        "checks": {
+          "missing_qualification_holds_preparation_without_creating_a_draft": true,
+          "reply_is_tailored_to_source_without_internal_notes_prices_or_html_execution": true,
+          "invitation_asks_for_a_time_and_selected_proof_retains_local_limits": true,
+          "recorded_owner_review_never_approves_sending_or_meeting": true,
+          "lost_draft_and_review_receipts_reconcile_once_with_fields_preserved": true,
+          "immutable_history_keeps_exact_text_and_review_without_replacing_editing_choices": true,
+          "changed_qualification_holds_old_draft_until_explicit_current_input_review": true,
+          "changed_proof_holds_preparation_and_preserves_original_selected_proof_snapshot": true,
+          "responsive_reload_and_server_restart_keep_saved_drafts_and_reviews": true,
+          "closed_source_holds_new_messages_and_allows_terminal_internal_discard": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "model_calls": 0,
+        "customer_messages_sent": 0,
+        "public_deployments": 0
+      },
+      "connected_funnel": {
+        "scope": "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+          "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+          "owner_review_creates_owned_opportunity_with_next_action": true,
+          "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+          "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+          "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+          "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+          "customer_and_owner_screens_fit_mobile_viewport": true,
+          "no_javascript_errors_remote_requests_or_outgoing_actions": true,
+          "same_ports_server_restart_retains_full_funnel_and_rotates_private_session": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_deployments": 0,
+        "live_client_acceptance_verified": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_package": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "javascript_syntax": "node --check messages.js and review.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "focus": "Concurrent/restart replay, audit rollback, exact snapshots, recipient/options constraints, proof limits, missing/changed/closed sources, uncertain draft/review receipts, mobile UI, isolated extraction and unchanged connected funnel.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-messages/desktop.png",
+      "review_artifacts/price-marketing-messages/mobile.png",
+      "review_artifacts/price-marketing-messages/running-session/messages.png"
+    ]
+  },
+  "running_preview": {
+    "scope": "RUNNING_CLOUD_UNSENT_MESSAGE_ON_EXPLICIT_FICTIONAL_RECORD",
+    "draft_revision": 1,
+    "review_disposition": "REVISE_REQUIRED",
+    "owner_review_is_actual_user_approval": false,
+    "customer_messages_sent": 0,
+    "model_calls": 0,
+    "meeting_booked": false,
+    "payment_or_public_deployment": false,
+    "javascript_errors": [],
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/messages.js",
+        "status": 404
+      }
+    ],
+    "records_retained": true,
+    "observed_at_utc": "2026-10-28T08:50:51.421885+00:00",
+    "status": "RUNNING_AT_OBSERVATION",
+    "pid": 5010,
+    "tool_session_id": 35162,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "servers_left_running": true,
+    "availability": "Previous preview was absent on resume. Restarted the authorized ordinary loopback preview on retained fictional data. Available only while this cloud process/workspace remains available; no uninterrupted uptime or continuous agent loop is claimed."
+  },
+  "review_notes": [
+    "Focused read-only agent review found invalid mailbox dot/domain/length cases; fixed and covered. No agent made source edits or ran a parallel business workflow.",
+    "No suitable writing references were available from the returned source result; conservative plain templates used. This feature does not connect a mail account.",
+    "Previously delivered desktop v3 ZIP was not replaced; current source builder includes the new named module/UI dependency."
+  ],
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED",
+    "mail_or_external_crm_connection": "NOT_CONNECTED",
+    "actual_customer_messages_sent": 0,
+    "meeting_booked": false,
+    "buyer_demand": "UNVERIFIED",
+    "approved_scope_price_capacity": "UNVERIFIED",
+    "payment": "UNVERIFIED",
+    "public_deployment": "NOT_PERFORMED",
+    "client_acceptance": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "native_windows": "UNVERIFIED_RECORDED_REMOTE_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    "Specific authorization for external use of exact current text, verified recipient/consent/suppression and selected verified account access are absent. Local review does not grant send approval.",
+    "Actual buyer/provider/destination/production/publication/commercial/client gates remain separately open. AI $1750/$700 are illustrative internal estimates; restaurant/catering remains a buyer hypothesis."
+  ],
+  "next_independent_workflow": "support"
+}

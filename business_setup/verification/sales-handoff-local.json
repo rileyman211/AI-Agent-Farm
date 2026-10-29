@@ -1,0 +1,124 @@
+{
+  "verified_at_utc": "2026-10-24T18:40:41.400518+00:00",
+  "workflow": "sales",
+  "milestone": "opportunity_handoff",
+  "status": "LOCAL_OPPORTUNITY_HANDOFF_VERIFIED",
+  "business_change": [
+    "Explicit owner handoff now creates one durable opportunity per reviewed enquiry, with named owner, next action and due calendar date in America/New_York.",
+    "Private owner workspace now has a due-ordered opportunity board, overdue/hold visibility, versioned next-action changes, closure and preserved history.",
+    "Current source review, completeness, permission and sensitivity gates are checked atomically; revoked/stale sources cannot silently advance.",
+    "Creation replay/concurrency/restart preserve one record and its audit. Lost responses require explicit reload/reconciliation; the UI never retries writes automatically.",
+    "Actual opening/recovery instructions are connected to the existing website/review launchers in connected-sales.md."
+  ],
+  "verification": {
+    "python": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_opportunities.py -v",
+        "passed": 14,
+        "observed_seconds": 0.083,
+        "scope": "Actual SQLite persistence/concurrency plus clearly simulated audit-failure injection; fictional source enquiries."
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+        "passed": 19,
+        "observed_seconds": 10.406,
+        "scope": "Actual loopback HTTP/SQLite with fictional sources and simulated database-error/provider fixtures; no live-model acceptance."
+      }
+    ],
+    "syntax": [
+      "node --check frontend/price-marketing-review/review.js",
+      "python -m py_compile engine/price_marketing_opportunities.py engine/price_marketing_review.py"
+    ],
+    "browser": [
+      {
+        "scope": "LOCAL_SALES_HANDOFF_FICTIONAL_INPUTS",
+        "checks": {
+          "explicit_creation_with_owner_due_date_and_safe_text": true,
+          "browser_restart_reload_retains_one_linked_record": true,
+          "stale_source_requires_reload_preserves_fields_and_allows_hold": true,
+          "lost_update_receipt_is_reconciled_without_automatic_write_retry": true,
+          "closure_and_persistent_closed_board_filter": true,
+          "review_gate_and_lost_creation_receipt_reconcile_existing_link": true,
+          "optout_source_cannot_be_promoted_by_ready_label_alone": true,
+          "mobile_board_opens_persistent_opportunity_without_overflow": true,
+          "no_javascript_errors_model_processing_or_commercial_evidence": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payment_or_sale_evidence": "NONE",
+        "owned_server_stopped": true
+      },
+      {
+        "scope": "SYNTHETIC_LOCAL_BROWSER_ACCEPTANCE",
+        "checks": {
+          "desktop_original_proposal_attribution_and_text_rendering": true,
+          "browser_decision_persisted": true,
+          "stale_review_requires_reload_and_preserves_note": true,
+          "uncertain_save_is_not_automatically_retried": true,
+          "unreadable_success_requires_reconciliation": true,
+          "mobile_filter_selection_and_permission_hold": true,
+          "pause_control_persists_and_resume_does_not_dispatch": true,
+          "recovery_permission_records_evidence_without_inference": true,
+          "manual_fallback_preserves_attempt_history": true,
+          "fresh_browser_without_session_sees_no_records": true,
+          "no_extra_provider_calls_or_javascript_errors": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "messages_sent": 0,
+        "screenshots": [
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/desktop.png",
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/mobile.png",
+          "/workspace/AI-Agent-Farm/review_artifacts/price-marketing-owner-review/recovery.png"
+        ],
+        "owned_server_stopped": true
+      }
+    ],
+    "browser_checks_passed": 20,
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-sales-handoff/desktop.png",
+      "review_artifacts/price-marketing-sales-handoff/mobile-opportunity.png",
+      "review_artifacts/price-marketing-sales-handoff/mobile-board.png"
+    ],
+    "screenshots_location": "Workspace-local only, not uploaded to GitHub.",
+    "manual_diff_review": "Core/API/frontend/documentation inspected; source hashes and exact staged paths checked before commit."
+  },
+  "source_sha256": {
+    "engine/price_marketing_opportunities.py": "0a46e963b795778448311c642681ce20fa081ac35108e7a6fe41e313db3aee26",
+    "engine/price_marketing_review.py": "9e31f510f1deb770ca4621f8e426520437f5908f810eb6fc356c660af33f8095",
+    "frontend/price-marketing-review/index.html": "5a125aa4e9e29600021384638f0226144280abdfbdeecf064e67153e2baa1934",
+    "frontend/price-marketing-review/review.css": "802d2232c0a7512c47e7fa02218074a99951e62547a015cf6cd72cfe5fb438b8",
+    "frontend/price-marketing-review/review.js": "b12c032b152d1d28998056f37f9b98091dce9e68e470fd86317fe87a094eff3c",
+    "tests/test_price_marketing_opportunities.py": "bb06680ee235bdcebdf368befa421a3e002f7ed40317953e755c10abfb97b84e",
+    "tests/test_price_marketing_review.py": "8b35442dad518c188a36b2072d164e88810bc42c4510a4ee5f9fe3fca88e643a",
+    "tests/price_marketing_opportunities_browser.py": "185002db71be84aeec49c85b9bb4e997d221f075a6a1f6011aec958cb30dc8e4",
+    "business_setup/client_operations/connected-sales.md": "581a2685461c37f43ef3223a2461c68334e15c3835a8300c887937f7ea8496aa"
+  },
+  "source_parent_commit": "40094c4e253fded81d71c220f5975a2c0ed1294f",
+  "boundaries": {
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "new_schedules_or_agent_loops": 0,
+    "public_deployment": false,
+    "external_crm_connection_verified": false,
+    "buyer_discovery_verified": false,
+    "final_ai_price_approved": false,
+    "proposal_or_agreement_approved": false,
+    "payment_or_sale_verified": false,
+    "client_acceptance_verified": false,
+    "measured_customer_outcomes_verified": false
+  },
+  "current_limits": [
+    "Board is a local owner workspace, bounded to 500 due-ordered records; hosted identity/storage/CRM remain separate gates.",
+    "Calendar due dates are not appointments or customer-contact authorization. Named-owner text is local attribution, not independently verified account identity.",
+    "This milestone supports DISCOVERY_TO_ARRANGE, ON_HOLD and CLOSED_NO_FIT only. It cannot assert discovery completed, a won deal or payment.",
+    "Synthetic or LOCAL_UNVERIFIED source attribution is preserved. Fixture opportunity rows are not qualified real buyers or commercial evidence."
+  ],
+  "remaining_work": [
+    "Persist structured discovery findings/evidence and unknowns against the opportunity, then prepare a scope/proposal draft for review without inferring a completed conversation.",
+    "Connect agreement/payment/intake readiness with observed evidence and applicable authorization; quoted value cannot satisfy payment."
+  ],
+  "live_blocker": "No actual permitted buyer discovery, approved AI price/scope, applicable agreement, observed payment or client acceptance is supplied. Outgoing contact/financial actions are not authorized. Website public destination/production gates and real-model/client acceptance remain preserved in their BLOCKED workflow checkpoints.",
+  "next_action": "Stay on sales. Implement discovery_and_proposal_evidence: versioned structured discovery records linked to the opportunity, explicit source/evidence/unknowns, and a reviewable bounded website/AI proposal draft. Keep preparation, actual buyer discussion, scope approval, agreement and payment separate; send nothing and charge nothing."
+}

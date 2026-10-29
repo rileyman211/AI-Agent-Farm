@@ -1,0 +1,107 @@
+{
+  "checked_at_utc": "2026-10-24T12:45:57.136807+00:00",
+  "workflow": "enquiry_to_owner_review",
+  "scope": "LOCAL_SYNTHETIC_BROWSER_AND_HTTP_ACCEPTANCE",
+  "branch": "codex/price-ai-enquiry-review-20261024",
+  "tested_parent_commit": "072635fc8ca035167df7b9754628822129d7a174",
+  "checks": [
+    {
+      "command": "python -m unittest discover -s tests -p \"test_price_marketing_enquir*.py\" -v",
+      "passed": true,
+      "tests": 29,
+      "observed_duration_seconds": 0.396
+    },
+    {
+      "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+      "passed": true,
+      "tests": 10,
+      "observed_duration_seconds": 4.604
+    },
+    {
+      "command": "node --check frontend/price-marketing-review/review.js",
+      "passed": true
+    },
+    {
+      "command": "python tests/price_marketing_review_browser.py",
+      "passed": true,
+      "browser_checks": {
+        "desktop_original_proposal_attribution_and_text_rendering": true,
+        "browser_decision_persisted": true,
+        "stale_review_requires_reload_and_preserves_note": true,
+        "uncertain_save_is_not_automatically_retried": true,
+        "unreadable_success_requires_reconciliation": true,
+        "mobile_filter_selection_and_permission_hold": true,
+        "fresh_browser_without_session_sees_no_records": true,
+        "no_extra_provider_calls_or_javascript_errors": true
+      },
+      "javascript_errors": []
+    }
+  ],
+  "verified_behaviors": [
+    "Desktop/mobile review of original enquiry, saved model proposal, attribution, holds and audit history.",
+    "Browser decisions persist through the existing versioned SQLite review API.",
+    "Stale decisions require a reload while preserving unsaved notes.",
+    "Lost or unreadable save receipts require inspection; the browser never automatically retries writes.",
+    "Per-session API token, exact loopback host checks and matching origin protect local record access and review actions.",
+    "Untrusted customer markup renders as text; static routes expose no source/config/database files.",
+    "No provider inference is triggered by reading or reviewing the queue."
+  ],
+  "visual_review": "Desktop and mobile screenshots were inspected; mobile had no horizontal overflow.",
+  "artifacts": [
+    {
+      "path": "engine/price_marketing_review.py",
+      "sha256": "6e7ceff9f7f94ee3a327d9aed779c29ae057262144acd91d12cdd5f0a595e369"
+    },
+    {
+      "path": "tools/price_marketing_review.py",
+      "sha256": "a03d150e70cc08b390fec44a2793d2a6e6bba7e38737311c0cd28cb4eb110daf"
+    },
+    {
+      "path": "frontend/price-marketing-review/index.html",
+      "sha256": "dcc44a8fc89bb987712ed55ba4863634ecc4d6ae22ba5c75cd63e8a533aa5bef"
+    },
+    {
+      "path": "frontend/price-marketing-review/review.css",
+      "sha256": "37a28a58702bfdc9f52212e52ee18caba42186762471d3fe12a44b653f6a61a7"
+    },
+    {
+      "path": "frontend/price-marketing-review/review.js",
+      "sha256": "d8ad10962f944ba45a6856d79f82640f9dcb6a037f4f60b9ed31b15cd1a3018e"
+    },
+    {
+      "path": "tests/test_price_marketing_review.py",
+      "sha256": "e75a0cd5ba722109779a03572fe6355b40f92ea31f7e8ca28e634b6f2176706b"
+    },
+    {
+      "path": "tests/price_marketing_review_browser.py",
+      "sha256": "604c765a842a7c4f45aea59bca02049f65e8cb2d7e400a3d7f4283602b6e4ac9"
+    },
+    {
+      "path": "business_setup/client_operations/connected-enquiries.md",
+      "sha256": "ece0ab3e26a20335ed430d0c6c58adc76fa2e98bd87a95688fd8b534071a8582"
+    }
+  ],
+  "workspace_local_visual_artifacts": [
+    {
+      "path": "review_artifacts/price-marketing-owner-review/desktop.png",
+      "sha256": "e26bfe2e7eb9b75196ac289f9e14f8dbf83be2f8883ca7176b787069824682aa",
+      "storage": "Workspace-local only; reproduce with the committed browser acceptance script."
+    },
+    {
+      "path": "review_artifacts/price-marketing-owner-review/mobile.png",
+      "sha256": "4df8ea87ca2c7c92cd89c718f1a5ccc887a4f2840e3d4eb3e2979ac15419e0f9",
+      "storage": "Workspace-local only; reproduce with the committed browser acceptance script."
+    }
+  ],
+  "owned_test_servers_stopped": true,
+  "real_model_calls": 0,
+  "live_client_connector_calls": 0,
+  "messages_sent": 0,
+  "payments_recorded": 0,
+  "remaining": [
+    "Operational processing pause and explicit bounded resolution/retry controls.",
+    "Real-model quality and access acceptance.",
+    "Live source/destination adapters, deployment and actual client acceptance."
+  ],
+  "boundary": "This establishes a working local review screen over synthetic acceptance data. It does not establish real-model behavior, live client integration, public deployment or a sale."
+}

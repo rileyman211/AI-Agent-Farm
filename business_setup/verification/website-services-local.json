@@ -1,0 +1,110 @@
+{
+  "verified_at_utc": "2026-10-24T17:34:15.667883+00:00",
+  "workflow": "website_capture",
+  "milestone": "service_detail_and_launch_readiness",
+  "status": "LOCAL_SERVICE_JOURNEY_VERIFIED_PUBLIC_ACCEPTANCE_BLOCKED",
+  "business_change": [
+    "Built separate website and AI workflow service pages with scope boundaries, acceptance, inputs, handover and separately agreed maintenance. No final AI price or permanent niche is asserted.",
+    "Connected homepage navigation and service-page CTAs to allowlisted form selection; selected interest persists in the original durable record.",
+    "Verified the service page -> form -> saved enquiry -> private owner disposition route with fictional records. A disposition is not evidence of a buyer conversation, proposal, payment or sale.",
+    "Prepared the concrete public-asset/API/storage/private-review/CRM/privacy/release route map in the existing website README. No production environment has been selected or implemented."
+  ],
+  "verification": {
+    "python": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website.py -v",
+        "passed": 14,
+        "observed_seconds": 8.302,
+        "scope": "Actual loopback HTTP/SQLite, capture recovery, service query restrictions and all internal navigation/fragment/asset destinations."
+      }
+    ],
+    "syntax": [
+      "node --check business_setup/website/app.js"
+    ],
+    "browser": [
+      {
+        "scope": "LOCAL_SERVICE_PAGE_ACCEPTANCE_FICTIONAL_INPUTS",
+        "checks": {
+          "homepage_opens_website_scope_page": true,
+          "keyboard_cta_prefills_service_without_creating_lead": true,
+          "website_cta_to_actual_record_and_owner_disposition": true,
+          "ai_scope_page_to_actual_unprocessed_review_record": true,
+          "combined_service_choice_is_saved_in_original_request": true,
+          "deep_link_reload_does_not_submit": true,
+          "both_mobile_service_layouts_and_contact_handoff": true,
+          "no_javascript_errors_external_requests_or_model_runs": true
+        },
+        "javascript_errors": [],
+        "external_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "commercial_evidence": "NONE: a fixture review disposition is not discovery attendance, proposal, payment or sale.",
+        "owned_servers_stopped": true
+      },
+      {
+        "scope": "LOCAL_BROWSER_ACCEPTANCE_FICTIONAL_INPUTS",
+        "checks": {
+          "ai_website_positioning_and_initial_consent_desktop": true,
+          "incomplete_form_does_not_submit": true,
+          "actual_browser_capture_durable_unchecked_permission_and_no_storage": true,
+          "private_review_handoff_reference_search_safe_text_and_disposition": true,
+          "lost_receipt_exact_replay_recovers_without_duplicate_or_auto_retry": true,
+          "unreadable_receipt_is_held_and_reconciled": true,
+          "destination_outage_bounded_retry_and_manual_reference": true,
+          "mobile_layout_and_predefined_demo_no_record_side_effect": true,
+          "static_only_host_never_claims_capture": true,
+          "no_javascript_errors": true
+        },
+        "javascript_errors": [],
+        "real_model_calls": 0,
+        "messages_sent": 0,
+        "public_deployment": false,
+        "owned_servers_stopped": true
+      }
+    ],
+    "browser_checks_passed": 18,
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-service-pages/website-desktop.png",
+      "review_artifacts/price-marketing-service-pages/ai-desktop.png",
+      "review_artifacts/price-marketing-service-pages/ai-workflows-mobile.png",
+      "review_artifacts/price-marketing-service-pages/mobile-form.png"
+    ],
+    "screenshot_storage": "Workspace-local only; not uploaded to GitHub.",
+    "visual_correction": "Replaced an unsupported cross-link arrow glyph after screenshot inspection; service browser checks passed again."
+  },
+  "source_sha256": {
+    "engine/price_marketing_website.py": "d34544f5a18e11cad9f3d859025e267a503f079999092150cf0d1e12d93adcfe",
+    "business_setup/website/index.html": "3423892031abb9586d174e013ec6b09850a3ae77b1971e2bf6be5133725dbc24",
+    "business_setup/website/websites.html": "dcacfc5a4d1b555bfb2b2b4ad28ae600f52a2ca3da49cf48bd982921c48ae4cb",
+    "business_setup/website/ai-workflows.html": "0ca86ea9f9b15ea67464bcf5a151b89e6d984855759f73bd49b9d39b652ea2a0",
+    "business_setup/website/app.js": "c6b4a8973fb609046c763401fc516487dd0896fa9a7bac33f67f36e712366e8f",
+    "business_setup/website/styles.css": "2f6676f66417a76e49241bfad92d4008529e468eaa4ccf16aede893a391be5ef",
+    "business_setup/website/README.md": "27f94888a17cd043b59b8b7a78fed01c2f3d4dd9edfa8e5f23c01519bb149f47",
+    "tests/test_price_marketing_website.py": "e10eafef5a741b1dcb286dc3b92a0e452d68168c1c7cc6457037dc689b44ab43",
+    "tests/price_marketing_service_pages_browser.py": "e2ffb10eeb7ace6dc1ab8868905ceedcfc7a9cb11c4dccf146781352ba0770df"
+  },
+  "source_parent_commit": "b196f83ff08c6b262abba7886431cae24930416d",
+  "boundaries": {
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "public_deployment": false,
+    "external_crm_connected": false,
+    "payment_or_sale_verified": false,
+    "client_acceptance_verified": false,
+    "customer_outcomes_verified": false,
+    "native_windows_acceptance_verified": false
+  },
+  "remaining_local_work_in_this_milestone": [],
+  "live_blockers": [
+    "Riley must identify the intended public site/domain and ownership/access must be verified; public deployment requires applicable specific authorization.",
+    "Implement and verify selected-environment HTTPS intake, durable hosted storage/backups, production owner authentication, public abuse controls and reviewed retention/deletion. The loopback preview cannot substitute.",
+    "Select and verify the real destination/CRM account, permitted fields/actions and named owner; test actual public enquiry receipts, duplicate/outage recovery and review handoff.",
+    "Confirm owner-approved content, contact/privacy details and current marketing offer/checkout/fulfilment readiness before publication."
+  ],
+  "next_independent_workflow": {
+    "id": "sales",
+    "status": "READY_INDEPENDENT",
+    "goal": "Connect explicit owner-reviewed enquiries to persistent sales opportunities and next actions without inferring a customer conversation, agreement or sale.",
+    "next_action": "Inspect the existing sales/discovery/CRM templates. Implement a versioned durable opportunity handoff from READY_FOR_DISCOVERY with an explicit owner action, unique source-enquiry link, named owner and dated next action. Keep discovery/proposal/payment/client evidence separate; send nothing and charge nothing."
+  }
+}

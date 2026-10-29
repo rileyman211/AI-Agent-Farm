@@ -1,0 +1,532 @@
+{
+  "format": "PRICE_MARKETING_PREVIEW_SCHEMA",
+  "version": 1,
+  "schema_sha256": "8b4d272edde9856bf6fe07208a24796137b326eb6d4bf57db9289d993095bcd5",
+  "objects": [
+    {
+      "type": "index",
+      "name": "price_enquiries_queue",
+      "table": "price_enquiries",
+      "sql": "CREATE INDEX price_enquiries_queue ON price_enquiries(status,id)"
+    },
+    {
+      "type": "index",
+      "name": "price_opportunities_due",
+      "table": "price_opportunities",
+      "sql": "CREATE INDEX price_opportunities_due ON price_opportunities(stage,next_action_due_date,id)"
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_acquisition_reviews_1",
+      "table": "price_acquisition_reviews",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_delivery_projects_1",
+      "table": "price_delivery_projects",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_delivery_revisions_1",
+      "table": "price_delivery_revisions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_discovery_revisions_1",
+      "table": "price_discovery_revisions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_enquiries_1",
+      "table": "price_enquiries",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_enquiry_control_events_1",
+      "table": "price_enquiry_control_events",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_enquiry_model_attempts_1",
+      "table": "price_enquiry_model_attempts",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_enquiry_model_runs_1",
+      "table": "price_enquiry_model_runs",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_offer_estimates_1",
+      "table": "price_offer_estimates",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_opportunities_1",
+      "table": "price_opportunities",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_proposal_drafts_1",
+      "table": "price_proposal_drafts",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_readiness_checks_1",
+      "table": "price_readiness_checks",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_sales_message_reviews_1",
+      "table": "price_sales_message_reviews",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_sales_messages_1",
+      "table": "price_sales_messages",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_sales_readiness_1",
+      "table": "price_sales_readiness",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_service_qualifications_1",
+      "table": "price_service_qualifications",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_support_cases_1",
+      "table": "price_support_cases",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_support_reviews_1",
+      "table": "price_support_reviews",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_price_support_revisions_1",
+      "table": "price_support_revisions",
+      "sql": null
+    },
+    {
+      "type": "table",
+      "name": "price_acquisition_reviews",
+      "table": "price_acquisition_reviews",
+      "sql": "CREATE TABLE price_acquisition_reviews( id INTEGER PRIMARY KEY AUTOINCREMENT, research_id TEXT NOT NULL, revision INTEGER NOT NULL, binding_sha256 TEXT NOT NULL, source_json TEXT NOT NULL, proofs_json TEXT NOT NULL, assessment_json TEXT NOT NULL, owner TEXT NOT NULL, next_action TEXT NOT NULL, next_action_due_date TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(research_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_delivery_projects",
+      "table": "price_delivery_projects",
+      "sql": "CREATE TABLE price_delivery_projects( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL UNIQUE REFERENCES price_opportunities(id), created_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_delivery_revisions",
+      "table": "price_delivery_revisions",
+      "sql": "CREATE TABLE price_delivery_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES price_delivery_projects(id), revision INTEGER NOT NULL, readiness_id INTEGER NOT NULL REFERENCES price_sales_readiness(id), readiness_sha256 TEXT NOT NULL, proposal_id INTEGER NOT NULL REFERENCES price_proposal_drafts(id), proposal_sha256 TEXT NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, scope_json TEXT NOT NULL, plan_json TEXT NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(project_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_discovery_revisions",
+      "table": "price_discovery_revisions",
+      "sql": "CREATE TABLE price_discovery_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, source_data_kind TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiries",
+      "table": "price_enquiries",
+      "sql": "CREATE TABLE price_enquiries( id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, event_id TEXT NOT NULL, payload_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL, route TEXT NOT NULL, issues_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'AWAITING_REVIEW' CHECK(status IN ('AWAITING_REVIEW','NEEDS_INFORMATION','READY_FOR_DISCOVERY','CLOSED')), owner TEXT NOT NULL, review_note TEXT NOT NULL DEFAULT '', version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, model_status TEXT NOT NULL DEFAULT 'NOT_RUN', model_run_id INTEGER, model_proposal_json TEXT NOT NULL DEFAULT 'null', UNIQUE(source,event_id) )"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiry_control_events",
+      "table": "price_enquiry_control_events",
+      "sql": "CREATE TABLE price_enquiry_control_events( id INTEGER PRIMARY KEY, version INTEGER NOT NULL UNIQUE, paused INTEGER NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiry_events",
+      "table": "price_enquiry_events",
+      "sql": "CREATE TABLE price_enquiry_events( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL REFERENCES price_enquiries(id), event TEXT NOT NULL, actor TEXT NOT NULL, detail_json TEXT NOT NULL, created_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiry_model_attempts",
+      "table": "price_enquiry_model_attempts",
+      "sql": "CREATE TABLE price_enquiry_model_attempts( id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES price_enquiry_model_runs(id), attempt INTEGER NOT NULL, claim_sha256 TEXT NOT NULL, status TEXT NOT NULL, evidence_mode TEXT NOT NULL, proposal_json TEXT NOT NULL, error_code TEXT NOT NULL, usage_json TEXT NOT NULL, authorization_json TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, completed_at TEXT, UNIQUE(run_id,attempt) )"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiry_model_runs",
+      "table": "price_enquiry_model_runs",
+      "sql": "CREATE TABLE price_enquiry_model_runs( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL UNIQUE REFERENCES price_enquiries(id), record_version INTEGER NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, evidence_mode TEXT NOT NULL, request_sha256 TEXT NOT NULL, claim_sha256 TEXT NOT NULL, status TEXT NOT NULL, proposal_json TEXT NOT NULL DEFAULT 'null', error_code TEXT NOT NULL DEFAULT '', usage_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, expires_at TEXT NOT NULL, completed_at TEXT , attempt_count INTEGER NOT NULL DEFAULT 1, resolution_json TEXT NOT NULL DEFAULT 'null')"
+    },
+    {
+      "type": "table",
+      "name": "price_enquiry_processing_control",
+      "table": "price_enquiry_processing_control",
+      "sql": "CREATE TABLE price_enquiry_processing_control( id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL CHECK(paused IN (0,1)), version INTEGER NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, updated_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_offer_estimates",
+      "table": "price_offer_estimates",
+      "sql": "CREATE TABLE price_offer_estimates( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, discovery_revision INTEGER NOT NULL, discovery_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, catalog_sha256 TEXT NOT NULL, catalog_json TEXT NOT NULL, owner TEXT NOT NULL, source_data_kind TEXT NOT NULL, request_sha256 TEXT NOT NULL, assumptions_json TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_opportunities",
+      "table": "price_opportunities",
+      "sql": "CREATE TABLE price_opportunities( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL UNIQUE REFERENCES price_enquiries(id), source_enquiry_version INTEGER NOT NULL, creation_sha256 TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'DISCOVERY_TO_ARRANGE' CHECK(stage IN ('DISCOVERY_TO_ARRANGE','ON_HOLD','CLOSED_NO_FIT')), owner TEXT NOT NULL, next_action TEXT NOT NULL, next_action_due_date TEXT NOT NULL, note TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_opportunity_events",
+      "table": "price_opportunity_events",
+      "sql": "CREATE TABLE price_opportunity_events( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), event TEXT NOT NULL, actor TEXT NOT NULL, detail_json TEXT NOT NULL, created_at TEXT NOT NULL )"
+    },
+    {
+      "type": "table",
+      "name": "price_proposal_drafts",
+      "table": "price_proposal_drafts",
+      "sql": "CREATE TABLE price_proposal_drafts( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), discovery_revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, body_text TEXT NOT NULL, body_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,discovery_revision,opportunity_version,source_enquiry_version) )"
+    },
+    {
+      "type": "table",
+      "name": "price_readiness_checks",
+      "table": "price_readiness_checks",
+      "sql": "CREATE TABLE price_readiness_checks( id INTEGER PRIMARY KEY AUTOINCREMENT, check_key TEXT NOT NULL UNIQUE, request_sha256 TEXT NOT NULL, readiness_id INTEGER NOT NULL REFERENCES price_sales_readiness(id), owner TEXT NOT NULL, context_sha256 TEXT NOT NULL, status TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, completed_at TEXT NOT NULL DEFAULT '' )"
+    },
+    {
+      "type": "table",
+      "name": "price_sales_message_reviews",
+      "table": "price_sales_message_reviews",
+      "sql": "CREATE TABLE price_sales_message_reviews( id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL REFERENCES price_sales_messages(id), revision INTEGER NOT NULL, disposition TEXT NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(message_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_sales_messages",
+      "table": "price_sales_messages",
+      "sql": "CREATE TABLE price_sales_messages( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, basis_json TEXT NOT NULL, qualification_json TEXT NOT NULL, recipient TEXT NOT NULL, source_data_kind TEXT NOT NULL, options_json TEXT NOT NULL, subject TEXT NOT NULL, body_text TEXT NOT NULL, body_sha256 TEXT NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_sales_readiness",
+      "table": "price_sales_readiness",
+      "sql": "CREATE TABLE price_sales_readiness( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, proposal_id INTEGER NOT NULL REFERENCES price_proposal_drafts(id), proposal_sha256 TEXT NOT NULL, commercial_sha256 TEXT NOT NULL, intake_sha256 TEXT NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_service_qualifications",
+      "table": "price_service_qualifications",
+      "sql": "CREATE TABLE price_service_qualifications( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, discovery_revision INTEGER NOT NULL, discovery_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, proof_sha256 TEXT NOT NULL, proof_snapshots_json TEXT NOT NULL, assessment_json TEXT NOT NULL, result_json TEXT NOT NULL, brief_text TEXT NOT NULL, owner TEXT NOT NULL, source_data_kind TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+    },
+    {
+      "type": "table",
+      "name": "price_support_cases",
+      "table": "price_support_cases",
+      "sql": "CREATE TABLE price_support_cases( id INTEGER PRIMARY KEY AUTOINCREMENT,case_key TEXT NOT NULL UNIQUE, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id),created_at TEXT NOT NULL)"
+    },
+    {
+      "type": "table",
+      "name": "price_support_reviews",
+      "table": "price_support_reviews",
+      "sql": "CREATE TABLE price_support_reviews( id INTEGER PRIMARY KEY AUTOINCREMENT,opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL,project_revision_id INTEGER NOT NULL REFERENCES price_delivery_revisions(id), project_sha256 TEXT NOT NULL,support_sha256 TEXT NOT NULL,case_snapshot_json TEXT NOT NULL, owner TEXT NOT NULL,request_sha256 TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision))"
+    },
+    {
+      "type": "table",
+      "name": "price_support_revisions",
+      "table": "price_support_revisions",
+      "sql": "CREATE TABLE price_support_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL REFERENCES price_support_cases(id), revision INTEGER NOT NULL,project_revision_id INTEGER NOT NULL REFERENCES price_delivery_revisions(id), project_sha256 TEXT NOT NULL,owner TEXT NOT NULL,request_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(case_id,revision))"
+    },
+    {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "table": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+    }
+  ],
+  "scope": "Current isolated preview schema only; no arbitrary databases, triggers, views or extra tables.",
+  "schema_revision": 2,
+  "compatible_legacy": [
+    {
+      "objects": [
+        {
+          "type": "index",
+          "name": "price_enquiries_queue",
+          "table": "price_enquiries",
+          "sql": "CREATE INDEX price_enquiries_queue ON price_enquiries(status,id)"
+        },
+        {
+          "type": "index",
+          "name": "price_opportunities_due",
+          "table": "price_opportunities",
+          "sql": "CREATE INDEX price_opportunities_due ON price_opportunities(stage,next_action_due_date,id)"
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_delivery_projects_1",
+          "table": "price_delivery_projects",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_delivery_revisions_1",
+          "table": "price_delivery_revisions",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_discovery_revisions_1",
+          "table": "price_discovery_revisions",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_enquiries_1",
+          "table": "price_enquiries",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_enquiry_control_events_1",
+          "table": "price_enquiry_control_events",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_enquiry_model_attempts_1",
+          "table": "price_enquiry_model_attempts",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_enquiry_model_runs_1",
+          "table": "price_enquiry_model_runs",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_offer_estimates_1",
+          "table": "price_offer_estimates",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_opportunities_1",
+          "table": "price_opportunities",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_proposal_drafts_1",
+          "table": "price_proposal_drafts",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_readiness_checks_1",
+          "table": "price_readiness_checks",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_sales_message_reviews_1",
+          "table": "price_sales_message_reviews",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_sales_messages_1",
+          "table": "price_sales_messages",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_sales_readiness_1",
+          "table": "price_sales_readiness",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_service_qualifications_1",
+          "table": "price_service_qualifications",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_support_cases_1",
+          "table": "price_support_cases",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_support_reviews_1",
+          "table": "price_support_reviews",
+          "sql": null
+        },
+        {
+          "type": "index",
+          "name": "sqlite_autoindex_price_support_revisions_1",
+          "table": "price_support_revisions",
+          "sql": null
+        },
+        {
+          "type": "table",
+          "name": "price_delivery_projects",
+          "table": "price_delivery_projects",
+          "sql": "CREATE TABLE price_delivery_projects( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL UNIQUE REFERENCES price_opportunities(id), created_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_delivery_revisions",
+          "table": "price_delivery_revisions",
+          "sql": "CREATE TABLE price_delivery_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES price_delivery_projects(id), revision INTEGER NOT NULL, readiness_id INTEGER NOT NULL REFERENCES price_sales_readiness(id), readiness_sha256 TEXT NOT NULL, proposal_id INTEGER NOT NULL REFERENCES price_proposal_drafts(id), proposal_sha256 TEXT NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, scope_json TEXT NOT NULL, plan_json TEXT NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(project_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_discovery_revisions",
+          "table": "price_discovery_revisions",
+          "sql": "CREATE TABLE price_discovery_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, source_data_kind TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiries",
+          "table": "price_enquiries",
+          "sql": "CREATE TABLE price_enquiries( id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, event_id TEXT NOT NULL, payload_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL, route TEXT NOT NULL, issues_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'AWAITING_REVIEW' CHECK(status IN ('AWAITING_REVIEW','NEEDS_INFORMATION','READY_FOR_DISCOVERY','CLOSED')), owner TEXT NOT NULL, review_note TEXT NOT NULL DEFAULT '', version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, model_status TEXT NOT NULL DEFAULT 'NOT_RUN', model_run_id INTEGER, model_proposal_json TEXT NOT NULL DEFAULT 'null', UNIQUE(source,event_id) )"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiry_control_events",
+          "table": "price_enquiry_control_events",
+          "sql": "CREATE TABLE price_enquiry_control_events( id INTEGER PRIMARY KEY, version INTEGER NOT NULL UNIQUE, paused INTEGER NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiry_events",
+          "table": "price_enquiry_events",
+          "sql": "CREATE TABLE price_enquiry_events( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL REFERENCES price_enquiries(id), event TEXT NOT NULL, actor TEXT NOT NULL, detail_json TEXT NOT NULL, created_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiry_model_attempts",
+          "table": "price_enquiry_model_attempts",
+          "sql": "CREATE TABLE price_enquiry_model_attempts( id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES price_enquiry_model_runs(id), attempt INTEGER NOT NULL, claim_sha256 TEXT NOT NULL, status TEXT NOT NULL, evidence_mode TEXT NOT NULL, proposal_json TEXT NOT NULL, error_code TEXT NOT NULL, usage_json TEXT NOT NULL, authorization_json TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, completed_at TEXT, UNIQUE(run_id,attempt) )"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiry_model_runs",
+          "table": "price_enquiry_model_runs",
+          "sql": "CREATE TABLE price_enquiry_model_runs( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL UNIQUE REFERENCES price_enquiries(id), record_version INTEGER NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, evidence_mode TEXT NOT NULL, request_sha256 TEXT NOT NULL, claim_sha256 TEXT NOT NULL, status TEXT NOT NULL, proposal_json TEXT NOT NULL DEFAULT 'null', error_code TEXT NOT NULL DEFAULT '', usage_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, expires_at TEXT NOT NULL, completed_at TEXT , attempt_count INTEGER NOT NULL DEFAULT 1, resolution_json TEXT NOT NULL DEFAULT 'null')"
+        },
+        {
+          "type": "table",
+          "name": "price_enquiry_processing_control",
+          "table": "price_enquiry_processing_control",
+          "sql": "CREATE TABLE price_enquiry_processing_control( id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL CHECK(paused IN (0,1)), version INTEGER NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, updated_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_offer_estimates",
+          "table": "price_offer_estimates",
+          "sql": "CREATE TABLE price_offer_estimates( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, discovery_revision INTEGER NOT NULL, discovery_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, catalog_sha256 TEXT NOT NULL, catalog_json TEXT NOT NULL, owner TEXT NOT NULL, source_data_kind TEXT NOT NULL, request_sha256 TEXT NOT NULL, assumptions_json TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_opportunities",
+          "table": "price_opportunities",
+          "sql": "CREATE TABLE price_opportunities( id INTEGER PRIMARY KEY AUTOINCREMENT, enquiry_id INTEGER NOT NULL UNIQUE REFERENCES price_enquiries(id), source_enquiry_version INTEGER NOT NULL, creation_sha256 TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'DISCOVERY_TO_ARRANGE' CHECK(stage IN ('DISCOVERY_TO_ARRANGE','ON_HOLD','CLOSED_NO_FIT')), owner TEXT NOT NULL, next_action TEXT NOT NULL, next_action_due_date TEXT NOT NULL, note TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_opportunity_events",
+          "table": "price_opportunity_events",
+          "sql": "CREATE TABLE price_opportunity_events( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), event TEXT NOT NULL, actor TEXT NOT NULL, detail_json TEXT NOT NULL, created_at TEXT NOT NULL )"
+        },
+        {
+          "type": "table",
+          "name": "price_proposal_drafts",
+          "table": "price_proposal_drafts",
+          "sql": "CREATE TABLE price_proposal_drafts( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), discovery_revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, body_text TEXT NOT NULL, body_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,discovery_revision,opportunity_version,source_enquiry_version) )"
+        },
+        {
+          "type": "table",
+          "name": "price_readiness_checks",
+          "table": "price_readiness_checks",
+          "sql": "CREATE TABLE price_readiness_checks( id INTEGER PRIMARY KEY AUTOINCREMENT, check_key TEXT NOT NULL UNIQUE, request_sha256 TEXT NOT NULL, readiness_id INTEGER NOT NULL REFERENCES price_sales_readiness(id), owner TEXT NOT NULL, context_sha256 TEXT NOT NULL, status TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, completed_at TEXT NOT NULL DEFAULT '' )"
+        },
+        {
+          "type": "table",
+          "name": "price_sales_message_reviews",
+          "table": "price_sales_message_reviews",
+          "sql": "CREATE TABLE price_sales_message_reviews( id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL REFERENCES price_sales_messages(id), revision INTEGER NOT NULL, disposition TEXT NOT NULL, owner TEXT NOT NULL, note TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(message_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_sales_messages",
+          "table": "price_sales_messages",
+          "sql": "CREATE TABLE price_sales_messages( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, basis_json TEXT NOT NULL, qualification_json TEXT NOT NULL, recipient TEXT NOT NULL, source_data_kind TEXT NOT NULL, options_json TEXT NOT NULL, subject TEXT NOT NULL, body_text TEXT NOT NULL, body_sha256 TEXT NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_sales_readiness",
+          "table": "price_sales_readiness",
+          "sql": "CREATE TABLE price_sales_readiness( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, proposal_id INTEGER NOT NULL REFERENCES price_proposal_drafts(id), proposal_sha256 TEXT NOT NULL, commercial_sha256 TEXT NOT NULL, intake_sha256 TEXT NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, owner TEXT NOT NULL, request_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_service_qualifications",
+          "table": "price_service_qualifications",
+          "sql": "CREATE TABLE price_service_qualifications( id INTEGER PRIMARY KEY AUTOINCREMENT, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL, opportunity_version INTEGER NOT NULL, source_enquiry_version INTEGER NOT NULL, discovery_revision INTEGER NOT NULL, discovery_sha256 TEXT NOT NULL, discovery_json TEXT NOT NULL, proof_sha256 TEXT NOT NULL, proof_snapshots_json TEXT NOT NULL, assessment_json TEXT NOT NULL, result_json TEXT NOT NULL, brief_text TEXT NOT NULL, owner TEXT NOT NULL, source_data_kind TEXT NOT NULL, request_sha256 TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision) )"
+        },
+        {
+          "type": "table",
+          "name": "price_support_cases",
+          "table": "price_support_cases",
+          "sql": "CREATE TABLE price_support_cases( id INTEGER PRIMARY KEY AUTOINCREMENT,case_key TEXT NOT NULL UNIQUE, opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id),created_at TEXT NOT NULL)"
+        },
+        {
+          "type": "table",
+          "name": "price_support_reviews",
+          "table": "price_support_reviews",
+          "sql": "CREATE TABLE price_support_reviews( id INTEGER PRIMARY KEY AUTOINCREMENT,opportunity_id INTEGER NOT NULL REFERENCES price_opportunities(id), revision INTEGER NOT NULL,project_revision_id INTEGER NOT NULL REFERENCES price_delivery_revisions(id), project_sha256 TEXT NOT NULL,support_sha256 TEXT NOT NULL,case_snapshot_json TEXT NOT NULL, owner TEXT NOT NULL,request_sha256 TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT NOT NULL, UNIQUE(opportunity_id,revision))"
+        },
+        {
+          "type": "table",
+          "name": "price_support_revisions",
+          "table": "price_support_revisions",
+          "sql": "CREATE TABLE price_support_revisions( id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL REFERENCES price_support_cases(id), revision INTEGER NOT NULL,project_revision_id INTEGER NOT NULL REFERENCES price_delivery_revisions(id), project_sha256 TEXT NOT NULL,owner TEXT NOT NULL,request_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(case_id,revision))"
+        },
+        {
+          "type": "table",
+          "name": "sqlite_sequence",
+          "table": "sqlite_sequence",
+          "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+        }
+      ],
+      "schema_sha256": "8a23849053d129d2661cf19bf9de0b8621f25c76a559923e40a157fbe5ee1f9c"
+    }
+  ]
+}

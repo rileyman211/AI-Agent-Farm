@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "mode": "ONE_TIME",
+  "scheduled": false,
+  "stages": [
+    {
+      "stage_id": "positioning",
+      "outputs": [
+        {
+          "path": "business_setup/commercial/positioning-and-offer.md",
+          "label": "Chosen niche, positioning and scoped pilot"
+        }
+      ],
+      "remaining": [
+        "Interview real restaurant/catering owners; the starting niche and AI need remain hypotheses."
+      ]
+    },
+    {
+      "stage_id": "validation",
+      "outputs": [
+        {
+          "path": "business_setup/commercial/discovery-script.md",
+          "label": "Customer discovery and validation script"
+        },
+        {
+          "path": "business_setup/marketing/lead-research-template.csv",
+          "label": "Source-backed prospect research template"
+        }
+      ],
+      "remaining": [
+        "Collect actual customer interviews and confirm demand; no interviews or customer interest are asserted."
+      ]
+    },
+    {
+      "stage_id": "offer_scope",
+      "outputs": [
+        {
+          "path": "business_setup/commercial/service-menu.md",
+          "label": "Configured service menu and scope"
+        },
+        {
+          "path": "business_setup/commercial/pricing-and-capacity.csv",
+          "label": "Cost and capacity model"
+        },
+        {
+          "path": "business_setup/commercial/scope/terms-review.md",
+          "label": "Commercial terms ready for review"
+        }
+      ],
+      "remaining": [
+        "Confirm available delivery time and final customer-specific AI price, agreement and support terms."
+      ]
+    },
+    {
+      "stage_id": "website",
+      "outputs": [
+        {
+          "path": "business_setup/website/index.html",
+          "label": "Built responsive business website"
+        },
+        {
+          "path": "business_setup/website/styles.css",
+          "label": "Responsive visual design"
+        },
+        {
+          "path": "business_setup/website/app.js",
+          "label": "Connected local enquiry capture and explicitly fictional browser demonstration"
+        },
+        {
+          "path": "business_setup/website/privacy.html",
+          "label": "Website data-handling notice"
+        },
+        {
+          "path": "business_setup/verification/website-browser-checks.json",
+          "label": "Recorded desktop/mobile browser checks"
+        },
+        {
+          "path": "business_setup/website/websites.html",
+          "label": "Website service scope and acceptance page"
+        },
+        {
+          "path": "business_setup/website/ai-workflows.html",
+          "label": "AI workflow service scope and human-review page"
+        },
+        {
+          "path": "business_setup/website/README.md",
+          "label": "Local capture contract and concrete publication handoff"
+        }
+      ],
+      "remaining": [
+        "Select the intended public website/domain and verified access. Adapt capture/storage/private review to that environment and verify the real destination receipts before authorized publication. The local server must remain loopback-only."
+      ]
+    },
+    {
+      "stage_id": "marketing",
+      "outputs": [
+        {
+          "path": "business_setup/marketing/content-calendar.csv",
+          "label": "Twelve complete post drafts over thirty days"
+        },
+        {
+          "path": "business_setup/marketing/launch-announcement.md",
+          "label": "Launch copy and AI pilot announcement"
+        },
+        {
+          "path": "business_setup/marketing/outreach-templates.md",
+          "label": "Natural introduction and observed-send follow-up drafts"
+        }
+      ],
+      "remaining": [
+        "Choose the connected publishing account and review exact content; no posts, messages or schedules have been published."
+      ]
+    },
+    {
+      "stage_id": "lead_generation",
+      "outputs": [
+        {
+          "path": "business_setup/marketing/first-sale-playbook.md",
+          "label": "First-sale daily actions and decision branches"
+        },
+        {
+          "path": "business_setup/marketing/lead-research-template.csv",
+          "label": "Prospect source and next-action fields"
+        },
+        {
+          "path": "business_setup/marketing/prospect-research.json",
+          "label": "Fresh business-owned source research, with fit and uncertainty"
+        },
+        {
+          "path": "business_setup/marketing/prospect-research.md",
+          "label": "One review-only research candidate; two stale pitches screened out"
+        }
+      ],
+      "remaining": [
+        "The refreshed batch has zero qualified leads and one review-only candidate. Verify rendered customer paths, active business status, live CRM history and suppressions before qualification or contact.",
+        "A valid physical postal address is still missing for applicable commercial cold-email use."
+      ]
+    },
+    {
+      "stage_id": "qualification",
+      "outputs": [
+        {
+          "path": "business_setup/commercial/discovery-script.md",
+          "label": "Discovery, fit criteria and objections"
+        }
+      ],
+      "remaining": [
+        "Run an actual discovery call and record the buyer, process, budget and permitted data access."
+      ]
+    },
+    {
+      "stage_id": "proposal_payment",
+      "outputs": [
+        {
+          "path": "business_setup/commercial/proposal-template.md",
+          "label": "Reviewable scoped proposal template"
+        },
+        {
+          "path": "business_setup/commercial/scope/terms-review.md",
+          "label": "Payment, acceptance and change boundaries"
+        },
+        {
+          "path": "business_setup/client_operations/connected-sales.md",
+          "label": "Implemented local opportunities, discovery, proposals and readiness operating guide"
+        }
+      ],
+      "remaining": [
+        "Obtain the actual customer agreement and provider-verified payment; templates establish neither."
+      ]
+    },
+    {
+      "stage_id": "onboarding",
+      "outputs": [
+        {
+          "path": "business_setup/client_operations/client-intake.json",
+          "label": "Structured intake schema and blank record"
+        },
+        {
+          "path": "business_setup/client_operations/kickoff-template.md",
+          "label": "Kickoff, ownership and access checklist"
+        },
+        {
+          "path": "business_setup/client_operations/crm-template.csv",
+          "label": "Empty lifecycle CRM ready for real records"
+        },
+        {
+          "path": "business_setup/client_operations/connected-onboarding.md",
+          "label": "Implemented scope-linked draft project/QA/training handoff guide"
+        }
+      ],
+      "remaining": [
+        "Complete intake with a real paid client and verify only the account permissions needed."
+      ]
+    },
+    {
+      "stage_id": "build",
+      "outputs": [
+        {
+          "path": "business_setup/client_operations/demo.py",
+          "label": "Runnable offline one-shot intake and human-review workflow"
+        },
+        {
+          "path": "business_setup/client_operations/sample-input.json",
+          "label": "Clearly labeled synthetic acceptance inputs"
+        },
+        {
+          "path": "business_setup/client_operations/demo-output.json",
+          "label": "Actual recorded demo run output"
+        },
+        {
+          "path": "business_setup/client_operations/expected-output.json",
+          "label": "Expected deterministic demo output"
+        },
+        {
+          "path": "business_setup/client_operations/connected-enquiries.md",
+          "label": "Implemented durable enquiry/model-interface/owner-review guide; real model acceptance separate"
+        }
+      ],
+      "remaining": [
+        "Connect the agreed real client systems only after access and actions are approved; this demo uses synthetic records."
+      ]
+    },
+    {
+      "stage_id": "qa_launch",
+      "outputs": [
+        {
+          "path": "business_setup/client_operations/acceptance-checklist.md",
+          "label": "Technical and human acceptance checklist"
+        },
+        {
+          "path": "business_setup/verification/setup-validation.json",
+          "label": "Recorded setup checks"
+        },
+        {
+          "path": "business_setup/verification/public-link-checks.json",
+          "label": "Read-only public website and checkout availability checks"
+        }
+      ],
+      "remaining": [
+        "Run the customer-specific acceptance cases and confirm publication, fulfillment and client sign-off; HTTP page availability is not payment or delivery evidence."
+      ]
+    },
+    {
+      "stage_id": "measure",
+      "outputs": [
+        {
+          "path": "business_setup/marketing/measurement-scorecard.csv",
+          "label": "Metric definitions with empty real-result fields"
+        },
+        {
+          "path": "business_setup/client_operations/monthly-review-template.md",
+          "label": "Outcome, cost and incident review template"
+        }
+      ],
+      "remaining": [
+        "Establish a real baseline and compare actual outcomes; no sales or performance results are invented."
+      ]
+    },
+    {
+      "stage_id": "maintain_renew",
+      "outputs": [
+        {
+          "path": "business_setup/client_operations/support-runbook.md",
+          "label": "Severity, manual fallback and support process"
+        },
+        {
+          "path": "business_setup/client_operations/monthly-review-template.md",
+          "label": "Monthly client review"
+        }
+      ],
+      "remaining": [
+        "Agree coverage, response windows and renewal terms with a real client; no retainer or recurring billing is activated."
+      ]
+    },
+    {
+      "stage_id": "referral_offboarding",
+      "outputs": [
+        {
+          "path": "business_setup/client_operations/renewal-offboarding.md",
+          "label": "Renewal, permission-based referrals and clean exit"
+        }
+      ],
+      "remaining": [
+        "Request proof/referrals only after accepted useful work and actual client permission; perform exit steps when a real engagement ends."
+      ]
+    }
+  ],
+  "verified_checks": [
+    {
+      "name": "Local desktop/mobile website behavior",
+      "result": "RECORDED_PASSED",
+      "evidence_path": "business_setup/verification/website-browser-checks.json"
+    },
+    {
+      "name": "One-time setup validation",
+      "result": "RECORDED_PASSED",
+      "evidence_path": "business_setup/verification/setup-validation.json"
+    },
+    {
+      "name": "Public link availability",
+      "result": "HTTP_200_ONLY",
+      "evidence_path": "business_setup/verification/public-link-checks.json"
+    },
+    {
+      "name": "Historical scheduler observation; current manual/disabled state is recorded separately in ai_workflow_progress.json",
+      "result": "READ_ONLY_OBSERVATION",
+      "evidence_path": "business_setup/verification/automation-mode.json"
+    },
+    {
+      "name": "Updated stage evidence map and standalone website preview",
+      "result": "RECORDED_PASSED",
+      "evidence_path": "business_setup/verification/flow-browser-checks.json"
+    }
+  ]
+}

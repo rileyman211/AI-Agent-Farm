@@ -1,0 +1,58 @@
+{
+  "dataset": "SYNTHETIC_DEMO_ONLY",
+  "leads": [
+    {
+      "intake_id": "demo-001",
+      "business_name": "Example Harbor Services",
+      "contact_name": "Example Owner",
+      "email": "owner@harbor.example",
+      "problem": "Enquiry follow-ups are tracked in several places.",
+      "requested_service": "AI workflow pilot",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": false
+    },
+    {
+      "intake_id": "demo-002",
+      "business_name": "  EXAMPLE   HARBOR SERVICES  ",
+      "contact_name": "Example Owner",
+      "email": "OWNER@HARBOR.EXAMPLE",
+      "problem": "Repeated submission of the same demonstration enquiry.",
+      "requested_service": "AI workflow pilot",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": false
+    },
+    {
+      "intake_id": "demo-003",
+      "business_name": "",
+      "contact_name": "Example Incomplete",
+      "email": "not-an-email",
+      "problem": "Missing required business information.",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": false
+    },
+    {
+      "intake_id": "demo-004",
+      "business_name": "Example Sensitive Workflow",
+      "contact_name": "Example Reviewer",
+      "email": "reviewer@sensitive.example",
+      "problem": "The proposed workflow may involve sensitive information; no actual sensitive data is included.",
+      "requested_service": "Human assessment of data scope",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": true
+    },
+    {
+      "intake_id": "demo-005",
+      "business_name": "Example Permission Pending",
+      "contact_name": "Example Contact",
+      "email": "contact@permission.example",
+      "problem": "The contact route has not yet been approved.",
+      "source": "synthetic_demo",
+      "contact_permission": false,
+      "sensitive_data": false
+    }
+  ]
+}

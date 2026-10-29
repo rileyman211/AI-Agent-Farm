@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "verified_at_utc": "2026-10-27T17:20:57.158928+00:00",
+  "scope": "LOCAL_SOURCE_CONNECTED_TEST_SERVERS_FICTIONAL_INPUTS",
+  "workflow": "connected_preview_testing",
+  "implementation": {
+    "single_command": "python tools/price_marketing_preview.py",
+    "behaviour": "Website and private owner review share an explicit persistent database. Both bind before either serves. Owned listeners stop together; records survive restart. A private package namespace excludes unrelated installed engine initializers.",
+    "model_inference_on_start_or_intake": false,
+    "new_schedule_created": false,
+    "agent_loop_started": false
+  },
+  "python": {
+    "command": "python -m unittest discover -s tests -p test_price_marketing_preview.py -v",
+    "passed": 9,
+    "failures": 0,
+    "cases": [
+      "shared loopback HTTP intake/private review and duplicate protection",
+      "same-port restart retains owner decision and rotates private session",
+      "port collision preserves existing listener and cleans up own partial startup",
+      "invalid ports rejected before database creation",
+      "private data outside served assets and no path aliases/hardlinks",
+      "bounded smoke exits with 14 HTTP checks and no record/session token",
+      "missing business timezone fails before startup",
+      "SIGTERM releases owned listeners and retains data (POSIX only)",
+      "unrelated installed engine initializer excluded in actual subprocess"
+    ]
+  },
+  "isolated_browser": {
+    "command": "python tests/price_marketing_preview_browser.py",
+    "scope": "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT",
+    "checks": {
+      "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+      "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+      "owner_review_creates_owned_opportunity_with_next_action": true,
+      "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+      "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+      "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+      "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+      "customer_and_owner_screens_fit_mobile_viewport": true,
+      "no_javascript_errors_remote_requests_or_outgoing_actions": true,
+      "same_ports_server_restart_retains_full_funnel_and_rotates_private_session": true
+    },
+    "javascript_errors": [],
+    "unexpected_requests": [],
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "payments_or_deployments": 0,
+    "live_client_acceptance_verified": false,
+    "owned_test_servers_stopped": true
+  },
+  "running_preview_acceptance": {
+    "scope": "RUNNING_CLOUD_LOOPBACK_SERVERS_FICTIONAL_INPUT",
+    "checks": {
+      "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+      "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+      "owner_review_creates_owned_opportunity_with_next_action": true,
+      "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+      "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+      "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+      "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+      "customer_and_owner_screens_fit_mobile_viewport": true,
+      "no_javascript_errors_remote_requests_or_outgoing_actions": true
+    },
+    "javascript_errors": [],
+    "unexpected_requests": [],
+    "real_model_calls": 0,
+    "customer_messages_sent": 0,
+    "payments_or_deployments": 0,
+    "live_client_acceptance_verified": false,
+    "website_port": 8878,
+    "review_port": 8877,
+    "durable_test_records": 1,
+    "opportunity_id": 1,
+    "project_revision": 1,
+    "running_test_servers_left_up": true,
+    "native_windows_verified": false,
+    "external_crm_verified": false
+  },
+  "server_observation": {
+    "observed_at_utc": "2026-10-27T17:20:57.158928+00:00",
+    "status": "RUNNING_AT_OBSERVATION",
+    "environment": "MANAGED_CLOUD_WORKSPACE",
+    "pid": 3076,
+    "tool_session_id": 52139,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_link": "Private session link printed only in launch terminal; not in this report.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "records": "One fictional source-browser acceptance record; LOCAL_UNVERIFIED, not a customer or sale.",
+    "health": "Website capture status 200; review health 200; unauthenticated review queue 401.",
+    "availability_note": "Ordinary user-requested test servers remain up while this workspace/process remains available. No continuous agent execution or uptime guarantee. Cloud loopback is not accessible as Rileys localhost."
+  },
+  "review": {
+    "focused_agent": "preview_review",
+    "outcome": "Found and fixed unrelated engine import risk; reviewer reran all9 focused tests and reported no remaining concrete issue in scope.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-connected-source/running-session/website-receipt.png",
+      "review_artifacts/price-marketing-connected-source/running-session/draft-project.png"
+    ]
+  },
+  "live_gates": {
+    "native_windows_acceptance": false,
+    "pc_control": "User is away from Rileys and cannot run native testing now. Last Desktop Commander response exhausted monthly allowance; no retry/reconnect attempted.",
+    "real_model_behaviour": false,
+    "external_crm": false,
+    "public_deployment": false,
+    "verified_payment_or_sale": false,
+    "client_acceptance": false,
+    "measured_outcome": false
+  },
+  "next_action": "Keep the user-requested cloud test servers available while the workspace remains active. Native Windows acceptance is deferred because Riley is away; no action is requested from the PC now. When Riley returns, the existing connected ZIP launcher can be tested. Provider, live destination and publication/client commercial requirements remain separate blockers. If no further server/PC step is unblocked, preserve this workflow as BLOCKED and choose only queued offers_and_delivery_economics.",
+  "source_sha256": {
+    "tools/price_marketing_preview.py": "c2423b7b5e3ce2288f06199408a3dd1b8bd9b42f6912b36e8904d5b73143f65b",
+    "tests/test_price_marketing_preview.py": "052f600102254c9fdf3fd3a35a100611d43582dd7259e40e45979bde798d1212",
+    "tests/price_marketing_preview_browser.py": "428954d01cda6c1460af459589c5d0591369fb32e78558bef176205f4cc38e08",
+    "business_setup/START_HERE.md": "e02dacbac94dbb8b855486dc62de8580c6b2b07ce74bba5537b05cd57ca91468"
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "check": "configured_website",
+    "status": 200,
+    "final_url": "https://pricemarketing727.wixsite.com/my-site-1",
+    "bytes_read": 500000,
+    "html_received": true,
+    "checked_at_utc": "2026-10-22T17:51:08Z",
+    "scope": "read-only page availability; no payment, form submission or delivery verified"
+  },
+  {
+    "check": "restaurant_starter_29",
+    "status": 200,
+    "final_url": "https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c",
+    "bytes_read": 500000,
+    "html_received": true,
+    "checked_at_utc": "2026-10-22T17:51:08Z",
+    "scope": "read-only page availability; no payment, form submission or delivery verified"
+  },
+  {
+    "check": "quick_marketing_audit_35",
+    "status": 200,
+    "final_url": "https://buy.stripe.com/aFafZig4Q2chbxx6ud4F200",
+    "bytes_read": 500000,
+    "html_received": true,
+    "checked_at_utc": "2026-10-22T17:51:08Z",
+    "scope": "read-only page availability; no payment, form submission or delivery verified"
+  },
+  {
+    "check": "same_day_promo_pack_49",
+    "status": 200,
+    "final_url": "https://buy.stripe.com/eVq9AUf0McQVcBB9Gp4F201",
+    "bytes_read": 500000,
+    "html_received": true,
+    "checked_at_utc": "2026-10-22T17:51:09Z",
+    "scope": "read-only page availability; no payment, form submission or delivery verified"
+  }
+]

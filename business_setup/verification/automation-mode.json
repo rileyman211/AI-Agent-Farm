@@ -1,0 +1,27 @@
+{
+  "mode": "ONE_TIME",
+  "new_schedules_created": 0,
+  "observed_hourly_tasks": [
+    {
+      "id": "6ad862f40d048191bf3280897ddb1250",
+      "title": "ULTRON Engineering Operator",
+      "is_enabled": false
+    },
+    {
+      "id": "6ac1f698be688191843c9355cb606a50",
+      "title": "Price Marketing Sale Watch",
+      "is_enabled": false
+    },
+    {
+      "id": "6ac32e3f04808191bceeb8ec126e0161",
+      "title": "ULTRON Revenue Launch Operator",
+      "is_enabled": false
+    },
+    {
+      "id": "6ac539c25e9081919e0519983172a47f",
+      "title": "ULTRON Launch Approval Watch",
+      "is_enabled": false
+    }
+  ],
+  "scope": "Read-only automation state observed during this setup. Paused tasks were preserved; unrelated daily tasks were not changed."
+}

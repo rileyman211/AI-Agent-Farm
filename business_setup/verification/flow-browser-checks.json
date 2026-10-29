@@ -1,0 +1,10 @@
+{
+  "scope": "Local browser verification; no live deployment, payment or outgoing message",
+  "checks": {
+    "stage_artifact_evidence": "passed",
+    "flow_tabs_search_checklist_export": "passed",
+    "flow_mobile_layout": "passed",
+    "standalone_website_preview": "passed"
+  },
+  "page_errors": []
+}

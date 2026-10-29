@@ -1,0 +1,11 @@
+{
+  "source": "synthetic_local_acceptance",
+  "event_id": "example-enquiry-001",
+  "business_name": "Example Catering (fictional)",
+  "contact_name": "Alex Demo",
+  "email": "alex@example.com",
+  "message": "We manually copy catering enquiries into a list. Could we review one workflow that organizes the details and gives the owner a next action?",
+  "contact_permission": true,
+  "sensitive_data": false,
+  "data_kind": "SYNTHETIC"
+}

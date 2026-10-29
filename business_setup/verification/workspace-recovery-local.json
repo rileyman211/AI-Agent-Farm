@@ -1,0 +1,164 @@
+{
+  "workflow": "local_workspace_recovery",
+  "scope": "LOCAL_ISOLATED_WORKSPACE_BACKUP_AND_HELD_RESTORE",
+  "status": "LOCAL_RECOVERY_VERIFIED_HOSTED_CLIENT_WINDOWS_ACCEPTANCE_BLOCKED",
+  "verified_at_utc": "2026-10-28T12:54:56.804999+00:00",
+  "implementation": {
+    "backup": "Explicit SQLite backup from a read-only pinned transaction, including committed WAL data, with strict current preview schema/integrity/foreign-key checks and logical table readback. Source is not initialized, upgraded or replaced.",
+    "artifacts": "New private folder containing only workspace.sqlite3 and manifest.json. Fixed filename, checksum/size and per-table count/hash inventory; checksums detect change, not authenticity/encryption.",
+    "restore": "New database and restore receipt only. Original tables/history retained; append one processing-pause control event/version in the restored copy. No automatic startup, retry or external action.",
+    "guards": [
+      "ordinary private paths, no aliases/hardlinks/special files or unsafe sidecars",
+      "new outputs only, existing parent, no overwrite or restore inside backup",
+      "exact 42-object/22-table current schema, no arbitrary extra tables/views/triggers/indexes",
+      "64 MiB local workspace bound; bounded lock/copy failure",
+      "strict fixed-file manifest and UTC/typed inventory; no path traversal from metadata",
+      "descriptor ownership checked before metadata truncation; failed-copy cleanup preserves another owner replacement",
+      "private POSIX permissions; extracted-package data kept outside package; local backup/receipt patterns ignored by git"
+    ],
+    "schema_contract_sha256": "8a23849053d129d2661cf19bf9de0b8621f25c76a559923e40a157fbe5ee1f9c",
+    "package": "Current named core/CLI/schema dependencies and recovery guide included in newly built desktop packages. Previously delivered v3 ZIP unchanged."
+  },
+  "verification": {
+    "python_tests": 38,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_workspace_recovery.py' -v",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_workspace_cli.py' -v",
+        "passed": 4
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_connected_desktop.py' -v",
+        "passed": 7
+      }
+    ],
+    "browser_checks": 13,
+    "browser_suites": {
+      "restored_workspace": {
+        "scope": "LOCAL_RESTORED_WORKSPACE_FICTIONAL_INPUTS",
+        "checks": {
+          "running_source_snapshot_and_new_restore_leave_original_lifecycle_records_unchanged": true,
+          "restored_ui_retains_enquiry_discovery_drafts_project_and_support_history_with_processing_paused": true,
+          "reopening_restore_uses_a_new_private_session_and_rejects_old_or_missing_token": true,
+          "in_flight_claim_stays_in_history_and_new_work_is_held_without_provider_dispatch": true,
+          "duplicate_intake_stays_one_record_and_all_original_histories_remain_exact": true,
+          "mobile_reload_and_restart_preserve_pause_and_do_not_verify_client_or_commercial_gates": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_provider_calls": 0,
+        "customer_messages_sent": 0,
+        "payment_or_public_deployment": false,
+        "live_client_acceptance": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_package": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "focus": "Full linked fictional lifecycle and in-flight claim, exact independent logical row comparison, WAL, pause/control retention, no provider dispatch, restart/private-session rotation, duplicate intake, corrupt/foreign/modified schema, manifest tamper, unsafe paths, replacement-owner races, deadline/lock and write cleanup.",
+    "python_syntax": "py_compile core/CLI passed",
+    "diff_whitespace": "git diff --check passed",
+    "review": "Primary implemented core/CLI/package/browser and read diff/artifacts. One focused agent authored/reviewed tests within the same recovery workflow; concrete metadata replacement issue fixed and regression-tested.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-workspace-recovery/restored-messages.png",
+      "review_artifacts/price-marketing-workspace-recovery/running-session/restored-hold.png"
+    ]
+  },
+  "retained_fictional_workspace_acceptance": {
+    "scope": "RETAINED_EXPLICIT_FICTIONAL_WORKSPACE_LOCAL_RECOVERY",
+    "source": "data/price_marketing_desktop_test.sqlite3",
+    "backup": "data/price-marketing-backup-20261028T124708Z",
+    "restored": "data/price-marketing-restored-20261028T124708Z.sqlite3",
+    "original_enquiries": 1,
+    "backup_database_sha256": "6af6477b39454b5aa08e72e0e37ffc912491ff4d13a7416aaaf8b03a0e14eec5",
+    "schema_sha256": "8a23849053d129d2661cf19bf9de0b8621f25c76a559923e40a157fbe5ee1f9c",
+    "restored_processing_paused": true,
+    "hold_version": 2,
+    "table_count": 22,
+    "external_actions": 0,
+    "model_calls": 0,
+    "servers_started_by_recovery": 0,
+    "restored_browser_readback": {
+      "processing_paused": true,
+      "saved_message_draft": 1,
+      "saved_support_review": 1,
+      "saved_case_state": "ON_HOLD",
+      "javascript_errors": [],
+      "client_acceptance_verified": false
+    },
+    "original_processing_paused": false,
+    "bounded_restored_review_server_stopped": true
+  },
+  "running_preview": {
+    "status": "RUNNING_AT_OBSERVATION",
+    "observed_at_utc": "2026-10-28T12:54:56.804999+00:00",
+    "pid": 8774,
+    "tool_session_id": 34823,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "servers_left_running": true,
+    "availability": "Previous process absent at resume. Restarted authorized ordinary cloud loopback preview on retained fictional records. No guaranteed uptime or continuous agent execution; cloud links do not start servers on Rileys.",
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/manifest.json",
+        "status": 404
+      }
+    ]
+  },
+  "live_and_commercial_evidence": {
+    "real_provider_calls": 0,
+    "customer_messages_sent": 0,
+    "charges_or_public_deployments": 0,
+    "actual_hosted_backup_or_client_restoration": "UNVERIFIED",
+    "native_windows_acl_or_restore_acceptance": "UNVERIFIED_RECORDED_REMOTE_USAGE_CAP_NOT_RETRIED",
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm_and_client_access": "UNVERIFIED",
+    "payment_and_client_acceptance": "UNVERIFIED",
+    "measured_business_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750/$700 remain illustrative internal assumptions.",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis."
+  },
+  "blockers": [
+    "No selected/verified hosted storage/recovery destination, agreed retention/recovery targets, actual client instructions/access/permitted data/actions or signed-off recovery drill. Local private snapshot evidence does not meet those production/client gates.",
+    "Native Windows execution/ACL and operator acceptance remain unverified. Recorded remote-control usage cap was not retried or bypassed. All existing provider/publication/commercial/client gates remain open."
+  ],
+  "next_independent_workflow": "own_website_release_bundle"
+}

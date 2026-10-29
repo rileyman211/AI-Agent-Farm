@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "verified_at_utc": "2026-10-28T07:36:42.527758+00:00",
+  "workflow": "ai_service_qualification",
+  "scope": "LOCAL_QUALIFICATION_AND_INTERNAL_DISCUSSION_BRIEF",
+  "implementation": {
+    "engine": "engine/price_marketing_qualification.py",
+    "private_ui": "frontend/price-marketing-review/qualification.js",
+    "guide": "business_setup/client_operations/connected-qualification.md",
+    "behaviour": "An exact saved discovery scope now feeds durable owner-recorded website/AI fit/gaps and a deterministic internal unsent brief. Unknowns remain unknown; operator reports and simulated baselines never verify a buyer or live system.",
+    "binding": "Immutable assessment/result/brief revisions preserve original discovery/source/opportunity versions and hashes plus selected finite proof metadata. New inputs or changed proof mark earlier revisions stale; exact replay reconciles one saved revision.",
+    "proof": "Four finite named historical local reports must have expected identity and recorded passing-test shape; missing, failed, empty, unrelated, duplicate-key or aliased files are unavailable. Only metadata/hash is returned.",
+    "scope_limits": "Website-only does not require an AI provider. Starting website4pages/AI2systems, denied permissions, reported declined interest and restricted actions create owner-review holds. These are local reported-fit decisions, not approved deliverables.",
+    "effects": "No opportunity action, proposal hash, commercial price, payment or delivery permission is changed."
+  },
+  "python_tests": {
+    "passed": 72,
+    "suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_qualification.py -v",
+        "passed": 17
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_qualification_http.py -v",
+        "passed": 5
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_preview.py -v",
+        "passed": 9
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -v",
+        "passed": 7
+      }
+    ]
+  },
+  "browser_checks": {
+    "passed": 28,
+    "suites": {
+      "qualification": {
+        "path": "review_artifacts/price-marketing-qualification/browser-checks.json",
+        "scope": "LOCAL_QUALIFICATION_FICTIONAL_INPUTS",
+        "checks": {
+          "unknowns_save_as_discovery_gaps_without_invented_baseline_or_new_task": true,
+          "website_only_candidate_needs_no_ai_provider_and_keeps_literal_notes_unverified": true,
+          "ai_candidate_keeps_reported_permissions_and_coherent_fixture_baseline_distinct_from_live_ai": true,
+          "lost_acknowledgement_reconciles_one_revision_without_losing_fields_or_auto_retry": true,
+          "historical_scope_assessment_and_proof_do_not_replace_current_editing_fields": true,
+          "changed_discovery_holds_old_assessment_until_explicit_current_blank_review": true,
+          "changed_proof_hash_holds_earlier_brief_and_retains_original_selected_reference": true,
+          "invalid_unavailable_proof_is_not_selectable_but_partial_discovery_can_continue": true,
+          "persistent_qualification_and_internal_brief_fit_mobile_without_overflow": true,
+          "server_restart_restores_same_assessment_history_with_a_new_private_session": true,
+          "closed_source_holds_new_assessments_with_no_js_errors_model_sends_or_commercial_change": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "quotes_prices_or_payments_changed": 0,
+        "public_deployments": 0,
+        "live_buyer_validation": false,
+        "owned_test_server_stopped": true
+      },
+      "connected_source": {
+        "path": "review_artifacts/price-marketing-connected-source/browser-checks.json",
+        "scope": "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+          "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+          "owner_review_creates_owned_opportunity_with_next_action": true,
+          "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+          "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+          "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+          "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+          "customer_and_owner_screens_fit_mobile_viewport": true,
+          "no_javascript_errors_remote_requests_or_outgoing_actions": true,
+          "same_ports_server_restart_retains_full_funnel_and_rotates_private_session": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_deployments": 0,
+        "live_client_acceptance_verified": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_desktop": {
+        "path": "review_artifacts/price-marketing-connected-desktop/browser-checks.json",
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    }
+  },
+  "additional_checks": [
+    "Changed private JavaScript passed node --check.",
+    "Core report validators and actual source/module/HTTP/packager diffs inspected.",
+    "Desktop screenshot inspected; no broad public report/file serving.",
+    "Extracted-package test verifies4 readable local proof records and raw reports inaccessible on both web/private static routes.",
+    "Original uncommitted README/main frontend/runtime work and separate support draft preserved."
+  ],
+  "interruption_recovery": {
+    "previous_state": "Prior execution stopped mid-edit while environment was offline. No qualification tests had been confirmed then.",
+    "actual_inspection": "Found the core and review-server/HTML/review.js edits. QualificationJS/CSS and tests were completed from actual files after recovery.",
+    "ownership": "Previous lease expired; no earlier agents/processes were active. Repeated hourly prompts stayed within this one workflow. No continuously running agents or overlap is claimed.",
+    "current_verification": "The72Python and28browser counts are confirmed results from this recovered execution, not presumed prior tests."
+  },
+  "running_preview": {
+    "scope": "RUNNING_CLOUD_QUALIFICATION_ON_EXPLICIT_FICTIONAL_RECORD",
+    "existing_test_records_retained": 1,
+    "assessment_revision": 1,
+    "outcome": "NEEDS_DISCOVERY",
+    "buyer_verified": false,
+    "baseline_count": null,
+    "can_send": false,
+    "proposal_price_status": "NOT_QUOTED",
+    "real_model_calls": 0,
+    "customer_sends_or_charges": 0,
+    "javascript_errors": [],
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/business_setup/verification/enquiry-recovery-local.json",
+        "status": 404
+      }
+    ],
+    "servers_left_running": true,
+    "observed_at_utc": "2026-10-28T07:36:42.527758+00:00",
+    "pid": 3293,
+    "tool_session_id": 50656,
+    "status": "RUNNING_AT_OBSERVATION",
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "availability": "Restarted on retained fictional data after the previous process was absent. Cloud loopback only while this workspace/process is available; no uptime guarantee or continuous agent loop."
+  },
+  "live_gates": {
+    "real_model_behaviour": "UNVERIFIED_NO_PROVIDER_CALL",
+    "external_crm": "UNVERIFIED",
+    "native_windows": "BLOCKED_LAST_PC_USAGE_CAP_AND_NO_NEW_DESKTOP_ACCEPTANCE",
+    "buyer_demand_sale_payment_client_acceptance_measured_outcome": "UNVERIFIED",
+    "approved_final_ai_prices": "UNVERIFIED_INTERNAL_ESTIMATES_ONLY",
+    "outreach_customer_messages_or_public_deployment": 0,
+    "new_services_model_spend_or_schedules": 0
+  },
+  "remaining_requirements": [
+    "Actual buyer discovery and factual references, minimum account access, data/provider permissions and agreed scope still require validation. Operator-reported yes is not independent evidence.",
+    "Owner-approved commercial scope/price/capacity, agreement/payment/intake and real provider/destination/client acceptance remain separate gates.",
+    "Native Windows acceptance is unverified; Desktop Commander monthly restriction was not retried or bypassed. Previously delivered desktopv3 remains unchanged."
+  ],
+  "business_change": "Private sales preparation now includes a usable, persistent qualification decision and evidence-limited internal brief alongside discovery/costing/onboarding. No buyer demand or commercial stage was fabricated.",
+  "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified.",
+  "source_sha256": {
+    "engine/price_marketing_qualification.py": "ed11123ce2706eb3204b6dcb87aee2e3a6259a16768e1b8420e5971eb9737152",
+    "tests/test_price_marketing_qualification.py": "6f887d2203fa01720aff962d2b8407d587e40b7fafbd7a04d51a7776dd1b7360",
+    "engine/price_marketing_review.py": "ace8252bbea561e8cb3a945ac3e4184d0506d371db2719837313e98adff28d4f",
+    "frontend/price-marketing-review/qualification.js": "4483748609cbcd1d5afdb7a32bd1407c9aaa06dd3dde9259eeb0c07ee11599d4",
+    "frontend/price-marketing-review/index.html": "9d0fca24b749d55ffb05c2ec72abf2811820463edb217608cc5020bc2827c760",
+    "frontend/price-marketing-review/review.js": "886ae4326e90ba9ef8a4bbe81e31bd04003249c9f7d594a391ef4c05a0741d43",
+    "frontend/price-marketing-review/review.css": "3fafa612afe4ffb545cb73df83912b7a2e38103bca31366671e102c24ca446f7",
+    "tests/test_price_marketing_qualification_http.py": "6f6d2f857c806bc7a24da45e6d316c761b79872444d6f92bab469a53b2dd6c65",
+    "tests/price_marketing_qualification_browser.py": "dea83a1a60a812e03b8922b1bedf45e094b70a1d5460507dfd613803e3e334c2",
+    "tools/build_price_marketing_desktop.py": "2c0e4eb928b72162030df8416b7bb799791451deff1d128814e125a379d6a80e",
+    "business_setup/desktop/connected_preview.py": "2b07b4b7438cba033e430547fbdcd75bdf035ba69b1413386e357812f8ec59df",
+    "tools/price_marketing_preview.py": "d1399ae886b789259384c22da4376e189b7ab56d97366a5d7f56c79c35e0539a",
+    "tests/test_price_marketing_connected_desktop.py": "4ab4e86eee23041b6493705821ff4f63e8a24d73d75c673cab7249e27d3408e1",
+    "tests/test_price_marketing_preview.py": "884aeee158aecd75e7f72a730d17ffcad8dffd2da438d49e28d9ea67c2a8256d",
+    "business_setup/client_operations/connected-qualification.md": "675b452045e146ab70affa3482928c30ba2c7387f49d6c87c3ae0a2ed684c9ee",
+    "business_setup/START_HERE.md": "6d11c0c5385c50e870deb0849f2d15c22453413e93ce318daf5b8bb3f9b0f154"
+  }
+}

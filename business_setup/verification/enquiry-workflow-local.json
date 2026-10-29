@@ -1,0 +1,58 @@
+{
+  "checked_at_utc": "2026-10-24T07:41:02.525531+00:00",
+  "workflow": "enquiry_to_owner_review",
+  "scope": "LOCAL_SYNTHETIC_ACCEPTANCE_ONLY",
+  "branch": "codex/price-ai-enquiry-review-20261024",
+  "base_commit": "af0460c27e2872d48a68b50d95bdca40568c911e",
+  "remote_main_inspected": "a94a8da9e95b8cf2963ffdc56046630e95923f06",
+  "checks": [
+    {
+      "command": "python -m unittest discover -s tests -p test_price_marketing_enquiries.py -v",
+      "passed": true,
+      "tests": 13,
+      "observed_test_duration_seconds": 0.323
+    }
+  ],
+  "verified_behaviors": [
+    "Intake and human review survive reconstructed store instances and separate CLI processes.",
+    "Concurrent replay across six independent stores creates exactly one record and one intake event.",
+    "Changed content for an existing source/event conflicts without overwriting the record.",
+    "Record and audit writes roll back together after injected write failures.",
+    "Stale review versions cannot overwrite a newer decision.",
+    "Missing information and permission/data flags remain visible for human review.",
+    "Closed records remain auditable and can be explicitly reopened."
+  ],
+  "artifacts": [
+    {
+      "path": "engine/price_marketing_enquiries.py",
+      "sha256": "645a5eabfd48b33b07668f83aa16e2f29e5d9551f992bdf825e63b685c02ea15"
+    },
+    {
+      "path": "tools/price_marketing_enquiries.py",
+      "sha256": "507408afa2438e8a5cfb74c8642d8d0d266d3a327ea42e744b1520c47d8672ac"
+    },
+    {
+      "path": "tests/test_price_marketing_enquiries.py",
+      "sha256": "f15de1961d2b163778ea7e2cd30edab43d3ff2caf8bb92d51750557b61023bec"
+    },
+    {
+      "path": "business_setup/client_operations/connected-enquiries.md",
+      "sha256": "adae38aa087c6340ea277d82c2f4d158fb635772d574d624a73c0852c1243463"
+    },
+    {
+      "path": "business_setup/client_operations/connected-enquiry-sample.json",
+      "sha256": "7227cdc3b82527b723d933b7ab96de821c6bf422b21b77de5a22ce84428f5c76"
+    }
+  ],
+  "model_calls": 0,
+  "external_connector_calls": 0,
+  "messages_sent": 0,
+  "payments_recorded": 0,
+  "remaining": [
+    "Real model/provider integration and evaluation.",
+    "Browser review UI and source/destination adapters.",
+    "Operational pause, provider failure handling and bounded retry controls.",
+    "Live connector/provider acceptance, deployment and actual client sign-off."
+  ],
+  "truth_boundary": "Tests use fictional records and temporary local databases. No live AI, external send, deployed service or sale is established."
+}

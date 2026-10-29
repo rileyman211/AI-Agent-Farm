@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "workflow": "qualified_proof_to_sales_draft",
+  "executed_at_utc": "2026-10-29T10:39:29.055797+00:00",
+  "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED_EXTERNAL_USE_BLOCKED",
+  "source_parent_commit": "99a9dcc99a3c51d19211b8dda38ffa8b321bc2a1",
+  "implementation": {
+    "shared_recognizer": "price_marketing_proof.py",
+    "change": "Six-entry qualification catalog now includes generated-website QA and scoped scripted AI rehearsal; selected current safe metadata reaches exact recipient-bound reply/invitation text and persistent internal owner review.",
+    "controls": [
+      "Moved the existing strict three-record reader/recognizer into a standalone stdlib-only module. Public preparation imports no engine, model, database or transport; release regression rejects unrelated engine-package initialization. Public HTML, proof fingerprints and six-asset allowlist remain unchanged.",
+      "Website capture/QA and AI rehearsal now share exact known primary scopes/check IDs, passing counts/flags, explicit unverified live gates and past UTC timestamps. Other historical sources retain their finite existing recognizers, now using the same bounded ordinary-file and duplicate/non-finite JSON reader.",
+      "Qualification exports fixed seven-field metadata only. Selected original hashes/definitions, source/scope and internal brief are immutable existing SQLite revisions. Arbitrary report prose never becomes catalog/customer content.",
+      "Customer templates use only fixed descriptions for selected proof. Website QA explicitly excludes a complete accessibility audit; AI rehearsal names nine scripted exercises and fixture owner/model decisions with real model quality untested. Only a local walkthrough is offered; no public URL, private source path, report payload, fee or customer-results claim is generated.",
+      "The expanded catalog intentionally changes the binding digest. Older four-item qualifications/drafts become stale, preserving exact original text/snapshots/reviews. Explicit current qualification and message reset/review are required; no automatic rewrite/retry/approval.",
+      "Owner UI preserves original proof references and shows current changed/unavailable status; current availability controls selection rather than an old saved available flag. No schema, existing customer source, live system or user database migration was performed.",
+      "Existing durable exact draft/review/discard, duplicate/conflict, opt-out, private access, lost receipt and restart controls reused. All can_send flags remain false; no email-provider draft or transport exists.",
+      "Current desktop builds include the standalone recognizer, two additional named historical reports and both guides privately. Actual clean extracted imports and loopback browser behavior verified. Previously delivered ZIPs remain unchanged; no new archive was sent or public website release made."
+    ]
+  },
+  "proof_catalog": {
+    "ids": [
+      "enquiry_review",
+      "website_capture",
+      "client_site_starter",
+      "website_delivery_qa",
+      "scoped_ai_delivery",
+      "delivery_costing"
+    ],
+    "status": [
+      "AVAILABLE_LOCAL_RECORD",
+      "AVAILABLE_LOCAL_RECORD",
+      "AVAILABLE_LOCAL_RECORD",
+      "AVAILABLE_LOCAL_RECORD",
+      "AVAILABLE_LOCAL_RECORD",
+      "AVAILABLE_LOCAL_RECORD"
+    ],
+    "sha256": "37a7ac6a51345801597e93aeae33ae579963baf44d1b8545e3674384b377a85a",
+    "metadata": [
+      {
+        "id": "enquiry_review",
+        "title": "Recorded local enquiry/review recovery evidence",
+        "path": "business_setup/verification/enquiry-recovery-local.json",
+        "establishes": "Recorded local fixture/HTTP/browser technical evidence for enquiry review and controlled recovery.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "f006347b0caf322c0f92e5a8315847baf2e83edee60fe6923dc74f797bb3d933",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      },
+      {
+        "id": "website_capture",
+        "title": "Recorded local website-to-owner evidence",
+        "path": "business_setup/verification/connected-preview-session-local.json",
+        "establishes": "Recorded local fixture/HTTP/browser technical evidence for the connected website-to-draft-project route.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "90301d4029dbe5382b36d88afdea0ad3570384b0fe82c4b1f0e6ec0eb71e0705",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      },
+      {
+        "id": "client_site_starter",
+        "title": "Recorded local reusable website starter evidence",
+        "path": "business_setup/verification/client-website-starter-local.json",
+        "establishes": "Recorded local fixture/HTTP/browser technical evidence for a bounded fictional client-site build and capture.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "089e93b92fbcf1ee73955c29ec2b484247becbb4045a7747f7ec75debdf73923",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      },
+      {
+        "id": "website_delivery_qa",
+        "title": "Recorded local generated-website QA evidence",
+        "path": "business_setup/verification/website-delivery-qa-local.json",
+        "establishes": "Recorded local checks of fictional generated pages: navigation, mobile layout, form controls and enquiry handoff. These are limited checks, not a complete accessibility audit.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "9a2b12bceb5c41b24f6356f8df72a3e3a923038a3c0db4ab70cee1f3886d139c",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      },
+      {
+        "id": "scoped_ai_delivery",
+        "title": "Recorded local scripted AI-workflow rehearsal evidence",
+        "path": "business_setup/verification/scoped-ai-delivery-local.json",
+        "establishes": "Recorded nine local scripted workflow exercises for owner review, opt-out, duplicates, outages, reopening and manual fallback. AI responses and owner decisions were scripted fixtures; real model quality remains untested.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "73f2ebff4061cc0631dad25c22442886235f727399f260873957cbd6ceec387b",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      },
+      {
+        "id": "delivery_costing",
+        "title": "Recorded local internal-costing evidence",
+        "path": "business_setup/verification/offer-economics-local.json",
+        "establishes": "Recorded local fixture/HTTP/browser technical evidence for internal offer estimates and hypothetical capacity.",
+        "limits": "Local recorded technical evidence only. Does not establish real model behavior, a live client system, buyer demand, sale, public deployment, client acceptance or measured outcomes.",
+        "sha256": "fd314234ce9ec4cd43b98f8b0735e3a938343d7ef7e0a3e663efb66ee16d7744",
+        "status": "AVAILABLE_LOCAL_RECORD"
+      }
+    ],
+    "fingerprint_is_authentication": false
+  },
+  "public_projection_unchanged": {
+    "verified": true,
+    "scope": "HISTORICAL_LOCAL_TEST_PROJECTION_ONLY",
+    "records": [
+      {
+        "id": "website-capture",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-27",
+        "record_sha256": "90301d4029dbe5382b36d88afdea0ad3570384b0fe82c4b1f0e6ec0eb71e0705"
+      },
+      {
+        "id": "website-checks",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-28",
+        "record_sha256": "9a2b12bceb5c41b24f6356f8df72a3e3a923038a3c0db4ab70cee1f3886d139c"
+      },
+      {
+        "id": "ai-rehearsal",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-29",
+        "record_sha256": "73f2ebff4061cc0631dad25c22442886235f727399f260873957cbd6ceec387b"
+      }
+    ],
+    "block_sha256": "e38739cc51d34da3bc6de3f30472984cc6f91ba1ed25c729ad88ff7f2e5afd64",
+    "publication_authorized": false,
+    "real_ai_verified": false
+  },
+  "verification": {
+    "python_tests": 120,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_qualified_proof.py -q",
+        "passed": 12
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_qualification.py -q",
+        "passed": 17
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_messages.py -q",
+        "passed": 18
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_qualification_http.py -q",
+        "passed": 5
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_proof.py -q",
+        "passed": 25
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_desktop_bundle.py -q",
+        "passed": 5
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_release.py -q",
+        "passed": 18
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_launch.py -q",
+        "passed": 13
+      }
+    ],
+    "browser_acceptance_checks": 37,
+    "browser_suites": {
+      "new_proof_owner_flow": {
+        "scope": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_FICTIONAL_INPUTS",
+        "checks": {
+          "six_finite_choices_use_safe_metadata_without_read_side_effects_or_report_prose": true,
+          "both_new_proofs_save_exact_hashes_on_current_combined_scope_without_buyer_validation": true,
+          "exact_invitation_limits_each_selected_proof_and_persists_owner_review_still_unsent": true,
+          "private_http_duplicate_reconciles_same_draft_and_conflicting_preparation_is_held": true,
+          "changed_proof_holds_original_draft_and_explicit_current_qualification_is_required": true,
+          "withdrawal_disables_selection_and_requires_explicit_removal_without_rewriting_history_or_serving_reports": true,
+          "lost_acknowledgement_keeps_choices_and_reconciles_one_persistent_draft_without_retry": true,
+          "mobile_layout_and_reopened_server_keep_exact_drafts_reviews_and_rotate_private_session": true,
+          "later_optout_holds_preparation_and_allows_internal_discard_without_sending_or_sale": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "model_calls": 0,
+        "customer_messages_sent": 0,
+        "public_deployment": false,
+        "payment": false,
+        "client_acceptance": false,
+        "buyer_demand": false,
+        "measured_outcomes": false,
+        "native_windows_acceptance": false,
+        "owned_servers_stopped": true
+      },
+      "qualification_regression": {
+        "scope": "LOCAL_QUALIFICATION_FICTIONAL_INPUTS",
+        "checks": {
+          "unknowns_save_as_discovery_gaps_without_invented_baseline_or_new_task": true,
+          "website_only_candidate_needs_no_ai_provider_and_keeps_literal_notes_unverified": true,
+          "ai_candidate_keeps_reported_permissions_and_coherent_fixture_baseline_distinct_from_live_ai": true,
+          "lost_acknowledgement_reconciles_one_revision_without_losing_fields_or_auto_retry": true,
+          "historical_scope_assessment_and_proof_do_not_replace_current_editing_fields": true,
+          "changed_discovery_holds_old_assessment_until_explicit_current_blank_review": true,
+          "changed_proof_hash_holds_earlier_brief_and_retains_original_selected_reference": true,
+          "invalid_unavailable_proof_is_not_selectable_but_partial_discovery_can_continue": true,
+          "persistent_qualification_and_internal_brief_fit_mobile_without_overflow": true,
+          "server_restart_restores_same_assessment_history_with_a_new_private_session": true,
+          "closed_source_holds_new_assessments_with_no_js_errors_model_sends_or_commercial_change": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "quotes_prices_or_payments_changed": 0,
+        "public_deployments": 0,
+        "live_buyer_validation": false,
+        "owned_test_server_stopped": true
+      },
+      "messages_regression": {
+        "scope": "LOCAL_UNSENT_CUSTOMER_MESSAGES_FICTIONAL_INPUTS",
+        "checks": {
+          "missing_qualification_holds_preparation_without_creating_a_draft": true,
+          "reply_is_tailored_to_source_without_internal_notes_prices_or_html_execution": true,
+          "invitation_asks_for_a_time_and_selected_proof_retains_local_limits": true,
+          "recorded_owner_review_never_approves_sending_or_meeting": true,
+          "lost_draft_and_review_receipts_reconcile_once_with_fields_preserved": true,
+          "immutable_history_keeps_exact_text_and_review_without_replacing_editing_choices": true,
+          "changed_qualification_holds_old_draft_until_explicit_current_input_review": true,
+          "changed_proof_holds_preparation_and_preserves_original_selected_proof_snapshot": true,
+          "responsive_reload_and_server_restart_keep_saved_drafts_and_reviews": true,
+          "closed_source_holds_new_messages_and_allows_terminal_internal_discard": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "model_calls": 0,
+        "customer_messages_sent": 0,
+        "public_deployments": 0
+      },
+      "extracted_desktop": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "syntax_and_diff": "py_compile changed Python, node --check qualification.js and git diff --check passed.",
+    "review": "Primary inspected code/diff, fixed finite descriptions, generated fictional exact unsent example, package source inventory and actual desktop/mobile screenshots. A release regression caught engine namespace resolution; the standalone import fix passed the original hostile-engine check. A new browser textarea assertion was corrected to inspect its saved value. No test checks were weakened.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-qualified-proof/desktop.png",
+      "review_artifacts/price-marketing-qualified-proof/mobile.png"
+    ],
+    "fictional_unsent_example": {
+      "path": "review_artifacts/price-marketing-qualified-proof/fictional-unsent-example.txt",
+      "sha256": "59db17a2172e3540db89387c7fbc75767f87089775819588ad4e842ff3fea0ed",
+      "recipient": "alex@example.com",
+      "sent": false
+    },
+    "limits": [
+      "Filesystem evidence is a bounded point-in-time snapshot, not authenticated or atomic across all files. Subsequent changes require explicit renewed review.",
+      "Browser restart uses owned loopback services and fresh private session/ports; it does not establish Windows or client-environment acceptance.",
+      "No durable business records were populated with fixture leads; tests use isolated temporary databases."
+    ]
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm": "UNVERIFIED",
+    "customer_messages_sent": 0,
+    "email_provider_drafts_created": 0,
+    "public_deployment": false,
+    "payments": 0,
+    "buyer_demand": "UNVERIFIED",
+    "sale": "UNVERIFIED",
+    "client_acceptance": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750 setup/$700 monthly are illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "actual_recipient_and_authorized_external_use",
+      "status": "OPEN",
+      "detail": "Actual buyer/recipient identity and applicable consent/suppression checks, exact current text review, specific send authorization and selected verified email account/access are absent. No provider transport, customer send or outreach is enabled; REVIEWED_UNSENT remains internal only."
+    },
+    {
+      "id": "real_ai_crm_and_publication_acceptance",
+      "status": "OPEN",
+      "detail": "New proof is historical fictional/scripted local evidence, not real AI/provider quality, CRM receipts, client training/sign-off, publication, payment, sale, buyer demand or measured results. Intended site/domain/production backend/access and applicable publication authority remain unselected/unverified."
+    },
+    {
+      "id": "native_windows_acceptance",
+      "status": "OPEN",
+      "detail": "Native Windows execution/permissions and operator acceptance remain unverified. Desktop Commander monthly usage restriction was not retried or bypassed."
+    }
+  ],
+  "servers_left_running": false,
+  "next_independent_workflow": "delivery_evidence_support_handoff"
+}

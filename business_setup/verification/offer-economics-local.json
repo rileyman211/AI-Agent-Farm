@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "verified_at_utc": "2026-10-27T18:44:25.519607+00:00",
+  "scope": "LOCAL_INTERNAL_OFFERS_AND_DELIVERY_ECONOMICS",
+  "implementation": {
+    "catalog": "business_setup/commercial/ai-website-offers.json",
+    "engine": "engine/price_marketing_economics.py",
+    "private_ui": "frontend/price-marketing-review/economics.js",
+    "guide": "business_setup/commercial/README-economics.md",
+    "record_binding": "Immutable local estimate revisions preserve exact saved discovery scope/hash, source and opportunity versions, catalog snapshot/hash, assumptions, results and owner. No proposal/readiness/commercial prices are updated.",
+    "price_status": "INTERNAL_ESTIMATE_NOT_QUOTED",
+    "scope_fit": "OWNER_REVIEW_REQUIRED",
+    "catalog_status": "INTERNAL_REVIEW_ONLY",
+    "capacity": "Hypothetical selected-month new projects and optional care; actual availability and client counts unverified."
+  },
+  "python_tests": {
+    "passed": 71,
+    "suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_economics.py -v",
+        "passed": 16,
+        "executed_by": "Focused core agent; result inspected by primary."
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_economics_http.py -v",
+        "passed": 5
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -v",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_preview.py -v",
+        "passed": 9
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -v",
+        "passed": 7
+      }
+    ]
+  },
+  "browser_checks": {
+    "passed": 26,
+    "suites": {
+      "economics": {
+        "path": "review_artifacts/price-marketing-economics/browser-checks.json",
+        "scope": "LOCAL_INTERNAL_ECONOMICS_FICTIONAL_SCOPE",
+        "checks": {
+          "bounded_options_cost_saved_scope_without_pricing_or_changing_proposal": true,
+          "unsaved_option_changes_keep_saved_offer_and_billing_period_attribution": true,
+          "entered_price_fees_low_margin_and_hypothetical_overcapacity_are_visible": true,
+          "lost_save_receipt_reconciles_one_immutable_revision_and_preserves_inputs": true,
+          "historical_scope_catalog_and_costs_do_not_replace_editing_inputs": true,
+          "changed_scope_holds_old_costing_until_explicit_current_basis_reload": true,
+          "catalog_changes_hold_old_estimates_and_render_literal_safe_text": true,
+          "saved_internal_estimates_survive_browser_reload_and_fit_mobile": true,
+          "closed_source_blocks_new_estimates_with_no_model_send_charge_or_js_errors": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "prices_approved": 0,
+        "quotes_or_billing_changed": 0,
+        "public_deployments": 0,
+        "live_commercial_validation": false,
+        "owned_test_server_stopped": true
+      },
+      "connected_source": {
+        "path": "review_artifacts/price-marketing-connected-source/browser-checks.json",
+        "scope": "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+          "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+          "owner_review_creates_owned_opportunity_with_next_action": true,
+          "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+          "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+          "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+          "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+          "customer_and_owner_screens_fit_mobile_viewport": true,
+          "no_javascript_errors_remote_requests_or_outgoing_actions": true,
+          "same_ports_server_restart_retains_full_funnel_and_rotates_private_session": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_deployments": 0,
+        "live_client_acceptance_verified": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_desktop": {
+        "path": "review_artifacts/price-marketing-connected-desktop/browser-checks.json",
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    }
+  },
+  "additional_checks": [
+    "Both changed private JavaScript files passed node --check.",
+    "Focused reviewer found two UI attribution issues: saved offer/period missing and old tasks shown through current catalog. Both fixed and covered by browser cases.",
+    "Source diff and actual UI screenshot inspected.",
+    "Desktop builder dependency closure includes only the named catalog, economics module and private asset; previous delivered ZIP unchanged.",
+    "Initial browser assertion inspected textarea textContent instead of value; corrected test assertion. Final browser suite passed."
+  ],
+  "default_internal_models": {
+    "website_starter": {
+      "currency": "USD",
+      "delivery_minutes": 840,
+      "labor_cents": 70000,
+      "agency_tools_cents": 6000,
+      "direct_cost_cents": 76000,
+      "modeled_target_price_cents": 190000,
+      "review_price_cents": null,
+      "calculation_price_cents": 190000,
+      "price_basis": "MODELED_TARGET_PRICE",
+      "processing_fees_cents": 0,
+      "contribution_cents": 114000,
+      "margin_bp": 6000,
+      "capacity": {
+        "usable_minutes": 3840,
+        "planned_minutes": 840,
+        "remaining_minutes": 3000,
+        "over_capacity": false,
+        "mix": [
+          {
+            "offer_id": "website_starter",
+            "units": 1,
+            "minutes_per_unit": 840,
+            "minutes": 840,
+            "basis": "SELECTED_ESTIMATE"
+          },
+          {
+            "offer_id": "ai_enquiry_pilot",
+            "units": 0,
+            "minutes_per_unit": 720,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "website_care",
+            "units": 0,
+            "minutes_per_unit": 120,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_care",
+            "units": 0,
+            "minutes_per_unit": 240,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          }
+        ]
+      },
+      "warnings": [
+        "Internal assumptions only: actual hours, costs, availability, buyer fit and scope/price approval are unverified.",
+        "General overhead and taxes are excluded. Processing, contractor and tool allowances must be checked before quoting.",
+        "Capacity is a hypothetical selected-month mix of new work and care, not existing clients or bookings.",
+        "Compare this option with the saved discovery scope; compatibility does not establish that the scope fits."
+      ],
+      "price_status": "INTERNAL_ESTIMATE_NOT_QUOTED",
+      "price_approved": false,
+      "can_send": false,
+      "can_start_delivery": false,
+      "scope_match_status": "OWNER_REVIEW_REQUIRED"
+    },
+    "ai_enquiry_pilot": {
+      "currency": "USD",
+      "delivery_minutes": 720,
+      "labor_cents": 60000,
+      "agency_tools_cents": 10000,
+      "direct_cost_cents": 70000,
+      "modeled_target_price_cents": 175000,
+      "review_price_cents": null,
+      "calculation_price_cents": 175000,
+      "price_basis": "MODELED_TARGET_PRICE",
+      "processing_fees_cents": 0,
+      "contribution_cents": 105000,
+      "margin_bp": 6000,
+      "capacity": {
+        "usable_minutes": 3840,
+        "planned_minutes": 720,
+        "remaining_minutes": 3120,
+        "over_capacity": false,
+        "mix": [
+          {
+            "offer_id": "website_starter",
+            "units": 0,
+            "minutes_per_unit": 840,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_enquiry_pilot",
+            "units": 1,
+            "minutes_per_unit": 720,
+            "minutes": 720,
+            "basis": "SELECTED_ESTIMATE"
+          },
+          {
+            "offer_id": "website_care",
+            "units": 0,
+            "minutes_per_unit": 120,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_care",
+            "units": 0,
+            "minutes_per_unit": 240,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          }
+        ]
+      },
+      "warnings": [
+        "Internal assumptions only: actual hours, costs, availability, buyer fit and scope/price approval are unverified.",
+        "General overhead and taxes are excluded. Processing, contractor and tool allowances must be checked before quoting.",
+        "Capacity is a hypothetical selected-month mix of new work and care, not existing clients or bookings.",
+        "Compare this option with the saved discovery scope; compatibility does not establish that the scope fits."
+      ],
+      "price_status": "INTERNAL_ESTIMATE_NOT_QUOTED",
+      "price_approved": false,
+      "can_send": false,
+      "can_start_delivery": false,
+      "scope_match_status": "OWNER_REVIEW_REQUIRED"
+    },
+    "website_care": {
+      "currency": "USD",
+      "delivery_minutes": 120,
+      "labor_cents": 10000,
+      "agency_tools_cents": 2000,
+      "direct_cost_cents": 12000,
+      "modeled_target_price_cents": 30000,
+      "review_price_cents": null,
+      "calculation_price_cents": 30000,
+      "price_basis": "MODELED_TARGET_PRICE",
+      "processing_fees_cents": 0,
+      "contribution_cents": 18000,
+      "margin_bp": 6000,
+      "capacity": {
+        "usable_minutes": 3840,
+        "planned_minutes": 120,
+        "remaining_minutes": 3720,
+        "over_capacity": false,
+        "mix": [
+          {
+            "offer_id": "website_starter",
+            "units": 0,
+            "minutes_per_unit": 840,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_enquiry_pilot",
+            "units": 0,
+            "minutes_per_unit": 720,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "website_care",
+            "units": 1,
+            "minutes_per_unit": 120,
+            "minutes": 120,
+            "basis": "SELECTED_ESTIMATE"
+          },
+          {
+            "offer_id": "ai_care",
+            "units": 0,
+            "minutes_per_unit": 240,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          }
+        ]
+      },
+      "warnings": [
+        "Internal assumptions only: actual hours, costs, availability, buyer fit and scope/price approval are unverified.",
+        "General overhead and taxes are excluded. Processing, contractor and tool allowances must be checked before quoting.",
+        "Capacity is a hypothetical selected-month mix of new work and care, not existing clients or bookings.",
+        "Compare this option with the saved discovery scope; compatibility does not establish that the scope fits."
+      ],
+      "price_status": "INTERNAL_ESTIMATE_NOT_QUOTED",
+      "price_approved": false,
+      "can_send": false,
+      "can_start_delivery": false,
+      "scope_match_status": "OWNER_REVIEW_REQUIRED"
+    },
+    "ai_care": {
+      "currency": "USD",
+      "delivery_minutes": 240,
+      "labor_cents": 20000,
+      "agency_tools_cents": 8000,
+      "direct_cost_cents": 28000,
+      "modeled_target_price_cents": 70000,
+      "review_price_cents": null,
+      "calculation_price_cents": 70000,
+      "price_basis": "MODELED_TARGET_PRICE",
+      "processing_fees_cents": 0,
+      "contribution_cents": 42000,
+      "margin_bp": 6000,
+      "capacity": {
+        "usable_minutes": 3840,
+        "planned_minutes": 240,
+        "remaining_minutes": 3600,
+        "over_capacity": false,
+        "mix": [
+          {
+            "offer_id": "website_starter",
+            "units": 0,
+            "minutes_per_unit": 840,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_enquiry_pilot",
+            "units": 0,
+            "minutes_per_unit": 720,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "website_care",
+            "units": 0,
+            "minutes_per_unit": 120,
+            "minutes": 0,
+            "basis": "CATALOG_ASSUMPTION"
+          },
+          {
+            "offer_id": "ai_care",
+            "units": 1,
+            "minutes_per_unit": 240,
+            "minutes": 240,
+            "basis": "SELECTED_ESTIMATE"
+          }
+        ]
+      },
+      "warnings": [
+        "Internal assumptions only: actual hours, costs, availability, buyer fit and scope/price approval are unverified.",
+        "General overhead and taxes are excluded. Processing, contractor and tool allowances must be checked before quoting.",
+        "Capacity is a hypothetical selected-month mix of new work and care, not existing clients or bookings.",
+        "Compare this option with the saved discovery scope; compatibility does not establish that the scope fits."
+      ],
+      "price_status": "INTERNAL_ESTIMATE_NOT_QUOTED",
+      "price_approved": false,
+      "can_send": false,
+      "can_start_delivery": false,
+      "scope_match_status": "OWNER_REVIEW_REQUIRED"
+    }
+  },
+  "running_preview": {
+    "scope": "RUNNING_CLOUD_LOCAL_INTERNAL_ESTIMATE_ON_FICTIONAL_SOURCE",
+    "existing_test_records_retained": 1,
+    "internal_estimate_revision": 1,
+    "price_approved": false,
+    "proposal_price_status": "NOT_QUOTED",
+    "real_model_calls": 0,
+    "customer_sends_or_charges": 0,
+    "live_acceptance": false,
+    "javascript_errors": [],
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/business_setup/commercial/ai-website-offers.json",
+        "status": 404
+      }
+    ],
+    "servers_left_running": true,
+    "observed_at_utc": "2026-10-27T18:44:25.519607+00:00",
+    "pid": 5451,
+    "tool_session_id": 68606,
+    "status": "RUNNING_AT_OBSERVATION",
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Private launch terminal only; excluded from this report.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "continuity": "Earlier preview process was not running on resume. Restarted authorized ordinary local test servers on same saved database and then refreshed them to this implementation; no uninterrupted uptime is claimed.",
+    "availability": "Cloud loopback only while this workspace/process remains available. No agent loop, public access or uptime guarantee."
+  },
+  "commercial_evidence": {
+    "approved_final_prices": false,
+    "actual_delivery_costs_or_available_capacity": false,
+    "buyer_validation": false,
+    "sale_payment_client_acceptance_or_measured_outcomes": false
+  },
+  "live_gates": {
+    "real_model_behaviour": "UNVERIFIED_NO_PROVIDER_CALLS",
+    "external_crm": "UNVERIFIED",
+    "public_deployment": "NOT_PERFORMED",
+    "native_windows": "BLOCKED_USER_AWAY_AND_LAST_RECORDED_PC_USAGE_CAP_NO_RETRY",
+    "model_or_service_spend": 0,
+    "customer_messages_sent": 0,
+    "new_schedules": 0
+  },
+  "remaining_requirements": [
+    "Owner review/approval of final service boundaries, actual labor/tool/fee assumptions, available delivery capacity and final prices; this calculator cannot approve them.",
+    "Buyer-specific discovery validates problem, permissions, scope and demand; no estimates or fictional tests establish willingness to pay.",
+    "Preserved provider/account/destination/production/publication/client delivery gates and native Windows acceptance remain open."
+  ],
+  "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft.",
+  "source_sha256": {
+    "engine/price_marketing_economics.py": "3ac8fed78bb23b25fa8ff50c4f926b6c5f568f03fcbd558f69f4441d8cbca317",
+    "business_setup/commercial/ai-website-offers.json": "341095233e0355b898415e3128ed045fb4a6eba74620dbeb4d503e19883cb157",
+    "tests/test_price_marketing_economics.py": "f9d442c3d57e0bae393b6a8e20ce3fc0e8443890d5c946470c7336020b8431fa",
+    "engine/price_marketing_review.py": "6563596ea5dd94cac500eaea04e9f90742071b370fe627c14e1eeec1a1e235c2",
+    "frontend/price-marketing-review/economics.js": "4110eb3d31007dc9cafa87394f4f2e729f176543cf9035f9cb41daddffef8109",
+    "frontend/price-marketing-review/index.html": "9419795e8b7bc289c2d700c3db39ce2c1640a162db8cfdf32b1b045db458b103",
+    "frontend/price-marketing-review/review.js": "9f944439b5782eb71529c9b16a4b88295c3d2cf7bf12f21dc0149192cdc3868b",
+    "frontend/price-marketing-review/review.css": "617afcf25061bc900476b3fc4f6936af939e5a75ba65f79721a52a7d1dbe9ce4",
+    "tests/test_price_marketing_economics_http.py": "40701ccc3441aac6415d38cb1dbc6c37a96fc908ffff9268feb7b16e3f0ce881",
+    "tests/price_marketing_economics_browser.py": "fca2457fd4026ad4771cabef3ccce552c23804e097d5872303cd7659f798c015",
+    "business_setup/commercial/service-menu.md": "a182b59f7675d3dbf5a83f5682d983e5019cd02986f9574b137685cb33e088bf",
+    "business_setup/commercial/README-economics.md": "32920c4220d6858d3147f53d5db79406b9f97f6eec51285ae3ea614b1d601d82",
+    "tools/build_price_marketing_desktop.py": "762b6f23c751577e86e65b6dcc912d624d2993a926eb42d5e507ad215da60d48",
+    "business_setup/desktop/connected_preview.py": "1b493ad859bdefe2ce789ee43ec0e4bba646d62f363e268fb4a674e61ad6815e",
+    "tools/price_marketing_preview.py": "ea3cd2632b79eee7574e8086c97793ab5a59826a6b5a423d4152d8703194a2f2",
+    "tests/test_price_marketing_connected_desktop.py": "5284e33b3d4c876929137b341feaeee90f9646f8d06eddd9d8361f96ce0f6c97",
+    "tests/test_price_marketing_preview.py": "07b6f0ad285dfdf4c998c3e6f1c243968c28153f47c7012b051d85ccd4b67cb0"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "workflow": "own_website_release_bundle",
+  "executed_at_utc": "2026-10-28T13:41:42.043856+00:00",
+  "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED_PUBLICATION_BLOCKED",
+  "source_parent_commit": "169fb944fff2b84ee462e2797717db37c8fb6bdf",
+  "implementation": {
+    "builder": "tools/build_price_marketing_website_release.py",
+    "shared_contract": "tools/price_marketing_public_assets.py",
+    "handoff": "business_setup/website/release-handoff.md",
+    "change": "New-output-only public folder/ZIP with exactly six original public assets, separate private canonical inventory/checksums and production handoff. Existing launch/desktop builders reuse the same finite asset/source contract. No public asset copy was relabeled as production.",
+    "boundaries": [
+      "No arbitrary directory walking, config/engine/owner/database/backup/report/handoff payload in public ZIP.",
+      "Source/output aliases/hardlinks, traversal, missing/oversized files, source/public destinations, overwrite, broken page/query/anchor routes and unreviewed external dependencies held.",
+      "Verification compares strict inventory, folder, ZIP names/bytes/ordinary member metadata and handoff checksum. Checksums detect change, not authenticity or authority.",
+      "Fictional browser demo, local capture labels, manual/static unavailability and unverified existing marketing checkout links preserved."
+    ]
+  },
+  "candidate": {
+    "verified": true,
+    "release_id": "price-marketing-public-4fe51a8434f4a34e9ee8",
+    "folder": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-Public-20261028",
+    "archive": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-Public-20261028/PriceMarketing-public-site.zip",
+    "archive_sha256": "ebaba7c1eb033cea1c4ce984f1fcde453438b5c99053636f6da550ebb60c50b9",
+    "public_files": 6,
+    "public_bytes": 80175,
+    "private_metadata_outside_public": true,
+    "checksums_are_authentication": false,
+    "candidate": "STATIC_LOCAL_PREVIEW_NOT_PRODUCTION_READY",
+    "static_capture": "UNAVAILABLE_MANUAL_CONTACT_ONLY",
+    "connected_capture": "LOCAL_PREVIEW_LOCAL_OWNER_REVIEW_ONLY",
+    "demo": "PREWRITTEN_FICTIONAL_NO_INFERENCE",
+    "publication_authorized": false,
+    "external_crm_verified": false,
+    "payments_verified": false
+  },
+  "verification": {
+    "python_tests": 38,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_release.py -v",
+        "passed": 18
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_launch.py -v",
+        "passed": 13
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -v",
+        "passed": 7
+      }
+    ],
+    "browser_checks": 11,
+    "browser_command": "python tests/price_marketing_website_release_browser.py",
+    "browser_report": {
+      "scope": "EXTRACTED_PUBLIC_CANDIDATE_LOCAL_BROWSER_FICTIONAL_INPUTS",
+      "checks": {
+        "verified_zip_extracts_exactly_six_unchanged_public_files": true,
+        "static_pages_load_and_missing_backend_disables_capture": true,
+        "all_service_deep_links_and_manual_copy_do_not_save_or_send": true,
+        "prewritten_fictional_demo_performs_no_intake_or_inference": true,
+        "private_handoff_manifest_source_and_database_absent_from_static_root": true,
+        "incompatible_availability_fixture_cannot_claim_capture": true,
+        "extracted_website_reaches_real_durable_local_record_optout_and_owner_disposition": true,
+        "lost_acknowledgement_retries_exact_body_id_and_conflict_does_not_duplicate": true,
+        "simulated_destination_outage_has_bounded_explicit_retry_and_reconciliation_copy": true,
+        "mobile_pages_and_javascript_disabled_manual_contact_remain_usable": true,
+        "restart_preserves_local_records_disposition_and_unprocessed_model_state": true
+      },
+      "javascript_errors": [],
+      "unexpected_requests": [],
+      "real_model_calls": 0,
+      "customer_messages_sent": 0,
+      "public_deployment": false,
+      "external_crm_or_payment_verified": false,
+      "owned_test_servers_stopped": true
+    },
+    "syntax": "py_compile new builder/helper/browser script and node --check website/app.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "review": "Primary inspected source/diff, extracted inventory and desktop/mobile screenshots. One focused read-only agent in this workflow found ZIP symlink member metadata accepted; fixed and regression-tested. Browser test assertion errors were corrected; final complete run passed.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-website-release/static-fallback.png",
+      "review_artifacts/price-marketing-website-release/static-mobile.png"
+    ]
+  },
+  "running_preview": {
+    "status": "RUNNING_AT_OBSERVATION",
+    "observed_at_utc": "2026-10-28T13:41:42.043856+00:00",
+    "pid": 11038,
+    "tool_session_id": 44166,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Kept private in launch terminal; omitted from source/evidence.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "servers_left_running": true,
+    "retained_explicit_fictional_records": {
+      "enquiries": 1,
+      "support_cases": 1,
+      "support_reviews": 1
+    },
+    "availability": "Previous preview absent at resume; authorized ordinary cloud loopback preview restarted on retained fictional data. No guaranteed uptime or continuous agent execution; cloud localhost does not start servers on Rileys.",
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/release-manifest.json",
+        "status": 404
+      }
+    ]
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED; prewritten demo and simulated failure fixtures only",
+    "external_crm": "UNVERIFIED; successful capture is local SQLite/owner queue only",
+    "public_deployment": false,
+    "customer_messages_sent": 0,
+    "charges_or_terms_acceptance": 0,
+    "client_scope_delivery_acceptance": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "native_windows": "UNVERIFIED; recorded remote-control usage cap not retried or bypassed",
+    "ai_prices": "No approved final price; $1750/$700 remain illustrative internal estimates.",
+    "niche": "Restaurant/catering remains an unvalidated buyer hypothesis.",
+    "delivered_desktop_zip": "Previously delivered v3 ZIP unchanged; candidate is a separate local public-only artifact, not an upload/deployment."
+  },
+  "blockers": [
+    {
+      "id": "selected_destination_access_authority",
+      "status": "OPEN",
+      "detail": "No selected intended hosting/domain/site/base path, verified account access, named release owner or specific publication authorization."
+    },
+    {
+      "id": "production_intake_owner_and_crm",
+      "status": "OPEN",
+      "detail": "Environment-specific HTTPS availability/intake/acknowledgement contract, durable storage, owner identity/access, public abuse controls, permitted data/actions, actual CRM mapping/receipts, outage and restart acceptance are not implemented or verified for a selected production environment."
+    },
+    {
+      "id": "privacy_commercial_and_release_acceptance",
+      "status": "OPEN",
+      "detail": "Production processors/retention/deletion/backups/restoration, approved contact/privacy/offer/checkout details and actual domain-to-record-to-owner acceptance with release/rollback sign-off remain open. No final AI price, payment, client result or niche validation is established."
+    }
+  ],
+  "next_independent_workflow": "scoped_website_delivery_qa"
+}

@@ -1,0 +1,1707 @@
+{
+  "version": 1,
+  "updated_date": "2026-10-29",
+  "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
+  "authority": {
+    "source": "Latest user explicitly re-enabled the existing hourly business task and authorized reversible implementation, testing and reviewable branch/PR preparation.",
+    "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
+    "scheduler_status": "ENABLED_BY_USER",
+    "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
+    "automation_title": "Build AI Solutions Business",
+    "automation_timezone": "America/New_York",
+    "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
+    "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
+    "execution_note": "Latest user re-enable of the existing hourly task recorded with substantive verified persistent acquisition-review/recovery/package implementation and a limited actual read-only business Gmail lookup. No scheduler API change/recheck, new task, continuous loop or parallel workflow.",
+    "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
+  },
+  "execution_policy": {
+    "maximum_active_workflows": 1,
+    "dependent_workflows_require_current_workflow_pass": true,
+    "independent_workflow_may_proceed_when_current_is_externally_blocked": true,
+    "blocked_work_must_not_be_marked_complete": true,
+    "external_blockers_remain_open": true,
+    "continue_independent_work_within_current_workflow": true,
+    "no_external_send_or_financial_action_authorized_by_checkpoint": true
+  },
+  "current_workflow": {
+    "id": "acquisition_research_reconciliation",
+    "title": "Existing research into bounded AI/website fit and prior-contact owner review",
+    "status": "BLOCKED",
+    "goal": "Existing historical research identity into persistent internal owner review, current proof-limited fit questions and owned next action; no inbound or outreach record fabricated.",
+    "milestones": [
+      {
+        "id": "source_bound_acquisition_review",
+        "status": "LOCAL_VERIFIED",
+        "verified_now": "Bounded named dated research into immutable source/proof/owner/action reviews; no fabricated inbound lead, buyer demand or contact clearance."
+      },
+      {
+        "id": "private_ui_recovery_and_package",
+        "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+        "verified_now": "86 Python tests and 15 browser checks passed. New/current and exact prior schema backup/held restore, replay/conflict, stale/missing source, lost receipt, restart and mobile behavior verified."
+      },
+      {
+        "id": "actual_contact_reconciliation_buyer_validation",
+        "status": "BLOCKED",
+        "observed_now": "Verified intended business Gmail profile and observed existing October 8 marketing DRAFT by a targeted current read-only query. No other matching mail returned. Two internal preparation revisions retained; no human owner review or buyer response established.",
+        "acceptance": "Identify/reconcile authoritative current clients, opt-outs/suppression and owner exclusions and known alternate contact routes, then establish applicable contact preparation authority and real buyer fit; no duplicate initial draft or automatic send."
+      }
+    ],
+    "blocked_scope": "AUTHORITATIVE_CURRENT_CLIENT_OPTOUT_OWNER_EXCLUSIONS_AND_ACTUAL_BUYER_LIVE_ACCEPTANCE",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "blockers": [
+      {
+        "id": "authoritative_current_client_optout_exclusion_record",
+        "status": "OPEN",
+        "detail": "Price Marketing Gmail read access is verified and the existing candidate draft was observed, but no authoritative current client, opt-out/suppression and owner-excluded-business record has been identified. The current contact query returned only the existing draft; it cannot establish absence of contact elsewhere or full clearance. Owner was asked for the CRM/list location. No new contact preparation is permitted by this record."
+      },
+      {
+        "id": "actual_buyer_fit_and_commercial_acceptance",
+        "status": "OPEN",
+        "detail": "No actual buyer confirmation of website need, repeated task, AI interest, owner/systems/permissions/baseline, scope, price or next conversation. The marketing-promo draft and historical static HTML observation are not AI/website demand. Restaurant/catering remains a hypothesis; AI $1750 setup/$700 monthly are illustrative internal estimates."
+      },
+      {
+        "id": "live_provider_destination_publication_client_acceptance",
+        "status": "OPEN",
+        "detail": "Real model behavior, selected verified production enquiry/CRM mapping and receipts, intended site/domain/production/publication authority, agreement/payment, client training/sign-off and measured outcomes remain unverified. Gmail read access establishes no production adapter, action authority or send permission."
+      },
+      {
+        "id": "native_windows_acceptance",
+        "status": "OPEN",
+        "detail": "Native Windows acceptance remains unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+      }
+    ],
+    "evidence": [
+      "business_setup/verification/acquisition-review-local.json",
+      "business_setup/client_operations/connected-acquisition.md"
+    ],
+    "local_acceptance": {
+      "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+      "python_tests": 86,
+      "browser_acceptance_checks": 15
+    }
+  },
+  "queued_stages": [
+    {
+      "id": "website_capture",
+      "status": "BLOCKED_LIVE_ACCEPTANCE",
+      "dependency_note": "Local website/capture preparation can proceed while real-model and client-system acceptance of the first workflow remain blocked."
+    },
+    {
+      "id": "sales",
+      "status": "BLOCKED_LIVE_ACCEPTANCE",
+      "dependency_note": "Existing local owner-review records and dispositions are verified. Local sales-record implementation can proceed while website/provider/live-client gates remain open."
+    },
+    {
+      "id": "onboarding",
+      "status": "BLOCKED_LIVE_CLIENT_START",
+      "dependency_note": "Draft project/QA/handover preparation verified locally; real-client commercial, access, authorization, delivery and acceptance gates remain open."
+    },
+    {
+      "id": "support",
+      "status": "BLOCKED_LIVE_SUPPORT_ACCEPTANCE",
+      "dependency_note": "Reusable project-bound reports/review proposals locally verified. Actual coverage, client incidents/resolution, metrics/decisions and account actions remain unverified.",
+      "evidence": "business_setup/verification/support-local.json"
+    },
+    {
+      "id": "offers_and_delivery_economics",
+      "status": "BLOCKED_COMMERCIAL_REVIEW",
+      "dependency_note": "Local catalog/costing acceptance passed; actual prices, costs/capacity and buyer validation remain open."
+    },
+    {
+      "id": "ai_service_qualification",
+      "status": "BLOCKED_ACTUAL_BUYER_VALIDATION",
+      "dependency_note": "Local qualification and proof-limited internal brief acceptance passed; actual buyer/live evidence remains open."
+    },
+    {
+      "id": "sales_message_preparation",
+      "status": "BLOCKED_AUTHORIZED_EXTERNAL_USE",
+      "dependency_note": "Current saved qualification/discovery can support controlled, unsent customer-message preparation without claiming buyer validation or dispatch authority.",
+      "evidence": "business_setup/verification/sales-messages-local.json"
+    },
+    {
+      "id": "local_workspace_recovery",
+      "title": "Verified local maintenance backup/restore and handover",
+      "status": "BLOCKED_HOSTED_CLIENT_WINDOWS_ACCEPTANCE",
+      "dependency_note": "Website publication map and support maintenance/offboarding require consistent backup and restoration evidence; local isolated preparation can proceed without real client/account action.",
+      "evidence": "business_setup/verification/workspace-recovery-local.json"
+    },
+    {
+      "id": "own_website_release_bundle",
+      "title": "Public-only own-website release bundle and publication handoff",
+      "status": "BLOCKED_PRODUCTION_PUBLICATION_ACCEPTANCE",
+      "dependency_note": "Finite six-file local release, private inventory/handoff and extracted static/connected acceptance now verified. Actual selected destination/backend/access/acceptance/authorization remain blocked.",
+      "evidence": "business_setup/verification/website-release-local.json"
+    },
+    {
+      "id": "scoped_website_delivery_qa",
+      "status": "BLOCKED_ACTUAL_CLIENT_ENVIRONMENT_ACCEPTANCE",
+      "dependency_note": "All independent local binding/runtime/private history/package work verified. Actual client scope/start/real-system/operating-environment acceptance remains open.",
+      "evidence": "business_setup/verification/website-delivery-qa-local.json"
+    },
+    {
+      "id": "destination_handoff_contract",
+      "status": "BLOCKED_LIVE_DESTINATION_ACCEPTANCE",
+      "dependency_note": "All independent local intent/receipt/recovery/private readback/package work verified; selected real destination/access/actions/authority and real acceptance remain open.",
+      "evidence": "business_setup/verification/destination-handoff-local.json"
+    },
+    {
+      "id": "scoped_ai_workflow_delivery",
+      "status": "BLOCKED_REAL_PROVIDER_CLIENT_ACCEPTANCE",
+      "dependency_note": "All independent local configured fixture rehearsal/project evidence/handover/private UI/package work verified; actual scope, provider/system/client and operating environment acceptance remains open.",
+      "evidence": "business_setup/verification/scoped-ai-delivery-local.json"
+    },
+    {
+      "id": "own_website_evidence_demo",
+      "status": "BLOCKED_PRODUCTION_PUBLICATION_LIVE_COMMERCIAL_ACCEPTANCE",
+      "dependency_note": "All independent local proof projection/website/CTA/capture/release work verified; actual publication/system/client and buyer evidence remains open.",
+      "evidence": "business_setup/verification/website-proof-local.json"
+    },
+    {
+      "id": "qualified_proof_to_sales_draft",
+      "status": "BLOCKED_AUTHORIZED_EXTERNAL_BUYER_ACCEPTANCE",
+      "dependency_note": "All independent local six-source catalog/current-proof/unsent-draft/private owner/package work verified. Exact real-recipient consent/text/access/send authority and actual buyer/live/commercial acceptance remain absent.",
+      "evidence": "business_setup/verification/qualified-proof-local.json"
+    },
+    {
+      "id": "delivery_evidence_support_handoff",
+      "status": "BLOCKED_ACTUAL_CLIENT_SUPPORT_ACCEPTANCE",
+      "dependency_note": "All independent current technical evidence/support snapshot/owner/package acceptance work verified; actual client coverage/system/training/sign-off and live/commercial acceptance remain open.",
+      "evidence": "business_setup/verification/support-handoff-local.json"
+    },
+    {
+      "id": "acquisition_research_reconciliation",
+      "status": "BLOCKED_CURRENT_RECORD_RECONCILIATION_AND_BUYER_ACCEPTANCE",
+      "dependency_note": "All independent local research-review/private UI/recovery/package work verified. Business Gmail read access/existing draft observed; authoritative client/opt-out/exclusion records and actual buyer evidence still required.",
+      "evidence": "business_setup/verification/acquisition-review-local.json"
+    }
+  ],
+  "active_session": {
+    "owner": "price-acquisition-review-20261029",
+    "status": "COMPLETED",
+    "started_at_utc": "2026-10-29T12:31:30.570212+00:00",
+    "lease_expires_at_utc": "2026-10-29T14:31:30.570212+00:00",
+    "scope": "Only acquisition_research_reconciliation; prior owner completed and no running price test/preview observed. Preserve unrelated files and all live gates.",
+    "owned_paths": [
+      "engine/price_marketing_acquisition.py",
+      "engine/price_marketing_review.py",
+      "engine/price_marketing_workspace_recovery.py",
+      "frontend/price-marketing-review/acquisition.html",
+      "frontend/price-marketing-review/acquisition.js",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "tools/build_price_marketing_desktop.py",
+      "business_setup/client_operations/workspace-schema.json",
+      "business_setup/client_operations/connected-acquisition.md",
+      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_acquisition.py",
+      "tests/price_marketing_acquisition_browser.py",
+      "business_setup/verification/acquisition-review-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "completed_at_utc": "2026-10-29T14:35:22.812535+00:00",
+    "verification_report": "business_setup/verification/acquisition-review-local.json",
+    "servers_left_running": false
+  },
+  "last_execution": {
+    "completed_at_utc": "2026-10-29T14:35:22.812535+00:00",
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "source_parent_commit": "7a797344e28dbe4bce5e878e3927bc3a3b4139ae",
+    "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+    "changed_files": [
+      "engine/price_marketing_acquisition.py",
+      "engine/price_marketing_review.py",
+      "engine/price_marketing_workspace_recovery.py",
+      "frontend/price-marketing-review/acquisition.html",
+      "frontend/price-marketing-review/acquisition.js",
+      "frontend/price-marketing-review/index.html",
+      "frontend/price-marketing-review/review.css",
+      "tools/build_price_marketing_desktop.py",
+      "business_setup/client_operations/workspace-schema.json",
+      "business_setup/client_operations/connected-acquisition.md",
+      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_acquisition.py",
+      "tests/price_marketing_acquisition_browser.py",
+      "business_setup/verification/acquisition-review-local.json",
+      "business_setup/ai_workflow_progress.json"
+    ],
+    "tests_passed": 86,
+    "browser_checks_passed": 15,
+    "verification_report": "business_setup/verification/acquisition-review-local.json",
+    "milestone": "Existing dated research identity now reaches persistent private AI/website fit review, exact selected local proof, original source/history and an owned next action without creating an inbound enquiry, qualified lead or outreach sequence.",
+    "connected_read_evidence": "Verified business Gmail; one existing marketing DRAFT returned, zero other matching messages, no mail changed. No complete contact/suppression clearance.",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "live_business_gates": "CONTACT_RECONCILIATION_BUYER_PROVIDER_CRM_PUBLICATION_CLIENT_OUTCOMES_NOT_VERIFIED",
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
+    "running_preview": {
+      "status": "NOT_RUNNING_AT_OBSERVATION",
+      "observed_at_utc": "2026-10-29T14:35:22.812535+00:00",
+      "servers_left_running": false,
+      "availability": "All owned finite test listeners stopped; no continuous preview or agent uptime claim."
+    }
+  },
+  "source_control": {
+    "branch": "codex/price-ai-enquiry-review-20261024",
+    "baseline_commit": "af0460c27e2872d48a68b50d95bdca40568c911e",
+    "remote_main_inspected": "a94a8da9e95b8cf2963ffdc56046630e95923f06",
+    "review_status": "DRAFT_PR_OPEN",
+    "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
+    "pull_request_number": 61,
+    "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
+    "last_verified_parent_commit": "7a797344e28dbe4bce5e878e3927bc3a3b4139ae"
+  },
+  "workflow_checkpoints": {
+    "enquiry_to_owner_review": {
+      "id": "enquiry_to_owner_review",
+      "title": "Connected enquiry intake to persistent owner review",
+      "status": "BLOCKED",
+      "goal": "Validate and deduplicate an incoming enquiry, save a durable record, prepare a grounded AI-assisted result, and place it in a persistent human review queue with visible failure handling.",
+      "milestones": [
+        {
+          "id": "durable_intake",
+          "status": "LOCAL_VERIFIED",
+          "acceptance": "A valid enquiry creates one durable record; duplicate delivery creates no duplicate record or work; records survive restart.",
+          "evidence": [
+            "business_setup/verification/enquiry-workflow-local.json",
+            "tests/test_price_marketing_enquiries.py"
+          ]
+        },
+        {
+          "id": "model_assisted_processing",
+          "status": "LOCAL_CONTRACT_VERIFIED",
+          "acceptance": "A bounded model interface extracts or summarizes enquiry details and prepares drafts grounded in approved facts. Fake-provider tests remain explicitly simulated until separately verified with a real permitted provider. Unsupported or uncertain output is held for review.",
+          "real_model_acceptance": "BLOCKED",
+          "verified_now": "Existing local-provider adapter is explicitly invoked; source-checked excerpts, holds, usage/attribution and durable run claims verified with labeled fixtures only.",
+          "evidence": [
+            "business_setup/verification/enquiry-model-local.json",
+            "tests/test_price_marketing_enquiry_model.py"
+          ]
+        },
+        {
+          "id": "persistent_owner_review",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "A usable persistent queue or UI shows the original enquiry, proposed result, review state and accountable owner. Reviewing an item does not send a message.",
+          "verified_now": "Browser and CLI review now include processing pause, individual attempt history and explicit recovery decisions. Saving a control or recovery decision invokes no model and sends nothing.",
+          "evidence": [
+            "business_setup/verification/enquiry-review-local.json",
+            "tests/test_price_marketing_review.py",
+            "tests/price_marketing_review_browser.py"
+          ]
+        },
+        {
+          "id": "recovery_and_fallback",
+          "status": "LOCAL_RECOVERY_VERIFIED",
+          "acceptance": "Timeouts, malformed input and destination failure are visible; retries are bounded and deduplicated; restart recovery, pause controls and a manual fallback are documented and verified.",
+          "verified_now": "Persisted pause/resume, bounded explicitly permitted retries, per-attempt history, stale/late result fencing and manual fallback verified through synthetic core/API/CLI/browser tests.",
+          "evidence": [
+            "business_setup/verification/enquiry-recovery-local.json",
+            "tests/test_price_marketing_enquiry_recovery.py"
+          ]
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_FIXTURE_VERIFIED",
+          "acceptance": "Focused end-to-end checks prove intake through durable owner review and recovery using isolated synthetic records. Local evidence remains distinct from live acceptance.",
+          "verified_now": "55 local Python tests and 11 desktop/mobile browser checks passed across intake, fixture extraction, review and controlled recovery. Real-model/live acceptance is separate."
+        },
+        {
+          "id": "live_connector_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "The selected real enquiry source and destination, permitted provider and account access are verified; agreed acceptance cases pass with actual connector receipts and authorized data. Local simulation cannot satisfy this gate."
+        }
+      ],
+      "evidence": [
+        {
+          "path": "business_setup/client_operations/demo.py",
+          "establishes": "Existing deterministic synthetic-only offline demonstration; no live client connector or model integration."
+        },
+        {
+          "path": "business_setup/website/app.js",
+          "establishes": "Existing browser demonstration uses prewritten scenarios; enquiry flow prepares an email draft."
+        },
+        {
+          "path": "business_setup/commercial/positioning-and-offer.md",
+          "establishes": "Proposed bounded pilot and acceptance scenarios; live service and customer validation remain open."
+        },
+        {
+          "path": "engine/price_marketing_enquiries.py",
+          "establishes": "Local durable intake and versioned owner review now retain model proposal/status fields; inference is explicit in the separate processor."
+        },
+        {
+          "path": "tools/price_marketing_enquiries.py",
+          "establishes": "One-shot intake/review CLI plus explicit process, model-runs and recover-model-runs actions."
+        },
+        {
+          "path": "business_setup/client_operations/connected-enquiries.md",
+          "establishes": "Working local try-it instructions, input/review contract and remaining acceptance boundaries."
+        },
+        {
+          "path": "business_setup/verification/enquiry-workflow-local.json",
+          "establishes": "Recorded 13-test local synthetic acceptance and source hashes."
+        },
+        {
+          "path": "engine/price_marketing_enquiry_model.py",
+          "establishes": "Implemented explicit model extraction into persisted owner review, with source checks, run attribution and no-send boundary."
+        },
+        {
+          "path": "business_setup/verification/enquiry-model-local.json",
+          "establishes": "29-test local provider-fixture evidence; no real model inference and no reachable local model service in the readiness probe."
+        },
+        {
+          "path": "engine/price_marketing_review.py",
+          "establishes": "Loopback-only session-authenticated owner-review HTTP API over the existing durable store; no inference or send endpoints."
+        },
+        {
+          "path": "frontend/price-marketing-review/index.html",
+          "establishes": "Responsive owner UI showing original enquiry, proposal/holds, model attribution, versioned review and history."
+        },
+        {
+          "path": "tools/price_marketing_review.py",
+          "establishes": "Explicit local browser launcher, separate from ULTRON and the older desktop preview ZIP."
+        },
+        {
+          "path": "business_setup/verification/enquiry-review-local.json",
+          "establishes": "39-test local Python acceptance, 8 browser scenarios, inspected screenshots and stopped test servers."
+        },
+        {
+          "path": "engine/price_marketing_enquiry_recovery.py",
+          "establishes": "Persisted processing control and operator-attested bounded retry/manual fallback, with individual attempt history; no inference or send operation."
+        },
+        {
+          "path": "business_setup/verification/enquiry-recovery-local.json",
+          "establishes": "55-test Python and 11-check browser local acceptance; fresh local model-readiness failure; no real inference or client action."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_system_selection",
+          "status": "OPEN",
+          "detail": "The actual enquiry source, destination, permitted account access and real provider have not been selected and verified for this workflow.",
+          "blocks": [
+            "live_connector_acceptance"
+          ]
+        },
+        {
+          "id": "live_business_evidence",
+          "status": "OPEN",
+          "detail": "No deployment, paid AI engagement, client acceptance or customer outcome has been verified by this setup.",
+          "blocks": [
+            "live_business_completion"
+          ]
+        },
+        {
+          "id": "real_model_access",
+          "status": "OPEN",
+          "detail": "Fresh bounded local readiness GET could not reach http://127.0.0.1:11434/api/tags (URLError, 2026-10-24T13:48:08.015856+00:00). No real inference was attempted; verify an available permitted model before real-model acceptance.",
+          "blocks": [
+            "real_model_acceptance",
+            "live_connector_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Keep this workflow BLOCKED for real-model quality/access, selected live source/destination permissions and client acceptance. Local implementation requirements have synthetic acceptance evidence. Continue one independent website_capture workflow next; do not mark this workflow live or complete.",
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_FIXTURE_VERIFIED",
+        "python_tests": 55,
+        "browser_checks": 11,
+        "report": "business_setup/verification/enquiry-recovery-local.json"
+      }
+    },
+    "website_capture": {
+      "id": "website_capture",
+      "title": "AI Solutions website to durable owner review",
+      "status": "BLOCKED",
+      "goal": "Transform the existing local Price Marketing website toward AI/website service offers and replace the email-draft-only enquiry handoff with tested capture into the durable owner-review pipeline. Preserve live publication and model/client acceptance as separate gates.",
+      "milestones": [
+        {
+          "id": "positioning_and_capture",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "AI workflow and client website offers lead the existing local site; validated form submissions persist once in the existing owner queue, with truthful receipt, consent, failure and restart behavior.",
+          "verified_now": "12 website HTTP/database tests, 13 owner-review regression tests and 10 local browser checks passed. No live model, CRM, deployment or customer action.",
+          "evidence": [
+            "business_setup/verification/website-capture-local.json",
+            "tests/test_price_marketing_website.py",
+            "tests/price_marketing_website_browser.py"
+          ]
+        },
+        {
+          "id": "service_detail_and_launch_readiness",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Specific offer pages and tested enquiry journey, privacy and concrete publication handoff exist; publication requires selected destination and authorization.",
+          "verified_now": "Two service pages and the service-to-enquiry-to-owner-disposition route passed 14 Python tests and 18 browser checks using fictional inputs. Publication route map prepared; selected-environment implementation/live acceptance remains blocked.",
+          "evidence": [
+            "business_setup/verification/website-services-local.json",
+            "business_setup/website/websites.html",
+            "business_setup/website/ai-workflows.html",
+            "business_setup/website/README.md",
+            "tests/price_marketing_service_pages_browser.py"
+          ]
+        },
+        {
+          "id": "public_live_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Selected deployment destination, persistence, spam controls, account access and actual public enquiry delivery are verified separately."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "public_destination",
+          "status": "OPEN",
+          "detail": "Riley must identify the intended public site/domain and ownership/access must be verified; public deployment requires applicable specific authorization.",
+          "blocks": [
+            "public_live_acceptance"
+          ]
+        },
+        {
+          "id": "production_capture_controls",
+          "status": "OPEN",
+          "detail": "Implement and verify selected-environment HTTPS intake, durable hosted storage/backups, production owner authentication, public abuse controls and reviewed retention/deletion. The loopback preview cannot substitute.",
+          "blocks": [
+            "public_live_acceptance"
+          ]
+        },
+        {
+          "id": "live_destination_handoff",
+          "status": "OPEN",
+          "detail": "Select and verify the real destination/CRM account, permitted fields/actions and named owner; test actual public enquiry receipts, duplicate/outage recovery and review handoff.",
+          "blocks": [
+            "public_live_acceptance"
+          ]
+        },
+        {
+          "id": "public_content_offer_readiness",
+          "status": "OPEN",
+          "detail": "Confirm owner-approved content, contact/privacy details and current marketing offer/checkout/fulfilment readiness before publication.",
+          "blocks": [
+            "public_live_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Keep public launch BLOCKED pending the named destination/account/production acceptance gates. All current local website milestones are verified; proceed with one independent sales workflow next.",
+      "evidence": [
+        "business_setup/verification/website-capture-local.json",
+        "business_setup/website/README.md",
+        "engine/price_marketing_website.py",
+        "business_setup/verification/website-services-local.json"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_SERVICE_JOURNEY_VERIFIED",
+        "python_tests_this_execution": 14,
+        "browser_checks_this_execution": 18,
+        "report": "business_setup/verification/website-services-local.json",
+        "prior_capture_report": "business_setup/verification/website-capture-local.json"
+      },
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+    },
+    "sales": {
+      "id": "sales",
+      "title": "Reviewed enquiry through accountable sales preparation",
+      "status": "BLOCKED",
+      "goal": "Connect reviewed enquiries to owned opportunities, versioned discovery and proposal preparation, then evidence-based agreement/payment/intake handoff; never infer buyer contact or commercial completion from local records.",
+      "milestones": [
+        {
+          "id": "opportunity_handoff",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "An explicit owner action on a current READY_FOR_DISCOVERY enquiry creates one durable linked opportunity with owner, due date and next action; replay/restart/concurrency preserve one record and audit history. Holds and stale review prevent unsafe advancement.",
+          "verified_now": "14 core and 19 HTTP/review tests plus 9 sales and 11 owner-review browser checks passed. Fictional local records only; no real buyer interaction, provider inference, payment or sale.",
+          "evidence": [
+            "business_setup/verification/sales-handoff-local.json",
+            "engine/price_marketing_opportunities.py",
+            "tests/test_price_marketing_opportunities.py",
+            "tests/price_marketing_opportunities_browser.py"
+          ]
+        },
+        {
+          "id": "discovery_and_proposal_evidence",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Discovery evidence and a bounded reviewable proposal/scope are connected to the opportunity without inferring a conversation or approval from drafts.",
+          "verified_now": "14 discovery tests and 24 private HTTP/review tests passed, with 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Fictional input and simulated faults only; draft generation is deterministic and no live conversation, price, approval or sale is verified.",
+          "live_discovery_evidence": "NOT_INDEPENDENTLY_VERIFIED",
+          "proposal_approval": "NOT_APPROVED",
+          "evidence": [
+            "business_setup/verification/sales-discovery-local.json",
+            "engine/price_marketing_discovery.py",
+            "tests/test_price_marketing_discovery.py",
+            "tests/price_marketing_discovery_browser.py"
+          ]
+        },
+        {
+          "id": "payment_and_intake_handoff",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Agreement/payment/intake prerequisites are recorded separately and cannot be satisfied by source tests or quoted value.",
+          "verified_now": "14 readiness and 29 private HTTP/review tests passed, plus 9 readiness, 8 discovery, 9 opportunity and 11 owner/recovery browser checks. Actual local persistence and labeled fixture observations only. Live observation adapters and release remain blocked pending selected systems/access.",
+          "live_agreement": "NOT_VERIFIED",
+          "live_payment": "NOT_VERIFIED",
+          "live_intake": "NOT_VERIFIED",
+          "live_release": "NOT_IMPLEMENTED_OR_AUTHORIZED",
+          "evidence": [
+            "business_setup/verification/sales-readiness-local.json",
+            "engine/price_marketing_readiness.py",
+            "tests/test_price_marketing_readiness.py",
+            "tests/price_marketing_readiness_browser.py"
+          ]
+        },
+        {
+          "id": "commercial_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual permitted buyer interaction, agreed scope/price, applicable agreement and observed payment/intake evidence are verified separately."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_commercial_evidence",
+          "status": "OPEN",
+          "detail": "No verified AI buyer discovery, approved AI price, signed scope, observed payment or client acceptance is supplied. Outgoing contact and financial actions remain unauthorized.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
+        },
+        {
+          "id": "selected_live_evidence_systems",
+          "status": "OPEN",
+          "detail": "Selected agreement/payment/intake systems, verified account access and permitted read-only observations; implement those specific live adapters and validate actual receipts, refunds and bindings.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
+        },
+        {
+          "id": "actual_intake_and_release",
+          "status": "OPEN",
+          "detail": "Actual completed intake, rights/data/access evidence, applicable delivery authorization and real provider/system/client acceptance.",
+          "blocks": [
+            "commercial_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Keep sales BLOCKED for the precise live commercial/evidence/start requirements. Local preparation milestones are verified; proceed with one independent onboarding/reusable-delivery workflow next.",
+      "evidence": [
+        "business_setup/verification/sales-handoff-local.json",
+        "business_setup/client_operations/connected-sales.md",
+        "business_setup/verification/sales-discovery-local.json",
+        "business_setup/verification/sales-readiness-local.json"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+        "python_tests_this_execution": 43,
+        "browser_checks_this_execution": 37,
+        "report": "business_setup/verification/sales-readiness-local.json"
+      },
+      "blocked_scope": "LIVE_ACCEPTANCE_ONLY"
+    },
+    "onboarding": {
+      "id": "onboarding",
+      "title": "Reusable website and AI client-delivery preparation",
+      "status": "BLOCKED",
+      "goal": "Build the repeatable intake-to-delivery process for the website/AI services, with QA, acceptance, training and maintenance handoffs. Client-specific production stays blocked without agreed scope and verified start requirements.",
+      "next_action": "Keep onboarding BLOCKED for actual client production and acceptance. Local reusable preparation is verified. Activate only support. Inspect the current project/QA/handover contracts plus support/monthly-review/renewal artifacts. Build durable owned incident records with severity, next action/due date, manual fallback and reported evidence tied to an exact project revision; preserve stale-scope holds and history. Add measured-review/renewal preparation only within that connected support workflow. Do not imply an active SLA, working client system, renewal, charge, measured outcome or permission to send/control a live account.",
+      "milestones": [
+        {
+          "id": "draft_delivery_handoff",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Durable revisioned draft project binds exact proposal/readiness, responsibilities, bounded deliverables/acceptance, training and support; stale context stays held, restart and duplicate recovery preserve records.",
+          "verified_now": "16 onboarding and 34 private HTTP/review tests; 9 onboarding, 9 readiness, 8 discovery and 11 owner/recovery browser checks. Fictional local records only.",
+          "evidence": [
+            "business_setup/verification/onboarding-local.json",
+            "engine/price_marketing_onboarding.py",
+            "tests/test_price_marketing_onboarding.py",
+            "tests/price_marketing_onboarding_browser.py"
+          ]
+        },
+        {
+          "id": "delivery_qa_handover",
+          "status": "LOCAL_PREPARATION_BROWSER_VERIFIED",
+          "acceptance": "Record scoped test evidence, client acceptance and training/support handover separately; tests cannot assert live agreement, payment, acceptance or launch.",
+          "verified_now": "Scoped website/AI QA reporting and training/support/maintenance/offboarding preparation persist with immutable history and explicit unverified attribution. No actual client QA, acceptance or training occurred.",
+          "evidence": [
+            "business_setup/verification/onboarding-local.json",
+            "business_setup/client_operations/connected-onboarding.md"
+          ]
+        },
+        {
+          "id": "live_client_start",
+          "status": "BLOCKED",
+          "acceptance": "Actual agreed scope/price, independently verified prerequisites, minimum account permissions and applicable delivery authorization are required."
+        }
+      ],
+      "blocked_scope": "LIVE_CLIENT_START_AND_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_start_requirements",
+          "status": "OPEN",
+          "detail": "Actual buyer and final approved scope, price, required agreement/payment/intake evidence, selected evidence systems and verified permitted account access. Verified client facts/material rights, allowed data/actions, minimum account invitations and applicable delivery authorization before client-specific production.",
+          "blocks": [
+            "live_client_start"
+          ]
+        },
+        {
+          "id": "actual_client_delivery_acceptance",
+          "status": "OPEN",
+          "detail": "Agreed real website/AI delivery and provider/destination QA, client acceptance, training/handover, support terms, release authorization and separately measured outcomes.",
+          "blocks": [
+            "live_client_start"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/onboarding-local.json",
+        "business_setup/client_operations/connected-onboarding.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_ONBOARDING_VERIFIED_LIVE_CLIENT_START_BLOCKED",
+        "python_tests_this_execution": 50,
+        "browser_checks_this_execution": 37,
+        "report": "business_setup/verification/onboarding-local.json"
+      }
+    },
+    "support": {
+      "id": "support",
+      "title": "Owned support incidents through measured review and renewal preparation",
+      "status": "BLOCKED",
+      "goal": "Connect reusable client support intake, issue ownership, manual fallback, evidence and review/renewal preparation to exact website/AI project scope; no live coverage or commercial outcomes inferred.",
+      "next_action": "Activate only local_workspace_recovery. The website launch map and support maintenance/handover require backup/restoration evidence that is still missing. Implement an explicit consistent local SQLite backup plus verified restore to a NEW file for the isolated Price Marketing preview workspace, with a private checksum/inventory and exact scope/record history retention. Preserve live/run/uncertainty/pause and authorization holds after restoration; no restored state may enable messages, model usage, payment, client control or deployment. Reject unsafe aliases, unrecognized/non-preview databases, existing destinations and public asset paths; use fictional acceptance data and do not read/copy farm configs, credentials or unrelated user data. Test corruption, restart and restored enquiry/opportunity/qualification/draft/project/support histories. This is local maintenance/offboarding preparation only; actual client exports/deletion/access removal and hosted production backups stay blocked on agreed instructions, destination/access and applicable authorization.",
+      "milestones": [
+        {
+          "id": "owned_incident_records",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "17 core,6 private HTTP and7 browser checks passed before adding review/renewal. Durable owner/severity/action/fallback records bind original project and preserve uncertainty/replay/restart/holds."
+        },
+        {
+          "id": "measured_review_renewal_preparation",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Final core suite34 tests includes17 monthly validation/persistence checks.10 review browser checks preserve unknowns, source periods/counts/limits, incident snapshots and proposed renewal/offboarding without actual execution."
+        },
+        {
+          "id": "private_workspace_and_local_integrated_acceptance",
+          "status": "LOCAL_HTTP_BROWSER_VERIFIED",
+          "verified_now": "95 Python tests and34 browser checks passed across support/private routes, review/source/extracted regressions. Screenshots/diff inspected; running cloud preview retained an explicit fictional on-hold case and unmeasured undecided review."
+        },
+        {
+          "id": "live_support_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual agreed support coverage/project, verified accounts/permitted data/actions, scoped client acceptance, real incident/correction evidence and independently checked outcomes/decisions."
+        }
+      ],
+      "blocked_scope": "LIVE_CLIENT_SUPPORT_AND_MEASURED_COMMERCIAL_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "client_support_agreement_and_access",
+          "status": "OPEN",
+          "detail": "Actual client-approved project/support terms, coverage, named contacts, permitted data/actions and verified account access are missing. No live incident, authorized correction/restoration or client-confirmed resolution has been accepted.",
+          "blocks": [
+            "live_support_acceptance"
+          ]
+        },
+        {
+          "id": "real_outcomes_and_commercial_actions",
+          "status": "OPEN",
+          "detail": "Real source periods/counts, independently checked outcomes and client feedback/decisions are absent. Renewal/payment/offboarding account/data actions require applicable agreement, evidence and specific authorization. Existing provider/publication/native-Windows gates remain open.",
+          "blocks": [
+            "live_support_acceptance"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/support-local.json",
+        "business_setup/client_operations/connected-support.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_SUPPORT_AND_REVIEWS_VERIFIED",
+        "python_tests": 95,
+        "browser_checks": 34,
+        "report": "business_setup/verification/support-local.json"
+      }
+    },
+    "desktop_consolidation": {
+      "id": "desktop_consolidation",
+      "title": "Current connected desktop package and preserved preparation sources",
+      "status": "BLOCKED",
+      "goal": "Deliver one isolated current desktop test package containing service pages, durable enquiry capture and private owner/sales/onboarding review; preserve reviewed preparation sources and correct stale launch instructions.",
+      "milestones": [
+        {
+          "id": "source_preservation",
+          "status": "SOURCE_PRESERVED",
+          "acceptance": "Reviewed authored preparation and required stage-map/package dependencies are versioned without unrelated user modifications, secrets or runtime databases.",
+          "evidence": [
+            "business_setup/verification/desktop-connected-local.json"
+          ]
+        },
+        {
+          "id": "connected_desktop_package",
+          "status": "LOCAL_EXTRACTED_BROWSER_VERIFIED",
+          "acceptance": "An extracted package boots in a clean folder, serves all service pages, saves and privately reviews a fictional enquiry, retains records across restart, and cleans up owned servers without touching farm/model/schedules.",
+          "evidence": [
+            "business_setup/verification/desktop-connected-local.json"
+          ],
+          "verified_now": "63 Python,4 Node UI and7 extracted-ZIP browser checks with fictional records only."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Run the extracted package on Rileys with actual Python/browser, verify launch/stop/restart/permissions and record native Windows evidence."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "desktop_commander_usage_limit",
+          "status": "OPEN",
+          "detail": "Device remains paired; Desktop Commander monthly tool usage is exhausted. Do not retry/reconnect or claim Windows execution until tool access is available.",
+          "blocks": [
+            "native_windows_acceptance"
+          ]
+        }
+      ],
+      "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+        "python_tests": 63,
+        "node_ui_tests": 4,
+        "browser_checks": 7,
+        "report": "business_setup/verification/desktop-connected-local.json"
+      },
+      "next_action": "Build one reusable client-website starter using the existing website/lead-capture contracts: editable business content/configuration, agreed page/scope selection, acceptance/handback checks and scoped maintenance requirements. Use fictional configuration and no customer-specific production without agreed scope. Keep live-model validation, public publication, actual commercial evidence and native Windows acceptance separately blocked on their precise access/authorization requirements. Do not resume hourly prompts or the paused support draft automatically."
+    },
+    "client_website_starter": {
+      "id": "client_website_starter",
+      "title": "Reusable scoped client website starter",
+      "status": "BLOCKED",
+      "next_action": "Activate only offers_and_delivery_economics. Use current website/AI service pages, reusable starter scope, proposal/readiness contracts and existing costing CSV to implement reviewable bounded website and AI service options with explicit delivery-hour/tool/support assumptions, capacity and margin calculations. Keep estimated prices separate from approved quotes and actual costs. No final AI price, industry niche, live billing, outreach or public offer publication is approved by a model. Preserve all live client/provider/site/native-Windows blockers.",
+      "goal": "Reusable bounded fictional client-site build, connected intake, explicit QA/handback and maintenance preparation; no real-client production without verified scope/start requirements.",
+      "milestones": [
+        {
+          "id": "scoped_configuration_and_build",
+          "status": "LOCAL_BUILD_VERIFIED",
+          "acceptance": "Validated editable fictional content and finite page scope produce a safe reusable website with separate internal manifest/handover fields.",
+          "evidence": [
+            "business_setup/verification/client-website-starter-local.json"
+          ],
+          "verified_now": "16 strict config/build/scope/manifest tests; deterministic fictional builds, optional-page limits and exact internal handover verified."
+        },
+        {
+          "id": "connected_intake_and_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Generated site serves selected pages, captures/replays/holds enquiries in durable private owner review, and survives restart; static preview is honest when capture unavailable.",
+          "evidence": [
+            "business_setup/verification/client-website-starter-local.json"
+          ],
+          "verified_now": "8 client-adapter,14 existing website and7 extracted desktop regression tests plus9 generated-site browser checks. All local fictional input; no customer action or release."
+        },
+        {
+          "id": "real_client_release",
+          "status": "BLOCKED",
+          "acceptance": "Actual agreed scope, price, rights, content, permissions, working destination access, production controls and applicable publication/client approval."
+        }
+      ],
+      "blocked_scope": "REAL_CLIENT_PRODUCTION_AND_LIVE_RELEASE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_scope_and_start",
+          "status": "OPEN",
+          "detail": "An actual client and approved scope/price, agreement/payment/intake evidence, content/material rights, data/actions permissions and working minimum account access are not supplied/verified. The generator accepts fictional draft preparation only.",
+          "blocks": [
+            "real_client_release"
+          ]
+        },
+        {
+          "id": "production_destination_and_release",
+          "status": "OPEN",
+          "detail": "Selected public website/hosting/domain, durable production storage/backups/retention, private owner identity, abuse controls, verified destination receipts, real QA/client acceptance and applicable publication authorization remain unverified.",
+          "blocks": [
+            "real_client_release"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/client-website-starter-local.json",
+        "business_setup/client_website/README.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_STARTER_AND_CAPTURE_VERIFIED_REAL_CLIENT_RELEASE_BLOCKED",
+        "python_tests": 45,
+        "browser_checks": 9,
+        "report": "business_setup/verification/client-website-starter-local.json"
+      }
+    },
+    "connected_preview_testing": {
+      "id": "connected_preview_testing",
+      "title": "Connected local test servers and website-to-project acceptance",
+      "status": "BLOCKED",
+      "blocked_scope": "NATIVE_WINDOWS_AND_LIVE_ACCEPTANCE_ONLY",
+      "goal": "Run usable current-source website/private owner test servers and verify the real local browser path from enquiry through draft onboarding, with fictional inputs.",
+      "milestones": [
+        {
+          "id": "source_server_operation",
+          "status": "LOCAL_VERIFIED_RUNNING_AT_CHECKPOINT",
+          "acceptance": "One command starts both loopback listeners on shared durable data; collision/restart/shutdown preserve other processes and saved records.",
+          "verified_now": "9 Python tests; 14 bounded smoke HTTP checks. Both user-requested test listeners running at checkpoint."
+        },
+        {
+          "id": "connected_browser_funnel",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "acceptance": "Service enquiry -> owner disposition -> opportunity -> discovery/proposal -> readiness -> draft onboarding persists across restart.",
+          "verified_now": "10 isolated browser checks, plus9 against retained running servers, with fictional input; no JavaScript errors, model invocation or customer sends."
+        },
+        {
+          "id": "native_windows_and_live_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual Rileys launch acceptance and separately permitted real provider/destination/publication/client acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "native_windows_execution",
+          "status": "OPEN",
+          "detail": "User is away from Rileys and cannot run native testing now. Last Desktop Commander response exhausted monthly allowance; no retry/reconnect attempted. Cloud loopback runs only in the managed workspace and does not establish Windows acceptance.",
+          "blocks": [
+            "native_windows_and_live_acceptance"
+          ]
+        },
+        {
+          "id": "existing_live_business_requirements",
+          "status": "OPEN",
+          "detail": "Real model validation, selected external destination/website/domain, verified account access, permitted data/actions, production persistence/private identity/abuse/retention, publication authority, actual agreement/payment/client delivery and acceptance remain unverified. See preserved enquiry/website/sales/onboarding/client-starter checkpoints.",
+          "blocks": [
+            "native_windows_and_live_acceptance"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/connected-preview-session-local.json",
+        "tools/price_marketing_preview.py"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_CONNECTED_FUNNEL_VERIFIED_TEST_SERVERS_RUNNING_AT_OBSERVATION",
+        "python_tests": 9,
+        "isolated_browser_checks": 10,
+        "running_server_browser_checks": 9,
+        "report": "business_setup/verification/connected-preview-session-local.json"
+      },
+      "next_action": "Keep the user-requested cloud test servers available while the workspace remains active. Native Windows acceptance is deferred because Riley is away; no action is requested from the PC now. When Riley returns, the existing connected ZIP launcher can be tested. Provider, live destination and publication/client commercial requirements remain separate blockers. If no further server/PC step is unblocked, preserve this workflow as BLOCKED and choose only queued offers_and_delivery_economics.",
+      "latest_server_observation": {
+        "at_utc": "2026-10-27T18:30:31.050199+00:00",
+        "prior_process": "NOT_RUNNING_ON_RESUME",
+        "action": "Restarted existing authorized source preview on8878/8877 with same saved database; no claims of uninterrupted uptime.",
+        "pc_control": "No retry; user away and recorded usage cap unchanged."
+      }
+    },
+    "offers_and_delivery_economics": {
+      "id": "offers_and_delivery_economics",
+      "title": "Bounded website/AI offers and internal delivery costing",
+      "status": "BLOCKED",
+      "blocked_scope": "OWNER_COMMERCIAL_AND_BUYER_VALIDATION_ONLY",
+      "goal": "Connect bounded internal website/AI options and auditable scope-bound cost/capacity estimates to private sales preparation. No approved prices or customer commitments.",
+      "milestones": [
+        {
+          "id": "bounded_catalog_and_cost_model",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Four bounded review options, task-level effort, strict integer-cent costs/fees/margin and hypothetical capacity reproduce historical AI assumptions without price approval.16 core tests."
+        },
+        {
+          "id": "persistent_scope_bound_sales_review",
+          "status": "LOCAL_HTTP_VERIFIED",
+          "verified_now": "Private save/replay/history endpoints bind exact discovery/source/catalog revisions; scopes, proposals and payment fields remain untouched.5 newHTTP and34 private-review regressions."
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "9 costing browser cases,10 connected-funnel and7 extracted-package browser cases; source launcher9/extracted desktop7 Python regressions. Current cloud preview serves the calculator."
+        },
+        {
+          "id": "commercial_owner_and_buyer_validation",
+          "status": "BLOCKED",
+          "acceptance": "Actual scope/price approval, confirmed costs/capacity and buyer-specific validation; live provider/website/client gates remain separate."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "owner_final_offer_cost_capacity_price_review",
+          "status": "OPEN",
+          "detail": "Four service options, labor/tool/contractor/fee allowances, delivery hours, reserve, support boundaries and modeled prices are assumptions. Actual availability/costs and approved final service prices are not supplied or verified.",
+          "blocks": [
+            "commercial_owner_and_buyer_validation"
+          ]
+        },
+        {
+          "id": "buyer_and_client_validation",
+          "status": "OPEN",
+          "detail": "Actual buyer problem, approved client scope and willingness to pay remain unverified; no restaurant/catering niche, sale, provider behavior, live connection or accepted client delivery follows from local costing tests.",
+          "blocks": [
+            "commercial_owner_and_buyer_validation"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/offer-economics-local.json",
+        "business_setup/commercial/README-economics.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_PRIVATE_COSTING_AND_CAPACITY_VERIFIED",
+        "python_tests": 71,
+        "browser_checks": 26,
+        "report": "business_setup/verification/offer-economics-local.json"
+      },
+      "next_action": "Activate only ai_service_qualification. Inspect existing discovery/service choices and verified local demonstration evidence. Implement a durable owner-reviewed fit/gap assessment tied to exact discovery revisions: buyer/problem, website entry needs, enquiry volume/baseline, source/destination/provider permissions, owner/fallback, scope boundaries and next action. Keep unknowns explicit, distinguish website-only from an AI candidate, and cite only the fictional/local proof actually available. Do not auto-approve prices, infer buyer demand, send outreach, start a paid provider or resume the separate unverified support draft."
+    },
+    "ai_service_qualification": {
+      "id": "ai_service_qualification",
+      "title": "Website/AI discovery qualification and truthful proof for sales preparation",
+      "status": "BLOCKED",
+      "blocked_scope": "ACTUAL_BUYER_AND_LIVE_VALIDATION_ONLY",
+      "goal": "Persist an owner-recorded fit/gap decision tied to exact discovery scope, with unknowns and local proof limits explicit; prepare an internal unsent brief.",
+      "milestones": [
+        {
+          "id": "durable_scope_bound_assessment",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "17 core tests: unknowns, website/AI/combined reported decisions, baseline attribution, strict fields, source/scope/proof holds, immutable history, replay/concurrency/restart and audit rollback."
+        },
+        {
+          "id": "private_owner_qualification_and_proof_brief",
+          "status": "LOCAL_HTTP_VERIFIED",
+          "verified_now": "5 new private HTTP tests and34 review regressions; finite proof metadata and deterministic internal brief persist without price, task, buyer or send approval."
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "11 qualification +10 connected-funnel +7 extracted-package browser checks passed.9 source-launch/7 extracted Python regressions also passed; running cloud preview inspected on retained fictional record."
+        },
+        {
+          "id": "actual_buyer_and_live_validation",
+          "status": "BLOCKED",
+          "acceptance": "Real buyer facts and demand, actual permissions and selected systems/provider, approved scope/price and applicable client/live acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "real_buyer_and_reported_facts",
+          "status": "OPEN",
+          "detail": "No actual buyer discovery, willingness to pay, provider/destination access or permitted data/actions have been independently verified. Local candidate status and entered baseline references remain unverified.",
+          "blocks": [
+            "actual_buyer_and_live_validation"
+          ]
+        },
+        {
+          "id": "separate_commercial_and_live_acceptance",
+          "status": "OPEN",
+          "detail": "Owner-approved final prices/capacity, actual agreement/payment/intake, production destination controls, real model/system receipts, publication authority and client acceptance remain open; nativeWindows remains blocked by last usage cap and no acceptance evidence.",
+          "blocks": [
+            "actual_buyer_and_live_validation"
+          ]
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/service-qualification-local.json",
+        "business_setup/client_operations/connected-qualification.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+        "python_tests": 72,
+        "browser_checks": 28,
+        "report": "business_setup/verification/service-qualification-local.json"
+      },
+      "next_action": "Activate only sales_message_preparation. Use current discovery, qualification snapshots and selected local proof limits to implement persistent, version-bound customer-message drafts for owner review (such as an enquiry reply or discovery invitation). Keep missing facts and proposed scope explicit; do not invent demand, live AI, outcomes, approved price or an agreed meeting. Preserve recipient/opt-out/source holds, stale-input protection and unsent history. Drafting is authorized preparation only: no email/CRM/provider dispatch, autonomous follow-up, public publication, charge or paid model call. Leave all actual send/live/client gates blocked and the separate unfinished support draft unverified."
+    },
+    "sales_message_preparation": {
+      "id": "sales_message_preparation",
+      "title": "Version-bound customer-message drafts for owner review",
+      "status": "BLOCKED",
+      "goal": "Save exact unsent enquiry replies and discovery invitations from current discovery and qualification, with selected local proof limits and recipient/source holds.",
+      "milestones": [
+        {
+          "id": "durable_bound_drafts",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "18 core tests: deterministic truthful wording, strict recipients/options, scope/source/qualification/proof holds, snapshots, concurrent/restart replay and audit rollback."
+        },
+        {
+          "id": "private_owner_review_and_history",
+          "status": "LOCAL_HTTP_VERIFIED",
+          "verified_now": "6 private HTTP tests and 34 review regressions; source-bound immutable drafts and reviewed-unsent/revise/discard dispositions never authorize sending."
+        },
+        {
+          "id": "local_integrated_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "10 message browser checks plus 10 connected-funnel and 7 extracted-package regressions.9 source-launch and7 clean-extraction Python tests pass. Running preview inspected on retained fictional record; no actual owner/send approval inferred."
+        },
+        {
+          "id": "authorized_actual_customer_communication",
+          "status": "BLOCKED",
+          "acceptance": "Verified intended recipient/consent/suppression; exact current text review and specific applicable send authorization; selected verified account connection before any external use."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "actual_send_authorization",
+          "status": "OPEN",
+          "detail": "Actual recipient/consent verification, applicable explicit send authorization and selected verified mail/account connection are absent; no customer dispatch is implemented or authorized.",
+          "blocks": [
+            "authorized_actual_customer_communication"
+          ]
+        }
+      ],
+      "next_action": "Activate only support for client website/AI delivery preparation. Inspect the separate untracked engine/price_marketing_support.py draft and paused review patch against current onboarding/project QA and immutable scope contracts; neither is verified or part of the running application. Implement owned durable incident/case records tied to exact project revisions, severity, next action/due date, fallback and attributed evidence, then connect private review and verify outage/restart/stale-scope behavior. Add monthly-review/renewal preparation only within that same connected workflow after incident acceptance. Keep actual delivery/client acceptance/SLA, measured outcomes, renewal/payment and any external communication BLOCKED until applicable evidence/access/authorization exists. Preserve current unsent message gates, all original user changes and native-Windows restriction.",
+      "blocked_scope": "AUTHORIZED_EXTERNAL_COMMUNICATION_ONLY",
+      "evidence": [
+        "business_setup/verification/sales-messages-local.json",
+        "business_setup/client_operations/connected-messages.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_DRAFTS_AND_INTERNAL_REVIEW_VERIFIED",
+        "python_tests": 74,
+        "browser_checks": 27,
+        "report": "business_setup/verification/sales-messages-local.json"
+      }
+    },
+    "local_workspace_recovery": {
+      "id": "local_workspace_recovery",
+      "title": "Consistent local workspace backup and verified restoration",
+      "status": "BLOCKED",
+      "goal": "Back up the isolated Price Marketing SQLite workspace consistently and restore to a new held copy without changing source data or enabling external actions.",
+      "milestones": [
+        {
+          "id": "consistent_private_snapshot",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Read-only pinned SQLite snapshot includes committed WAL and preserves exact full-workspace records. Strict schema, private artifacts, source integrity/relationships and checksum/inventory verified."
+        },
+        {
+          "id": "verified_new_copy_restore",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "New held copy preserves all history/run/uncertainty records and adds one pause event. Tamper/unsafe paths/overwrites/races/deadline/lock/cleanup covered by27 focused tests."
+        },
+        {
+          "id": "cli_package_and_integrated_acceptance",
+          "status": "LOCAL_CLI_BROWSER_VERIFIED",
+          "verified_now": "4 CLI/extracted recovery and7 existing clean-package Python tests;6 restored-workspace +7 extracted-package browser checks. Retained explicit fictional workspace actually backed up, restored and read in private UI; restored test listener stopped, original preview left running."
+        },
+        {
+          "id": "actual_client_hosted_recovery_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Selected storage/destination, verified access and permitted data/actions, retention/recovery targets, actual hosted/client restoration drill/sign-off and native operating-environment acceptance."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "hosted_client_recovery_requirements",
+          "status": "OPEN",
+          "detail": "No selected/verified hosted storage/recovery destination, agreed retention/recovery targets, actual client instructions/access/permitted data/actions or signed-off recovery drill. Local private snapshot evidence does not meet those production/client gates.",
+          "blocks": [
+            "actual_client_hosted_recovery_acceptance"
+          ]
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/ACL and operator acceptance remain unverified. Recorded remote-control usage cap was not retried or bypassed. All existing provider/publication/commercial/client gates remain open.",
+          "blocks": [
+            "actual_client_hosted_recovery_acceptance"
+          ]
+        }
+      ],
+      "next_action": "Activate only own_website_release_bundle. Inspect and reuse the existing PUBLIC_ASSETS/copy validation in tools/build_price_marketing_launch.py and desktop builder plus business_setup/website/README.md publication map. Prepare a NEW public-only website release artifact from the six named assets, with checksums, route/lead-capture contract checks and a private handoff describing the exact remaining production gates. Keep all databases, owner UI, source/config, credentials, internal preparation/proof records and backups out of the public payload. Preserve static unavailability/manual fallback and truthful prewritten-demo labels; do not relabel the loopback API as production or infer external CRM capture. Verify extracted assets and failure/private-file boundaries locally. Intended hosting/domain/site, verified access, production storage/auth/TLS/abuse/retention/CRM mapping and applicable publication authorization remain BLOCKED. Do not deploy, publish, merge, provision/spend, send or charge. This should connect existing website preparation to a reviewable publication handoff, not duplicate a general desktop/planning ZIP.",
+      "blocked_scope": "HOSTED_CLIENT_AND_NATIVE_WINDOWS_RECOVERY_ACCEPTANCE_ONLY",
+      "evidence": [
+        "business_setup/verification/workspace-recovery-local.json",
+        "business_setup/client_operations/connected-recovery.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+        "python_tests": 38,
+        "browser_checks": 13,
+        "report": "business_setup/verification/workspace-recovery-local.json"
+      }
+    },
+    "own_website_release_bundle": {
+      "id": "own_website_release_bundle",
+      "title": "Public-only website release artifact and tested handoff",
+      "status": "BLOCKED",
+      "goal": "Prepare and verify exactly the six existing public assets with separate private inventory and handoff. No publication or production backend claim.",
+      "milestones": [
+        {
+          "id": "public_only_build",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Six original public assets; deterministic root ZIP, private inventory/handoff, source/route/payload/overwrite/tamper and ordinary ZIP metadata boundaries verified."
+        },
+        {
+          "id": "extracted_static_and_connected_acceptance",
+          "status": "LOCAL_BROWSER_VERIFIED",
+          "verified_now": "11 checks on extracted assets: static/manual fallback, service routes, fictional demo, incompatible contract, real local intake/opt-out/review, exact replay/conflict, uncertain response, bounded outage, mobile/no-JS and restart."
+        },
+        {
+          "id": "production_destination_and_publication",
+          "status": "BLOCKED",
+          "acceptance": "Selected and verified destination/access, production backend/storage/private identity/public controls/data lifecycle/CRM, content/commercial review, real environment acceptance/rollback and applicable publication authorization."
+        }
+      ],
+      "blockers": [
+        {
+          "id": "selected_destination_access_authority",
+          "status": "OPEN",
+          "detail": "No selected intended hosting/domain/site/base path, verified account access, named release owner or specific publication authorization."
+        },
+        {
+          "id": "production_intake_owner_and_crm",
+          "status": "OPEN",
+          "detail": "Environment-specific HTTPS availability/intake/acknowledgement contract, durable storage, owner identity/access, public abuse controls, permitted data/actions, actual CRM mapping/receipts, outage and restart acceptance are not implemented or verified for a selected production environment."
+        },
+        {
+          "id": "privacy_commercial_and_release_acceptance",
+          "status": "OPEN",
+          "detail": "Production processors/retention/deletion/backups/restoration, approved contact/privacy/offer/checkout details and actual domain-to-record-to-owner acceptance with release/rollback sign-off remain open. No final AI price, payment, client result or niche validation is established."
+        }
+      ],
+      "blocked_scope": "PRODUCTION_DESTINATION_AND_PUBLICATION_ACCEPTANCE_ONLY",
+      "local_acceptance": {
+        "status": "LOCAL_PUBLIC_ONLY_CANDIDATE_VERIFIED",
+        "python_tests": 38,
+        "browser_checks": 11,
+        "report": "business_setup/verification/website-release-local.json"
+      },
+      "evidence": [
+        "business_setup/verification/website-release-local.json",
+        "business_setup/website/release-handoff.md"
+      ],
+      "next_action": "Activate only scoped_website_delivery_qa. Inspect the existing fictional client-site manifest/load_site validation, OnboardingStore scope/plan/QA catalog and connected-onboarding.md. Implement the smallest source-bound bridge from a verified generated website artifact to a saved draft project and finite actual local QA evidence. Keep configuration/scope/build hashes, original results and stale/replacement handling in the existing private project path; do not create another disconnected report-only planner. Use fictional agreed-scope fixtures while actual client approval is absent, retain DRAFT_BLOCKED/client_acceptance_verified=false, and never build a real customer site outside agreed scope. No arbitrary command runner, hosted/public deployment, paid service, send, charge or client-system change. Real client scope/access/start authority and acceptance remain separately BLOCKED."
+    },
+    "scoped_website_delivery_qa": {
+      "id": "scoped_website_delivery_qa",
+      "status": "BLOCKED",
+      "title": "Generated website artifact to source-bound draft delivery QA",
+      "goal": "Bind an explicitly selected fictional generated site to a saved draft project and persist finite actual local QA, without production or client acceptance.",
+      "milestones": [
+        {
+          "id": "artifact_project_binding",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Exact artifact/project/manifest/page/deliverable binding, immutable result revision/audit, replay/conflict/stale and pending-current-evidence controls persisted in existing schema."
+        },
+        {
+          "id": "bounded_local_checks_and_private_history",
+          "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+          "verified_now": "79 Python tests,25 browser acceptance checks;16 actual local QA case exercises including expected deliberate mobile failure; retained fictional workspace run/replay/private UI readback."
+        },
+        {
+          "id": "actual_client_delivery_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Approved real scope/start, facts/rights/data/actions/access, actual hosting/provider/destination QA, client training/acceptance/release and operating-environment sign-off."
+        }
+      ],
+      "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
+      "blocked_scope": "ACTUAL_CLIENT_AND_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_scope_start_and_acceptance",
+          "status": "OPEN",
+          "detail": "No independently verified actual client scope/price, agreement/payment/intake/start authority, approved facts/material rights, permitted data/actions and selected source/destination/hosting access. Fictional generated-site technical QA and operator-selected deliverable association cannot establish scope fit, real provider/CRM behavior, client training/sign-off, release or measured outcomes."
+        },
+        {
+          "id": "native_windows_and_browser_tooling",
+          "status": "OPEN",
+          "detail": "Native Windows execution, installed Playwright/Chromium availability and operator/client acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed. Real operating-environment and production acceptance must be tested separately."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/website-delivery-qa-local.json",
+        "business_setup/client_operations/connected-onboarding.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
+        "python_tests": 79,
+        "browser_acceptance_checks": 25,
+        "actual_qa_case_exercises": 16,
+        "report": "business_setup/verification/website-delivery-qa-local.json"
+      }
+    },
+    "destination_handoff_contract": {
+      "id": "destination_handoff_contract",
+      "status": "BLOCKED",
+      "title": "Explicit local destination intent, receipt and reconciliation contract",
+      "goal": "Connect reviewed synthetic enquiry to durable explicitly invoked fake-destination write, receipt and uncertain-action reconciliation without real CRM or external action.",
+      "milestones": [
+        {
+          "id": "durable_fake_handoff",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Exact source/action/identity/key, event-ledger persistence, explicit bounded attempts, uncertainty/lookup/manual recovery and owner readback implemented."
+        },
+        {
+          "id": "local_acceptance",
+          "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+          "verified_now": "115 Python tests and15 browser acceptance checks passed with fictional inputs; retained one PREPARED -> UNCERTAIN -> APPLIED fake-receipt exercise and exact replay."
+        },
+        {
+          "id": "actual_destination_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority. Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+        }
+      ],
+      "next_action": "Activate only scoped_ai_workflow_delivery. Inspect existing AI/combined project scope, enquiry/model contracts and this local destination ledger before code; reuse them rather than fork a workflow engine. Bridge an exact saved draft AI deliverable to a bounded reusable configuration and one-shot, explicitly SIMULATED_FIXTURE acceptance rehearsal with immutable project-bound evidence and training/manual handover. Use isolated fictional data; no customer-specific site or actual client alteration without agreed scope. Reads must not run models/actions. Real provider/destination behavior, verified accounts, permitted data/actions, client scope/start/sign-off and any external action remain BLOCKED. Keep this one workflow active; no platform install, paid usage, outreach, public deployment, new scheduler or continuous agent.",
+      "blocked_scope": "ACTUAL_DESTINATION_AND_CLIENT_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "real_destination_selection_access_and_authority",
+          "status": "OPEN",
+          "detail": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority."
+        },
+        {
+          "id": "real_connector_and_client_acceptance",
+          "status": "OPEN",
+          "detail": "Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution, file permissions/hardlink support and operator acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/destination-handoff-local.json",
+        "business_setup/client_operations/connected-destination.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_FAKE_DESTINATION_VERIFIED",
+        "python_tests": 115,
+        "browser_acceptance_checks": 15,
+        "report": "business_setup/verification/destination-handoff-local.json"
+      }
+    },
+    "scoped_ai_workflow_delivery": {
+      "id": "scoped_ai_workflow_delivery",
+      "title": "Saved AI project scope to reusable workflow rehearsal and handover",
+      "status": "BLOCKED",
+      "goal": "Saved draft AI deliverable to exact closed reusable fixture configuration, one-shot existing-component acceptance and immutable project/hand-over evidence.",
+      "milestones": [
+        {
+          "id": "configuration_and_project_binding",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Closed configuration, exact project/config/selected deliverable binding, immutable report/handover, completed replay/conflict and stale current-evidence controls."
+        },
+        {
+          "id": "connected_fixture_acceptance_and_handover",
+          "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+          "verified_now": "144 Python tests and25 browser acceptance checks passed with fictional inputs. Retained nine reported local passes with one original business enquiry unchanged and training/client gates false."
+        },
+        {
+          "id": "real_provider_destination_client_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual agreed client scope/start, allowed data/actions, selected verified source/provider/destination accounts and real acceptance, client training/sign-off/release and operating environment."
+        }
+      ],
+      "next_action": "Activate only own_website_evidence_demo. Inspect current prewritten website demonstration, qualification proof catalog, finite public asset/release contract and verified local reports first. Build one public-safe local capability/proof view from a finite reviewed allowlist of test facts and explicit limits, connect it to the relevant AI/website service CTA and existing durable enquiry route, and verify static/connected release and desktop/mobile behavior. No raw private records, names/emails, tokens, filesystem paths, databases, configurations or internal reports may enter public assets; scripted/fixture evidence is not real AI, external CRM, client proof or measured outcomes. Preserve labels for all prewritten examples and all live publication/client gates. No provider spend, external send, public deployment, paid service, native-PC retry, platform migration or new schedule. Do not begin any parallel business workflow.",
+      "blocked_scope": "ACTUAL_CLIENT_SCOPE_PROVIDER_SYSTEM_AND_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "approved_client_scope_start_and_scope_fit",
+          "status": "OPEN",
+          "detail": "The selected draft deliverable association is OPERATOR_SELECTED_UNVERIFIED. No independently verified actual client scope/price, agreement/payment/intake/start authority, facts/rights/data/actions or client training/acceptance/release. A generic fictional enquiry rehearsal cannot prove actual scope fit or customer delivery."
+        },
+        {
+          "id": "real_provider_source_destination_acceptance",
+          "status": "OPEN",
+          "detail": "No selected verified real source/provider/CRM destination and minimum account access with specifically permitted data/actions and applicable external action authority. Scripted provider responses/flags/owner decisions and local fake receipts do not validate real AI classification, grounding quality, connector semantics or live acceptance."
+        },
+        {
+          "id": "native_windows_and_operating_environment",
+          "status": "OPEN",
+          "detail": "Native Windows execution/permissions/hardlink/tooling and operator/client operating-environment acceptance remain unverified. Recorded Desktop Commander monthly usage restriction not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/scoped-ai-delivery-local.json",
+        "business_setup/client_operations/connected-ai-delivery.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_SCOPED_AI_REHEARSAL_VERIFIED",
+        "python_tests": 144,
+        "browser_acceptance_checks": 25,
+        "report": "business_setup/verification/scoped-ai-delivery-local.json"
+      }
+    },
+    "own_website_evidence_demo": {
+      "id": "own_website_evidence_demo",
+      "title": "Honest local capability proof to service enquiry",
+      "status": "BLOCKED",
+      "goal": "Finite reviewed public-safe local proof view to relevant service CTA and durable enquiry, without exposing private evidence or claiming live AI/client results.",
+      "milestones": [
+        {
+          "id": "safe_evidence_projection_and_website",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Finite strict metadata projection, unavailable fallback, protected owned block, homepage/service links and three builder guards; same six public files."
+        },
+        {
+          "id": "service_enquiry_release_acceptance",
+          "status": "LOCAL_STATIC_CONNECTED_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "82 Python tests and28 browser acceptance checks passed with fictional inputs; proof CTA->enquiry/opt-out/dedup/private owner/owned next action/restart, desktop/mobile and canonical six-file release verified."
+        },
+        {
+          "id": "publication_and_buyer_evidence",
+          "status": "BLOCKED",
+          "acceptance": "Selected intended site/domain/accounts/access/production acceptance and specific publication authorization; actual provider/destination/client and buyer/outcome evidence."
+        }
+      ],
+      "next_action": "Activate only qualified_proof_to_sales_draft. Inspect the current four-item qualification proof catalog, new finite public proof contract/view and existing source-bound qualification/message reviews before code. Bridge the recorded website QA and scoped AI rehearsal evidence into selectable qualification proof and exact unsent, proof-limited sales preparation using shared bounded recognizers where feasible. Preserve current digest/stale/opt-out/review controls; no arbitrary report prose, private records, prices, model-quality/client-results claims or invented public URL may enter customer drafts. Website proof is still unpublished; only relative/internal review references or an explicitly described local walkthrough are available until destination/publication is selected. Verify source changes, unavailable evidence, old revisions and duplicate/conflicting preparations through the existing private owner flow. No sends, outreach, provider spend, public deployment, account changes, platform installs, native-PC retry, new schedule or parallel workflow.",
+      "blocked_scope": "PRODUCTION_PUBLICATION_AND_ACTUAL_SYSTEM_CLIENT_COMMERCIAL_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "selected_production_website_and_publication_authority",
+          "status": "OPEN",
+          "detail": "No intended site/domain/hosting destination with verified account access, production API/storage/private-owner access, TLS/abuse/privacy/retention/backup acceptance and applicable specific publication authorization. Local public assets remain a STATIC_LOCAL_PREVIEW_NOT_PRODUCTION_READY candidate; do not expose loopback servers publicly."
+        },
+        {
+          "id": "real_ai_destination_and_client_evidence",
+          "status": "OPEN",
+          "detail": "The interactive sample remains prewritten and proof cards derive historical fictional records. Real AI/provider quality, actual source/CRM receipts, permitted data/actions, actual client scope/start/training/sign-off, buyer demand and measured outcomes remain unverified. Public proof preparation is not publication or commercial evidence."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/permissions and operator acceptance remain unverified; recorded Desktop Commander monthly usage restriction not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/website-proof-local.json",
+        "business_setup/website/README.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_VERIFIED",
+        "python_tests": 82,
+        "browser_acceptance_checks": 28,
+        "report": "business_setup/verification/website-proof-local.json"
+      }
+    },
+    "qualified_proof_to_sales_draft": {
+      "id": "qualified_proof_to_sales_draft",
+      "title": "Current bounded proof into qualification and unsent sales preparation",
+      "status": "BLOCKED",
+      "goal": "Reuse finite website proof recognition for exact selected website-QA/AI-rehearsal evidence in immutable internal qualification and unsent customer drafts. No publication, external send or commercial proof.",
+      "milestones": [
+        {
+          "id": "shared_bounded_proof_catalog",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Six selectable finite historical sources; website capture/QA and AI rehearsal share standalone strict recognizer, safe metadata and unchanged public projection."
+        },
+        {
+          "id": "proof_limited_draft_and_persistent_owner_acceptance",
+          "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "120 Python tests and 37 browser checks; selected proof limits/local walkthrough, exact unsent draft/review, old four-entry migration, changed/withdrawn proof, lost receipt, duplicate/conflict, opt-out, restart and desktop/mobile verified with fictional inputs."
+        },
+        {
+          "id": "actual_buyer_and_external_use",
+          "status": "BLOCKED",
+          "acceptance": "Verified actual recipient/consent/suppression, exact current text review, selected email account/access and specific sending authority; actual buyer/commercial/live evidence remains absent."
+        }
+      ],
+      "next_action": "Activate only delivery_evidence_support_handoff. Inspect OnboardingStore._public current website_qa/ai_delivery/pending-check projections and SupportStore._project/_case_public/_review_public/bundle before code. Support currently binds raw project/case hashes but exposes only scope/manual fallback/support notes; a changed external website artifact can change computed QA readiness without changing the raw project row. Bridge current bounded technical QA/rehearsal state, exact references/limits and manual handover into existing private support preparation; preserve original snapshots and require explicit renewed review when material evidence changes. Reuse existing draft-project and support records rather than build a second support engine. Never turn fixture QA into client acceptance, SLA/resolution, measured business outcome or renewal; keep unknown measurements unknown. Verify source/artifact/project changes, old revisions, unavailable/failed evidence, duplicate/conflicting save and restart through the same private owner flow and clean package. Actual client agreement/coverage/access/sign-off remain BLOCKED. No customer send, provider spend, account change, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+      "blocked_scope": "ACTUAL_BUYER_AND_AUTHORIZED_EXTERNAL_USE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_recipient_and_authorized_external_use",
+          "status": "OPEN",
+          "detail": "Actual buyer/recipient identity and applicable consent/suppression checks, exact current text review, specific send authorization and selected verified email account/access are absent. No provider transport, customer send or outreach is enabled; REVIEWED_UNSENT remains internal only."
+        },
+        {
+          "id": "real_ai_crm_and_publication_acceptance",
+          "status": "OPEN",
+          "detail": "New proof is historical fictional/scripted local evidence, not real AI/provider quality, CRM receipts, client training/sign-off, publication, payment, sale, buyer demand or measured results. Intended site/domain/production backend/access and applicable publication authority remain unselected/unverified."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/permissions and operator acceptance remain unverified. Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/qualified-proof-local.json",
+        "business_setup/client_operations/connected-qualification.md",
+        "business_setup/client_operations/connected-messages.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED_EXTERNAL_USE_BLOCKED",
+        "python_tests": 120,
+        "browser_acceptance_checks": 37
+      }
+    },
+    "delivery_evidence_support_handoff": {
+      "id": "delivery_evidence_support_handoff",
+      "title": "Current project QA and rehearsal evidence into support handover/review",
+      "status": "BLOCKED",
+      "goal": "Current bounded project technical evidence and manual handover into persistent support cases/reviews, preserving original snapshots and live-client holds.",
+      "milestones": [
+        {
+          "id": "current_technical_handoff_binding",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Version-2 exact support binding includes current finite QA/rehearsal projection and manual handover; immutable original snapshots use existing private JSON records."
+        },
+        {
+          "id": "persistent_owner_acceptance_and_package",
+          "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "165 Python tests and 33 browser checks passed with fictional inputs; actual artifact-change invalidation, explicit old-hold/current-rebind, unknown metrics, reserved injection protection, replay/restart and mobile package behavior verified."
+        },
+        {
+          "id": "actual_client_support_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "Actual client agreed scope/start/coverage/contacts, permitted systems/data/actions, live verification, training/sign-off and applicable specific external-action authority."
+        }
+      ],
+      "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
+      "blocked_scope": "ACTUAL_CLIENT_SUPPORT_AND_LIVE_COMMERCIAL_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "actual_client_support_scope_and_acceptance",
+          "status": "OPEN",
+          "detail": "No verified actual client start, agreed support scope/coverage/SLA/contact owner, permitted systems/data/actions, scoped live verification, training/sign-off or client acceptance. Local snapshots and operator references do not authorize a live action, establish a resolved incident or prove an agreed service."
+        },
+        {
+          "id": "provider_destination_publication_commercial_evidence",
+          "status": "OPEN",
+          "detail": "Real model/provider quality, selected verified actual source/CRM access and receipts, intended site/domain/production/publication authority, agreement/payment, buyer demand and measured outcomes remain unverified. No send, retry, account change, deployment, renewal, cancellation, charge or offboarding action is authorized by a support record."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution/permissions/operator acceptance remain unverified; the recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/support-handoff-local.json",
+        "business_setup/client_operations/connected-support.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+        "python_tests": 165,
+        "browser_acceptance_checks": 33
+      }
+    },
+    "acquisition_research_reconciliation": {
+      "id": "acquisition_research_reconciliation",
+      "title": "Existing research into bounded AI/website fit and prior-contact owner review",
+      "status": "BLOCKED",
+      "goal": "Existing historical research identity into persistent internal owner review, current proof-limited fit questions and owned next action; no inbound or outreach record fabricated.",
+      "milestones": [
+        {
+          "id": "source_bound_acquisition_review",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Bounded named dated research into immutable source/proof/owner/action reviews; no fabricated inbound lead, buyer demand or contact clearance."
+        },
+        {
+          "id": "private_ui_recovery_and_package",
+          "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "86 Python tests and 15 browser checks passed. New/current and exact prior schema backup/held restore, replay/conflict, stale/missing source, lost receipt, restart and mobile behavior verified."
+        },
+        {
+          "id": "actual_contact_reconciliation_buyer_validation",
+          "status": "BLOCKED",
+          "observed_now": "Verified intended business Gmail profile and observed existing October 8 marketing DRAFT by a targeted current read-only query. No other matching mail returned. Two internal preparation revisions retained; no human owner review or buyer response established.",
+          "acceptance": "Identify/reconcile authoritative current clients, opt-outs/suppression and owner exclusions and known alternate contact routes, then establish applicable contact preparation authority and real buyer fit; no duplicate initial draft or automatic send."
+        }
+      ],
+      "blocked_scope": "AUTHORITATIVE_CURRENT_CLIENT_OPTOUT_OWNER_EXCLUSIONS_AND_ACTUAL_BUYER_LIVE_ACCEPTANCE",
+      "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+      "blockers": [
+        {
+          "id": "authoritative_current_client_optout_exclusion_record",
+          "status": "OPEN",
+          "detail": "Price Marketing Gmail read access is verified and the existing candidate draft was observed, but no authoritative current client, opt-out/suppression and owner-excluded-business record has been identified. The current contact query returned only the existing draft; it cannot establish absence of contact elsewhere or full clearance. Owner was asked for the CRM/list location. No new contact preparation is permitted by this record."
+        },
+        {
+          "id": "actual_buyer_fit_and_commercial_acceptance",
+          "status": "OPEN",
+          "detail": "No actual buyer confirmation of website need, repeated task, AI interest, owner/systems/permissions/baseline, scope, price or next conversation. The marketing-promo draft and historical static HTML observation are not AI/website demand. Restaurant/catering remains a hypothesis; AI $1750 setup/$700 monthly are illustrative internal estimates."
+        },
+        {
+          "id": "live_provider_destination_publication_client_acceptance",
+          "status": "OPEN",
+          "detail": "Real model behavior, selected verified production enquiry/CRM mapping and receipts, intended site/domain/production/publication authority, agreement/payment, client training/sign-off and measured outcomes remain unverified. Gmail read access establishes no production adapter, action authority or send permission."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows acceptance remains unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/acquisition-review-local.json",
+        "business_setup/client_operations/connected-acquisition.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+        "python_tests": 86,
+        "browser_acceptance_checks": 15
+      }
+    }
+  },
+  "business_transition": {
+    "positioning_and_offers": {
+      "status": "LOCAL_OFFER_CATALOG_AND_COSTING_VERIFIED",
+      "change": "Four bounded website/AI build/pilot/care review options are implemented in a strict catalog and private sales calculator. Task effort, direct costs, fee/margin scenarios, source-bound immutable history and hypothetical capacity are executable; final prices and buyer validation remain open.",
+      "evidence": "business_setup/commercial/README-economics.md",
+      "commercial_validation": "BLOCKED_UNAPPROVED_ASSUMPTIONS"
+    },
+    "own_website_and_capture": {
+      "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_AND_RELEASE_VERIFIED",
+      "change": "Own website now presents a finite reviewed historical local proof view separate from its prewritten sample, links each proof to relevant service selection and durable enquiry, and carries the same safe projection through public release/desktop/launch builders.",
+      "live_status": "BLOCKED_NOT_PUBLISHED",
+      "latest_server_observation": "All temporary acceptance listeners stopped; no ordinary preview/continuous uptime claimed.",
+      "next": "Selected destination/access/production/publication and actual acceptance remain blocked. Current proof is now integrated into qualification and unsent sales drafts.",
+      "evidence": "business_setup/verification/website-proof-local.json"
+    },
+    "client_website_service": {
+      "status": "LOCAL_REUSABLE_STARTER_AND_DRAFT_ARTIFACT_QA_VERIFIED",
+      "next": "Current local website/AI technical evidence now reaches persistent support handover and original/current hold review. Actual client scope/start/access/training/sign-off remain blocked.",
+      "change": "A selected generated fictional site now reaches exact draft-project artifact hashes, actual bounded local browser QA, immutable result/history and current stale/pending evidence. No customer production or client acceptance is established.",
+      "evidence": "business_setup/verification/website-delivery-qa-local.json",
+      "live_client_delivery": "BLOCKED_UNVERIFIED"
+    },
+    "marketing_acquisition": {
+      "status": "LOCAL_SOURCE_BOUND_ACQUISITION_OWNER_REVIEW_VERIFIED_RECONCILIATION_BLOCKED",
+      "evidence": "business_setup/verification/acquisition-review-local.json",
+      "buyer_demand": "UNVERIFIED",
+      "qualification_and_proof": "Six finite historical sources now include strict generated-site QA and scripted AI rehearsal evidence; exact selected hashes/limits reach source-bound qualification and unsent customer preparation.",
+      "customer_message_preparation": "Selected website QA/AI rehearsal produce specific fixed limitation wording and local walkthrough discussion; no report prose/private path, invented public link, price or client result enters customer text. Still unsent.",
+      "next": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+      "website_proof": {
+        "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_VERIFIED",
+        "change": "Three historical local prototype proof cards and limits now reach relevant service/contact CTA without publishing raw evidence or claiming client outcomes.",
+        "evidence": "business_setup/verification/website-proof-local.json"
+      },
+      "current_proof_bridge": {
+        "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED",
+        "evidence": "business_setup/verification/qualified-proof-local.json"
+      },
+      "change": "Existing dated research identity now reaches persistent private AI/website fit review, exact selected local proof, original source/history and an owned next action without creating an inbound enquiry, qualified lead or outreach sequence.",
+      "actual_internal_preparation": "Two Codex preparation revisions for the same existing research identity, zero new leads; human owner review and buyer interest remain unverified.",
+      "connected_mail_evidence": {
+        "observed_at_utc": "2026-10-29T14:33:31.605Z",
+        "account_profile": "VERIFIED_PRICE_MARKETING_BUSINESS_GMAIL",
+        "targeted_matching_messages": 1,
+        "matching_draft_messages": 1,
+        "other_matching_messages_returned": 0,
+        "next_page_present": false,
+        "observation": "The existing October 8 draft currently carries DRAFT and offers a $49 marketing promo pack. It is not an AI/website enquiry or reply. No raw mail body/payment link is copied into code, public proof or the committed report.",
+        "scope_limit": "One draft was returned; no other matching mail was returned by this query in this account at observation. This does not establish no prior contact elsewhere, no client relationship, no opt-out or no owner exclusion. No mail was changed.",
+        "read_calls": 3,
+        "external_mutations": 0,
+        "drafts_created": 0,
+        "messages_sent": 0,
+        "actual_crm_or_suppression_clearance": "NOT_VERIFIED"
+      },
+      "acquisition_review": {
+        "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+        "evidence": "business_setup/verification/acquisition-review-local.json",
+        "buyer_demand": "UNVERIFIED",
+        "contact_clearance": "BLOCKED_AUTHORITATIVE_RECORD_RECONCILIATION"
+      }
+    },
+    "sales": {
+      "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+      "next": "Business Gmail read-only profile/existing draft observed; next is authoritative client/opt-out/exclusion reconciliation for the same identity. No new buyer conversation, send, agreement, payment or sale verified.",
+      "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
+      "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
+      "qualification": {
+        "status": "LOCAL_SIX_SOURCE_PROOF_QUALIFICATION_VERIFIED",
+        "change": "Six-entry catalog includes website QA/scripted AI rehearsal with the same strict recognizer as public proof. Old bindings become stale without rewriting original briefs, snapshots or reviews.",
+        "evidence": "business_setup/client_operations/connected-qualification.md",
+        "buyer_demand_and_live_acceptance": "UNVERIFIED"
+      },
+      "messages": {
+        "status": "LOCAL_CURRENT_PROOF_DRAFTS_INTERNAL_REVIEW_VERIFIED",
+        "change": "Exact selected website QA and AI rehearsal proof limits now reach unsent reply/invitation text with a local walkthrough, no public URL or private payload. Stale/withdrawn evidence and opt-out hold new preparation/review; original history survives.",
+        "evidence": "business_setup/client_operations/connected-messages.md",
+        "external_use": "BLOCKED_NO_SPECIFIC_SEND_AUTHORITY_OR_COMPLETE_RECIPIENT_CLEARANCE; business Gmail limited read access now verified, no sending capability tested or mail changed."
+      },
+      "destination_handoff": {
+        "status": "LOCAL_FAKE_INTENT_RECEIPT_RECOVERY_VERIFIED",
+        "change": "A current reviewed synthetic enquiry now reaches a durable exact intent, explicit separate fake write, saved receipt or uncertainty, persistent owner history and bounded explicit recovery. No real CRM adapter/transport/action enabled.",
+        "evidence": "business_setup/verification/destination-handoff-local.json",
+        "actual_crm_acceptance": "BLOCKED_NO_SELECTED_DESTINATION_ACCESS_ACTION_AUTHORITY"
+      }
+    },
+    "onboarding_delivery_support": {
+      "status": "LOCAL_PROJECT_EVIDENCE_SUPPORT_HANDOVER_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+      "evidence": "business_setup/verification/support-handoff-local.json",
+      "client_acceptance_and_measured_outcomes": "UNVERIFIED",
+      "next": "Actual client scope/coverage/access/training/sign-off and outcomes stay blocked. Acquisition local review is now verified; authoritative current contact exclusions and real buyer validation remain required.",
+      "change": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
+      "local_recovery": {
+        "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
+        "change": "Maintenance/handover can now create a consistent private snapshot and verified new paused copy retaining enquiry-to-support histories. Actual client/hosted recovery and native acceptance remain open.",
+        "evidence": "business_setup/client_operations/connected-recovery.md",
+        "latest_schema": "Current 44-object/23-table acquisition extension and exact prior 42-object/22-table held restore both locally verified; no silent recovery migration."
+      },
+      "website_artifact_qa": {
+        "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
+        "evidence": "business_setup/client_operations/connected-onboarding.md",
+        "change": "Existing project QA rows now connect to a real bounded local runner and original artifact/project report. Prose/AI acceptance and all client gates stay separate.",
+        "actual_client_acceptance": "UNVERIFIED"
+      },
+      "ai_workflow_delivery": {
+        "status": "LOCAL_SCOPED_AI_REHEARSAL_AND_HANDOVER_VERIFIED",
+        "change": "Existing saved draft AI/combined deliverable now reaches a closed reusable configuration, nine explicit existing-component fixture exercises, original immutable project evidence and prepared handover steps. No second workflow engine, real provider/destination or actual client runtime.",
+        "evidence": "business_setup/verification/scoped-ai-delivery-local.json",
+        "actual_scope_provider_client_acceptance": "BLOCKED_UNVERIFIED"
+      },
+      "technical_handover": {
+        "status": "LOCAL_CURRENT_SNAPSHOT_AND_OWNER_HOLD_REVIEW_VERIFIED",
+        "evidence": "business_setup/verification/support-handoff-local.json",
+        "client_support_acceptance": "BLOCKED_UNVERIFIED"
+      }
+    },
+    "desktop_and_source_preservation": {
+      "status": "LOCAL_EXTRACTED_PACKAGE_VERIFIED_NATIVE_WINDOWS_BLOCKED",
+      "change": "Current connected ZIP delivered privately with verified reader access; original preparation sources reviewed for versioning and stale opening/package instructions repaired.",
+      "evidence": "business_setup/verification/desktop-connected-local.json",
+      "native_windows_acceptance": "UNVERIFIED",
+      "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
+      "latest_local_package_evidence": "business_setup/verification/acquisition-review-local.json"
+    }
+  },
+  "last_interruption": {
+    "at_utc": "2026-10-28T18:13:17.839313+00:00",
+    "reason": "User requested best analogous open-source GitHub project and architecture study during the same QA execution. No overlapping implementation started.",
+    "workflow": "scoped_website_delivery_qa",
+    "source_state": "Uncommitted QA implementation/test/UI work preserved in place plus private pause copies. No commit, deployment or completed QA acceptance claim.",
+    "checkpoint": "review_artifacts/price-marketing-website-delivery-qa/paused-qa-changes.patch",
+    "research_completed_at_utc": "2026-10-28T18:19:41.322429+00:00",
+    "research_result": "review_artifacts/architecture-review/activepieces-study.md",
+    "research_evidence": "review_artifacts/architecture-review/source-evidence.json",
+    "recommendation": "Activepieces Community core: study/evaluate typed connectors, durable waitpoints and versioned execution through one isolated flow. Preserve current business records, grounding, owner authority and UNCERTAIN reconciliation; no broad rewrite or installation performed.",
+    "resolution": "Research and workspace rulebook requests completed separately; preserved QA source resumed in place, hardened and verified. Pause snapshots retained; no stale patch applied."
+  },
+  "next_workflow": {
+    "id": "acquisition_research_reconciliation",
+    "title": "Existing research into bounded AI/website fit and prior-contact owner review",
+    "status": "BLOCKED_REQUIRED_RECORD_LOCATION",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "independent_backlog_review": "Every currently recorded queued stage has an external acceptance gate. No independent READY stage remains recorded; do not generate another code/planning workflow solely to avoid the missing authoritative record."
+  },
+  "interruption_recovery": {
+    "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",
+    "previous_session": {
+      "owner": "price-ai-qualification-20261027",
+      "status": "IN_PROGRESS",
+      "started_at_utc": "2026-10-27T19:34:39.293372+00:00",
+      "lease_expires_at_utc": "2026-10-27T20:29:39.293372+00:00",
+      "scope": "One qualification workflow; primary integration owner and focused core agent. No other business workstreams.",
+      "owned_paths": [
+        "engine/price_marketing_qualification.py",
+        "tests/test_price_marketing_qualification.py",
+        "engine/price_marketing_review.py",
+        "frontend/price-marketing-review/qualification.js",
+        "frontend/price-marketing-review/index.html",
+        "frontend/price-marketing-review/review.js",
+        "frontend/price-marketing-review/review.css",
+        "tests/test_price_marketing_qualification_http.py",
+        "tests/price_marketing_qualification_browser.py",
+        "tools/build_price_marketing_desktop.py",
+        "business_setup/desktop/connected_preview.py",
+        "tools/price_marketing_preview.py",
+        "tests/test_price_marketing_connected_desktop.py",
+        "tests/test_price_marketing_preview.py",
+        "business_setup/client_operations/connected-qualification.md",
+        "business_setup/START_HERE.md",
+        "business_setup/verification/service-qualification-local.json",
+        "business_setup/ai_workflow_progress.json"
+      ]
+    },
+    "previous_execution_result": "Environment running/offline interrupted edits; pending root/child exec cells cancelled; zero qualification tests confirmed. RemotePR checkpoint recorded interruption at c94af2b.",
+    "actual_files_on_resume": "Core module and review server/HTML/review.js changes present; qualification.js, qualification tests and CSS edit absent. Uncommitted user work preserved.",
+    "verification_status": "LOCAL_QUALIFICATION_AND_INTERNAL_BRIEF_VERIFIED",
+    "latest_resume_utc": "2026-10-28T07:30:11.838756+00:00",
+    "verified_at_utc": "2026-10-28T07:36:42.527758+00:00",
+    "report": "business_setup/verification/service-qualification-local.json"
+  }
+}

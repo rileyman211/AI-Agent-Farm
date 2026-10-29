@@ -1,0 +1,127 @@
+{
+  "mode": "one_shot",
+  "dataset": "SYNTHETIC_DEMO_ONLY",
+  "execution_status": "COMPLETE",
+  "summary": {
+    "received": 5,
+    "accepted": 3,
+    "duplicates": 1,
+    "rejected": 1,
+    "review_items": 3,
+    "drafts_prepared": 1,
+    "messages_sent": 0,
+    "payments_recorded": 0
+  },
+  "leads": [
+    {
+      "intake_id": "demo-001",
+      "business_name": "Example Harbor Services",
+      "contact_name": "Example Owner",
+      "email": "owner@harbor.example",
+      "problem": "Enquiry follow-ups are tracked in several places.",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": false,
+      "requested_service": "AI workflow pilot",
+      "lead_id": "demo-lead-b5ea0b0b591b",
+      "status": "AWAITING_HUMAN_REVIEW"
+    },
+    {
+      "intake_id": "demo-004",
+      "business_name": "Example Sensitive Workflow",
+      "contact_name": "Example Reviewer",
+      "email": "reviewer@sensitive.example",
+      "problem": "The proposed workflow may involve sensitive information; no actual sensitive data is included.",
+      "source": "synthetic_demo",
+      "contact_permission": true,
+      "sensitive_data": true,
+      "requested_service": "Human assessment of data scope",
+      "lead_id": "demo-lead-ef92e89a3fc0",
+      "status": "AWAITING_HUMAN_REVIEW"
+    },
+    {
+      "intake_id": "demo-005",
+      "business_name": "Example Permission Pending",
+      "contact_name": "Example Contact",
+      "email": "contact@permission.example",
+      "problem": "The contact route has not yet been approved.",
+      "source": "synthetic_demo",
+      "contact_permission": false,
+      "sensitive_data": false,
+      "requested_service": "Workflow review",
+      "lead_id": "demo-lead-939167a0b5ce",
+      "status": "AWAITING_HUMAN_REVIEW"
+    }
+  ],
+  "duplicates": [
+    {
+      "intake_id": "demo-002",
+      "duplicate_of": "demo-lead-b5ea0b0b591b",
+      "reason": "Repeated intake ID or matching normalized business and contact email."
+    }
+  ],
+  "rejected": [
+    {
+      "intake_id": "demo-003",
+      "errors": [
+        "business_name is required and must be a nonempty string.",
+        "email must have a valid demonstration address shape."
+      ]
+    }
+  ],
+  "human_review_queue": [
+    {
+      "lead_id": "demo-lead-b5ea0b0b591b",
+      "intake_id": "demo-001",
+      "owner": "Price Marketing operator",
+      "route": "STANDARD_FIT_REVIEW",
+      "reasons": [
+        "Confirm the real problem, fit, decision maker, scope and next action."
+      ],
+      "next_action": "Review the enquiry and local follow-up draft before any external action.",
+      "auto_approved": false
+    },
+    {
+      "lead_id": "demo-lead-ef92e89a3fc0",
+      "intake_id": "demo-004",
+      "owner": "Price Marketing operator",
+      "route": "SENSITIVE_DATA_REVIEW",
+      "reasons": [
+        "Confirm the real problem, fit, decision maker, scope and next action.",
+        "Sensitive information may be involved; review data scope and access with a human first."
+      ],
+      "next_action": "Review the proposed data scope and manual fallback before preparing customer-facing text.",
+      "auto_approved": false
+    },
+    {
+      "lead_id": "demo-lead-939167a0b5ce",
+      "intake_id": "demo-005",
+      "owner": "Price Marketing operator",
+      "route": "CONTACT_PERMISSION_REQUIRED",
+      "reasons": [
+        "Confirm the real problem, fit, decision maker, scope and next action.",
+        "Contact permission is not recorded; no outreach draft is prepared."
+      ],
+      "next_action": "Resolve contact permission through the appropriate human process; do not send.",
+      "auto_approved": false
+    }
+  ],
+  "followup_drafts": [
+    {
+      "lead_id": "demo-lead-b5ea0b0b591b",
+      "to": "owner@harbor.example",
+      "subject": "Your workflow enquiry for Example Harbor Services",
+      "body": "Hi Example Owner,\n\nThanks for the enquiry about AI workflow pilot. You described this problem: Enquiry follow-ups are tracked in several places.\n\nWhat happens in your current process, and who would review a small pilot? We can use that to decide whether a clearly scoped project makes sense. Scope, timing and any fees would be agreed before work begins.\n\nPrice Marketing Co.\n\n[SYNTHETIC DEMO DRAFT \u2014 HUMAN REVIEW REQUIRED]",
+      "status": "DRAFT_ONLY_REVIEW_REQUIRED",
+      "requires_human_approval": true,
+      "can_send": false
+    }
+  ],
+  "boundaries": [
+    "Synthetic offline demonstration only; no live CRM or client system is connected.",
+    "All accepted enquiries require human fit/scope review; no lead is automatically approved.",
+    "Prepared text is a local draft, not a send or an approved message.",
+    "No payment, agreement, paid fulfillment or client acceptance state is changed.",
+    "This invocation runs once and exits; no scheduler, background process or hourly job is created."
+  ]
+}

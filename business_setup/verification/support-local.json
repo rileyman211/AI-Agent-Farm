@@ -1,0 +1,209 @@
+{
+  "workflow": "support",
+  "scope": "LOCAL_PROJECT_BOUND_SUPPORT_AND_REVIEW_PREPARATION",
+  "status": "LOCAL_SUPPORT_AND_REVIEWS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+  "verified_at_utc": "2026-10-28T09:53:21.774295+00:00",
+  "implementation": {
+    "case_records": "Immutable project-ID/hash-bound incident/change reports with original scope, severity, responsible owner, next action/date, manual fallback and evidence attribution.",
+    "uncertainty": "Outcome-check/reconciliation references required before reported resolution. No automatic external retry or control.",
+    "source_holds": "Stale project/source permits ON_HOLD reporting only; progress requires explicit review/rebind to current project. Closed source never authorizes customer action.",
+    "review_records": "Immutable exact project/incident snapshots, reported source counts/periods/limits and owned renewal/change/offboarding proposals.",
+    "metric_rules": "Unknown/null stays NOT_MEASURED. Whole source counts only; rates require paired counts, zero denominator has no rate. Baseline must precede reporting period; per-metric and overall interpretation limits required for reports. No verified/causal result inferred.",
+    "authorization_boundary": "Live support/SLA/resolution/client confirmation/measured outcomes/renewal/cancellation/control/send flags remain false. No provider/mail/payment/account transport.",
+    "recovery": "Exact replay/concurrent writes yield one revision/audit; restart retains records. Lost receipts hold writes and preserve fields until explicit readback; no automatic retry.",
+    "package": "Current named module/UI dependency included in source and newly built isolated desktop packages; existing delivered v3 ZIP unchanged."
+  },
+  "draft_recovery": {
+    "original_unverified_sha256": "2f2790aa4701e56fbb2fc7f6ec8206d72e3ee7f9b3ebc1df5e3bc588c3ad8e2a",
+    "preserved_original": "review_artifacts/price-marketing-support/original-unverified-support.py",
+    "paused_patch": "review_artifacts/price-marketing-support/paused-review-integration.patch",
+    "method": "Reviewed original draft against current onboarding contracts; hardened and tested it. Integrated into current review server manually; did not apply the old patch over newer sales/qualification/message work.",
+    "authority": "Latest re-enabled task and saved next action expressly resume support preparation; older pause/manual-only notices are historical."
+  },
+  "verification": {
+    "python_tests": 95,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_support.py' -v",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_support_http.py' -v",
+        "passed": 11
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_review.py' -v",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_preview.py' -v",
+        "passed": 9
+      },
+      {
+        "command": "python -m unittest discover -s tests -p 'test_price_marketing_connected_desktop.py' -v",
+        "passed": 7
+      }
+    ],
+    "browser_checks": 34,
+    "browser_suites": {
+      "incidents": {
+        "scope": "LOCAL_SUPPORT_INCIDENTS_FICTIONAL_INPUTS",
+        "checks": {
+          "scoped_owned_report_saves_literal_text_without_live_sla_or_resolution": true,
+          "uncertainty_requires_reconciliation_before_reported_resolution_and_queue_filter_is_honest": true,
+          "lost_case_receipt_preserves_fields_and_reconciles_one_revision_before_further_save": true,
+          "historical_report_retains_original_project_scope_without_replacing_editing_fields": true,
+          "new_project_holds_old_scope_and_requires_explicit_rebinding_for_progress": true,
+          "mobile_and_restart_preserve_all_case_revisions_with_new_private_session": true,
+          "closed_source_allows_only_recording_hold_and_never_controls_a_client_system": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "external_actions": 0,
+        "real_model_calls": 0,
+        "live_support_verified": false
+      },
+      "reviews": {
+        "scope": "LOCAL_SUPPORT_REVIEWS_FICTIONAL_INPUTS",
+        "checks": {
+          "empty_review_saves_unknown_metrics_with_exact_incident_and_project_snapshot": true,
+          "unmeasured_metric_stays_blank_and_unsafe_looking_labels_render_as_text": true,
+          "reported_rate_requires_coherent_source_counts_and_zero_eligible_events_has_no_percentage": true,
+          "renewal_and_offboarding_require_owned_proposed_terms_or_plan_without_execution": true,
+          "lost_review_confirmation_reconciles_once_with_unsaved_fields_preserved": true,
+          "historical_review_keeps_original_unknowns_cases_and_scope_without_replacing_editor": true,
+          "changed_incident_holds_old_review_until_explicit_blank_current_snapshot": true,
+          "changed_project_requires_current_review_binding_and_retains_prior_history": true,
+          "responsive_reload_and_server_restart_keep_review_and_incident_snapshots": true,
+          "closed_source_holds_new_reviews_without_sending_renewing_cancelling_or_charging": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "external_actions": 0,
+        "real_model_calls": 0,
+        "measured_outcomes_verified": false,
+        "renewal_executed": false,
+        "cancellation_verified": false
+      },
+      "connected_funnel": {
+        "scope": "LOCAL_CONNECTED_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "service_cta_submits_fictional_enquiry_with_explicit_consent": true,
+          "original_enquiry_reaches_private_review_and_owner_decision_persists": true,
+          "owner_review_creates_owned_opportunity_with_next_action": true,
+          "discovery_scope_produces_unpriced_unapproved_internal_proposal": true,
+          "proposal_bound_readiness_keeps_missing_agreement_payment_intake_blocked": true,
+          "saved_scope_reaches_draft_onboarding_without_starting_delivery": true,
+          "browser_reload_retains_connected_opportunity_readiness_and_project": true,
+          "customer_and_owner_screens_fit_mobile_viewport": true,
+          "no_javascript_errors_remote_requests_or_outgoing_actions": true,
+          "same_ports_server_restart_retains_full_funnel_and_rotates_private_session": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_deployments": 0,
+        "live_client_acceptance_verified": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_package": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "acceptance_order": "Incident core17/private HTTP6/browser7 passed before monthly review/renewal was implemented. Final fresh core34,HTTP11 and incident7/review10 browser checks passed together.",
+    "javascript_syntax": "node --check support.js and review.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "focused_review": "One focused agent hardened/tested the core, then read-only reviewed final UI/HTTP. Primary integrated and freshly verified all layers. No parallel business workflow.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-support/incident-desktop.png",
+      "review_artifacts/price-marketing-support/incident-mobile.png",
+      "review_artifacts/price-marketing-support/review-desktop.png",
+      "review_artifacts/price-marketing-support/running-session/review.png"
+    ]
+  },
+  "running_preview": {
+    "scope": "RUNNING_CLOUD_SUPPORT_ON_EXPLICIT_FICTIONAL_RECORD",
+    "case_revision": 1,
+    "case_state": "ON_HOLD",
+    "case_evidence_mode": "SIMULATED_FIXTURE",
+    "review_revision": 1,
+    "review_metrics": [],
+    "renewal_preparation": "UNDECIDED",
+    "customer_messages_sent": 0,
+    "model_calls": 0,
+    "client_sla_or_resolution_verified": false,
+    "measured_outcomes_verified": false,
+    "renewal_or_cancellation_executed": false,
+    "owner_review_is_actual_user_approval": false,
+    "javascript_errors": [],
+    "http_observations": [
+      {
+        "port": 8878,
+        "path": "/api/capture-status",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "port": 8877,
+        "path": "/api/enquiries",
+        "status": 401
+      },
+      {
+        "port": 8878,
+        "path": "/support.js",
+        "status": 404
+      }
+    ],
+    "records_retained": true,
+    "observed_at_utc": "2026-10-28T09:53:21.774295+00:00",
+    "status": "RUNNING_AT_OBSERVATION",
+    "pid": 7514,
+    "tool_session_id": 82870,
+    "website": "http://127.0.0.1:8878/",
+    "owner_base": "http://127.0.0.1:8877/",
+    "owner_session_link": "Printed privately in launch terminal; omitted from reports/source.",
+    "database": "data/price_marketing_desktop_test.sqlite3",
+    "servers_left_running": true,
+    "availability": "Previous preview process absent at resume. Restarted authorized ordinary cloud loopback listeners on retained fictional data. Available only while this process/workspace remains; no continuous agent execution or guaranteed uptime. These links do not start servers on Rileys."
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm_or_client_connection": "UNVERIFIED",
+    "actual_customer_messages_sent": 0,
+    "live_client_incident_or_resolution": "UNVERIFIED",
+    "support_agreement_sla": "UNVERIFIED",
+    "client_acceptance_training": "UNVERIFIED",
+    "measured_business_outcomes": "NOT_MEASURED",
+    "renewal_payment_cancellation": "UNVERIFIED_NOT_EXECUTED",
+    "public_deployment": "NOT_PERFORMED",
+    "native_windows": "UNVERIFIED_RECORDED_REMOTE_USAGE_CAP_NOT_RETRIED",
+    "pricing": "AI $1750 setup/$700 monthly are illustrative internal assumptions, not approved final prices.",
+    "niche": "Restaurant/catering remains an unvalidated buyer hypothesis."
+  },
+  "blockers": [
+    "Actual client-approved project/support terms, coverage, named contacts, permitted data/actions and verified account access are missing. No live incident, authorized correction/restoration or client-confirmed resolution has been accepted.",
+    "Real source periods/counts, independently checked outcomes and client feedback/decisions are absent. Renewal/payment/offboarding account/data actions require applicable agreement, evidence and specific authorization. Existing provider/publication/native-Windows gates remain open."
+  ],
+  "next_independent_workflow": "local_workspace_recovery"
+}
