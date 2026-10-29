@@ -8,9 +8,11 @@ from engine.mission_review_binding import MissionReviewBinding, MissionReviewCan
 from engine.providers import OllamaProvider
 from tests import test_engine
 from tests import test_ollama_completion_acceptance as http_fixtures
-from tools.build_service_offer_qa_requests import build_requests, compile_requests
+from tools.build_service_offer_qa_requests import build_requests, compile_requests, verify_requests
 from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
+from tools.collect_service_offer_qa_findings import collect_findings
 from tools.run_service_offer_qa_pass import run_next
+from tools import run_service_offer_qa_pass as proposal_runner
 
 
 class MissionBoundPolicyPassTests(unittest.TestCase):
@@ -60,6 +62,254 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertEqual(self.mission['tokens_used'],before['tokens_used']+48)
         self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
         for key in ['runtime_qa_eligible','semantic_qa_passed','owner_approved']:self.assertFalse(result[key])
+
+    def test_mission_packet_uses_changed_output_and_complete_current_dependencies(self):
+        root=self.case.workspace.root(self.mission['id'])
+        path=root/EXPECTED[0];path.write_bytes(path.read_bytes()+b'\nCurrent mission revision only.\n')
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        report=build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.assertEqual(report['request_count'],49)
+        self.assertLessEqual(report['max_prompt_utf8_bytes'],report['input_allowance_utf8_bytes'])
+        self.assertEqual((packet/'mission_files'/EXPECTED[0]).read_bytes(),path.read_bytes())
+        self.assertEqual((packet/'mission_files/input/buyer_evidence.txt').read_bytes(),
+                         (root/'input/buyer_evidence.txt').read_bytes())
+        self.assertEqual((packet/'mission_files/plans/service_offer_plan.md').read_bytes(),
+                         (root/'plans/service_offer_plan.md').read_bytes())
+        self.assertEqual((packet/'mission_brief.txt').read_text(),self.mission['brief'])
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        self.assertEqual(manifest['binding']['mission_materials']['mission_id'],self.mission['id'])
+        self.assertFalse(manifest['semantic_qa_passed'])
+        result=run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertIn('Current mission revision only.',self.http.requests[0]['prompt'])
+        self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
+        self.assertFalse(json.loads((state/'SESSION.json').read_text())['snapshot']['mission_binding']['source_content_delivered'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_source_pass_contains_complete_current_brief_and_sources(self):
+        root=self.case.workspace.root(self.mission['id'])
+        packet=self.case.base/'source-packet';state=self.case.base/'source-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        self.assertEqual(len(manifest['requests']),49)
+        self.assertEqual([row['output_path'] for row in manifest['requests'][:7]],list(EXPECTED))
+        self.assertTrue(manifest['mechanical_source_output_pair_coverage'])
+        source_row=manifest['requests'][0]
+        self.assertEqual(source_row['request_kind'],'source_review')
+        prompt=(packet/source_row['path']).read_text()
+        self.assertIn(self.mission['brief'],prompt)
+        self.assertIn((root/'input/buyer_evidence.txt').read_text(),prompt)
+        self.assertIn((root/'plans/service_offer_plan.md').read_text(),prompt)
+        self.assertIn((root/EXPECTED[0]).read_text(),prompt)
+        self.assertNotIn('BEGIN COMPLETE POLICY UNIT',prompt)
+        self.assertLessEqual(source_row['admission']['prompt_utf8_bytes'],
+                             manifest['binding']['budget']['max_prompt_utf8_bytes'])
+        result=run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertIn((root/'input/buyer_evidence.txt').read_text(),self.http.requests[0]['prompt'])
+        self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_findings_compile_current_file_corrections_and_missing_peers(self):
+        packet=self.case.base/'findings-packet';responses=self.case.base/'findings-responses'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        responses.mkdir()
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        rows=manifest['requests']
+        def respond(row, *, findings=(), unknowns=()):
+            value={'version':1,'request_path':row['path'],
+                   'binding_sha256':manifest['binding_sha256'],
+                   'prompt_sha256':row['prompt_sha256'],
+                   'outcome':'FINDINGS' if findings else 'UNKNOWN' if unknowns else 'NO_FINDINGS',
+                   'findings':list(findings),'unknowns':list(unknowns)}
+            (responses/(row['path'].split('/')[-1].replace('.txt','.json'))).write_text(json.dumps(value))
+        respond(rows[0],findings=['Correct the first output against the current buyer evidence.'])
+        respond(rows[7],unknowns=['The policy exception needs a cross-pass check.'])
+        report=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                mission_binding=self.guard)
+        first=report['mission_corrections'][0]
+        self.assertEqual(report['status'],'REVISION_PROPOSED')
+        self.assertEqual(len(report['mission_corrections']),7)
+        self.assertEqual([row['output_path'] for row in report['mission_corrections']],list(EXPECTED))
+        self.assertEqual(len(report['mission_files']),9)
+        self.assertEqual(first['output_path'],EXPECTED[0])
+        self.assertEqual(first['output_sha256'],manifest['binding']['mission_materials']['files'][EXPECTED[0]]['sha256'])
+        self.assertEqual(first['source_request_path'],rows[0]['path'])
+        self.assertEqual(len(first['missing_policy_request_paths']),5)
+        self.assertEqual(first['findings'][0]['text'],'Correct the first output against the current buyer evidence.')
+        self.assertEqual(first['unknowns'][0]['text'],'The policy exception needs a cross-pass check.')
+        self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+        self.assertEqual(len(self.http.requests),0)
+        for row in rows[1:]:
+            if not (responses/(row['path'].split('/')[-1].replace('.txt','.json'))).exists():
+                respond(row)
+        complete=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                  mission_binding=self.guard)
+        self.assertEqual(complete['status'],'REVISION_PROPOSED')
+        self.assertEqual(complete['missing_response_files'],[])
+        self.assertTrue(all(not r['missing_peer_request_paths'] for r in complete['mission_corrections']))
+        respond(rows[0]);respond(rows[7])
+        clear=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                               mission_binding=self.guard)
+        self.assertEqual(clear['status'],'REQUIRES_FINAL_SEMANTIC_REVIEW')
+        self.assertFalse(clear['runtime_qa_eligible'])
+        (responses/'0001.json').unlink()
+        missing_source=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                        mission_binding=self.guard)
+        self.assertEqual(missing_source['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(missing_source['mission_corrections'][0]['missing_source_request_path'],rows[0]['path'])
+        self.assertEqual(missing_source['mission_corrections'][0]['missing_peer_request_paths'],[rows[0]['path']])
+        (self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt').write_text('Changed source')
+        with self.assertRaises(ValueError):
+            collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                             mission_binding=self.guard)
+
+    def test_recorded_mission_proposal_joins_current_corrections_and_engine_usage(self):
+        packet=self.case.base/'recorded-packet';state=self.case.base/'recorded-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                 mission_binding=self.guard,request_mode='mission_complete_units')
+        report=proposal_runner.collect_recorded_mission_findings(
+            packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(report['host_recorded_calls'],1)
+        self.assertEqual(report['expected_responses'],49)
+        self.assertEqual(report['collected_responses'],1)
+        self.assertEqual(report['reported_input_tokens'],37)
+        self.assertEqual(report['reported_output_tokens'],11)
+        self.assertTrue(report['engine_usage_ledger_matched'])
+        self.assertTrue(report['all_usage_reported'])
+        self.assertEqual(report['mission_corrections'][0]['missing_source_request_path'],None)
+        self.assertEqual(len(report['mission_corrections'][0]['missing_policy_request_paths']),6)
+        self.assertEqual(report['status'],'INCOMPLETE_PROPOSALS')
+        self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+        self.assertEqual(len(self.http.requests),1)
+        journal_path=state/'SESSION.json';original_journal=journal_path.read_bytes()
+        journal=json.loads(original_journal)
+        journal['calls'][0]['input_tokens']+=1
+        journal_path.write_text(json.dumps(journal))
+        with self.assertRaises(ValueError):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        journal_path.write_bytes(original_journal)
+        output=self.case.workspace.root(self.mission['id'])/EXPECTED[0]
+        output.write_bytes(output.read_bytes()+b' changed after recorded call')
+        with self.assertRaises(ValueError):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(len(self.http.requests),1)
+
+    def test_uncertain_mission_proposal_cannot_be_collected_or_replayed(self):
+        packet=self.case.base/'uncertain-packet';state=self.case.base/'uncertain-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        provider=self.case.engine.provider;original=provider.generate
+        def uncertain(*args,**kwargs):
+            original(*args,**kwargs)
+            raise RuntimeError('fixture transport uncertainty')
+        provider.generate=uncertain
+        self.assertEqual(run_next(packet,state,root=ROOT,provider=provider,
+                         mission_binding=self.guard,request_mode='mission_complete_units')['status'],'UNCERTAIN')
+        with self.assertRaises((RuntimeError,ValueError)):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=provider,mission_binding=self.guard)
+        self.assertEqual(len(self.http.requests),1)
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_recorded_proposal_with_unreported_usage_keeps_reconciliation_hold(self):
+        packet=self.case.base/'unreported-packet';state=self.case.base/'unreported-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.http.payload.pop('prompt_eval_count')
+        run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                 mission_binding=self.guard,request_mode='mission_complete_units')
+        report=proposal_runner.collect_recorded_mission_findings(
+            packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
+        self.assertEqual(report['host_recorded_calls'],1)
+        self.assertFalse(report['all_usage_reported'])
+        self.assertTrue(report['usage_reconciliation_required'])
+        self.assertEqual(report['status'],'USAGE_RECONCILIATION_REQUIRED')
+        self.assertEqual(report['collection_status'],'INCOMPLETE_PROPOSALS')
+        self.assertFalse(report['runtime_qa_eligible'])
+        self.assertTrue(self.mission['token_usage_unreported'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_oversized_mission_source_refuses_without_packet_or_provider(self):
+        root=self.case.workspace.root(self.mission['id'])
+        (root/'input/buyer_evidence.txt').write_text('X'*7000)
+        packet=self.case.base/'oversized-source'
+        with self.assertRaises(RuntimeError):
+            build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.assertFalse(packet.exists());self.assertEqual(len(self.http.requests),0)
+
+    def test_mission_packet_drift_refuses_before_provider_or_session(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        path=self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt'
+        path.write_bytes(path.read_bytes()+b' changed')
+        with self.assertRaises(ValueError):
+            verify_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(len(self.http.requests),0);self.assertFalse(state.exists())
+
+    def test_mission_packet_copy_brief_and_new_source_drift_refuse(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        copy=packet/'mission_files/input/buyer_evidence.txt';copy.write_bytes(copy.read_bytes()+b' altered')
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        copy.write_bytes((self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt').read_bytes())
+        self.mission['brief']='Revised private requirements.'
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.mission['brief']='Private brief remains hashed; no real buyer.'
+        (self.case.workspace.root(self.mission['id'])/'input/new_source.txt').write_text('New evidence')
+        with self.assertRaises(ValueError):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertFalse(state.exists());self.assertEqual(len(self.http.requests),0)
+
+    def test_added_customer_output_refuses_packet_and_existing_packet_reuse(self):
+        packet=self.case.base/'seven-output-packet';state=self.case.base/'extra-output-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        extra=self.case.workspace.root(self.mission['id'])/'output/extra_customer_note.md'
+        extra.write_text('Additional customer-facing output requiring WATCHDOG inspection.')
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            verify_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                     mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertFalse(state.exists());self.assertEqual(len(self.http.requests),0)
+        with self.assertRaisesRegex(ValueError,'additional current QA output'):
+            build_requests(self.case.base/'new-extra-output-packet',root=ROOT,
+                           mode='mission_complete_units',mission_binding=self.guard)
+        self.assertFalse((self.case.base/'new-extra-output-packet').exists())
+
+    def test_mission_packet_source_edit_during_call_keeps_usage_below_qa(self):
+        packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        provider=self.case.engine.provider;original=provider.generate
+        def drift(*args,**kwargs):
+            result=original(*args,**kwargs)
+            (self.case.workspace.root(self.mission['id'])/'plans/service_offer_plan.md').write_text('Changed plan')
+            return result
+        provider.generate=drift
+        report=run_next(packet,state,root=ROOT,provider=provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        call=json.loads((state/'SESSION.json').read_text())['calls'][0]
+        self.assertEqual(report['status'],'STALE_SOURCE')
+        self.assertEqual(call['input_tokens'],37);self.assertEqual(call['output_tokens'],11)
+        self.assertNotIn('proposal',call);self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_packet_requires_exact_host_binding(self):
+        with self.assertRaises(ValueError):
+            build_requests(self.case.base/'unbound',root=ROOT,mode='mission_complete_units')
+        self.assertFalse((self.case.base/'unbound').exists())
 
     def test_output_mismatch_or_missing_input_plan_refuses_before_http_or_session_creation(self):
         root=self.case.workspace.root(self.mission['id'])

@@ -11,6 +11,8 @@ import inspect
 import json
 import os
 from pathlib import Path
+import re
+import tempfile
 import time
 from urllib.parse import urlsplit
 import uuid
@@ -21,7 +23,7 @@ from engine.providers import OllamaProvider
 from engine.mission_review_binding import MissionReviewBinding, MissionReviewCancelled
 from tools.build_service_offer_qa_requests import compile_requests, report, verify_requests
 from tools.build_service_offer_review import ROOT, encoded, sha
-from tools.collect_service_offer_qa_findings import parse_response, unique_pairs, MAX_RESPONSE_BYTES
+from tools.collect_service_offer_qa_findings import collect_findings, parse_response, unique_pairs, MAX_RESPONSE_BYTES
 
 
 SUFFIX = '\nJSON only: {"outcome":"NO_FINDINGS","findings":[],"unknowns":[]}.\n'
@@ -39,9 +41,11 @@ def _sync_directory(path):
         os.close(descriptor)
 
 
-def _current(packet_dir, root):
-    verified = verify_requests(packet_dir, root=root, mode='complete_units')
-    payloads, manifest = compile_requests(root=root, mode='complete_units')
+def _current(packet_dir, root, *, request_mode='complete_units', mission_binding=None):
+    verified = verify_requests(packet_dir, root=root, mode=request_mode,
+                               mission_binding=mission_binding)
+    payloads, manifest = compile_requests(root=root, mode=request_mode,
+                                          mission_binding=mission_binding)
     if report(payloads, manifest) != verified:
         raise ValueError('source changed during execution preparation')
     prompts = [payloads[row['path']].decode('utf-8') + SUFFIX for row in manifest['requests']]
@@ -50,8 +54,9 @@ def _current(packet_dir, root):
     return verified, manifest, prompts
 
 
-def preview(packet_dir, *, root=ROOT):
-    verified, _, prompts = _current(packet_dir, root)
+def preview(packet_dir, *, root=ROOT, request_mode='complete_units', mission_binding=None):
+    verified, _, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                     mission_binding=mission_binding)
     return {**verified, 'max_execution_prompt_bytes': max(len(p.encode()) for p in prompts),
             'calls_per_execution': 1, 'provider_called_by_runner': False}
 
@@ -108,7 +113,8 @@ def _summary(session, total):
                          'full source/cross-unit/cross-file semantic review, approval or sale is established.'}
 
 
-def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding=None):
+def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding=None,
+             request_mode='complete_units'):
     provider = provider if provider is not None else OllamaProvider()
     if type(provider) is not OllamaProvider:
         raise ValueError('only the existing local Ollama provider is supported')
@@ -117,7 +123,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment
             or endpoint.path != '/api/generate'):
         raise ValueError('execution requires a loopback Ollama endpoint without credentials')
-    verified, manifest, prompts = _current(packet_dir, root)
+    verified, manifest, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                           mission_binding=mission_binding)
     def current_mission_binding(current_manifest):
         if mission_binding is None:
             return None
@@ -150,7 +157,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
     try:
         # Re-read under the lock; neither a packet nor source drift can be hidden
         # by a journal carried over from another invocation.
-        verified, manifest, prompts = _current(packet_dir, root)
+        verified, manifest, prompts = _current(packet_dir, root, request_mode=request_mode,
+                                               mission_binding=mission_binding)
         rows = manifest['requests']
         snapshot = {'binding_sha256': manifest['binding_sha256'],
                     'packet_sha256': verified['packet_sha256'], 'model': provider.model,
@@ -242,7 +250,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             completed = True
             return _summary(session, len(rows))
         try:
-            current, current_manifest, _ = _current(packet_dir, root)
+            current, current_manifest, _ = _current(packet_dir, root, request_mode=request_mode,
+                                                     mission_binding=mission_binding)
             if current != verified or snapshot['runner_sha256'] != sha(Path(__file__).read_bytes()) or snapshot['provider_source_sha256'] != sha(Path(inspect.getfile(OllamaProvider)).read_bytes()):
                 raise ValueError('source changed during provider call')
             if current_mission_binding(current_manifest) != bound_mission:
@@ -269,6 +278,129 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
         if checked_path(directory, 'LOCK').read_text() == token:
             lock.unlink()
             _sync_directory(directory)
+
+
+def collect_recorded_mission_findings(packet_dir, state_dir, *, root=ROOT, provider,
+                                      mission_binding):
+    """Join recorded proposal text to current files and engine usage, without QA.
+
+    This is an in-process host read of the durable journal. It never replays a
+    call or treats a locally editable journal as independent model attestation.
+    """
+    if (type(provider) is not OllamaProvider or type(mission_binding) is not MissionReviewBinding
+            or mission_binding.project_root != Path(root).resolve()
+            or mission_binding.engine.provider is not provider):
+        raise ValueError('recorded collection requires the current host engine and provider')
+    endpoint = urlsplit(provider.url)
+    if (endpoint.scheme != 'http' or endpoint.hostname not in ('127.0.0.1', '::1', 'localhost')
+            or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment
+            or endpoint.path != '/api/generate'):
+        raise ValueError('recorded collection requires the current loopback Ollama endpoint')
+    verified, manifest, prompts = _current(packet_dir, root,
+        request_mode='mission_complete_units', mission_binding=mission_binding)
+    if not Path(state_dir).is_absolute():
+        raise ValueError('recorded collection requires an absolute session path')
+    directory = checked_path(Path(state_dir).absolute(), '.')
+    if not directory.is_dir() or checked_path(directory, 'LOCK').exists():
+        raise RuntimeError('recorded collection requires an idle existing journal')
+    path = checked_path(directory, 'SESSION.json')
+    with path.open('rb') as stream:
+        raw = stream.read(MAX_SESSION_BYTES + 1)
+    if not raw or len(raw) > MAX_SESSION_BYTES:
+        raise ValueError('recorded collection journal is empty or oversized')
+    session = _decode(raw)
+    snapshot = {'binding_sha256': manifest['binding_sha256'],
+                'packet_sha256': verified['packet_sha256'], 'model': provider.model,
+                'endpoint_sha256': sha(provider.url.encode()), 'suffix_sha256': sha(SUFFIX.encode()),
+                'runner_sha256': sha(Path(__file__).read_bytes()),
+                'provider_source_sha256': sha(Path(inspect.getfile(OllamaProvider)).read_bytes()),
+                'mission_binding': mission_binding.snapshot(manifest)}
+    rows = manifest['requests']
+    if (not isinstance(session, dict) or set(session) != {'version', 'snapshot', 'calls'}
+            or type(session['version']) is not int or session['version'] != 1
+            or session['snapshot'] != snapshot or not isinstance(session['calls'], list)
+            or len(session['calls']) > len(rows)):
+        raise ValueError('recorded journal differs from exact current mission/provider')
+    with mission_binding.engine.store.lock:
+        mission = mission_binding.engine._mission(mission_binding.mission_id)
+        usage_rows = (mission.get('policy_proposal_usage') or {}).get('provider_calls') or []
+        usage_by_id = {}
+        for usage in usage_rows:
+            if not isinstance(usage, dict):
+                raise ValueError('engine proposal usage ledger is malformed')
+            call_id = usage.get('provider_call_id')
+            if not isinstance(call_id, str) or call_id in usage_by_id:
+                raise ValueError('engine proposal usage ledger has missing or duplicate call IDs')
+            usage_by_id[call_id] = usage
+        usage_by_id = dict(usage_by_id)
+    recorded = []
+    seen_ids = set()
+    for index, call in enumerate(session['calls']):
+        row = rows[index]
+        if (not isinstance(call, dict) or call.get('status') != 'RECORDED'
+                or call.get('request_path') != row['path']
+                or call.get('source_prompt_sha256') != row['prompt_sha256']
+                or call.get('execution_prompt_sha256') != sha(prompts[index].encode())
+                or any(type(call.get(key)) is not int or call[key] < 0
+                       for key in ('input_tokens', 'output_tokens', 'host_elapsed_ns'))
+                or type(call.get('token_usage_observed')) is not bool
+                or call.get('host_timing_scope') != 'provider.generate including metadata/transport, not inference-only'
+                or not isinstance(call.get('response_sha256'), str)
+                or re.fullmatch(r'[0-9a-f]{64}', call['response_sha256']) is None):
+            raise ValueError('unrecorded or mismatched journal call blocks collection')
+        call_id = call.get('engine_call_id')
+        if (not isinstance(call_id, str) or re.fullmatch(r'[0-9a-f]{32}', call_id) is None
+                or call_id in seen_ids):
+            raise ValueError('recorded call lacks a unique engine call ID')
+        seen_ids.add(call_id)
+        usage = usage_by_id.get(call_id)
+        if (usage is None or usage.get('purpose') != 'policy_proposal'
+                or usage.get('provider') != 'ollama'
+                or usage.get('provider_returned_normally') is not True
+                or usage.get('input_tokens') != call['input_tokens']
+                or usage.get('output_tokens') != call['output_tokens']
+                or usage.get('token_usage_observed') is not call['token_usage_observed']
+                or (usage.get('host_timing') or {}).get('elapsed_ns') != call['host_elapsed_ns']):
+            raise ValueError('journal call differs from engine-accounted provider usage')
+        proposal = _proposal(json.dumps(call.get('proposal'), allow_nan=False))
+        if call.get('proposal_sha256') != sha(encoded(proposal)):
+            raise ValueError('recorded proposal differs from its journal digest')
+        recorded.append((row, call, proposal))
+    # Temporary response envelopes are host-derived from validated journal
+    # proposals. The private directory is removed before returning any report.
+    with tempfile.TemporaryDirectory(prefix='ultron-recorded-findings-') as temporary:
+        for row, _, proposal in recorded:
+            envelope = {**proposal, 'version': 1, 'request_path': row['path'],
+                        'binding_sha256': manifest['binding_sha256'],
+                        'prompt_sha256': row['prompt_sha256']}
+            (Path(temporary) / (Path(row['path']).stem + '.json')).write_bytes(encoded(envelope))
+        report = collect_findings(packet_dir, temporary, root=root,
+            mode='mission_complete_units', mission_binding=mission_binding)
+    with path.open('rb') as stream:
+        if stream.read(MAX_SESSION_BYTES + 1) != raw:
+            raise ValueError('recorded journal changed during collection')
+    if checked_path(directory, 'LOCK').exists():
+        raise RuntimeError('a new proposal call began during collection')
+    report.update(host_recorded_calls=len(recorded), journal_sha256=sha(raw),
+                  engine_usage_ledger_matched=True,
+                  reported_input_tokens=sum(call['input_tokens'] for _, call, _ in recorded),
+                  reported_output_tokens=sum(call['output_tokens'] for _, call, _ in recorded),
+                  host_elapsed_ns_total=sum(call['host_elapsed_ns'] for _, call, _ in recorded),
+                  all_usage_reported=bool(recorded) and all(
+                      call['token_usage_observed'] for _, call, _ in recorded),
+                  usage_reconciliation_required=any(
+                      not call['token_usage_observed'] for _, call, _ in recorded),
+                  observation_scope='Host-recorded loopback proposal journal and engine usage ledger; '
+                      'actual model identity, semantic QA and original response bytes are not independently verified.')
+    report['assurance'] = ('Host-recorded proposal text matches the exact current request packet and '
+        'engine-accounted call IDs, usage and timing. The locally editable journal and engine store '
+        'do not independently prove actual model identity, response bytes or semantic judgment. '
+        'Missing peers, unreported usage and any uncertain call remain blocking; no runtime QA, '
+        'SHIPPING or owner approval follows from this report.')
+    if report['usage_reconciliation_required']:
+        report['collection_status'] = report['status']
+        report['status'] = 'USAGE_RECONCILIATION_REQUIRED'
+    return report
 
 
 def main(argv=None):

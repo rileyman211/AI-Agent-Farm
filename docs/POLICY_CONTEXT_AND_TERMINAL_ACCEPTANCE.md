@@ -395,6 +395,57 @@ Changed facts or another mission cannot reuse an earlier session even when all
 output bytes match. Changed mission outputs require fresh reviewed requests
 bound to their current bytes.
 
+A trusted in-process host can now build those fresh requests with
+`build_requests(new_absolute_dir, root=ROOT, mode='mission_complete_units',
+mission_binding=guard)` and invoke `run_next(...,
+request_mode='mission_complete_units', mission_binding=guard)`. This explicit
+mode reads the current seven required output files, every required readable
+input/plan/source file and the mission brief from the same engine-owned mission.
+The packet retains their exact bytes under `mission_files/` and
+`mission_brief.txt`, with current size/hash bindings. Each bounded policy-unit
+prompt uses the current output bytes. Seven additional source-review requests,
+one per output, carry the complete current brief and required input/plan/source
+text alongside that output. Each policy-unit request names its required source
+request. Verification rebuilds the whole packet and refuses changed, missing or
+added dependencies before provider HTTP. An oversized complete source prompt
+refuses the packet before creation under the unchanged conservative limit.
+WATCHDOG must also inspect every current readable `output/` text file. This
+fixed seven-output packet therefore refuses an additional current QA output by
+path at creation and verification; it cannot silently omit an extra customer
+file or reuse an older packet after one appears. A changed output contract needs
+a separately reviewed packet design.
+Source and policy are still **separate model calls**: neither complete request
+collection nor a model's `NO_FINDINGS` answers establish combined reasoning,
+cross-file semantic QA or approval. The binding does not claim observed model
+delivery before an actual provider response. The standalone CLI remains the older
+static packet path because it has no host mission binding.
+
+The same trusted host can call `collect_findings(packet_dir, responses_dir,
+root=ROOT, mode='mission_complete_units', mission_binding=guard)` to compile
+imported proposal text against the exact current mission. Its
+`mission_corrections` entries cover all seven output files and bind each output
+hash, mission brief hash, required source file hashes, source-review request and
+six policy-unit peers. They name each missing response path and attach findings
+or unknowns to the request that supplied them. A changed mission file or packet
+refuses collection. A missing source pass remains incomplete; even 49 matching
+`NO_FINDINGS` imports still require final semantic review. This in-process
+collector neither proves the imported text came from a provider nor changes the
+WATCHDOG, SHIPPING or owner approval states.
+
+For an existing `run_next` journal, the trusted in-process host may instead call
+`collect_recorded_mission_findings(packet_dir, state_dir, root=ROOT,
+provider=engine.provider, mission_binding=guard)`. This read-only bridge accepts
+only a current mission packet and a journal with an exact provider/source snapshot,
+contiguous `RECORDED` request prefix, matching proposal digests and call IDs,
+usage and host elapsed time in the engine's separate usage ledger. A lock,
+uncertain/rejected call, changed file, altered call or ledger mismatch refuses
+collection without replay. Missing remaining peers stay explicit. Unreported
+token usage returns `USAGE_RECONCILIATION_REQUIRED`; it is never treated as a
+fresh full budget. The report identifies host-recorded call counts and timing,
+while retaining false QA and approval flags. A locally editable journal and
+engine store cannot independently prove actual model identity or the original
+response bytes, much less useful output or semantic review.
+
 Each explicitly invoked bound pass now reserves the idle engine and its registered
 automation queue under the same queue/store locks as claim and manual admission.
 Active engine workers, unresolved provider/external runs and STARTING/RUNNING SQL
@@ -420,11 +471,11 @@ call. Missing usage stays unknown, with no full remaining-budget claim, and bloc
 another bound proposal pending reconciliation. Cancellation before HTTP invents
 no usage; cancellation after an admitted result retains observed counters.
 
-This path does not advance the workflow, deliver complete mission context or
-authorize QA/approval. Changed output bytes still require fresh mission-native
-requests. Full source delivery and cross-unit/cross-file semantic aggregation remain
-open. The standalone CLI remains unbound proposal execution by default and cannot
-claim engine integration, verify a worker, or establish a useful mission from its
+This path does not advance the workflow, deliver complete combined mission
+context or authorize QA/approval. Actual-model source delivery and
+cross-unit/cross-file semantic aggregation remain open. The standalone CLI
+remains unbound proposal execution by default and cannot claim engine
+integration, verify a worker, or establish a useful mission from its
 separate receipts.
 
 ## Verified local worker admission
