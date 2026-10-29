@@ -98,6 +98,16 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
                 self.assertFalse(self.target().exists())
         path.write_bytes(original)
 
+    def test_extra_source_output_cannot_escape_owner_review_packet(self):
+        build_review(self.target('existing'), root=self.root)
+        extra = self.root / PACKET / 'output/extra_customer_note.md'
+        extra.write_text('Additional customer-facing copy requiring review.\n')
+        with self.assertRaisesRegex(ValueError, 'extra_customer_note.md'):
+            build_review(self.target(), root=self.root)
+        self.assertFalse(self.target().exists())
+        with self.assertRaisesRegex(ValueError, 'extra_customer_note.md'):
+            validate_review(self.target('existing'), root=self.root)
+
     def test_existing_source_and_user_destinations_are_never_overwritten(self):
         self.target().mkdir()
         marker = self.target() / 'user.txt'

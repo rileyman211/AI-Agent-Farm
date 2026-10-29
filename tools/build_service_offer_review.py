@@ -79,6 +79,15 @@ def sources(root):
     stage = next(row for row in workflow['stages'] if row['id'] == 'qa')
     if set(stage.get('required_text_outputs', [])) != set(EXPECTED) or stage.get('require_output_provenance') is not True:
         raise ValueError('the trusted seven-file service review contract changed')
+    output_dir = root / PACKET / 'output'
+    unexpected = sorted(
+        path.relative_to(root / PACKET).as_posix()
+        for path in output_dir.rglob('*')
+        if (path.is_file() or path.is_symlink())
+        and path.relative_to(root / PACKET).as_posix() not in EXPECTED
+    )
+    if unexpected:
+        raise ValueError('unreviewed source output is outside the seven-file packet: ' + unexpected[0])
     payloads = {name: read(root, PACKET + '/' + name) for name in (*EXPECTED, README)}
     allowed_prices = {float(facts['current_public_price_usd']), float(facts['premium_custom_price_usd'])}
     for name, data in payloads.items():
