@@ -148,4 +148,3 @@ def snapshot(root):
             pass  # Fail closed. No exception/private text is rendered into the website.
         rows.append(row)
     return rows
-

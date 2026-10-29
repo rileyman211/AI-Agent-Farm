@@ -1,7 +1,5 @@
 """Current local proof -> saved qualification -> exact unsent draft; fictional only."""
-import copy
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,7 +14,7 @@ from engine.price_marketing_discovery import DiscoveryStore
 from engine.price_marketing_opportunities import OpportunityStore
 from engine.price_marketing_qualification import QualificationStore, PROOF_SOURCES, empty_assessment, load_proofs
 from engine.price_marketing_messages import SalesMessageStore
-from price_marketing_proof import SOURCES, snapshot
+from price_marketing_proof import snapshot
 from test_price_marketing_messages import setup_messages, prepare_values, review_values
 from test_price_marketing_qualification import copy_proofs
 
