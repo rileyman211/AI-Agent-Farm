@@ -28,7 +28,8 @@ clear, ready-to-review copy for a local audience.
 
 Both packages cover one business, one location and one primary offer. Send your
 audience, tone, approved offer details, verified hours/location and desired next
-step. Timing is agreed after a complete brief and capacity review.
+step. You may include an approved style guide or existing voice examples. Timing
+is agreed after a complete brief and capacity review.
 
 This is a writing service. Graphics, account access, posting, ads and account
 management are excluded. I do not invent reviews, urgency, discounts or results,

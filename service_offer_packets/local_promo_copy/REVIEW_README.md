@@ -22,6 +22,13 @@ Read the seven files under `output/`. The listing contains a clearly separated
 public-copy draft. The pricing note, launch packet, provenance headers and this
 README are internal review material. None should be mistaken for a published page.
 
+The existing Fiverr posts-and-captions category FAQ asks how writers reflect a
+buyer's brand voice and points to learning the brand, audience and positioning
+(https://www.fiverr.com/categories/writing-translation/social-media-copywriting/posts-and-captions;
+checked 2026-10-29). That marketplace guidance prompted the optional approved
+voice examples in the intake and a corresponding content review check. It is not
+an observed order, proof of demand for this exact offer or a performance claim.
+
 Before selling, approve the exact scope and final public copy, confirm the actual
 channel and its current requirements, verify an authorized checkout and delivery
 route, and agree capacity and turnaround. Configured Fiverr/direct/Upwork channel

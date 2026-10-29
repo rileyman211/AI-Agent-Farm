@@ -24,6 +24,13 @@ time or reason to visit. No promotion, deadline, scarcity or review is invented.
 No. The deliverable is reviewed writing, not an outcome guarantee. The sample is
 a fictional demonstration, not client work or evidence of performance.
 
+## How will the drafts fit my brand voice?
+
+Share an approved style guide or one or two existing examples if you have them.
+The drafts will use those examples and your stated tone as review inputs; you
+approve the final wording. If no examples exist, describe the tone and words to
+use or avoid. We will not invent a brand promise or claim an exact voice match.
+
 ## Can I request revisions?
 
 One consolidated round within the original approved brief is proposed. Corrections
@@ -42,7 +49,9 @@ reviewed. This draft makes no same-day or rush promise.
 3. One primary offer: what it includes, who it is for and any exclusions.
 4. Exact approved prices or promotion terms, if they should appear in the copy.
 5. Any genuine date or availability limit, and who verified it. Otherwise omit it.
-6. Intended audience, preferred tone and words or claims to avoid.
+6. Intended audience, preferred tone, words or claims to avoid, and any approved
+   style guide or existing voice examples. Examples are optional; do not send
+   private customer records.
 7. The exact next step: visit, call, book through an approved route, or ask a question.
 8. Intended channel and the buyer's confirmation that the content is permitted there.
 9. Agreed scope, turnaround and approved order/payment route before an order is accepted.

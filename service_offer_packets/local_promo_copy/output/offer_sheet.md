@@ -20,7 +20,8 @@ Delivery timing is agreed after the brief and capacity are reviewed.
 ## Send a usable brief
 
 Supply the business name, audience, approved offer, verified hours/location,
-preferred tone and exact next step for the reader. Identify any price, promotion
+preferred tone and exact next step for the reader. Include an approved style guide
+or one or two existing voice examples if available. Identify any price, promotion
 or claim you authorize. If a fact is missing, we ask rather than invent it.
 
 ## Writing only

@@ -21,12 +21,12 @@
   "scope_terms_status": "PROPOSED_UNAPPROVED",
   "turnaround": "Agreed only after a complete brief and capacity review; no rush commitment.",
   "source_files_sha256": {
-    "REVIEW_README.md": "90e89815a5c02de65e2487cfcbdc6a22b2a4179c1580ee7a610674ef7178f827",
+    "REVIEW_README.md": "f4c4e09c3bb26912ba0e8e766efdf6182a0fb7882d0bbd5a207473d820a1c715",
     "output/channel_launch_packet.md": "6d2fe86202dc7ab073f928287a6f657d13a440e1ca0a20bac36e50edce7ca85c",
-    "output/faq_and_requirements.md": "41af44f53bf8c44fee5f3330ed5469cb8a073624abe77e78e412db33f8600f62",
-    "output/fulfillment_checklist.md": "a526d7bc8a3afcc68d5101dd4880dbb664a4ac908a25369d4875ac2887a94689",
-    "output/listing_or_sales_page_draft.md": "d9ccc83af7e2ed68d40baec254c53177acd73733e97a400eb6f6b49ff4463965",
-    "output/offer_sheet.md": "f405f236962a4dfdd351a4742013f807200918106220ea101e097c914ae2400f",
+    "output/faq_and_requirements.md": "4fca8fdab43d31fa22cd26326f65d0b8529f6941cd85d244118bb1454041551b",
+    "output/fulfillment_checklist.md": "5339a47c5494c7003ad8afda182e04c900f075cc9eadb5f30650a428f07c14e4",
+    "output/listing_or_sales_page_draft.md": "f9eb5cf6b270e20071f211dfb4fe5db8d451ff5de57fd6def10cdc728cb4d3c5",
+    "output/offer_sheet.md": "4cb2ecff3e3da87256c2229ff2a7bd31074cffea6167f56d3d5b7468e07bd6a5",
     "output/pricing_test_note.md": "9d69ea692f221399ef7be5713e77fc9bcdab10d0a0ee2ae0106e75bb3fa169ec",
     "output/sample_deliverable.md": "fdec511f011393073cd1f762542c3736f5610fb419d2f976c7dfad93cda5eefd"
   }
