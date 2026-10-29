@@ -66,7 +66,7 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         path=root/EXPECTED[0];path.write_bytes(path.read_bytes()+b'\nCurrent mission revision only.\n')
         packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
         report=build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
-        self.assertEqual(report['request_count'],42)
+        self.assertEqual(report['request_count'],49)
         self.assertLessEqual(report['max_prompt_utf8_bytes'],report['input_allowance_utf8_bytes'])
         self.assertEqual((packet/'mission_files'/EXPECTED[0]).read_bytes(),path.read_bytes())
         self.assertEqual((packet/'mission_files/input/buyer_evidence.txt').read_bytes(),
@@ -81,9 +81,42 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
                         mission_binding=self.guard,request_mode='mission_complete_units')
         self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
         self.assertIn('Current mission revision only.',self.http.requests[0]['prompt'])
-        self.assertNotIn(self.mission['brief'],self.http.requests[0]['prompt'])
+        self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
         self.assertFalse(json.loads((state/'SESSION.json').read_text())['snapshot']['mission_binding']['source_content_delivered'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_mission_source_pass_contains_complete_current_brief_and_sources(self):
+        root=self.case.workspace.root(self.mission['id'])
+        packet=self.case.base/'source-packet';state=self.case.base/'source-observed'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        self.assertEqual(len(manifest['requests']),49)
+        self.assertEqual([row['output_path'] for row in manifest['requests'][:7]],list(EXPECTED))
+        self.assertTrue(manifest['mechanical_source_output_pair_coverage'])
+        source_row=manifest['requests'][0]
+        self.assertEqual(source_row['request_kind'],'source_review')
+        prompt=(packet/source_row['path']).read_text()
+        self.assertIn(self.mission['brief'],prompt)
+        self.assertIn((root/'input/buyer_evidence.txt').read_text(),prompt)
+        self.assertIn((root/'plans/service_offer_plan.md').read_text(),prompt)
+        self.assertIn((root/EXPECTED[0]).read_text(),prompt)
+        self.assertNotIn('BEGIN COMPLETE POLICY UNIT',prompt)
+        self.assertLessEqual(source_row['admission']['prompt_utf8_bytes'],
+                             manifest['binding']['budget']['max_prompt_utf8_bytes'])
+        result=run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertIn((root/'input/buyer_evidence.txt').read_text(),self.http.requests[0]['prompt'])
+        self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_oversized_mission_source_refuses_without_packet_or_provider(self):
+        root=self.case.workspace.root(self.mission['id'])
+        (root/'input/buyer_evidence.txt').write_text('X'*7000)
+        packet=self.case.base/'oversized-source'
+        with self.assertRaises(RuntimeError):
+            build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.assertFalse(packet.exists());self.assertEqual(len(self.http.requests),0)
 
     def test_mission_packet_drift_refuses_before_provider_or_session(self):
         packet=self.case.base/'mission-packet';state=self.case.base/'mission-observed'
