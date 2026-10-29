@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Latest user re-enable of existing hourly task recorded with substantive verified project-evidence/support-handover implementation and checkpoint. No scheduler API change/recheck, new task, continuous agent loop or parallel business workflow.",
+    "execution_note": "Latest user re-enable of the existing hourly task recorded with substantive verified persistent acquisition-review/recovery/package implementation and a limited actual read-only business Gmail lookup. No scheduler API change/recheck, new task, continuous loop or parallel workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,54 +24,60 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "delivery_evidence_support_handoff",
-    "title": "Current project QA and rehearsal evidence into support handover/review",
+    "id": "acquisition_research_reconciliation",
+    "title": "Existing research into bounded AI/website fit and prior-contact owner review",
     "status": "BLOCKED",
-    "goal": "Current bounded project technical evidence and manual handover into persistent support cases/reviews, preserving original snapshots and live-client holds.",
+    "goal": "Existing historical research identity into persistent internal owner review, current proof-limited fit questions and owned next action; no inbound or outreach record fabricated.",
     "milestones": [
       {
-        "id": "current_technical_handoff_binding",
+        "id": "source_bound_acquisition_review",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Version-2 exact support binding includes current finite QA/rehearsal projection and manual handover; immutable original snapshots use existing private JSON records."
+        "verified_now": "Bounded named dated research into immutable source/proof/owner/action reviews; no fabricated inbound lead, buyer demand or contact clearance."
       },
       {
-        "id": "persistent_owner_acceptance_and_package",
+        "id": "private_ui_recovery_and_package",
         "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
-        "verified_now": "165 Python tests and 33 browser checks passed with fictional inputs; actual artifact-change invalidation, explicit old-hold/current-rebind, unknown metrics, reserved injection protection, replay/restart and mobile package behavior verified."
+        "verified_now": "86 Python tests and 15 browser checks passed. New/current and exact prior schema backup/held restore, replay/conflict, stale/missing source, lost receipt, restart and mobile behavior verified."
       },
       {
-        "id": "actual_client_support_acceptance",
+        "id": "actual_contact_reconciliation_buyer_validation",
         "status": "BLOCKED",
-        "acceptance": "Actual client agreed scope/start/coverage/contacts, permitted systems/data/actions, live verification, training/sign-off and applicable specific external-action authority."
+        "observed_now": "Verified intended business Gmail profile and observed existing October 8 marketing DRAFT by a targeted current read-only query. No other matching mail returned. Two internal preparation revisions retained; no human owner review or buyer response established.",
+        "acceptance": "Identify/reconcile authoritative current clients, opt-outs/suppression and owner exclusions and known alternate contact routes, then establish applicable contact preparation authority and real buyer fit; no duplicate initial draft or automatic send."
       }
     ],
-    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
-    "blocked_scope": "ACTUAL_CLIENT_SUPPORT_AND_LIVE_COMMERCIAL_ACCEPTANCE_ONLY",
+    "blocked_scope": "AUTHORITATIVE_CURRENT_CLIENT_OPTOUT_OWNER_EXCLUSIONS_AND_ACTUAL_BUYER_LIVE_ACCEPTANCE",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
     "blockers": [
       {
-        "id": "actual_client_support_scope_and_acceptance",
+        "id": "authoritative_current_client_optout_exclusion_record",
         "status": "OPEN",
-        "detail": "No verified actual client start, agreed support scope/coverage/SLA/contact owner, permitted systems/data/actions, scoped live verification, training/sign-off or client acceptance. Local snapshots and operator references do not authorize a live action, establish a resolved incident or prove an agreed service."
+        "detail": "Price Marketing Gmail read access is verified and the existing candidate draft was observed, but no authoritative current client, opt-out/suppression and owner-excluded-business record has been identified. The current contact query returned only the existing draft; it cannot establish absence of contact elsewhere or full clearance. Owner was asked for the CRM/list location. No new contact preparation is permitted by this record."
       },
       {
-        "id": "provider_destination_publication_commercial_evidence",
+        "id": "actual_buyer_fit_and_commercial_acceptance",
         "status": "OPEN",
-        "detail": "Real model/provider quality, selected verified actual source/CRM access and receipts, intended site/domain/production/publication authority, agreement/payment, buyer demand and measured outcomes remain unverified. No send, retry, account change, deployment, renewal, cancellation, charge or offboarding action is authorized by a support record."
+        "detail": "No actual buyer confirmation of website need, repeated task, AI interest, owner/systems/permissions/baseline, scope, price or next conversation. The marketing-promo draft and historical static HTML observation are not AI/website demand. Restaurant/catering remains a hypothesis; AI $1750 setup/$700 monthly are illustrative internal estimates."
+      },
+      {
+        "id": "live_provider_destination_publication_client_acceptance",
+        "status": "OPEN",
+        "detail": "Real model behavior, selected verified production enquiry/CRM mapping and receipts, intended site/domain/production/publication authority, agreement/payment, client training/sign-off and measured outcomes remain unverified. Gmail read access establishes no production adapter, action authority or send permission."
       },
       {
         "id": "native_windows_acceptance",
         "status": "OPEN",
-        "detail": "Native Windows execution/permissions/operator acceptance remain unverified; the recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        "detail": "Native Windows acceptance remains unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
       }
     ],
     "evidence": [
-      "business_setup/verification/support-handoff-local.json",
-      "business_setup/client_operations/connected-support.md"
+      "business_setup/verification/acquisition-review-local.json",
+      "business_setup/client_operations/connected-acquisition.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
-      "python_tests": 165,
-      "browser_acceptance_checks": 33
+      "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+      "python_tests": 86,
+      "browser_acceptance_checks": 15
     }
   },
   "queued_stages": [
@@ -164,56 +170,73 @@
     },
     {
       "id": "acquisition_research_reconciliation",
-      "status": "READY_INDEPENDENT",
-      "dependency_note": "Existing research-only candidate is disconnected from current AI/website qualification/proof and still lacks current prior-contact/suppression clearance. Prepare internal source-bound owner vetting and next action, without duplicate leads/contact sequences or customer outreach preparation."
+      "status": "BLOCKED_CURRENT_RECORD_RECONCILIATION_AND_BUYER_ACCEPTANCE",
+      "dependency_note": "All independent local research-review/private UI/recovery/package work verified. Business Gmail read access/existing draft observed; authoritative client/opt-out/exclusion records and actual buyer evidence still required.",
+      "evidence": "business_setup/verification/acquisition-review-local.json"
     }
   ],
   "active_session": {
-    "owner": "price-support-handoff-20261029",
+    "owner": "price-acquisition-review-20261029",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-29T11:35:17.684444+00:00",
-    "lease_expires_at_utc": "2026-10-29T13:35:17.684444+00:00",
-    "scope": "Only delivery_evidence_support_handoff; previous owner completed, no running price test/preview processes observed. Preserve unrelated work and all external gates.",
+    "started_at_utc": "2026-10-29T12:31:30.570212+00:00",
+    "lease_expires_at_utc": "2026-10-29T14:31:30.570212+00:00",
+    "scope": "Only acquisition_research_reconciliation; prior owner completed and no running price test/preview observed. Preserve unrelated files and all live gates.",
     "owned_paths": [
-      "engine/price_marketing_support.py",
-      "frontend/price-marketing-review/support.js",
+      "engine/price_marketing_acquisition.py",
+      "engine/price_marketing_review.py",
+      "engine/price_marketing_workspace_recovery.py",
+      "frontend/price-marketing-review/acquisition.html",
+      "frontend/price-marketing-review/acquisition.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_support_handoff.py",
-      "tests/price_marketing_support_handoff_browser.py",
-      "business_setup/client_operations/connected-support.md",
-      "business_setup/verification/support-handoff-local.json",
+      "tools/build_price_marketing_desktop.py",
+      "business_setup/client_operations/workspace-schema.json",
+      "business_setup/client_operations/connected-acquisition.md",
+      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_acquisition.py",
+      "tests/price_marketing_acquisition_browser.py",
+      "business_setup/verification/acquisition-review-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "completed_at_utc": "2026-10-29T11:48:27.070387+00:00"
+    "completed_at_utc": "2026-10-29T14:35:22.812535+00:00",
+    "verification_report": "business_setup/verification/acquisition-review-local.json",
+    "servers_left_running": false
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-29T11:48:27.070387+00:00",
+    "completed_at_utc": "2026-10-29T14:35:22.812535+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_DELIVERY_SUPPORT_HANDOFF_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+    "source_parent_commit": "7a797344e28dbe4bce5e878e3927bc3a3b4139ae",
+    "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_support.py",
-      "frontend/price-marketing-review/support.js",
+      "engine/price_marketing_acquisition.py",
+      "engine/price_marketing_review.py",
+      "engine/price_marketing_workspace_recovery.py",
+      "frontend/price-marketing-review/acquisition.html",
+      "frontend/price-marketing-review/acquisition.js",
       "frontend/price-marketing-review/index.html",
       "frontend/price-marketing-review/review.css",
-      "tests/test_price_marketing_support_handoff.py",
-      "tests/price_marketing_support_handoff_browser.py",
-      "business_setup/client_operations/connected-support.md",
-      "business_setup/verification/support-handoff-local.json",
+      "tools/build_price_marketing_desktop.py",
+      "business_setup/client_operations/workspace-schema.json",
+      "business_setup/client_operations/connected-acquisition.md",
+      "business_setup/client_operations/connected-recovery.md",
+      "tests/test_price_marketing_acquisition.py",
+      "tests/price_marketing_acquisition_browser.py",
+      "business_setup/verification/acquisition-review-local.json",
       "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 165,
-    "browser_checks_passed": 33,
-    "verification_report": "business_setup/verification/support-handoff-local.json",
-    "milestone": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
-    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow.",
-    "live_business_gates": "NOT_VERIFIED",
+    "tests_passed": 86,
+    "browser_checks_passed": 15,
+    "verification_report": "business_setup/verification/acquisition-review-local.json",
+    "milestone": "Existing dated research identity now reaches persistent private AI/website fit review, exact selected local proof, original source/history and an owned next action without creating an inbound enquiry, qualified lead or outreach sequence.",
+    "connected_read_evidence": "Verified business Gmail; one existing marketing DRAFT returned, zero other matching messages, no mail changed. No complete contact/suppression clearance.",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "live_business_gates": "CONTACT_RECONCILIATION_BUYER_PROVIDER_CRM_PUBLICATION_CLIENT_OUTCOMES_NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
       "status": "NOT_RUNNING_AT_OBSERVATION",
-      "observed_at_utc": "2026-10-29T11:48:27.070387+00:00",
+      "observed_at_utc": "2026-10-29T14:35:22.812535+00:00",
       "servers_left_running": false,
-      "availability": "All owned finite support/private/package test listeners stopped. No ordinary preview or continuous agent/server uptime claim."
+      "availability": "All owned finite test listeners stopped; no continuous preview or agent uptime claim."
     }
   },
   "source_control": {
@@ -221,10 +244,10 @@
     "baseline_commit": "af0460c27e2872d48a68b50d95bdca40568c911e",
     "remote_main_inspected": "a94a8da9e95b8cf2963ffdc56046630e95923f06",
     "review_status": "DRAFT_PR_OPEN",
-    "preserved_existing_work": "Only this session’s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
+    "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "b2443f28bc0d53bc517055d5ce92ee60348acc5c"
+    "last_verified_parent_commit": "7a797344e28dbe4bce5e878e3927bc3a3b4139ae"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1442,6 +1465,63 @@
         "python_tests": 165,
         "browser_acceptance_checks": 33
       }
+    },
+    "acquisition_research_reconciliation": {
+      "id": "acquisition_research_reconciliation",
+      "title": "Existing research into bounded AI/website fit and prior-contact owner review",
+      "status": "BLOCKED",
+      "goal": "Existing historical research identity into persistent internal owner review, current proof-limited fit questions and owned next action; no inbound or outreach record fabricated.",
+      "milestones": [
+        {
+          "id": "source_bound_acquisition_review",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Bounded named dated research into immutable source/proof/owner/action reviews; no fabricated inbound lead, buyer demand or contact clearance."
+        },
+        {
+          "id": "private_ui_recovery_and_package",
+          "status": "LOCAL_SOURCE_PRIVATE_HTTP_EXTRACTED_BROWSER_VERIFIED",
+          "verified_now": "86 Python tests and 15 browser checks passed. New/current and exact prior schema backup/held restore, replay/conflict, stale/missing source, lost receipt, restart and mobile behavior verified."
+        },
+        {
+          "id": "actual_contact_reconciliation_buyer_validation",
+          "status": "BLOCKED",
+          "observed_now": "Verified intended business Gmail profile and observed existing October 8 marketing DRAFT by a targeted current read-only query. No other matching mail returned. Two internal preparation revisions retained; no human owner review or buyer response established.",
+          "acceptance": "Identify/reconcile authoritative current clients, opt-outs/suppression and owner exclusions and known alternate contact routes, then establish applicable contact preparation authority and real buyer fit; no duplicate initial draft or automatic send."
+        }
+      ],
+      "blocked_scope": "AUTHORITATIVE_CURRENT_CLIENT_OPTOUT_OWNER_EXCLUSIONS_AND_ACTUAL_BUYER_LIVE_ACCEPTANCE",
+      "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+      "blockers": [
+        {
+          "id": "authoritative_current_client_optout_exclusion_record",
+          "status": "OPEN",
+          "detail": "Price Marketing Gmail read access is verified and the existing candidate draft was observed, but no authoritative current client, opt-out/suppression and owner-excluded-business record has been identified. The current contact query returned only the existing draft; it cannot establish absence of contact elsewhere or full clearance. Owner was asked for the CRM/list location. No new contact preparation is permitted by this record."
+        },
+        {
+          "id": "actual_buyer_fit_and_commercial_acceptance",
+          "status": "OPEN",
+          "detail": "No actual buyer confirmation of website need, repeated task, AI interest, owner/systems/permissions/baseline, scope, price or next conversation. The marketing-promo draft and historical static HTML observation are not AI/website demand. Restaurant/catering remains a hypothesis; AI $1750 setup/$700 monthly are illustrative internal estimates."
+        },
+        {
+          "id": "live_provider_destination_publication_client_acceptance",
+          "status": "OPEN",
+          "detail": "Real model behavior, selected verified production enquiry/CRM mapping and receipts, intended site/domain/production/publication authority, agreement/payment, client training/sign-off and measured outcomes remain unverified. Gmail read access establishes no production adapter, action authority or send permission."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows acceptance remains unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/acquisition-review-local.json",
+        "business_setup/client_operations/connected-acquisition.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+        "python_tests": 86,
+        "browser_acceptance_checks": 15
+      }
     }
   },
   "business_transition": {
@@ -1467,12 +1547,12 @@
       "live_client_delivery": "BLOCKED_UNVERIFIED"
     },
     "marketing_acquisition": {
-      "status": "LOCAL_CURRENT_PROOF_QUALIFICATION_UNSENT_DRAFTS_VERIFIED",
-      "evidence": "business_setup/marketing/",
+      "status": "LOCAL_SOURCE_BOUND_ACQUISITION_OWNER_REVIEW_VERIFIED_RECONCILIATION_BLOCKED",
+      "evidence": "business_setup/verification/acquisition-review-local.json",
       "buyer_demand": "UNVERIFIED",
       "qualification_and_proof": "Six finite historical sources now include strict generated-site QA and scripted AI rehearsal evidence; exact selected hashes/limits reach source-bound qualification and unsent customer preparation.",
       "customer_message_preparation": "Selected website QA/AI rehearsal produce specific fixed limitation wording and local walkthrough discussion; no report prose/private path, invented public link, price or client result enters customer text. Still unsent.",
-      "next": "Reconcile existing historical research against current AI/website fit and current prior-contact/exclusion unknowns internally. No validated buyer demand or authority for new outreach is established.",
+      "next": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
       "website_proof": {
         "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_VERIFIED",
         "change": "Three historical local prototype proof cards and limits now reach relevant service/contact CTA without publishing raw evidence or claiming client outcomes.",
@@ -1481,11 +1561,34 @@
       "current_proof_bridge": {
         "status": "LOCAL_QUALIFIED_PROOF_TO_UNSENT_DRAFT_VERIFIED",
         "evidence": "business_setup/verification/qualified-proof-local.json"
+      },
+      "change": "Existing dated research identity now reaches persistent private AI/website fit review, exact selected local proof, original source/history and an owned next action without creating an inbound enquiry, qualified lead or outreach sequence.",
+      "actual_internal_preparation": "Two Codex preparation revisions for the same existing research identity, zero new leads; human owner review and buyer interest remain unverified.",
+      "connected_mail_evidence": {
+        "observed_at_utc": "2026-10-29T14:33:31.605Z",
+        "account_profile": "VERIFIED_PRICE_MARKETING_BUSINESS_GMAIL",
+        "targeted_matching_messages": 1,
+        "matching_draft_messages": 1,
+        "other_matching_messages_returned": 0,
+        "next_page_present": false,
+        "observation": "The existing October 8 draft currently carries DRAFT and offers a $49 marketing promo pack. It is not an AI/website enquiry or reply. No raw mail body/payment link is copied into code, public proof or the committed report.",
+        "scope_limit": "One draft was returned; no other matching mail was returned by this query in this account at observation. This does not establish no prior contact elsewhere, no client relationship, no opt-out or no owner exclusion. No mail was changed.",
+        "read_calls": 3,
+        "external_mutations": 0,
+        "drafts_created": 0,
+        "messages_sent": 0,
+        "actual_crm_or_suppression_clearance": "NOT_VERIFIED"
+      },
+      "acquisition_review": {
+        "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+        "evidence": "business_setup/verification/acquisition-review-local.json",
+        "buyer_demand": "UNVERIFIED",
+        "contact_clearance": "BLOCKED_AUTHORITATIVE_RECORD_RECONCILIATION"
       }
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Exact proof-limited unsent messages and current-evidence support handover are locally verified. Actual buyer conversations/sends/agreement/payment/sale remain blocked; next independent acquisition step is internal research reconciliation.",
+      "next": "Business Gmail read-only profile/existing draft observed; next is authoritative client/opt-out/exclusion reconciliation for the same identity. No new buyer conversation, send, agreement, payment or sale verified.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
       "qualification": {
@@ -1498,7 +1601,7 @@
         "status": "LOCAL_CURRENT_PROOF_DRAFTS_INTERNAL_REVIEW_VERIFIED",
         "change": "Exact selected website QA and AI rehearsal proof limits now reach unsent reply/invitation text with a local walkthrough, no public URL or private payload. Stale/withdrawn evidence and opt-out hold new preparation/review; original history survives.",
         "evidence": "business_setup/client_operations/connected-messages.md",
-        "external_use": "BLOCKED_NO_SPECIFIC_AUTHORIZATION_OR_VERIFIED_MAIL_ACCESS"
+        "external_use": "BLOCKED_NO_SPECIFIC_SEND_AUTHORITY_OR_COMPLETE_RECIPIENT_CLEARANCE; business Gmail limited read access now verified, no sending capability tested or mail changed."
       },
       "destination_handoff": {
         "status": "LOCAL_FAKE_INTENT_RECEIPT_RECOVERY_VERIFIED",
@@ -1511,12 +1614,13 @@
       "status": "LOCAL_PROJECT_EVIDENCE_SUPPORT_HANDOVER_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
       "evidence": "business_setup/verification/support-handoff-local.json",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Actual client coverage/system/training/sign-off and outcomes stay blocked. Next independent workflow is bounded reconciliation of existing acquisition research; no outreach authorized.",
+      "next": "Actual client scope/coverage/access/training/sign-off and outcomes stay blocked. Acquisition local review is now verified; authoritative current contact exclusions and real buyer validation remain required.",
       "change": "Existing support cases/reviews now bind current project website-QA/AI-rehearsal state and manual handover, preserve original snapshots and expose technical holds separately from client acceptance or measured outcomes.",
       "local_recovery": {
         "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
         "change": "Maintenance/handover can now create a consistent private snapshot and verified new paused copy retaining enquiry-to-support histories. Actual client/hosted recovery and native acceptance remain open.",
-        "evidence": "business_setup/client_operations/connected-recovery.md"
+        "evidence": "business_setup/client_operations/connected-recovery.md",
+        "latest_schema": "Current 44-object/23-table acquisition extension and exact prior 42-object/22-table held restore both locally verified; no silent recovery migration."
       },
       "website_artifact_qa": {
         "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
@@ -1542,7 +1646,7 @@
       "evidence": "business_setup/verification/desktop-connected-local.json",
       "native_windows_acceptance": "UNVERIFIED",
       "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
-      "latest_local_package_evidence": "business_setup/verification/support-handoff-local.json"
+      "latest_local_package_evidence": "business_setup/verification/acquisition-review-local.json"
     }
   },
   "last_interruption": {
@@ -1560,8 +1664,9 @@
   "next_workflow": {
     "id": "acquisition_research_reconciliation",
     "title": "Existing research into bounded AI/website fit and prior-contact owner review",
-    "status": "READY_INDEPENDENT",
-    "next_action": "Activate only acquisition_research_reconciliation. Inspect existing business_setup/marketing/prospect-research.json/.md and the current qualification/proof/owner UI. The saved October 22 research has one existing historical draft candidate, zero qualified leads, unknown current contact/suppression clearance and a marketing-audit hypothesis; it is not validated AI/website demand. Build a bounded internal owner-review bridge from that existing research identity to current AI/website fit questions, source dates/limits, prior-contact/exclusion unknowns and an owned next action. Do not fabricate an inbound enquiry, create a duplicate lead/initial outreach sequence, convert old $35 marketing-audit interest into AI interest, copy research prose into customer text, or imply published proof or buyer demand. Keep new customer-specific outreach/contact preparation BLOCKED until existing-record/current CRM/send/reply/opt-out/user-exclusion reconciliation and applicable authority are established. Use existing architecture and source-bound persistent review where feasible; no disconnected planning bundle. Verify duplicate/conflict, stale research/proof, unknown/declined/excluded states and restart locally. Read legacy active_cash/config only as bounded historical evidence if needed; do not execute or reactivate old sales-watch/farm tasks. No external messages/forms/provider spend/account changes/publication/live-client actions/native-PC retry/new scheduler or parallel workflow."
+    "status": "BLOCKED_REQUIRED_RECORD_LOCATION",
+    "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+    "independent_backlog_review": "Every currently recorded queued stage has an external acceptance gate. No independent READY stage remains recorded; do not generate another code/planning workflow solely to avoid the missing authoritative record."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",

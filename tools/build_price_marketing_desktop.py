@@ -20,10 +20,10 @@ if str(ROOT) not in sys.path:
 
 from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file
 from tools.price_marketing_website_proof import verify as verify_proof
-OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "messages.js", "support.js", "review.css")
+OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "messages.js", "support.js", "acquisition.html", "acquisition.js", "review.css")
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
-                  "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py", "price_marketing_messages.py", "price_marketing_support.py",
+                  "price_marketing_discovery.py", "price_marketing_readiness.py", "price_marketing_onboarding.py", "price_marketing_economics.py", "price_marketing_qualification.py", "price_marketing_messages.py", "price_marketing_support.py", "price_marketing_acquisition.py",
                   "price_marketing_workspace_recovery.py", "price_marketing_website_qa.py", "price_marketing_client_site.py", "price_marketing_destination.py", "price_marketing_ai_delivery.py", "sqlite_utils.py", "httpauth.py", "providers.py")
 
 
@@ -38,7 +38,8 @@ def source_files():
     files.update({"tools/"+name:"tools/"+name for name in
                   ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py", "price_marketing_workspace.py", "price_marketing_website_qa.py", "price_marketing_destination.py", "price_marketing_ai_delivery.py")})
     files.update({"business_setup/client_operations/"+name:"business_setup/client_operations/"+name for name in
-                  ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md", "connected-destination.md", "connected-ai-delivery.md", "connected-qualification.md", "connected-messages.md")})
+                  ("connected-enquiry-sample.json", "connected-enquiries.md", "connected-sales.md", "connected-onboarding.md", "connected-destination.md", "connected-ai-delivery.md", "connected-qualification.md", "connected-messages.md", "connected-acquisition.md")})
+    files["business_setup/marketing/prospect-research.json"] = "business_setup/marketing/prospect-research.json"
     files["business_setup/commercial/ai-website-offers.json"] = "business_setup/commercial/ai-website-offers.json"
     files["business_setup/client_operations/workspace-schema.json"] = "business_setup/client_operations/workspace-schema.json"
     for name in ("enquiry-recovery-local.json", "connected-preview-session-local.json", "client-website-starter-local.json", "offer-economics-local.json", "website-delivery-qa-local.json", "scoped-ai-delivery-local.json"):

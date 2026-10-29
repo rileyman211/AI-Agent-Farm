@@ -21,6 +21,7 @@ from .price_marketing_economics import EconomicsStore
 from .price_marketing_qualification import QualificationStore
 from .price_marketing_messages import SalesMessageStore
 from .price_marketing_support import SupportStore
+from .price_marketing_acquisition import AcquisitionStore
 from .price_marketing_destination import DestinationHandoff
 
 
@@ -53,6 +54,8 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
         ("/qualification.js", "qualification.js", "text/javascript; charset=utf-8"),
         ("/messages.js", "messages.js", "text/javascript; charset=utf-8"),
         ("/support.js", "support.js", "text/javascript; charset=utf-8"),
+        ("/acquisition.html", "acquisition.html", "text/html; charset=utf-8"),
+        ("/acquisition.js", "acquisition.js", "text/javascript; charset=utf-8"),
         ("/review.css", "review.css", "text/css; charset=utf-8"),
     ):
         path = ASSETS / name
@@ -69,6 +72,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
     qualification = QualificationStore(discovery)
     messages = SalesMessageStore(qualification)
     support = SupportStore(onboarding)
+    acquisition = AcquisitionStore(store)
     handoffs = DestinationHandoff(store)
     session_token = secrets.token_urlsafe(32)
 
@@ -138,6 +142,11 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
             if not self.allowed(api=True):
                 return
             try:
+                if parsed.path == '/api/acquisition' and not parsed.query:
+                    return self.json_reply(200, acquisition.queue())
+                acquisition_get = re.fullmatch(r'/api/acquisition/([A-Z0-9][A-Z0-9-]{0,100})', parsed.path)
+                if acquisition_get and not parsed.query:
+                    return self.json_reply(200, acquisition.bundle(acquisition_get[1]))
                 if parsed.path == '/api/processing' and not parsed.query:
                     return self.json_reply(200, {'control': processor.processing_control()})
                 if parsed.path in {"/api/enquiries", "/api/opportunities"}:
@@ -201,8 +210,9 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
             parsed = urlsplit(self.path)
             match = re.fullmatch(r"/api/enquiries/([1-9][0-9]{0,9})/(review|resolve-model|opportunity)", parsed.path)
             opportunity_match = re.fullmatch(r"/api/opportunities/([1-9][0-9]{0,9})/(update|discovery|proposal-draft|readiness|readiness-check|project|economics|qualification|messages|message-review|support-cases|support-reviews)", parsed.path)
+            acquisition_match = re.fullmatch(r'/api/acquisition/([A-Z0-9][A-Z0-9-]{0,100})/reviews', parsed.path)
             is_control = parsed.path == '/api/processing'
-            if (not match and not is_control and not opportunity_match) or parsed.query or parsed.scheme or parsed.netloc:
+            if (not match and not is_control and not opportunity_match and not acquisition_match) or parsed.query or parsed.scheme or parsed.netloc:
                 return self.error(404, "Review endpoint not found.")
             if self.headers.get("Content-Type", "").split(";", 1)[0].strip() != "application/json":
                 return self.error(415, "Review decisions require JSON.")
@@ -219,7 +229,9 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                 payload = json.loads(raw.decode("utf-8"))
                 sales_fields = {'expected_enquiry_version','owner','next_action','next_action_due_date','note'}
                 discovery_fields = {'expected_opportunity_version','expected_enquiry_version','owner'}
-                if opportunity_match and opportunity_match[2] == 'support-cases':
+                if acquisition_match:
+                    fields = {'expected_revision','expected_binding_sha256','owner','next_action','next_action_due_date','review'}
+                elif opportunity_match and opportunity_match[2] == 'support-cases':
                     fields = {'case_key','expected_revision','project_revision_id','project_sha256','owner','case'}
                 elif opportunity_match and opportunity_match[2] == 'support-reviews':
                     fields = {'expected_revision','project_revision_id','project_sha256','support_sha256','owner','review'}
@@ -253,7 +265,10 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                     fields = {"expected_version", "disposition", "owner", "note"}
                 if not isinstance(payload, dict) or set(payload) != fields:
                     return self.error(400, "Review fields are missing or unsupported.")
-                if opportunity_match and opportunity_match[2] in {'support-cases','support-reviews'}:
+                if acquisition_match:
+                    result = acquisition.save(acquisition_match[1], **payload)
+                    self.json_reply(200, {'saved':True, 'record':result['record'], 'duplicate':result['duplicate'], 'external_actions':0})
+                elif opportunity_match and opportunity_match[2] in {'support-cases','support-reviews'}:
                     operation = support.save_case if opportunity_match[2] == 'support-cases' else support.save_review
                     result = operation(int(opportunity_match[1]), **payload)
                     self.json_reply(200, {'record': result['record'], 'duplicate': result['duplicate'], 'saved': True, 'external_actions': 0})

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "workflow": "acquisition_research_reconciliation",
+  "executed_at_utc": "2026-10-29T14:35:22.812535+00:00",
+  "status": "LOCAL_ACQUISITION_REVIEW_VERIFIED_CURRENT_MAIL_READ_OBSERVED_RECONCILIATION_BLOCKED",
+  "source_parent_commit": "7a797344e28dbe4bce5e878e3927bc3a3b4139ae",
+  "implementation": {
+    "module": "engine/price_marketing_acquisition.py",
+    "guide": "business_setup/client_operations/connected-acquisition.md",
+    "change": "Existing dated research identity now reaches persistent private AI/website fit review, exact selected local proof, original source/history and an owned next action without creating an inbound enquiry, qualified lead or outreach sequence.",
+    "controls": [
+      "Only one named bounded research JSON is read: exact research-only/zero-qualified/no-external-action shape, unique IDs and past UTC dates. Aliases, malformed/oversize sources and unsupported states stay unavailable. No URL fetch or legacy task execution; contact routes and marketing prices are not projected.",
+      "Each immutable revision binds exact research bytes and the current finite six-source local proof catalog. Selected supported metadata/hash, original research, owner, action and New York due date are saved. Exact replay and concurrent conflict use the existing SQLite transaction architecture; no buyer or send flags are accepted.",
+      "All decisions remain internal. Unknowns stay unknown; declined/opted-out/excluded or reported no-interest states are held. All records keep can_prepare_outreach/can_send/qualified_lead/buyer_verified/price_approved false. No review is converted into an opportunity, inbound consent or customer text.",
+      "Private page reuses existing token/Host/Origin/CSP/no-store protections. Lost acknowledgement holds another write and preserves fields; reload reconciles saved history without automatic retry. Stale/missing research or proof holds new writes and keeps original snapshots readable; current evidence requires explicit blank reset.",
+      "One additive table extends the current workspace to 44 schema objects/23 tables. Recovery accepts the exact prior 42-object/22-table contract and current contract; unknown/changed schema remains rejected. Old backups restore unchanged and paused; only explicitly opening the current preview initializes the empty new ledger. No existing user workspace was migrated in this execution.",
+      "Current package builder includes named private page/module/research/guide. Public website retains its six-asset boundary. Extracted package reads saved research history; previously delivered ZIP remains unchanged and no new package was sent."
+    ]
+  },
+  "verification": {
+    "python_tests": 86,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_acquisition.py -q",
+        "passed": 13
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_workspace_recovery.py -q",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -q",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_desktop_bundle.py -q",
+        "passed": 5
+      }
+    ],
+    "browser_acceptance_checks": 15,
+    "browser_suites": {
+      "new_acquisition_review": {
+        "scope": "LOCAL_HISTORICAL_RESEARCH_OWNER_REVIEW_FICTIONAL_INPUTS",
+        "checks": {
+          "owner_navigation_loads_historical_research_separate_from_inbound_leads_and_contact_clearance": true,
+          "unknown_assessment_persists_owner_action_due_date_and_literal_notes_without_demand_or_outreach": true,
+          "selected_scripted_proof_and_declined_excluded_decisions_remain_internal_and_contact_blocked": true,
+          "lost_acknowledgement_reconciles_one_saved_review_and_keeps_fields_without_retry": true,
+          "changed_source_holds_old_editor_and_preserves_original_history_until_explicit_current_reset": true,
+          "missing_source_keeps_original_reviews_readable_and_holds_new_saves": true,
+          "private_auth_raw_source_exclusion_and_clean_extracted_review_history_are_verified": true,
+          "mobile_and_reopened_owner_session_preserve_all_reviews_without_creating_enquiries_or_sending": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "external_drafts_created": 0,
+        "inbound_enquiries_created": 0,
+        "qualified_buyers_verified": 0,
+        "public_deployment": false,
+        "payments": 0,
+        "client_acceptance": false,
+        "measured_outcomes": false,
+        "native_windows_acceptance": false,
+        "owned_servers_stopped": true
+      },
+      "extracted_desktop": {
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "checks": {
+          "extracted_package_home_and_acceptance_guide_are_current": true,
+          "packaged_homepage_service_links_and_cta_load_with_connected_capture": true,
+          "packaged_javascript_saves_enquiry_and_owner_disposition_to_same_database": true,
+          "packaged_ai_scope_page_and_service_selected_cta_work": true,
+          "same_ports_restart_retains_record_and_decision_with_new_private_session": true,
+          "extracted_service_and_persistent_owner_workspace_are_usable_on_mobile": true,
+          "no_javascript_errors_farm_navigation_model_calls_or_external_business_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "syntax_and_diff": "Changed Python compilation, node --check acquisition.js and final staged whitespace validation passed. All 15 owned paths were inspected and staged explicitly; unrelated files and private artifacts were excluded.",
+    "review": "Primary inspected actual source/diff, source projection, transaction/replay/hold paths, recovery contracts, package inventory and desktop/mobile screenshots. Browser harness opens the proof details normally and compares parsed historical JSON; production controls were not bypassed.",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-acquisition/desktop.png",
+      "review_artifacts/price-marketing-acquisition/mobile.png"
+    ],
+    "simulation": "Automated Python/browser acceptance uses fictional research names, decisions and scripted existing local proof. Tests verify actual persistence, private API/browser behavior, source change/withdrawal, rollback, restart and old/current backup restore. They are not human owner review, current contact reconciliation, real AI or commercial evidence.",
+    "owned_servers_stopped": true
+  },
+  "actual_internal_preparation": {
+    "scope": "INTERNAL_PREPARATION_NOT_HUMAN_REVIEW_OR_BUYER_VALIDATION",
+    "existing_research_id": "PM-RESEARCH-20261022-KICKIN",
+    "existing_business": "Kickin Caribbean",
+    "new_lead": false,
+    "saved_revisions": 2,
+    "owner": "Codex connected-read preparation; human owner review pending",
+    "decision": "NEEDS_EVIDENCE",
+    "buyer_interest": "UNKNOWN",
+    "contact_state": "EXISTING_DRAFT_REPORTED",
+    "current_contact_clearance": "UNKNOWN_REQUIRES_AUTHORITATIVE_RECORD_RECONCILIATION",
+    "can_prepare_outreach": false,
+    "inbound_enquiries_created": 0,
+    "qualified_buyers_verified": 0,
+    "next_action": "Riley: identify the authoritative current client, opt-out and excluded-business records; reconcile Kickin Caribbean with the existing Gmail draft before considering any new contact preparation.",
+    "due_date": "2026-10-30",
+    "private_local_workspace": "review_artifacts/price-marketing-acquisition/owner-review-20261029/workspace.sqlite3",
+    "private_review": "review_artifacts/price-marketing-acquisition/owner-review-20261029/connected-read-review.json",
+    "private_observation": "review_artifacts/price-marketing-acquisition/owner-review-20261029/connected-mail-observation.json",
+    "private_observation_sha256": "347cef730a44dc4dd6018cfbd3086fe3c376449a9fc7b08755f7628878e8db6a",
+    "private_artifacts_committed_or_published": false
+  },
+  "connected_read_evidence": {
+    "observed_at_utc": "2026-10-29T14:33:31.605Z",
+    "account_profile": "VERIFIED_PRICE_MARKETING_BUSINESS_GMAIL",
+    "targeted_matching_messages": 1,
+    "matching_draft_messages": 1,
+    "other_matching_messages_returned": 0,
+    "next_page_present": false,
+    "observation": "The existing October 8 draft currently carries DRAFT and offers a $49 marketing promo pack. It is not an AI/website enquiry or reply. No raw mail body/payment link is copied into code, public proof or the committed report.",
+    "scope_limit": "One draft was returned; no other matching mail was returned by this query in this account at observation. This does not establish no prior contact elsewhere, no client relationship, no opt-out or no owner exclusion. No mail was changed.",
+    "read_calls": 3,
+    "external_mutations": 0,
+    "drafts_created": 0,
+    "messages_sent": 0,
+    "actual_crm_or_suppression_clearance": "NOT_VERIFIED"
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm": "UNVERIFIED",
+    "business_mail_read": "VERIFIED_LIMITED_READ_ONLY_LOOKUP",
+    "customer_messages_sent": 0,
+    "external_business_mutations": 0,
+    "public_deployment": false,
+    "payments": 0,
+    "sale": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "client_acceptance": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750 setup/$700 monthly are illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "authoritative_current_client_optout_exclusion_record",
+      "status": "OPEN",
+      "detail": "Price Marketing Gmail read access is verified and the existing candidate draft was observed, but no authoritative current client, opt-out/suppression and owner-excluded-business record has been identified. The current contact query returned only the existing draft; it cannot establish absence of contact elsewhere or full clearance. Owner was asked for the CRM/list location. No new contact preparation is permitted by this record."
+    },
+    {
+      "id": "actual_buyer_fit_and_commercial_acceptance",
+      "status": "OPEN",
+      "detail": "No actual buyer confirmation of website need, repeated task, AI interest, owner/systems/permissions/baseline, scope, price or next conversation. The marketing-promo draft and historical static HTML observation are not AI/website demand. Restaurant/catering remains a hypothesis; AI $1750 setup/$700 monthly are illustrative internal estimates."
+    },
+    {
+      "id": "live_provider_destination_publication_client_acceptance",
+      "status": "OPEN",
+      "detail": "Real model behavior, selected verified production enquiry/CRM mapping and receipts, intended site/domain/production/publication authority, agreement/payment, client training/sign-off and measured outcomes remain unverified. Gmail read access establishes no production adapter, action authority or send permission."
+    },
+    {
+      "id": "native_windows_acceptance",
+      "status": "OPEN",
+      "detail": "Native Windows acceptance remains unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+    }
+  ],
+  "next_action": "Continue only acquisition_research_reconciliation after the authoritative current client/opt-out/user-exclusion record is identified. The business Gmail profile/read and existing October 8 DRAFT are now verified; do not ask to reconnect that account or duplicate the initial draft. Reconcile the same existing research identity against those records and any known alternate contact routes, retaining exact source/date/limits and owner next action. No other matching mail was returned by the targeted query, but that is not no-contact or suppression clearance. Keep buyer interest unknown and all new customer-specific contact preparation held until current reconciliation and applicable authority are established. No send, external-app draft, deletion/update of the existing draft, charge, provider spend, public deployment, live-client action, native-PC retry, new schedule or parallel workflow.",
+  "instructions_and_references": [
+    "Latest scheduler resume and business objective",
+    "/workspace/AGENTS.md",
+    "/workspace/Tool Conventions.md",
+    "cloud-environment-runtime SKILL.md and networking reference",
+    "business_setup/ai_workflow_progress.json",
+    "business_setup/marketing/prospect-research.json",
+    "Existing acquisition/qualification/messages/recovery architecture"
+  ],
+  "scheduler_authorization": "Existing hourly task re-enabled by the user; recorded with this substantive implementation and verification. No scheduler API change/check, new task or continuous agent loop."
+}

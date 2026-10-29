@@ -135,7 +135,12 @@ def _inventory(db):
     contract = _contract()
     objects = [dict(type=r[0], name=r[1], table=r[2], sql=" ".join(r[3].split()) if r[3] else None)
         for r in db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name")]
-    if objects != contract["objects"]:
+    supported = [contract['objects']]
+    for legacy in contract.get('compatible_legacy', []):
+        if not isinstance(legacy,dict) or not isinstance(legacy.get('objects'),list) or _digest(legacy['objects'])!=legacy.get('schema_sha256'):
+            raise RecoveryError('Legacy preview schema contract is inconsistent.')
+        supported.append(legacy['objects'])
+    if objects not in supported:
         raise RecoveryError("Schema is not the current isolated Price Marketing preview. Extra/changed tables, views, triggers or indexes are not copied. Open a dedicated workspace with the current preview first.")
     if db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0] > MAX_BYTES:
         raise RecoveryError("Workspace exceeds the local recovery size limit.")
@@ -159,7 +164,7 @@ def _inventory(db):
     control = db.execute("SELECT paused FROM price_enquiry_processing_control WHERE id=1").fetchone()
     if not control or control[0] not in (0, 1):
         raise RecoveryError("The workspace processing hold record is missing or invalid.")
-    return dict(schema_sha256=contract["schema_sha256"], tables=tables, processing_paused=bool(control[0]))
+    return dict(schema_sha256=_digest(objects), tables=tables, processing_paused=bool(control[0]))
 
 
 def _copy_snapshot(source, target):
