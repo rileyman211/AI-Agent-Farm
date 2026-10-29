@@ -15,6 +15,7 @@ import zipfile
 from tools.build_price_marketing_website_release import (
     ARCHIVE, HANDOFF, MANIFEST, PUBLIC_ASSETS, build_release, verify_release,
 )
+from tools.price_marketing_website_proof import SOURCES
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -26,6 +27,9 @@ class WebsiteReleaseTests(unittest.TestCase):
         self.site=self.root/'business_setup/website'; self.site.mkdir(parents=True)
         for name in (*PUBLIC_ASSETS,'release-handoff.md'):
             shutil.copyfile(ROOT/'business_setup/website'/name,self.site/name)
+        for relative in SOURCES.values():
+            target=self.root/relative;target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(ROOT/relative,target)
 
     def build(self): return build_release(self.root,self.output)
 

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file
+from tools.price_marketing_website_proof import verify as verify_proof
 
 ARCHIVE = 'PriceMarketing-public-site.zip'
 MANIFEST = 'release-manifest.json'
@@ -32,6 +33,7 @@ TRUTH = {
     'publication_authorized': False,
     'external_crm_verified': False,
     'payments_verified': False,
+    'proof': 'HISTORICAL_LOCAL_TEST_PROJECTION_NOT_LIVE_OR_CLIENT_RESULTS',
 }
 
 
@@ -126,6 +128,7 @@ def build_release(root, destination):
             raise ValueError('Keep release output separate from source, private data and served assets.')
     if any(part.lower() in {'public','static','wwwroot','htdocs'} for part in destination.parts):
         raise ValueError('Private release handoff must remain outside a served directory.')
+    verify_proof(root)
     assets={name:_read(source_file(root,'business_setup/website/'+name)) for name in PUBLIC_ASSETS}
     contract=check_contract(assets)
     handoff=_read(source_file(root,'business_setup/website/release-handoff.md'))

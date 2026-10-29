@@ -54,6 +54,55 @@ Service-detail pages and the publication route map below are prepared locally. E
 
 The homepage links to both services. Their enquiry buttons open `index.html?service=website#contact` or `index.html?service=ai#contact`; combined-service links use `service=combined`. Only these non-personal selections are accepted by the local server, and the visitor can change their choice before submitting. A click does not create a lead; the form must receive a confirmed receipt. This selection persists inside the saved original request for review.
 
+## Recorded local proof to service enquiry
+
+The homepage now has a `#tested-workflows` view, linked from its navigation and
+both service pages. It describes three recorded local prototypes: website
+capture/owner review, generated-site checks and scripted AI rehearsal. Fixed
+buttons open the existing website/AI service selection and contact form. A click
+still creates no enquiry; only a confirmed local save reaches the owner queue.
+Unchecked follow-up permission stays unchecked. Static assets retain their
+capture-unavailable/manual-copy behavior.
+
+The interactive sample remains prewritten. Proof cards are historical local
+records with fictional inputs, not real AI, client results, connected accounts,
+commercial evidence, training completion or current production acceptance.
+Restaurant/catering is still a buyer hypothesis. No final AI price is approved.
+
+```text
+python tools/price_marketing_website_proof.py verify
+python tools/price_marketing_website_proof.py build
+```
+
+`verify` is read-only. `build` replaces only one marked homepage proof block and
+preserves the rest of the file. Review the changes before release. Three named
+internal reports are read at build time: `connected-preview-session-local.json`,
+`website-delivery-qa-local.json` and `scoped-ai-delivery-local.json`. Exact known
+primary scopes/check identifiers, passing flags/counts, unverified live gates
+and valid past UTC timestamps are required. Missing, failed, malformed, aliased
+or unsupported evidence becomes “Local record unavailable”; it cannot support
+the checked-capability paragraph.
+
+Only fixed IDs/state, a checked UTC date and an opaque SHA256 are projected.
+Public sentences and service links are finite reviewed copy. No report text,
+record/person name, email, session, secret, private path, database, configuration,
+test screenshot or internal report is exported. Fingerprints detect changed
+source bytes, not authenticity or independent assurance. Dates identify the
+recorded checks; generation does not rerun them or verify a live system.
+
+Release, desktop and launch-kit builders require an exact current generated
+proof block before copying assets. If report bytes change, inspect the source
+and explicitly regenerate even when the public prose would stay the same.
+Unrelated homepage edits are retained, while a replaced/aliased/changed source
+file is held before writing. Native Windows filesystem behavior remains
+unverified; no remote-control restriction was retried.
+
+The public allowlist is still exactly the same six HTML/CSS/JS files. There is no
+public evidence API, raw report or new tracking field. Extracted release
+verification checks that saved release itself; it does not reconnect to private
+reports or establish present-day live acceptance. Previously delivered ZIPs are
+unchanged. Local evidence: [website-proof-local.json](../verification/website-proof-local.json).
+
 ## Publication handoff — prepare, then verify the selected environment
 
 This is the concrete route map to adapt once Riley selects the intended domain/site. It does not authorize publication or claim a production integration.

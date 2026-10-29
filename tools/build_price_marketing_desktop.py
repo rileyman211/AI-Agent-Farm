@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file
+from tools.price_marketing_website_proof import verify as verify_proof
 OWNER_ASSETS = ("index.html", "review.js", "readiness.js", "onboarding.js", "economics.js", "qualification.js", "messages.js", "support.js", "review.css")
 ENGINE_MODULES = ("price_marketing_enquiries.py", "price_marketing_website.py", "price_marketing_review.py",
                   "price_marketing_enquiry_model.py", "price_marketing_enquiry_recovery.py", "price_marketing_opportunities.py",
@@ -83,6 +84,7 @@ def build_desktop(root: Path, destination: Path) -> dict:
     archive_path = Path(str(destination)+".zip")
     if destination.exists() or archive_path.exists():
         raise FileExistsError("Use a new desktop package folder and ZIP path; existing work is preserved.")
+    verify_proof(root)
     files = source_files()
     for relative in files.values():
         try:

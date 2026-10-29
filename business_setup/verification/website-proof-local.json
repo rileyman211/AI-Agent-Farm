@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "workflow": "own_website_evidence_demo",
+  "executed_at_utc": "2026-10-29T05:55:36.280811+00:00",
+  "status": "LOCAL_SAFE_PROOF_TO_ENQUIRY_VERIFIED_PUBLICATION_LIVE_ACCEPTANCE_BLOCKED",
+  "source_parent_commit": "ad6de880910cb283b4bbf740c60da76b5a388b87",
+  "implementation": {
+    "projection": "tools/price_marketing_website_proof.py",
+    "guide": "business_setup/website/README.md",
+    "change": "Own website now presents a finite reviewed historical local proof view separate from its prewritten sample, links each proof to relevant service selection and durable enquiry, and carries the same safe projection through public release/desktop/launch builders.",
+    "controls": [
+      "Only three named tracked local records; exact known primary scopes/check IDs, passing counts/flags, explicit unverified live gates and valid past UTC timestamps are recognized. Missing/failed/unsupported evidence removes the checked-capability paragraph and displays record unavailable.",
+      "Only fixed IDs/state, checked UTC date and opaque digest project from records. Public prose/CTA routes are curated constants. No arbitrary report text, private record/name/email, session/token, path, database, config, screenshot or report payload exported. Fingerprints are change detection, not authentication/independent assurance.",
+      "One marked homepage block replaced; all other source bytes preserved. Original file identity captured before read/render; bounded ordinary descriptor reads and no-follow/fstat/bytes checks reject replacement before writes.",
+      "Verify uses a consistent single snapshot. All three source builders require an exact current generated block before copying/output creation; extracted release verification checks its saved candidate without reconnecting to private evidence.",
+      "Public allowlist unchanged: six HTML/CSS/JS assets. No new evidence API/tracking field, model call, transport or account connection. Existing form UUID/idempotency/consent/manual fallback/private owner controls reused.",
+      "Homepage navigation and both service pages link to proof. Fixed website/AI proof CTA uses existing allowlisted service query and contact form; no lead on click, follow-up remains unchecked, static capture stays unavailable with manual copy.",
+      "Browser exercises prove fictional opt-out hold and permitted enquiry -> dedup -> private owner decision -> owned sales next action across restart. No sale, appointment, buyer demand or external action is established.",
+      "Current new release/desktop packages include proof HTML. Previously delivered ZIPs unchanged. No native Windows claim or retry of restricted control."
+    ]
+  },
+  "public_projection": {
+    "verified": true,
+    "scope": "HISTORICAL_LOCAL_TEST_PROJECTION_ONLY",
+    "records": [
+      {
+        "id": "website-capture",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-27",
+        "record_sha256": "90301d4029dbe5382b36d88afdea0ad3570384b0fe82c4b1f0e6ec0eb71e0705"
+      },
+      {
+        "id": "website-checks",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-28",
+        "record_sha256": "9a2b12bceb5c41b24f6356f8df72a3e3a923038a3c0db4ab70cee1f3886d139c"
+      },
+      {
+        "id": "ai-rehearsal",
+        "state": "RECORDED_LOCAL_TESTS",
+        "recorded_date": "2026-10-29",
+        "record_sha256": "73f2ebff4061cc0631dad25c22442886235f727399f260873957cbd6ceec387b"
+      }
+    ],
+    "block_sha256": "e38739cc51d34da3bc6de3f30472984cc6f91ba1ed25c729ad88ff7f2e5afd64",
+    "publication_authorized": false,
+    "real_ai_verified": false
+  },
+  "verification": {
+    "python_tests": 82,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_proof.py -q",
+        "passed": 25
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website_release.py -q",
+        "passed": 18
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_website.py -q",
+        "passed": 14
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_launch.py -q",
+        "passed": 13
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_desktop_bundle.py -q",
+        "passed": 5
+      }
+    ],
+    "browser_acceptance_checks": 28,
+    "browser_suites": {
+      "proof_to_owner_sales": {
+        "scope": "LOCAL_PUBLIC_PROOF_STATIC_CONNECTED_OWNER_SALES_FICTIONAL_INPUTS",
+        "checks": {
+          "finite_six_asset_zip_contains_only_safe_proof_projection_despite_private_source_sentinels": true,
+          "static_desktop_proof_discloses_historical_fictional_checks_separately_from_prewritten_demo": true,
+          "each_fixed_proof_cta_prefills_relevant_service_but_static_capture_stays_unavailable": true,
+          "static_proof_enquiry_manual_copy_reports_unsaved_and_sends_nothing": true,
+          "connected_proof_to_ai_enquiry_persists_exact_service_and_unchecked_optout_for_owner": true,
+          "permitted_proof_enquiry_deduplicates_reaches_private_owner_and_owned_sales_next_action_without_sale": true,
+          "public_projection_exposes_no_raw_reports_configuration_database_or_private_owner_access": true,
+          "mobile_layout_and_restart_keep_proof_original_enquiries_and_owned_next_action": true,
+          "stale_record_holds_release_and_explicit_unavailable_projection_removes_unsupported_claims": true,
+          "current_desktop_keeps_same_six_public_assets_and_no_js_errors_unexpected_requests_real_ai_or_external_actions": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "external_crm_connected": false,
+        "public_deployment": false,
+        "payments": 0,
+        "sale_verified": false,
+        "client_acceptance_verified": false,
+        "buyer_demand_verified": false,
+        "native_windows_verified": false,
+        "owned_servers_stopped": true
+      },
+      "extracted_public_release": {
+        "command": "python tests/price_marketing_website_release_browser.py",
+        "passed": 11,
+        "scope": "EXTRACTED_PUBLIC_CANDIDATE_LOCAL_BROWSER_FICTIONAL_INPUTS",
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "public_deployment": false,
+        "owned_test_servers_stopped": true
+      },
+      "extracted_desktop": {
+        "command": "python tests/price_marketing_connected_desktop_browser.py",
+        "passed": 7,
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "payments_or_publication": 0,
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "review": "Primary inspected actual source/diff, generated public block, release contents and desktop/mobile screenshots. Focused same-workflow reviewer independently reproduced unsupported primary-check promotion and homepage alias replacement bugs, then verified fixes. Focused unit author supplied 25 proof cases and release fixture update. Existing launch/desktop fixture sources now supply the recognized records, and package tests keep named scoped modules while excluding data/config/secrets. No installed farm started.",
+    "syntax": "py_compile proof/builders/unit/browser files passed; git diff --check passed",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-website-proof/desktop-proof.png",
+      "review_artifacts/price-marketing-website-proof/mobile-proof.png"
+    ]
+  },
+  "canonical_local_release": {
+    "candidate": "review_artifacts/PriceMarketing-PublicProof-20261029",
+    "release": {
+      "verified": true,
+      "release_id": "price-marketing-public-a0250de2c357d2037e76",
+      "folder": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-PublicProof-20261029",
+      "archive": "/workspace/AI-Agent-Farm/review_artifacts/PriceMarketing-PublicProof-20261029/PriceMarketing-public-site.zip",
+      "archive_sha256": "76f863467b29e9d5878654a5acfa3685e4b89c0b05505620500359b5ae1c9793",
+      "public_files": 6,
+      "public_bytes": 84746,
+      "private_metadata_outside_public": true,
+      "checksums_are_authentication": false,
+      "candidate": "STATIC_LOCAL_PREVIEW_NOT_PRODUCTION_READY",
+      "static_capture": "UNAVAILABLE_MANUAL_CONTACT_ONLY",
+      "connected_capture": "LOCAL_PREVIEW_LOCAL_OWNER_REVIEW_ONLY",
+      "demo": "PREWRITTEN_FICTIONAL_NO_INFERENCE",
+      "publication_authorized": false,
+      "external_crm_verified": false,
+      "payments_verified": false,
+      "proof": "HISTORICAL_LOCAL_TEST_PROJECTION_NOT_LIVE_OR_CLIENT_RESULTS"
+    }
+  },
+  "live_and_commercial_evidence": {
+    "interactive_demo": "PREWRITTEN_FICTIONAL_NO_INFERENCE",
+    "public_proof": "HISTORICAL_LOCAL_TESTS_ONLY",
+    "real_model_behavior": "UNVERIFIED",
+    "external_crm": "UNVERIFIED",
+    "customer_messages_sent": 0,
+    "payments": 0,
+    "sale_verified": false,
+    "public_deployment": false,
+    "client_acceptance": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750/$700 illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "selected_production_website_and_publication_authority",
+      "status": "OPEN",
+      "detail": "No intended site/domain/hosting destination with verified account access, production API/storage/private-owner access, TLS/abuse/privacy/retention/backup acceptance and applicable specific publication authorization. Local public assets remain a STATIC_LOCAL_PREVIEW_NOT_PRODUCTION_READY candidate; do not expose loopback servers publicly."
+    },
+    {
+      "id": "real_ai_destination_and_client_evidence",
+      "status": "OPEN",
+      "detail": "The interactive sample remains prewritten and proof cards derive historical fictional records. Real AI/provider quality, actual source/CRM receipts, permitted data/actions, actual client scope/start/training/sign-off, buyer demand and measured outcomes remain unverified. Public proof preparation is not publication or commercial evidence."
+    },
+    {
+      "id": "native_windows_acceptance",
+      "status": "OPEN",
+      "detail": "Native Windows execution/permissions and operator acceptance remain unverified; recorded Desktop Commander monthly usage restriction not retried or bypassed."
+    }
+  ],
+  "next_independent_workflow": "qualified_proof_to_sales_draft",
+  "servers_left_running": false
+}

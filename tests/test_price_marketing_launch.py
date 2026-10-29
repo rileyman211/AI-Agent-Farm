@@ -13,6 +13,7 @@ import zipfile
 
 from tools.build_price_marketing_launch import GUIDE_PATHS, PREPARATION_PATHS, PREVIEW_PAGES, PUBLIC_ASSETS, package_outputs, run_once
 from tools.build_price_marketing_plan import build_snapshot
+from tools.price_marketing_website_proof import SOURCES
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -39,7 +40,7 @@ class LaunchPackagingTests(unittest.TestCase):
             'config/price_marketing.json','config/price_marketing_entry_ladder.json',
             'config/price_marketing_custom_launch.json','config/price_marketing_cash_acquisition.json',
         }
-        for relative in paths:
+        for relative in paths|set(SOURCES.values()):
             target=self.root/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/relative,target)
 
     def test_public_archive_contains_all_six_assets_and_every_local_service_link(self):

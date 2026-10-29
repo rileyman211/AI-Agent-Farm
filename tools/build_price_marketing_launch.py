@@ -18,6 +18,7 @@ from engine.price_marketing_plan import build_price_marketing_plan
 
 
 from tools.price_marketing_public_assets import PUBLIC_ASSETS, source_file as _source
+from tools.price_marketing_website_proof import verify as verify_proof
 PREVIEW_PAGES = {
     "index.html": "price-marketing-website-preview.html",
     "websites.html": "price-marketing-websites-preview.html",
@@ -87,6 +88,7 @@ def _output(root: Path, output: Path) -> Path:
 
 def package_outputs(root: Path, output: Path) -> dict:
     root = Path(root).resolve(); output = _output(root, output)
+    verify_proof(root)
     plan = build_price_marketing_plan(root)
     requested = {item['path'] for row in plan['execution']['stage_work'] for item in row['artifacts']}
     requested.update(check['evidence']['path'] for check in plan['execution']['recorded_checks'])

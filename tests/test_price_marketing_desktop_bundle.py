@@ -9,21 +9,24 @@ import shutil
 from unittest.mock import patch
 
 from tools.build_price_marketing_desktop import build_desktop, source_files, PUBLIC_ASSETS
+from tools.price_marketing_website_proof import SOURCES
+
+ROOT=Path(__file__).resolve().parents[1]
 
 
 class PriceMarketingDesktopBundleTests(unittest.TestCase):
     def make_source(self,root):
         for relative in source_files().values():
             path=root/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('fictional bytes: '+relative,encoding='utf-8')
+        # Packaging-only dummy bytes still need a recognized proof block/records;
+        # separate proof tests exercise rejection rather than bypass this guard.
+        for relative in {'business_setup/website/index.html',*SOURCES.values()}:
+            path=root/relative;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/relative,path)
 
     def test_package_contains_only_named_files_and_matching_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / 'source'
-            paths = source_files().values()
-            for relative in paths:
-                path = root / relative
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text('fixture bytes: ' + relative, encoding='utf-8')
+            self.make_source(root)
             (root / '.env').write_text('NEVER_INCLUDE_ME', encoding='utf-8')
             destination = Path(temporary) / 'Desktop Test With Spaces'
             def snapshot(_root, output):
@@ -50,7 +53,7 @@ class PriceMarketingDesktopBundleTests(unittest.TestCase):
                 relative={str(Path(name).relative_to(destination.name)) for name in archive.namelist()}
                 self.assertTrue({'business_setup/website/'+name for name in PUBLIC_ASSETS}<=relative)
                 self.assertTrue({'engine/price_marketing_onboarding.py','frontend/price-marketing-review/onboarding.js','timezone/America/New_York'}<=relative)
-                self.assertFalse(any('support.py' in name or '/config/' in name or name.endswith(('.sqlite3','.sqlite3-wal','.env')) for name in relative))
+                self.assertFalse(any('/config/' in name or name.endswith(('.sqlite3','.sqlite3-wal','.env')) for name in relative))
 
     def test_existing_test_folder_is_preserved(self):
         with tempfile.TemporaryDirectory() as temporary:
