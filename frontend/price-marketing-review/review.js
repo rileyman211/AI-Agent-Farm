@@ -215,6 +215,22 @@
     $('previous-note').textContent = selected.review_note ? 'Last decision note: ' + selected.review_note : 'No owner decision has been recorded yet.';
     if (!keepDraft) { $('owner').value = selected.owner; $('disposition').value = selected.status; $('note').value = ''; }
     $('record-version').textContent = 'Record version ' + selected.version;
+    const handoffs = data.destination_handoffs || [];
+    $('destination-handoffs').replaceChildren(...handoffs.map(item => {
+      const box = node('details');
+      box.append(node('summary', 'Intent ' + item.intent_id + ' · ' + friendly(item.status) + ' · ' + item.attempt_count + ' / 3 attempts'));
+      box.append(node('p', 'SIMULATED_FIXTURE · ' + (item.source_stale ? 'Source changed: original evidence retained.' : 'Bound to current source.') + (item.requires_reconciliation ? ' Reconciliation/manual review required.' : ''), 'muted'));
+      box.append(node('p', 'Original source version ' + item.source.version + ' · Latest operator: ' + item.owner));
+      const receipt = node('p', item.receipt ? 'Matched local fake record: ' + item.receipt.record_id : 'No matched fake receipt is recorded.');
+      receipt.style.overflowWrap = 'anywhere'; box.append(receipt);
+      box.append(node('p', item.receipt ? 'This confirms a local fake write only. Real CRM, customer contact and acceptance remain unverified.' : 'Inspect the saved attempt and follow the local guide before another explicit action.', 'muted'));
+      const detail = node('details'); detail.append(node('summary', 'Exact intent and attempt evidence'));
+      const evidence = node('pre'); evidence.style.whiteSpace = 'pre-wrap'; evidence.style.overflowWrap = 'anywhere';
+      evidence.style.maxHeight = '20rem'; evidence.style.overflow = 'auto';
+      evidence.textContent = JSON.stringify(item, null, 2); detail.append(evidence); box.append(detail);
+      return box;
+    }));
+    if (!handoffs.length) $('destination-handoffs').append(node('p', 'No local fake handoff recorded. Reads do not prepare or dispatch work.', 'muted'));
     $('history').replaceChildren(...data.history.map(event => {
       const item = node('li'); item.append(node('strong', friendly(event.event)), node('small', date(event.created_at) + ' · ' + event.actor));
       if (event.detail.note) item.append(node('p', event.detail.note));

@@ -21,6 +21,7 @@ from .price_marketing_economics import EconomicsStore
 from .price_marketing_qualification import QualificationStore
 from .price_marketing_messages import SalesMessageStore
 from .price_marketing_support import SupportStore
+from .price_marketing_destination import DestinationHandoff
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "frontend/price-marketing-review"
@@ -68,6 +69,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
     qualification = QualificationStore(discovery)
     messages = SalesMessageStore(qualification)
     support = SupportStore(onboarding)
+    handoffs = DestinationHandoff(store)
     session_token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -177,6 +179,7 @@ def create_server(db_path: Path, port: int = DEFAULT_PORT) -> ReviewServer:
                     enquiry_id = int(match[1])
                     opportunity = opportunities.for_enquiry(enquiry_id)
                     return self.json_reply(200, {"record": store.get(enquiry_id), "history": store.history(enquiry_id),
+                                                 "destination_handoffs": handoffs.list(enquiry_id),
                                                  "model_runs": processor.runs(enquiry_id), "opportunity": opportunity,
                                                  "opportunity_history": opportunities.history(opportunity["id"]) if opportunity else [],
                                                  "sales_discovery": discovery.bundle(opportunity["id"]) if opportunity else None,

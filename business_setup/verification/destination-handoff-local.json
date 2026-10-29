@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "workflow": "destination_handoff_contract",
+  "executed_at_utc": "2026-10-29T00:44:22.653267+00:00",
+  "status": "LOCAL_FAKE_DESTINATION_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
+  "source_parent_commit": "5103904e60fe8a70511675cd26ae2948bc196b6a",
+  "implementation": {
+    "core": "engine/price_marketing_destination.py",
+    "cli": "tools/price_marketing_destination.py",
+    "guide": "business_setup/client_operations/connected-destination.md",
+    "change": "A current reviewed synthetic enquiry now reaches a durable exact intent, explicit separate fake write, saved receipt or uncertainty, persistent owner history and bounded explicit recovery. No real CRM adapter/transport/action enabled.",
+    "persistence": "Existing price_enquiry_events append-only ledger, immediate transaction claims and version/hash checks; no schema or backup contract change.",
+    "controls": [
+      "Exact source snapshot/action hash, UUIDv4 global intent key, fake identity, named operator and revision; duplicate/conflicting keys held. Changed stored action bytes reject dispatch under old hash.",
+      "SYNTHETIC/reserved contacts only, complete/non-sensitive/permission/current owner-ready source; actual website LOCAL_UNVERIFIED records stay ineligible. Shared pause/current-source checks gate prepare/dispatch/retry.",
+      "Closed local adapter; existing/unrelated/alias/hardlinked/public paths rejected. New fake database staged privately and published without replacement; no external URL/command/model/provider capability.",
+      "Durable RUNNING claim before fake call. Max three explicit attempts; active 60-second lease holds reconciliation, expiry is not retry authority. Missing receipt retains UNCERTAIN; exact receipt lookup is read-only.",
+      "Fresh reconciliation binds current attempt/claim; explicit worker-stop attestation is attributed, not verified. Prior logical uncertainty survives later pre-write failure. Late acknowledgements cannot replace newer results.",
+      "Source/pause change after a committed fake write gives APPLIED_HELD with original receipt; no reversal/successful real business claim.",
+      "Private owner panel is read-only; no destination mutation API or automatic dispatch on intake/view/restart/restore. Local temporary listeners stopped.",
+      "Current new extracted packages include explicit CLI/module/guide. Previously delivered v3 ZIP unchanged. No native Windows acceptance."
+    ],
+    "limits": [
+      "Fake destination idempotency is proven only for this local contract, not arbitrary external connectors or divergent restored workspaces.",
+      "Owner workspace backup retains intent ledger but does not copy the separate fake database; original identity/key must be preserved and reconciled.",
+      "Hashes detect byte inconsistency, not authenticity/authority. Operator attestation does not independently prove a stopped worker or external result."
+    ]
+  },
+  "verification": {
+    "python_tests": 115,
+    "python_suites": [
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_destination.py -q",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_review.py -q",
+        "passed": 34
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_enquiry_recovery.py -q",
+        "passed": 13
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_workspace_recovery.py -q",
+        "passed": 27
+      },
+      {
+        "command": "python -m unittest discover -s tests -p test_price_marketing_connected_desktop.py -q",
+        "passed": 7
+      }
+    ],
+    "browser_acceptance_checks": 15,
+    "browser_suites": {
+      "destination": {
+        "scope": "LOCAL_SYNTHETIC_DESTINATION_CONTRACT_BROWSER_CLI",
+        "checks": {
+          "private_read_does_not_create_fake_or_intent_or_execute_customer_instructions": true,
+          "explicit_source_cli_prepares_exact_reviewed_intent_without_destination_write": true,
+          "lost_ack_persists_uncertain_and_private_reloads_never_retry": true,
+          "private_auth_required_and_http_cannot_dispatch_or_forge_destination_receipt": true,
+          "explicit_readonly_reconciliation_matches_saved_receipt_and_exact_replays_do_not_write": true,
+          "restart_and_mobile_private_review_retain_receipt_without_live_acceptance": true,
+          "clean_extracted_package_cli_persists_one_fake_receipt_outside_package": true,
+          "no_javascript_errors_external_requests_model_calls_messages_payments_or_publication": true
+        },
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "real_model_calls": 0,
+        "customer_messages_sent": 0,
+        "external_crm_connected": false,
+        "payments_or_publication": 0,
+        "client_acceptance_verified": false,
+        "native_windows_verified": false,
+        "owned_servers_stopped": true
+      },
+      "existing_extracted_desktop": {
+        "command": "python tests/price_marketing_connected_desktop_browser.py",
+        "passed": 7,
+        "scope": "EXTRACTED_ZIP_LOCAL_BROWSER_FICTIONAL_INPUT",
+        "javascript_errors": [],
+        "unexpected_requests": [],
+        "native_windows_acceptance": false,
+        "owned_processes_stopped": true
+      }
+    },
+    "review": "Primary inspected core/CLI/tests/diff, desktop/mobile evidence and retained fictional records. Focused same-workflow read-only review reproduced and helped correct creation race, stale attempt reconciliation and prior logical uncertainty; invalid None adapter and invalid lookup receipts reject before safe mutation. Independent tests used real temporary SQLite and fixture fault injection, never real CRM/provider.",
+    "syntax": "py_compile core/CLI/tests; node --check review.js passed",
+    "diff_whitespace": "git diff --check passed",
+    "screenshots_inspected": [
+      "review_artifacts/price-marketing-destination/matched-receipt.png",
+      "review_artifacts/price-marketing-destination/mobile-receipt.png"
+    ]
+  },
+  "retained_fictional_acceptance": {
+    "path": "review_artifacts/price-marketing-destination/retained-20261029",
+    "workspace": "review_artifacts/price-marketing-destination/retained-20261029/owner.sqlite3",
+    "fake": "review_artifacts/price-marketing-destination/retained-20261029/fake.sqlite3",
+    "intent_id": 3,
+    "revision": 4,
+    "action_sha256": "1aed840ab75ce9f0ccfa9acf318377be028e8c5532afee10d2cd2d2f20435826",
+    "source": {
+      "enquiry_id": 1,
+      "payload_sha256": "3a28ed895e94d1efcd73947c754a119dbcb4e54ee7f4998c6240b84450815ac4",
+      "snapshot_sha256": "2d025a6032201a9af5b945b7cb6e1eb201ecc49230a351c4fa88c64e651125ba",
+      "version": 2
+    },
+    "destination_id": "c1a04866-2d8a-4127-9566-d2dfa166c8ed",
+    "run_key": "2f657bd8-67a5-40c6-a370-4460a15be0ed",
+    "statuses": [
+      "PREPARED",
+      "UNCERTAIN",
+      "APPLIED"
+    ],
+    "attempts": 1,
+    "same_key_replay_no_new_revision": true,
+    "evidence_mode": "SIMULATED_FIXTURE",
+    "receipt": {
+      "action_sha256": "1aed840ab75ce9f0ccfa9acf318377be028e8c5532afee10d2cd2d2f20435826",
+      "destination_id": "c1a04866-2d8a-4127-9566-d2dfa166c8ed",
+      "evidence_mode": "SIMULATED_FIXTURE",
+      "payload_sha256": "893531ad0b56b2b95f32ab844401afed431469e0e61a50d7545e22a9d31f013d",
+      "record_id": "FAKE-2f657bd8-67a5-40c6-a370-4460a15be0ed",
+      "run_key": "2f657bd8-67a5-40c6-a370-4460a15be0ed"
+    },
+    "real_external_actions": 0,
+    "model_status": "NOT_RUN"
+  },
+  "live_and_commercial_evidence": {
+    "real_model_behavior": "UNVERIFIED; no model called",
+    "external_crm": "UNVERIFIED; closed local fake only",
+    "customer_messages_sent": 0,
+    "payments": 0,
+    "public_deployment": false,
+    "client_acceptance": "UNVERIFIED",
+    "buyer_demand": "UNVERIFIED",
+    "measured_outcomes": "NOT_MEASURED",
+    "approved_ai_price": "NONE; $1750/$700 are illustrative internal estimates",
+    "restaurant_catering_niche": "Unvalidated buyer hypothesis",
+    "native_windows": "UNVERIFIED_USAGE_CAP_NOT_RETRIED"
+  },
+  "blockers": [
+    {
+      "id": "real_destination_selection_access_and_authority",
+      "status": "OPEN",
+      "detail": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority."
+    },
+    {
+      "id": "real_connector_and_client_acceptance",
+      "status": "OPEN",
+      "detail": "Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+    },
+    {
+      "id": "native_windows_acceptance",
+      "status": "OPEN",
+      "detail": "Native Windows execution, file permissions/hardlink support and operator acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+    }
+  ],
+  "next_independent_workflow": "scoped_ai_workflow_delivery",
+  "servers_left_running": false
+}

@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updated_date": "2026-10-28",
+  "updated_date": "2026-10-29",
   "business_objective": "Transform Price Marketing into an AI Solutions service business, including its own website and sales journey, client website-building and AI workflow services, marketing, onboarding, delivery and ongoing support.",
   "authority": {
-    "source": "Latest user re-enabled existing hourly task and authorized resuming preserved delivery QA after completed research/rulebook requests.",
+    "source": "Latest user explicitly re-enabled this existing hourly business task and authorized one connected reversible local workflow at a time.",
     "scope": "This existing hourly task may implement and verify one connected workflow at a time with focused agent assistance. No continuous agent loop or parallel business workstreams.",
     "scheduler_status": "ENABLED_BY_USER",
     "automation_id": "6adc4b68091c8191a3e3c2e87bbae013",
@@ -11,7 +11,7 @@
     "automation_timezone": "America/New_York",
     "automation_created_at_utc": "2026-10-24T06:08:40.361607+00:00",
     "first_scheduled_at_utc": "2026-10-24T07:29:23+00:00",
-    "execution_note": "Scheduler user authorization recorded with substantive verified QA implementation; no scheduler API recheck/change, new schedule, continuous agent loop or parallel business workflow.",
+    "execution_note": "Scheduler authorization reaffirmed with substantive verified destination implementation; no scheduler API change/recheck, new task, continuous agent loop or parallel business workflow.",
     "prior_disabled_at_utc": "2026-10-25T03:05:51.944460+00:00"
   },
   "execution_policy": {
@@ -24,51 +24,55 @@
     "no_external_send_or_financial_action_authorized_by_checkpoint": true
   },
   "current_workflow": {
-    "id": "scoped_website_delivery_qa",
+    "id": "destination_handoff_contract",
     "status": "BLOCKED",
-    "title": "Generated website artifact to source-bound draft delivery QA",
-    "goal": "Bind an explicitly selected fictional generated site to a saved draft project and persist finite actual local QA, without production or client acceptance.",
+    "title": "Explicit local destination intent, receipt and reconciliation contract",
+    "goal": "Connect reviewed synthetic enquiry to durable explicitly invoked fake-destination write, receipt and uncertain-action reconciliation without real CRM or external action.",
     "milestones": [
       {
-        "id": "artifact_project_binding",
+        "id": "durable_fake_handoff",
         "status": "LOCAL_VERIFIED",
-        "verified_now": "Exact artifact/project/manifest/page/deliverable binding, immutable result revision/audit, replay/conflict/stale and pending-current-evidence controls persisted in existing schema."
+        "verified_now": "Exact source/action/identity/key, event-ledger persistence, explicit bounded attempts, uncertainty/lookup/manual recovery and owner readback implemented."
       },
       {
-        "id": "bounded_local_checks_and_private_history",
+        "id": "local_acceptance",
         "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
-        "verified_now": "79 Python tests,25 browser acceptance checks;16 actual local QA case exercises including expected deliberate mobile failure; retained fictional workspace run/replay/private UI readback."
+        "verified_now": "115 Python tests and15 browser acceptance checks passed with fictional inputs; retained one PREPARED -> UNCERTAIN -> APPLIED fake-receipt exercise and exact replay."
       },
       {
-        "id": "actual_client_delivery_acceptance",
+        "id": "actual_destination_acceptance",
         "status": "BLOCKED",
-        "acceptance": "Approved real scope/start, facts/rights/data/actions/access, actual hosting/provider/destination QA, client training/acceptance/release and operating-environment sign-off."
+        "acceptance": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority. Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
       }
     ],
-    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
-    "blocked_scope": "ACTUAL_CLIENT_AND_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+    "next_action": "Activate only scoped_ai_workflow_delivery. Inspect existing AI/combined project scope, enquiry/model contracts and this local destination ledger before code; reuse them rather than fork a workflow engine. Bridge an exact saved draft AI deliverable to a bounded reusable configuration and one-shot, explicitly SIMULATED_FIXTURE acceptance rehearsal with immutable project-bound evidence and training/manual handover. Use isolated fictional data; no customer-specific site or actual client alteration without agreed scope. Reads must not run models/actions. Real provider/destination behavior, verified accounts, permitted data/actions, client scope/start/sign-off and any external action remain BLOCKED. Keep this one workflow active; no platform install, paid usage, outreach, public deployment, new scheduler or continuous agent.",
+    "blocked_scope": "ACTUAL_DESTINATION_AND_CLIENT_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
     "blockers": [
       {
-        "id": "actual_client_scope_start_and_acceptance",
+        "id": "real_destination_selection_access_and_authority",
         "status": "OPEN",
-        "detail": "No independently verified actual client scope/price, agreement/payment/intake/start authority, approved facts/material rights, permitted data/actions and selected source/destination/hosting access. Fictional generated-site technical QA and operator-selected deliverable association cannot establish scope fit, real provider/CRM behavior, client training/sign-off, release or measured outcomes."
+        "detail": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority."
       },
       {
-        "id": "native_windows_and_browser_tooling",
+        "id": "real_connector_and_client_acceptance",
         "status": "OPEN",
-        "detail": "Native Windows execution, installed Playwright/Chromium availability and operator/client acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed. Real operating-environment and production acceptance must be tested separately."
+        "detail": "Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+      },
+      {
+        "id": "native_windows_acceptance",
+        "status": "OPEN",
+        "detail": "Native Windows execution, file permissions/hardlink support and operator acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
       }
     ],
     "evidence": [
-      "business_setup/verification/website-delivery-qa-local.json",
-      "business_setup/client_operations/connected-onboarding.md"
+      "business_setup/verification/destination-handoff-local.json",
+      "business_setup/client_operations/connected-destination.md"
     ],
     "local_acceptance": {
-      "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED",
-      "python_tests": 79,
-      "browser_acceptance_checks": 25,
-      "actual_qa_case_exercises": 16,
-      "report": "business_setup/verification/website-delivery-qa-local.json"
+      "status": "LOCAL_FAKE_DESTINATION_VERIFIED",
+      "python_tests": 115,
+      "browser_acceptance_checks": 15,
+      "report": "business_setup/verification/destination-handoff-local.json"
     }
   },
   "queued_stages": [
@@ -131,96 +135,68 @@
     },
     {
       "id": "destination_handoff_contract",
+      "status": "BLOCKED_LIVE_DESTINATION_ACCEPTANCE",
+      "dependency_note": "All independent local intent/receipt/recovery/private readback/package work verified; selected real destination/access/actions/authority and real acceptance remain open.",
+      "evidence": "business_setup/verification/destination-handoff-local.json"
+    },
+    {
+      "id": "scoped_ai_workflow_delivery",
       "status": "READY_INDEPENDENT",
-      "dependency_note": "One local fake-destination intent/receipt contract can bridge durable owner review to later selected CRM adapters without real external authority or account changes."
+      "dependency_note": "The business backlog includes repeatable AI delivery alongside websites. Existing draft AI project scope is not yet bound to a reusable configured rehearsal/handover. This local bridge can proceed without real provider/destination or client action."
     }
   ],
   "active_session": {
-    "owner": "price-ai-delivery-qa-resume-20261028",
+    "owner": "price-ai-destination-handoff-20261029",
     "status": "COMPLETED",
-    "started_at_utc": "2026-10-28T14:34:44.533283+00:00",
-    "lease_expires_at_utc": "2026-10-28T20:33:58.229975+00:00",
-    "scope": "Only preserved scoped_website_delivery_qa. Research completed; no active worker/process found. Current user scheduler re-enable authorizes resume. Preserve unrelated work and pause copies.",
+    "started_at_utc": "2026-10-29T00:30:06.620745+00:00",
+    "lease_expires_at_utc": "2026-10-29T02:30:06.620745+00:00",
+    "scope": "Only destination_handoff_contract; retained QA blocked on actual client/environment. No other active owner/process observed. Existing scheduler enable authorizes reversible local implementation.",
     "owned_paths": [
-      "engine/price_marketing_website_qa.py",
-      "engine/price_marketing_onboarding.py",
-      "tools/price_marketing_website_qa.py",
-      "tests/test_price_marketing_website_qa.py",
-      "tests/price_marketing_website_qa_browser.py",
+      "engine/price_marketing_destination.py",
+      "tools/price_marketing_destination.py",
+      "tests/test_price_marketing_destination.py",
+      "tests/price_marketing_destination_browser.py",
+      "engine/price_marketing_review.py",
       "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/onboarding.js",
+      "frontend/price-marketing-review/review.js",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/client_operations/connected-onboarding.md",
-      "business_setup/client_website/README.md",
+      "business_setup/client_operations/connected-destination.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/website-delivery-qa-local.json",
-      "business_setup/ai_workflow_progress.json",
-      "tests/price_marketing_onboarding_browser.py"
+      "business_setup/verification/destination-handoff-local.json",
+      "business_setup/ai_workflow_progress.json"
     ],
-    "paused_at_utc": "2026-10-28T18:13:17.839313+00:00",
-    "resumed_at_utc": "2026-10-28T18:33:58.229975+00:00",
-    "completed_at_utc": "2026-10-28T18:47:43.694273+00:00"
+    "completed_at_utc": "2026-10-29T00:44:22.653267+00:00"
   },
   "last_execution": {
-    "completed_at_utc": "2026-10-28T18:47:43.694273+00:00",
+    "completed_at_utc": "2026-10-29T00:44:22.653267+00:00",
     "branch": "codex/price-ai-enquiry-review-20261024",
-    "status": "LOCAL_CONNECTED_ARTIFACT_QA_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
+    "status": "LOCAL_FAKE_DESTINATION_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
     "changed_files": [
-      "engine/price_marketing_website_qa.py",
-      "engine/price_marketing_onboarding.py",
-      "tools/price_marketing_website_qa.py",
-      "tests/test_price_marketing_website_qa.py",
-      "tests/price_marketing_website_qa_browser.py",
+      "engine/price_marketing_destination.py",
+      "tools/price_marketing_destination.py",
+      "tests/test_price_marketing_destination.py",
+      "tests/price_marketing_destination_browser.py",
+      "engine/price_marketing_review.py",
       "frontend/price-marketing-review/index.html",
-      "frontend/price-marketing-review/onboarding.js",
+      "frontend/price-marketing-review/review.js",
       "tools/build_price_marketing_desktop.py",
-      "business_setup/client_operations/connected-onboarding.md",
-      "business_setup/client_website/README.md",
+      "business_setup/client_operations/connected-destination.md",
       "business_setup/START_HERE.md",
-      "business_setup/verification/website-delivery-qa-local.json",
-      "business_setup/ai_workflow_progress.json",
-      "tests/price_marketing_onboarding_browser.py"
+      "business_setup/verification/destination-handoff-local.json",
+      "business_setup/ai_workflow_progress.json"
     ],
-    "tests_passed": 79,
-    "browser_checks_passed": 25,
-    "verification_report": "business_setup/verification/website-delivery-qa-local.json",
-    "milestone": "Generated fictional website artifacts now have actual finite local QA bound to saved draft projects, with persistent source/extracted/private UI evidence. Actual client/environment acceptance stays BLOCKED.",
-    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path.",
+    "tests_passed": 115,
+    "browser_checks_passed": 15,
+    "verification_report": "business_setup/verification/destination-handoff-local.json",
+    "milestone": "Reviewed synthetic enquiry now reaches durable exact fake intent/write/receipt/reconciliation and persistent owner history. Real destination/client acceptance stays BLOCKED.",
+    "next_action": "Activate only scoped_ai_workflow_delivery. Inspect existing AI/combined project scope, enquiry/model contracts and this local destination ledger before code; reuse them rather than fork a workflow engine. Bridge an exact saved draft AI deliverable to a bounded reusable configuration and one-shot, explicitly SIMULATED_FIXTURE acceptance rehearsal with immutable project-bound evidence and training/manual handover. Use isolated fictional data; no customer-specific site or actual client alteration without agreed scope. Reads must not run models/actions. Real provider/destination behavior, verified accounts, permitted data/actions, client scope/start/sign-off and any external action remain BLOCKED. Keep this one workflow active; no platform install, paid usage, outreach, public deployment, new scheduler or continuous agent.",
     "live_business_gates": "NOT_VERIFIED",
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
     "running_preview": {
-      "status": "RUNNING_AT_OBSERVATION",
-      "observed_at_utc": "2026-10-28T18:47:43.694273+00:00",
-      "pid": 17396,
-      "tool_session_id": 1286,
-      "website": "http://127.0.0.1:8878/",
-      "owner_base": "http://127.0.0.1:8877/",
-      "owner_session_link": "Printed privately in launch terminal; omitted from source/evidence.",
-      "database": "data/price_marketing_desktop_test.sqlite3",
-      "servers_left_running": true,
-      "availability": "Previous preview absent at resume. Authorized ordinary cloud loopback preview restarted on retained fictional records; no guaranteed uptime or continuous agent execution. Cloud localhost does not start servers on Rileys.",
-      "http_observations": [
-        {
-          "port": 8878,
-          "path": "/api/capture-status",
-          "status": 200
-        },
-        {
-          "port": 8877,
-          "path": "/health",
-          "status": 200
-        },
-        {
-          "port": 8877,
-          "path": "/api/enquiries",
-          "status": 401
-        },
-        {
-          "port": 8878,
-          "path": "/site-manifest.json",
-          "status": 404
-        }
-      ]
+      "status": "NOT_RUNNING_AT_OBSERVATION",
+      "observed_at_utc": "2026-10-29T00:44:22.653267+00:00",
+      "servers_left_running": false,
+      "availability": "Prior ordinary preview was absent at run start. All temporary acceptance listeners/processes stopped; no continuous agent or server uptime claim. Retained fictional ledger can be opened explicitly."
     }
   },
   "source_control": {
@@ -231,7 +207,7 @@
     "preserved_existing_work": "Only this session\u2019s explicitly named files are selected for commit; earlier setup/runtime/frontend changes remain untouched.",
     "pull_request_number": 61,
     "pull_request_url": "https://github.com/rileyman211/AI-Agent-Farm/pull/61",
-    "last_verified_parent_commit": "12fdad92f6cbc10b42571e2ac5953661d58bc376"
+    "last_verified_parent_commit": "5103904e60fe8a70511675cd26ae2948bc196b6a"
   },
   "workflow_checkpoints": {
     "enquiry_to_owner_review": {
@@ -1190,6 +1166,58 @@
         "actual_qa_case_exercises": 16,
         "report": "business_setup/verification/website-delivery-qa-local.json"
       }
+    },
+    "destination_handoff_contract": {
+      "id": "destination_handoff_contract",
+      "status": "BLOCKED",
+      "title": "Explicit local destination intent, receipt and reconciliation contract",
+      "goal": "Connect reviewed synthetic enquiry to durable explicitly invoked fake-destination write, receipt and uncertain-action reconciliation without real CRM or external action.",
+      "milestones": [
+        {
+          "id": "durable_fake_handoff",
+          "status": "LOCAL_VERIFIED",
+          "verified_now": "Exact source/action/identity/key, event-ledger persistence, explicit bounded attempts, uncertainty/lookup/manual recovery and owner readback implemented."
+        },
+        {
+          "id": "local_acceptance",
+          "status": "LOCAL_SOURCE_EXTRACTED_CLI_BROWSER_VERIFIED",
+          "verified_now": "115 Python tests and15 browser acceptance checks passed with fictional inputs; retained one PREPARED -> UNCERTAIN -> APPLIED fake-receipt exercise and exact replay."
+        },
+        {
+          "id": "actual_destination_acceptance",
+          "status": "BLOCKED",
+          "acceptance": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority. Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+        }
+      ],
+      "next_action": "Activate only scoped_ai_workflow_delivery. Inspect existing AI/combined project scope, enquiry/model contracts and this local destination ledger before code; reuse them rather than fork a workflow engine. Bridge an exact saved draft AI deliverable to a bounded reusable configuration and one-shot, explicitly SIMULATED_FIXTURE acceptance rehearsal with immutable project-bound evidence and training/manual handover. Use isolated fictional data; no customer-specific site or actual client alteration without agreed scope. Reads must not run models/actions. Real provider/destination behavior, verified accounts, permitted data/actions, client scope/start/sign-off and any external action remain BLOCKED. Keep this one workflow active; no platform install, paid usage, outreach, public deployment, new scheduler or continuous agent.",
+      "blocked_scope": "ACTUAL_DESTINATION_AND_CLIENT_OPERATING_ENVIRONMENT_ACCEPTANCE_ONLY",
+      "blockers": [
+        {
+          "id": "real_destination_selection_access_and_authority",
+          "status": "OPEN",
+          "detail": "No selected real CRM/destination with verified account access, approved field/data mapping and permitted actions or specific applicable authority to write. Only a closed local fake adapter exists. READY_FOR_DISCOVERY, reviewed-unsent messages, source tests and fake receipts grant no real action authority."
+        },
+        {
+          "id": "real_connector_and_client_acceptance",
+          "status": "OPEN",
+          "detail": "Chosen real adapter must be implemented/reviewed and verified against authorized system semantics: authentication, stable idempotency or manual uncertainty, receipts/lookup, bounded failure/recovery, opt-out and client sign-off. Real provider validation remains separate; no external system was called."
+        },
+        {
+          "id": "native_windows_acceptance",
+          "status": "OPEN",
+          "detail": "Native Windows execution, file permissions/hardlink support and operator acceptance remain unverified. The recorded Desktop Commander monthly usage restriction was not retried or bypassed."
+        }
+      ],
+      "evidence": [
+        "business_setup/verification/destination-handoff-local.json",
+        "business_setup/client_operations/connected-destination.md"
+      ],
+      "local_acceptance": {
+        "status": "LOCAL_FAKE_DESTINATION_VERIFIED",
+        "python_tests": 115,
+        "browser_acceptance_checks": 15,
+        "report": "business_setup/verification/destination-handoff-local.json"
+      }
     }
   },
   "business_transition": {
@@ -1203,13 +1231,13 @@
       "status": "LOCAL_PUBLIC_ONLY_RELEASE_AND_CAPTURE_VERIFIED",
       "change": "Existing AI/website pages and durable local funnel now have a finite public-only release builder/verifier, exact manifest and separate production handoff. Extracted public assets physically tested through static fallback and local owner disposition. Public assets remain local-preview content; no production capture or publication implied.",
       "live_status": "BLOCKED_NOT_PUBLISHED",
-      "latest_server_observation": "Previous preview absent at resume; authorized ordinary cloud loopback preview restarted on retained fictional data. No guaranteed uptime or continuous agent execution; cloud localhost does not start servers on Rileys.",
-      "next": "Select intended site/domain/access and actual production acceptance/authority; all unblocked local release work is complete. Next independent workflow: scoped_website_delivery_qa.",
+      "latest_server_observation": "No ordinary preview observed at this execution; temporary test listeners stopped. No uptime guarantee; cloud localhost does not start servers on Rileys.",
+      "next": "Actual site/domain/account/production capture/publication gates stay blocked. Local destination contract is verified; next independent workflow is scoped_ai_workflow_delivery.",
       "evidence": "business_setup/verification/website-release-local.json"
     },
     "client_website_service": {
       "status": "LOCAL_REUSABLE_STARTER_AND_DRAFT_ARTIFACT_QA_VERIFIED",
-      "next": "Actual client-specific scope/start/access and acceptance remain blocked. Next independent workflow: destination_handoff_contract.",
+      "next": "Actual scoped client start/access/acceptance remains blocked; website local starter/QA and synthetic destination handoff are verified. Next independent workflow is scoped_ai_workflow_delivery.",
       "change": "A selected generated fictional site now reaches exact draft-project artifact hashes, actual bounded local browser QA, immutable result/history and current stale/pending evidence. No customer production or client acceptance is established.",
       "evidence": "business_setup/verification/website-delivery-qa-local.json",
       "live_client_delivery": "BLOCKED_UNVERIFIED"
@@ -1223,7 +1251,7 @@
     },
     "sales": {
       "status": "LOCAL_READINESS_VERIFIED_LIVE_ACCEPTANCE_BLOCKED",
-      "next": "Actual sends, agreement/payment/intake and client start remain blocked. Saved sales/delivery/support histories now survive verified local recovery; next independent workflow is the own-website release handoff.",
+      "next": "Actual sends, CRM writes, agreement/payment/intake/client-start stay blocked. Next independent workflow is source-bound scoped AI delivery rehearsal/handover.",
       "change": "Proposal-bound commercial/intake readiness revisions, exact amounts, separate hashes, missing gates, idempotent checks and manual reconciliation are implemented. No real agreement, receipt or intake was verified.",
       "commercial_evidence": "UNVERIFIED: neither operator references nor fixture checks establish buyer demand, scope approval, agreement, cash, sale or permission to start delivery.",
       "qualification": {
@@ -1237,13 +1265,19 @@
         "change": "The saved qualification now reaches exact recipient-bound reply/invitation templates and immutable internal review history. Source/proof changes and opt-out hold preparation; reviewed-unsent never enables sending. No meeting, demand, price, sale or receipt was fabricated.",
         "evidence": "business_setup/client_operations/connected-messages.md",
         "external_use": "BLOCKED_NO_SPECIFIC_AUTHORIZATION_OR_VERIFIED_MAIL_ACCESS"
+      },
+      "destination_handoff": {
+        "status": "LOCAL_FAKE_INTENT_RECEIPT_RECOVERY_VERIFIED",
+        "change": "A current reviewed synthetic enquiry now reaches a durable exact intent, explicit separate fake write, saved receipt or uncertainty, persistent owner history and bounded explicit recovery. No real CRM adapter/transport/action enabled.",
+        "evidence": "business_setup/verification/destination-handoff-local.json",
+        "actual_crm_acceptance": "BLOCKED_NO_SELECTED_DESTINATION_ACCESS_ACTION_AUTHORITY"
       }
     },
     "onboarding_delivery_support": {
       "status": "LOCAL_SUPPORT_AND_REVIEW_VERIFIED_LIVE_CLIENT_ACCEPTANCE_BLOCKED",
       "evidence": "business_setup/client_operations/connected-support.md",
       "client_acceptance_and_measured_outcomes": "UNVERIFIED",
-      "next": "Keep actual support/client/results gates blocked. Local backup/restore handover is verified; next independent workflow is own_website_release_bundle.",
+      "next": "Keep actual support/client/results gates blocked. Local recovery, website artifact QA and fake destination contract are verified; next independent workflow is scoped_ai_workflow_delivery.",
       "change": "Saved delivery scope now reaches durable owned support incidents, uncertain-action reconciliation reports and exact-snapshot monthly/renewal/offboarding preparation. Source counts and decisions remain attributed, not verified business outcomes.",
       "local_recovery": {
         "status": "LOCAL_BACKUP_AND_HELD_RESTORE_VERIFIED",
@@ -1263,7 +1297,7 @@
       "evidence": "business_setup/verification/desktop-connected-local.json",
       "native_windows_acceptance": "UNVERIFIED",
       "latest_test_server_evidence": "business_setup/verification/connected-preview-session-local.json",
-      "latest_local_package_evidence": "business_setup/verification/website-delivery-qa-local.json"
+      "latest_local_package_evidence": "business_setup/verification/destination-handoff-local.json"
     }
   },
   "last_interruption": {
@@ -1279,10 +1313,10 @@
     "resolution": "Research and workspace rulebook requests completed separately; preserved QA source resumed in place, hardened and verified. Pause snapshots retained; no stale patch applied."
   },
   "next_workflow": {
-    "id": "destination_handoff_contract",
-    "title": "Explicit local destination intent, receipt and reconciliation contract",
+    "id": "scoped_ai_workflow_delivery",
+    "title": "Saved AI project scope to reusable workflow rehearsal and handover",
     "status": "READY_INDEPENDENT",
-    "next_action": "Activate only destination_handoff_contract. Inspect existing enquiry dispositions, immutable source versions and model/recovery attempt semantics before adding code; reuse any existing destination intent/receipt mechanism. Implement one explicit local-only adapter contract and durable intent/receipt/reconciliation bridge against a fake destination, with duplicate/conflicting events, crash after fake destination write before acknowledgement, bounded outage and restart recovery. Preserve exact source/action hashes and truthful UNCERTAIN/manual reconciliation; READY_FOR_DISCOVERY or reviewed-unsent is not authority for a real external action. No actual CRM connector/account selection, customer send, charge, provider spend, public exposure, platform install/migration, live-client alteration or new scheduler. Actual destination, verified access, permitted actions and specific authority stay BLOCKED; use one connected synthetic workflow and existing owner/private review path."
+    "next_action": "Activate only scoped_ai_workflow_delivery. Inspect existing AI/combined project scope, enquiry/model contracts and this local destination ledger before code; reuse them rather than fork a workflow engine. Bridge an exact saved draft AI deliverable to a bounded reusable configuration and one-shot, explicitly SIMULATED_FIXTURE acceptance rehearsal with immutable project-bound evidence and training/manual handover. Use isolated fictional data; no customer-specific site or actual client alteration without agreed scope. Reads must not run models/actions. Real provider/destination behavior, verified accounts, permitted data/actions, client scope/start/sign-off and any external action remain BLOCKED. Keep this one workflow active; no platform install, paid usage, outreach, public deployment, new scheduler or continuous agent."
   },
   "interruption_recovery": {
     "resumed_at_utc": "2026-10-27T20:32:17.239064+00:00",
