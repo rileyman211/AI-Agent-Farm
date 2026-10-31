@@ -5034,12 +5034,27 @@ class WorkflowEngine:
         output_contract = workflow_output_contract(workflow, agent_id)
         policy_block, _ = self.policy_context.prompt_inputs(
             self.workspace, mission, workflow, stage)
+        # Optional conservative token-saving profile. Never compact WATCHDOG,
+        # pinned policies, current evidence, artifact contracts, or source files.
+        # Keep off until comparison runs establish equal acceptance quality.
+        compact = (
+            os.environ.get('ULTRON_COMPACT_UPSTREAM', '0').lower() in {'1', 'true', 'on'}
+            and agent_id != 'watchdog'
+        )
         upstream = []
-        for step in mission.get('steps', [])[-6:]:
+        recent = mission.get('steps', [])[-3 if compact else -6:]
+        for step in recent:
             if step.get('output'):
-                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{step.get('output')}")
+                prior = str(step.get('output'))
+                if compact and len(prior) > 750:
+                    prior = prior[:750] + '\n[HOST COMPACTED EARLIER STAGE TEXT; use physical files for authoritative content]'
+                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{prior}")
         allowed = self.permissions.agent(agent_id)
-        memory_rows = self.memory.query(agent_id, f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}", limit=6)
+        memory_rows = self.memory.query(
+            agent_id,
+            f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}",
+            limit=3 if compact else 6,
+        )
         memory_text = '\n'.join(f"- [{m.get('kind')}; confidence={m.get('confidence',0):.2f}] {m.get('text')}" for m in memory_rows) or '(no durable role memory matched)'
         evidence_text = self.evidence.prompt_summary(mission.get('evidence_ledger'))
         buyer_exclusion_text = ''
