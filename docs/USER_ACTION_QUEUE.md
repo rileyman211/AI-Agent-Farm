@@ -1,24 +1,27 @@
-# ULTRON User Action Queue — October 8, 2026
+# ULTRON User Action Queue — October 31, 2026
 
-Only real human gates belong here; do not ask for the same next step repeatedly.
+Only genuine user-only gates belong here. This queue is **not** a task list for the operator to repeat. No fees, Upwork Connects, paid bids, new Etsy listings, paid ads, paid APIs, or paid software.
 
-**Applications already submitted:** Azul Marketing AI Intern (user-confirmed), Sleeper AI Content Creator (employer receipt), Red Hawk Technologies (employer receipt), and Linda Werner & Associates (two employer receipts). Monitor actual replies. No resubmission without checking evidence.
+## Awaiting optional user approval — two verified direct ATS roles
 
-**Outreach/applications already sent:** Amplomedia, Blackcurrant Media, Snap Call Media, Classic Partnership, Arianne, Invonex AI. Avoid duplicate follow-ups within 48 hours.
+1. **Welo Data / Welo Global — Maps Visual Design Relevance Evaluator (English US).** Official live form (reopened 2026-10-31): https://jobs.lever.co/weloglobal/cafd4b51-61bd-4b57-a6b2-49c8d08c05e2/apply . $20.30/hour; estimated 8–10 project hours, not guaranteed; actual tasks depend on invitation. Human-only gates: confirm an active Gmail with at least 6 months of US Google Maps history, decide whether to consent to limited activity-history access, supply truthful résumé and personal/eligibility details, approve final submission. No application has been sent.
 
-**Exclude from first-dollar paid queue:** AgentTask Content Writer — volunteer-only employer reply. Advisory List Freelance Writer — employer rejected.
+2. **Welo Data / Welo Global — Remote Internet Search Quality Rater (English US).** Official live form (reopened 2026-10-31): https://jobs.lever.co/weloglobal/33babd56-f6d6-4779-8146-498c9a9e42bd/apply . Form confirms **$14.50/hour**, W2 part-time, biweekly payment after work, 10–29 hours/week subject to project needs, Florida hiring. Human-only gates: confirm no current/prior ads-quality-rating work or incompatible search-rating program, confirm willingness to accept stated rate and required tests/NDA, provide truthful résumé/contact details, approve final submission. No application has been sent.
 
-**Archived pending fresh verification:** previously prepared Azul Marketing AI Specialist and Precision Medicine Group packets are NOT user-actionable until ULTRON reopens the exact role/application URL in a new run and records current_open=true. Do not show these to Riley as current opportunities before that check.
+Both official application forms were accessible on 2026-10-31; neither displayed an application fee. Neither represents a hire, earned wage, paid receipt, or payout. Any attached SPEC sample must be labeled demonstration work, never prior employment or employer assessment.
 
-**First-dollar priority:** (1) Respond to real recruiter replies or paid-test offers; verify terms, (2) distribute Price Marketing live offers through approved channels, (3) refill only with freshly reverified free direct ATS openings. Never surface Upwork/Fiverr/Etsy/Freelancer or any role lacking current_open=true from the current run.
+## Existing applications and outreach
 
-**Owner-only actions:** Final job submission, personal information, identity, work authorization, 2FA, outbound sends, publication approval, accepting contracts, payment or bank actions. No spending upfront.
+Previously submitted applications and already-sent outreach remain in `config/application_pipeline.json`. Do not ask for resubmission or repeat follow-ups. A new human-only gate arises only if a genuine employer reply requires identity, interview, assessment, contract acceptance, or submission authorization. No new employer response was verified in the targeted connected-inbox check on 2026-10-31.
 
-Canonical evidence and statuses: config/application_pipeline.json. Local auto-refresh view: data/application_pipeline_runtime.json. None of these entries proves hiring or money collected.
+## Other human-only gates
 
+Publication, outbound messages, accounts/terms, payment/invoicing/banking, and any financial spend require separate explicit user approval. Existing passive products should progress through QA and existing free channels, not duplicate creation. Do not request seller onboarding or listing fees while zero-upfront priority remains.
 
-## Fiverr + Etsy seller launch
-- **Fiverr:** no existing account evidence found under pricemarketing727@gmail.com. Human gate: create/activate freelancer account, email/phone verification, any required identity/business verification, approve any verification fee presented, and approve final Gig publication. ULTRON prepares profile/Gigs/QA first.
-- **Etsy:** existing Etsy registration detected under pricemarketing727@gmail.com; do not create a duplicate account. Human gate: finish seller payout/billing onboarding, approve any shop setup/listing fees shown by Etsy, complete any required identity/tax/payment steps, and approve final listing publication.
-- These platforms are **seller channels only**. They remain banned as job-lead sources inside active_cash_buyer_scout.
-- **PC bridge:** when Rileys/Desktop Commander is online, sync current GitHub main and run the fiverr_etsy_launch pack.
+## Runtime and reliability boundary
+
+Draft PR #105 remains unmerged/uninstalled; focused tests passed previously but the broader test-suite exit-1 failure is not diagnosed. Do not claim Windows runtime health, restarted services, deployed source, or first-dollar progress without current evidence. Preserve C02 HOLD/idempotency and human approval gates.
+
+**Not an action item:** archived Azul Marketing AI Specialist direct Lever URL returned 404 on 2026-10-31; do not resurface it. Welo Non-Linguistic QC has a localization QA experience prerequisite and is not a qualified entry-level lead.
+
+**Milestone ledger:** candidate role live != application submitted != hire != accepted paid work != payment != payout != bank arrival.
