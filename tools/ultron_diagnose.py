@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only ULTRON mission failure audit; no service start, no model, no network.
+r"""Read-only ULTRON mission failure audit; no service start, no model, no network.
 
 Run: python tools/ultron_diagnose.py --root F:\Documents\Ultron\ULTRON_CURRENT\src
 Optionally --output PATH to save a new sanitized JSON report outside the source tree.
