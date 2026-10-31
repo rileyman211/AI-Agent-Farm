@@ -174,6 +174,21 @@ class WorkflowExecutionContractTests(unittest.TestCase):
             "Service offer QA", "Improve the original service offer.",
             workflow_id="service_offer_factory", run_mode="manual",
         )
+        # This case exercises semantic QA revision, not missing-file preflight.
+        # Supply the declared physical files first; never weaken preflight.
+        root = self.case.workspace.root(mission["id"])
+        plan = root / "plans/service_offer_plan.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text("PROVENANCE: local test fixture\nBounded service scope.\n", encoding="utf-8")
+        for name in (
+            "offer_sheet.md", "listing_or_sales_page_draft.md",
+            "faq_and_requirements.md", "sample_deliverable.md",
+            "fulfillment_checklist.md", "pricing_test_note.md",
+            "channel_launch_packet.md",
+        ):
+            target = root / "output" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("PROVENANCE: local test fixture\nSynthetic draft for QA REVISE.\n", encoding="utf-8")
         mission["next_stage_id"] = "qa"
         self.engine.provider = ReviseOnlyProvider()
 

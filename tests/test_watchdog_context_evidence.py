@@ -450,6 +450,7 @@ class WatchdogContextEvidenceTests(unittest.TestCase):
 
     def test_final_qa_explicit_plan_is_required_in_addition_to_all_text_outputs(self):
         mission = self.engine.create_mission("Final scope fixture", "Local evidence only.", "active_cash_service", "manual")
+        self.write(mission, "intelligence/buyer_research.md", "PROVENANCE: local fixture\nResearch input supplied for this final QA case.\n")
         self.write(mission, "plans/offer.md", "Bounded scope.\nFINAL_EXPLICIT_PLAN_SENTINEL_470913")
         paths = ["output/" + name for name in (
             "proof_sample.md", "outreach_draft.md", "fulfillment_checklist.md", "delivery_manifest.md",
