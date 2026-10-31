@@ -2,7 +2,7 @@
 
 Only genuine user-only gates belong here. This queue is **not** a task list for the operator to repeat. No fees, Upwork Connects, paid bids, new Etsy listings, paid ads, paid APIs, or paid software.
 
-## Awaiting optional user approval — two verified direct ATS roles
+## Awaiting optional user approval — verified direct ATS roles
 
 1. **Welo Data / Welo Global — Maps Visual Design Relevance Evaluator (English US).** Official live form (reopened 2026-10-31): https://jobs.lever.co/weloglobal/cafd4b51-61bd-4b57-a6b2-49c8d08c05e2/apply . $20.30/hour; estimated 8–10 project hours, not guaranteed; actual tasks depend on invitation. Human-only gates: confirm an active Gmail with at least 6 months of US Google Maps history, decide whether to consent to limited activity-history access, supply truthful résumé and personal/eligibility details, approve final submission. No application has been sent.
 
@@ -10,7 +10,7 @@ Only genuine user-only gates belong here. This queue is **not** a task list for 
 
 Both official application forms were accessible on 2026-10-31; neither displayed an application fee. Neither represents a hire, earned wage, paid receipt, or payout. Any attached SPEC sample must be labeled demonstration work, never prior employment or employer assessment.
 
-## Existing applications and outreach
+3. **TransPerfect — Freelance Ecommerce Copyeditor (US English).** Official live ATS form (reopened 2026-10-31): https://transperfect.recruitee.com/o/copyeditor . Long-term freelance copyediting of e-commerce/product listings; US Eastern timezone (Tampa listed). Employer pay not stated; applicant enters USD hourly rate. Local application draft and clearly labeled fictional SPEC copyediting sample prepared; no submission. **Conditional human-only gates:** verify actual professional editing years, relevant product/marketing work, education answer, marketplace and style-guide experience, desired hourly rate, available weekly hours, résumé/contact facts, and approve submission. Do not represent SPEC as past employment or assert unverified years of experience.\n\n## Existing applications and outreach
 
 Previously submitted applications and already-sent outreach remain in `config/application_pipeline.json`. Do not ask for resubmission or repeat follow-ups. A new human-only gate arises only if a genuine employer reply requires identity, interview, assessment, contract acceptance, or submission authorization. No new employer response was verified in the targeted connected-inbox check on 2026-10-31.
 
