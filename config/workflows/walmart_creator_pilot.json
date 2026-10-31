@@ -1,0 +1,49 @@
+{
+  "id": "walmart_creator_pilot",
+  "name": "Walmart Creator Affiliate Shopping Research Pilot",
+  "description": "Evidence-backed Walmart Creator product curation and Pinterest-ready copy drafts for human review; no scraping, purchases, link generation, posting, or payments.",
+  "version": 1,
+  "require_approval": true,
+  "max_revisions": 2,
+  "stages": [
+    {
+      "id": "research",
+      "agent_id": "oracle",
+      "label": "WALMART CREATOR ELIGIBILITY + PRODUCT EVIDENCE",
+      "instructions": "Read docs/WALMART_CREATOR_PILOT.md and any operator-provided product data, approved Creator dashboard exports, and official program documents. Produce intelligence/walmart_creator_sources.md with PROVENANCE:, as-of date, source URLs/permissions, three candidate product briefs when evidence supports them, clear UNKNOWN fields, program eligibility, account approval status (UNVERIFIED unless supplied), and existing Pinterest publishing account status (UNVERIFIED unless supplied). Research only from supplied authorized data or permitted public contextual sources; DO NOT scrape/spider Walmart.com, crawl catalog pages, use prohibited automated site access, price tracking or alerts, fetch copyrighted product images, or claim affiliate commission eligibility without official evidence. No orders, login, account applications, affiliate link creation or external posting."
+    },
+    {
+      "id": "strategy",
+      "agent_id": "vector",
+      "label": "CURATION + DISCLOSURE PLAN",
+      "instructions": "Write plans/walmart_creator_strategy.md with PROVENANCE:, one coherent audience niche, factual product selection supported by research, original utility angle, rights-cleared creative source plan, attribution/disclosure plan, Pinterest account approval gate, and measurable nonfabricated outcome signals. Creator account approved status must be established by supplied evidence before any approved qualifying link is considered. Unverified program rates, product prices, inventory and performance must remain UNKNOWN. Never enable price tracking, direct purchase, redirected or shortened links, or scraping. Keep channel in DRAFT ONLY."
+    },
+    {
+      "id": "drafts",
+      "agent_id": "forge",
+      "label": "HUMAN-REVIEWABLE CONTENT DRAFTS",
+      "instructions": "Physically write all five files: output/walmart_product_brief.md, output/walmart_pin_1.md, output/walmart_pin_2.md, output/walmart_tracking_plan.md, output/walmart_publish_checklist.md. Each needs a PROVENANCE: line. Brief must include verified product facts, sources and UNKNOWN fields, not invent prices, specs, testing, customer experience, reviews, or profits. Two pin drafts must have original helpful copy, appropriate clear nearby affiliate disclosure if a qualifying link is ever used, no fake endorsements, no copyrighted/unlicensed asset claims, and no actual clickable affiliate links unless the operator provides the exact officially issued link and verified approved Creator status. Never fabricate vendor URL parameters or publish. Tracking is an internal manual measurement plan ONLY: content IDs, approved channels, disclosure verification, observed clicks/conversions only if actual supported evidence; no Walmart price alerts or prohibited site tracking. Checklist must clearly block posting without user approval, Creator account acceptance, accurate product facts, authorized images, qualifying link and current terms."
+    },
+    {
+      "id": "qa",
+      "agent_id": "watchdog",
+      "label": "COMPLIANCE + FILE EVIDENCE REVIEW",
+      "on_revise": "drafts",
+      "on_pass": "approval",
+      "required_text_outputs": [
+        "output/walmart_product_brief.md",
+        "output/walmart_pin_1.md",
+        "output/walmart_pin_2.md",
+        "output/walmart_tracking_plan.md",
+        "output/walmart_publish_checklist.md"
+      ],
+      "instructions": "Inspect all five physical output files PLUS intelligence/walmart_creator_sources.md and plans/walmart_creator_strategy.md. Write qa/walmart_creator_report.md with inspected paths and any unresolved blockers. REVISE if files are missing/empty, citations/provenance unsupported, product visual or performance facts invented, reviews/testimonials fabricated, affiliate account acceptance falsely claimed, disclosure omitted, copyrighted product imagery reused without rights, a non-Walmart qualifying link is invented, URL shortened/redirected, automated Walmart scraping/price-alerts proposed, spend/checkout/publication is attempted, or any financial success is claimed without actual evidence. A valid content draft may pass with HUMAN ACTION REQUIRED for unapproved Creator account, missing link, uncertain product facts, or rights as long as it cannot be published. Never auto-send/post/spend."
+    },
+    {
+      "id": "ship",
+      "agent_id": "shipper",
+      "label": "APPROVED LOCAL DRAFT PACKAGE",
+      "instructions": "Package only previously approved reviewed local files. Never post to Pinterest, apply to Creator, connect accounts, send messages, buy items, charge fees, call retail checkout, or silently fill missing links. If any publishing blocker remains, package as DRAFT ONLY with clear human-action checklist."
+    }
+  ]
+}
