@@ -34,7 +34,9 @@ class ServiceOfferSourceReviewTests(unittest.TestCase):
 
     def review(self, case, mission, claims, *, before_final=None):
         mission.update(next_stage_id='qa', status='PAUSED', approval={'status': 'NOT_REQUESTED'})
-        reviewer = LocalReviewer(claims, before_final=before_final)
+        records = offer_fixtures.ServiceOfferRequiredFilesTests('runTest').file_reviews(case, mission)
+        reviewer = LocalReviewer(claims, before_final=before_final,
+                                 extra={'file_reviews': records})
         case.engine.provider = reviewer
         result = case.engine.step(mission['id'])
         self.assertNotIn('error', result, result)

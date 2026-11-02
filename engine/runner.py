@@ -173,7 +173,8 @@ class WorkflowEngine:
             qa = step.get('qa')
             if isinstance(qa, dict):
                 compact_qa = {
-                    k: qa.get(k) for k in ('decision', 'semantic_decision', 'wrong_phase_semantic_override') if k in qa
+                    k: qa.get(k) for k in ('decision', 'semantic_decision', 'wrong_phase_semantic_override',
+                                           'incomplete_review') if k in qa
                 }
                 compact_qa['reasons'] = [self._bounded_state_text(x, 500) for x in (qa.get('reasons') or [])[:8]]
                 compact_qa['instructions'] = self._bounded_state_text(qa.get('instructions'), 2000)
@@ -3673,7 +3674,8 @@ class WorkflowEngine:
                         decision['host_gate'] = None
                 previously_downgraded = semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS'
                 decision, host_quality = review_context.enforce(
-                    decision, host_quality, semantic_decision['inspected_paths'], attempt
+                    decision, host_quality, semantic_decision['inspected_paths'], attempt,
+                    file_reviews=payload.get('file_reviews')
                 )
                 step_rec['review_context'] = review_context.receipt
                 if semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS' and not previously_downgraded:
@@ -3708,7 +3710,14 @@ class WorkflowEngine:
 
                 terminal = False
                 if qa_gate:
-                    if decision['decision'] == 'PASS':
+                    if stage_id == 'qa' and decision.get('incomplete_review'):
+                        mission['status'] = 'FAILED'
+                        mission['error'] = ('QA_INCOMPLETE_FILE_REVIEW: '
+                                            + '; '.join(decision.get('reasons', []))[:500])
+                        mission['completed_at'] = utcnow()
+                        self.store.state['metrics']['failed'] += 1
+                        terminal = True
+                    elif decision['decision'] == 'PASS':
                         if stage_id == 'qa':
                             policy = mission.get('policy') or {}
                             if 'approval_required' in policy:

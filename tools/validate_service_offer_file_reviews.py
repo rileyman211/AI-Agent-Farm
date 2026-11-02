@@ -14,15 +14,11 @@ import os
 from pathlib import Path
 
 from engine.fs_safety import checked_path
-from tools.build_service_offer_review import EXPECTED
+from engine.service_offer_file_reviews import FILES, validate_record
 
 
-FILES = ('plans/service_offer_plan.md', *EXPECTED)
 MAX_SOURCE_BYTES = 131072
 MAX_RESPONSE_BYTES = 16384
-MAX_FINDINGS = 8
-MAX_TEXT_CHARS = 2000
-FIELDS = {'version', 'path', 'sha256', 'findings', 'unknowns'}
 
 
 def _sha(data: bytes) -> str:
@@ -40,11 +36,6 @@ def _unique_pairs(pairs):
 
 def _invalid_constant(value):
     raise ValueError('nonfinite per-file review value')
-
-
-def _text(value, *, max_chars=MAX_TEXT_CHARS):
-    return (isinstance(value, str) and bool(value.strip()) and len(value) <= max_chars
-            and not any(ord(char) < 32 and char not in '\n\t' for char in value))
 
 
 def _source(workspace: Path, name: str) -> tuple[str, str]:
@@ -70,24 +61,7 @@ def _response(raw: bytes, name: str, content: str, digest: str):
                            parse_constant=_invalid_constant)
     except UnicodeDecodeError as error:
         raise ValueError('per-file response is not UTF-8: ' + name) from error
-    if not isinstance(value, dict) or set(value) != FIELDS:
-        raise ValueError('per-file response fields differ from the review contract: ' + name)
-    if (type(value['version']) is not int or value['version'] != 1
-            or value['path'] != name or value['sha256'] != digest):
-        raise ValueError('per-file response is not bound to current file bytes: ' + name)
-    findings, unknowns = value['findings'], value['unknowns']
-    if (not isinstance(findings, list) or len(findings) > MAX_FINDINGS
-            or not isinstance(unknowns, list) or len(unknowns) > MAX_FINDINGS
-            or any(not _text(item) for item in unknowns)):
-        raise ValueError('per-file response items are invalid or oversized: ' + name)
-    for finding in findings:
-        if (not isinstance(finding, dict) or set(finding) != {'quote', 'issue'}
-                or not _text(finding['quote'], max_chars=500)
-                or not _text(finding['issue'])):
-            raise ValueError('per-file finding needs a bounded quote and issue: ' + name)
-        if finding['quote'] not in content:
-            raise ValueError('finding quote is absent from its named current file: ' + name)
-    return value
+    return validate_record(value, name, content, digest)
 
 
 def validate_reviews(workspace_root: Path, responses_dir: Path) -> dict:
