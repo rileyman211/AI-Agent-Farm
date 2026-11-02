@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from .provider_context import admit_ollama_prompt
+from .provider_context import admit_ollama_prompt, admit_ollama_stage_budget
 
 
 class _RefuseRedirect(HTTPRedirectHandler):
@@ -547,6 +547,7 @@ class OllamaProvider(BaseProvider):
         context = context or {}
         selected_model = str(context.get('model') or self.model).strip() or self.model
         admission = admit_ollama_prompt(prompt, selected_model)
+        admission = admit_ollama_stage_budget(admission, context)
         self._verify_model_context(selected_model, admission)
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and
