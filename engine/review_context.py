@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .workspace import TEXT_EXTENSIONS
 from .policy_context import POLICY_INPUT_PREFIX, append_policy_block
+from .service_offer_qa_preflight import inspect_service_offer
 
 
 REVIEW_FILE_CHARS = 12000
@@ -46,11 +47,19 @@ class ReviewContext:
         if self.require_source_review:
             self.required_sources = self._source_paths(files)
             self.explicit = sorted(set(self.explicit) | self.required_sources)
+        self.offer_preflight = (inspect_service_offer(workspace, mission_id, stage)
+                                if stage['id'] == 'qa' and isinstance(mission, dict)
+                                and mission.get('workflow_id') == 'service_offer_factory' else None)
         files.sort(key=lambda row: (row['path'] not in self.required_text,
                                     row['path'] not in self.explicit,
                                     not row['path'].startswith(self.prefix), row['path']))
         remaining = REVIEW_TOTAL_CHARS
         parts = []
+        if self.offer_preflight is not None:
+            parts.append('HOST SERVICE OFFER PREFLIGHT: ' + json.dumps({
+                'ok': self.offer_preflight['ok'], 'issues': self.offer_preflight['issues']}, sort_keys=True)
+                         + '\nResolve listed physical/status/source gaps before any QA PASS. '
+                           'A clean preflight is not a semantic review or client proof.')
         if self.required_text:
             contract = 'HOST REQUIRED TEXT OUTPUTS: ' + json.dumps(sorted(self.required_text))
             if self.require_provenance:
@@ -94,6 +103,8 @@ class ReviewContext:
             # Every semantic QA request depends on its customer brief, even
             # workflows that do not require full source-file review.
             self.receipt['mission_context_sha256'] = self._mission_context_sha()
+        if self.offer_preflight is not None:
+            self.receipt['service_offer_preflight'] = self.offer_preflight
         self.last_prompt = None
         self._policy_block = ''
 
@@ -237,6 +248,12 @@ class ReviewContext:
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
+        if self.offer_preflight is not None:
+            saved_preflight = self.receipt.get('service_offer_preflight')
+            if saved_preflight != self.offer_preflight:
+                failures.append('service offer preflight changed since context delivery')
+            failures.extend('service offer preflight: ' + issue
+                            for issue in self.offer_preflight['issues'])
         if self.receipt.get('stage_contract_sha256') != self._stage_contract_sha():
             failures.append('review stage contract changed since context delivery')
         if self.mission is not None and self.receipt.get('mission_context_sha256') != self._mission_context_sha():

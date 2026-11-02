@@ -9,13 +9,13 @@
       "id": "route",
       "agent_id": "vector",
       "label": "OFFER SCOPE / CHANNEL ROUTE",
-      "instructions": "Read the supplied current public evidence and config/service_demand_monitor.json. Preserve the service's existing live price and hard limits unless explicitly recommending a test change for owner review. Create plans/service_offer_plan.md with target buyer, exact deliverables, exclusions, differentiation, current-vs-proposed pricing test, chosen channel(s), proof asset plan and acceptance criteria. Do not merge separate services."
+      "instructions": "Read the supplied current public evidence and config/service_demand_monitor.json. Preserve the service's existing live price and hard limits unless explicitly recommending a test change for owner review. Create plans/service_offer_plan.md with first-line PROVENANCE:; within its first 12 lines put EVIDENCE STATUS: DEMO_ONLY or SOURCED and, if SOURCED, SOURCE EVIDENCE: input/<current source file>. Include target buyer, exact deliverables, exclusions, differentiation, current-vs-proposed pricing test, chosen channel(s), proof asset plan and acceptance criteria. Do not merge separate services."
     },
     {
       "id": "build",
       "agent_id": "forge",
       "label": "BUILD SERVICE SALES + PROOF PACK",
-      "instructions": "Create original local files: output/offer_sheet.md, output/listing_or_sales_page_draft.md, output/faq_and_requirements.md, output/sample_deliverable.md, output/fulfillment_checklist.md, output/pricing_test_note.md, output/channel_launch_packet.md. Every file starts with PROVENANCE:. Make the sample useful and clearly labeled SAMPLE/DEMO where not based on a real paid client. For graphic-service samples, use only rights-safe/generated illustrative concepts and do not claim a physical visual exists unless host rendering actually creates it. Do not publish, send, change live prices, accept orders, spend, or claim demand/sales."
+      "instructions": "Create original local files: output/offer_sheet.md, output/listing_or_sales_page_draft.md, output/faq_and_requirements.md, output/sample_deliverable.md, output/fulfillment_checklist.md, output/pricing_test_note.md, output/channel_launch_packet.md. Every file starts with PROVENANCE:. In the sample's first 12 lines after provenance put SAMPLE STATUS: DEMO or REAL_CLIENT; REAL_CLIENT also needs SOURCE EVIDENCE: input/<current source file> there, and still needs independent rights/fact review. Make the sample useful and clearly fictional where not based on a real paid client. For graphic-service samples, use only rights-safe/generated illustrative concepts and do not claim a physical visual exists unless host rendering actually creates it. Do not publish, send, change live prices, accept orders, spend, or claim demand/sales."
     },
     {
       "id": "qa",

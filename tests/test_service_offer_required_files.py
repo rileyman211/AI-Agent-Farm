@@ -47,12 +47,90 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         return target
 
     def populate(self, case, mission, paths=REQUIRED):
-        self.write(case, mission, 'plans/service_offer_plan.md', 'VECTOR source fixture: local copy only; no external actions.\n')
+        self.write(case, mission, 'plans/service_offer_plan.md',
+                   'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
+                   'EVIDENCE STATUS: DEMO_ONLY\nVECTOR source fixture: local copy only; no external actions.\n')
         for path in paths:
             self.write(case, mission, path,
                        'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
+                       + ('SAMPLE STATUS: DEMO\n' if path == 'output/sample_deliverable.md' else '') +
                        '# Local packet fixture\n' + path + '\n'
                        'This file exists only to exercise the physical review and approval contract.\n')
+
+    def test_unlabeled_sample_cannot_be_accepted_as_demo_or_real_client_proof(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', ''))
+        step, reviewer = self.review(case, mission)
+        self.assert_revise(mission, step)
+        self.assertIn('sample status', str(step['qa']['host_gate']).lower())
+        self.assertIn('sample status', reviewer.prompts[-1].lower())
+        self.assertFalse(step['review_context']['service_offer_preflight']['ok'])
+
+    def test_plan_requires_provenance_and_sourced_status_needs_current_input(self):
+        for replacement in (
+            'EVIDENCE STATUS: DEMO_ONLY\nNo provenance header.\n',
+            'PROVENANCE: synthetic fixture.\nEVIDENCE STATUS: SOURCED\n'
+            'SOURCE EVIDENCE: input/neighboring_file.md\nNo such source exists.\n',
+            'PROVENANCE: synthetic fixture.\nEVIDENCE STATUS: SOURCED\n'
+            'SOURCE EVIDENCE: input/_manifest.json\nHost metadata is not buyer evidence.\n',
+        ):
+            with self.subTest(replacement=replacement):
+                case = self.fixture(); mission = self.mission(case)
+                self.populate(case, mission)
+                self.write(case, mission, 'plans/service_offer_plan.md', replacement)
+                step, _ = self.review(case, mission)
+                self.assert_revise(mission, step)
+
+    def test_real_client_sample_without_named_current_source_cannot_pass(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO', 'SAMPLE STATUS: REAL_CLIENT'))
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+
+    def test_status_buried_after_header_window_does_not_satisfy_preflight(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', '')
+                          + '\n'.join(['Non-status body line.'] * 12)
+                          + '\nSAMPLE STATUS: DEMO\n')
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+
+    def test_real_client_status_cannot_contradict_demo_only_plan(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/buyer_evidence.md', 'Synthetic client-source fixture.\n')
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
+        self.assert_revise(mission, step)
+        self.assertIn('contradicts DEMO_ONLY', str(step['qa']['host_gate']))
+
+    def test_named_source_still_requires_watchdog_to_inspect_current_text(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/buyer_evidence.md',
+                   'Synthetic source fixture; authenticity is not certified.\n')
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
+                             'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+        self.assertTrue(step['review_context']['service_offer_preflight']['ok'])
+
+        mission['next_stage_id'] = 'qa'
+        step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        self.assertEqual(mission['approval']['status'], 'PENDING')
 
     def review(self, case, mission, claims=REQUIRED):
         mission.update(status='PAUSED', next_stage_id='qa', approval={'status': 'NOT_REQUESTED'})
