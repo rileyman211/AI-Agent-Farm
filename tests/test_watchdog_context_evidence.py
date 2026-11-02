@@ -6,6 +6,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 
+from engine.review_context import ReviewContext
 from engine.passive_phase_quality import evaluate_passive_phase
 from engine.providers import BaseProvider, ProviderResult, SimulationProvider
 from engine.runner import WorkflowEngine
@@ -113,6 +114,23 @@ class WatchdogContextEvidenceTests(unittest.TestCase):
             for key in ("review_context", "watchdog_verified_text_paths", "watchdog_binary_metadata_paths", "watchdog_context_artifact"):
                 payload.pop(key, None)
             path.write_text(json.dumps(payload))
+
+    def test_malformed_model_inspection_claims_fail_closed(self):
+        mission = self.core()
+        review = ReviewContext(self.case.workspace, mission['id'], {'id': 'qa'})
+        review.record_prompt(review.snapshot)
+        malformed = (
+            None, 'output/deliverable.md', {'output/deliverable.md': True},
+            [['output/deliverable.md']], [None], [123], [''],
+            ['x' * 241], ['output/deliverable.md'] * 129,
+        )
+        for claims in malformed:
+            with self.subTest(claims=repr(claims)[:100]):
+                check = review.validate(claims)
+                self.assertFalse(check['ok'])
+                self.assertIn('invalid inspected_paths', check['detail'])
+                self.assertEqual(review.receipt['verified_text_paths'], [])
+        self.assertTrue(review.validate(['output/deliverable.md'])['ok'])
 
     def test_many_inputs_cannot_starve_physical_output_and_receipt_is_durable(self):
         mission = self.core()
