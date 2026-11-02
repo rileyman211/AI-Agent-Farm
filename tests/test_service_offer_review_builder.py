@@ -60,7 +60,8 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
             review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
             self.assertFalse(review.validate(EXPECTED)['ok'])
             plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
-            plan.write_text('Synthetic VECTOR scope fixture; no demand or sale evidence.\n')
+            plan.write_text('PROVENANCE: synthetic VECTOR scope fixture; no demand or sale evidence.\n'
+                            'EVIDENCE STATUS: DEMO_ONLY\nLocal fixture only.\n')
             review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
             self.assertTrue(review.validate([*EXPECTED, 'plans/service_offer_plan.md'])['ok'])
             self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
