@@ -177,11 +177,21 @@ class ReviewContext:
                     or receipt.get('attempt') != step.get('attempt')
                     or not re.fullmatch('[a-f0-9]{64}', str(receipt.get('semantic_prompt_sha256') or ''))):
                 return False
+            # Persisted QA is untrusted state. Malformed nested objects must
+            # reject approval without throwing or interpreting a bogus PASS.
+            qa = step.get('qa')
+            if not isinstance(qa, dict):
+                return False
+            host_gate = qa.get('host_gate')
+            if not isinstance(host_gate, dict):
+                return False
+            checks = host_gate.get('checks')
+            if not isinstance(checks, list) or not any(
+                    isinstance(check, dict) and check.get('id') == 'watchdog_context_evidence'
+                    and check.get('ok') is True for check in checks):
+                return False
             path = workspace._resolve(mission['id'], f"meta/review_context_qa_{step['attempt']}.json")
             if json.loads(path.read_text(encoding='utf-8')) != receipt:
-                return False
-            if not any(check.get('id') == 'watchdog_context_evidence' and check.get('ok') is True
-                       for check in ((step.get('qa') or {}).get('host_gate') or {}).get('checks', [])):
                 return False
             review = cls(workspace, mission['id'], stage, mission=mission)
             if receipt.get('stage_contract_sha256') != review._stage_contract_sha():
@@ -199,7 +209,7 @@ class ReviewContext:
                     or receipt.get('mission_context_sha256') != review._mission_context_sha()):
                 return False
             review.receipt = json.loads(json.dumps(receipt))
-            return review.validate((step.get('qa') or {}).get('inspected_paths', []))['ok']
+            return review.validate(qa.get('inspected_paths', []))['ok']
         except (RuntimeError, OSError, ValueError, KeyError, TypeError, PermissionError):
             return False
 
