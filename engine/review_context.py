@@ -233,10 +233,18 @@ class ReviewContext:
     def validate(self, inspected_paths):
         current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
         delivered = {row['path']: row for row in self.receipt['files']}
-        claims = set(inspected_paths)
+        # Model inspection claims are untrusted JSON. A string, mapping or
+        # nested list must fail closed rather than crash QA or become path claims.
+        failures = []
+        if (not isinstance(inspected_paths, (list, tuple)) or len(inspected_paths) > 128
+                or any(type(path) is not str or not path.strip() or len(path) > 240
+                       for path in inspected_paths)):
+            failures.append('invalid inspected_paths: expected up to 128 nonempty path strings')
+            claims = set()
+        else:
+            claims = set(inspected_paths)
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
-        failures = []
         if self.receipt.get('stage_contract_sha256') != self._stage_contract_sha():
             failures.append('review stage contract changed since context delivery')
         if self.mission is not None and self.receipt.get('mission_context_sha256') != self._mission_context_sha():
