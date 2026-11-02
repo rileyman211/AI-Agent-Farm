@@ -9,6 +9,7 @@ from engine.review_context import ReviewContext
 from engine.state import StateStore
 from tests import test_engine
 from tests import test_service_offer_source_review as fixtures
+from tests import test_service_offer_required_files as offer_fixtures
 from tests.test_watchdog_context_evidence import LocalReviewer
 
 
@@ -40,7 +41,8 @@ class WatchdogJSONRepairContextTests(unittest.TestCase):
         self.addCleanup(helper.doCleanups)
         case, mission, claims = helper.fixture()
         mission.update(next_stage_id='qa', status='PAUSED', approval={'status': 'NOT_REQUESTED'})
-        provider = RepairReviewer(claims, **provider_options)
+        records = offer_fixtures.ServiceOfferRequiredFilesTests('runTest').file_reviews(case, mission)
+        provider = RepairReviewer(claims, extra={'file_reviews': records}, **provider_options)
         case.engine.provider = provider
         return case, mission, provider
 
