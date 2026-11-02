@@ -115,6 +115,27 @@ class WatchdogContextEvidenceTests(unittest.TestCase):
                 payload.pop(key, None)
             path.write_text(json.dumps(payload))
 
+    def test_malformed_saved_qa_gate_rejects_approval_without_io(self):
+        # The host must reject corrupted/untrusted persisted QA before loading
+        # a receipt or reconsidering an old approval. No workspace I/O needed.
+        mission = {'id': 'synthetic-proof-shape'}
+        stage = {'id': 'qa'}
+        receipt = {'version': 1, 'mission_id': mission['id'], 'stage_id': 'qa',
+                   'attempt': 1, 'semantic_prompt_sha256': 'a' * 64}
+        base = {'review_context': receipt, 'attempt': 1, 'provider_metadata': {}}
+        malformed = (
+            None, [{'decision': 'PASS'}], 'PASS',
+            {'host_gate': ['watchdog_context_evidence']},
+            {'host_gate': {'checks': 'watchdog_context_evidence'}},
+            {'host_gate': {'checks': [{'id': 'watchdog_context_evidence', 'ok': 1}]}},
+            {'host_gate': {'checks': [None]}},
+            {'host_gate': {'checks': [{'id': 'other', 'ok': True}]}},
+        )
+        for qa in malformed:
+            with self.subTest(qa=repr(qa)[:100]):
+                self.assertFalse(ReviewContext.current_proof(
+                    self.case.workspace, mission, stage, {**base, 'qa': qa}))
+
     def test_malformed_model_inspection_claims_fail_closed(self):
         mission = self.core()
         review = ReviewContext(self.case.workspace, mission['id'], {'id': 'qa'})
