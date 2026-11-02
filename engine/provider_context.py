@@ -109,6 +109,45 @@ def admit_ollama_prompt(prompt, model, *, env=None):
     return admission
 
 
+
+def admit_ollama_stage_budget(admission, context=None):
+    """Conservatively bound local generation by remaining host stage/mission tokens.
+
+    UTF-8 bytes are deliberately used as a pessimistic prompt-token proxy.
+    This may reject prompts a tokenizer would fit; it does not establish
+    exact tokenizer counts or account for all model template behavior.
+    """
+    context = context or {}
+    limits = {}
+    for key in ('stage_tokens_remaining', 'mission_tokens_remaining'):
+        value = context.get(key)
+        if value is None:
+            continue
+        if type(value) is not int or value < 0:
+            raise ProviderContextError(
+                f'CONTEXT_ADMISSION_BLOCKED: {key} must be a nonnegative integer', admission)
+        limits[key] = value
+    if not limits:
+        return admission
+    remaining = min(limits.values())
+    reserved = admission['prompt_utf8_bytes'] + admission['template_token_reserve']
+    capacity = remaining - reserved
+    result = dict(admission)
+    result['host_token_budget_remaining'] = remaining
+    result['host_token_budget_limits'] = limits
+    result['host_token_budget_policy'] = 'conservative_utf8_stage_budget_v1'
+    minimum = min(result['minimum_output_reserve'], result['num_predict'])
+    if capacity < minimum:
+        raise ProviderContextError(
+            'CONTEXT_ADMISSION_BLOCKED: remaining stage/mission token budget '
+            'cannot conservatively cover the UTF-8 prompt, template reserve '
+            'and minimum response allowance. No generation request was sent.', result)
+    result['num_predict'] = min(result['num_predict'], capacity)
+    result['effective_num_predict'] = result['num_predict']
+    result['output_cap_reduced'] = result['num_predict'] < result['requested_num_predict']
+    return result
+
+
 def workflow_output_contract(workflow, agent_id):
     """Give planning/production the explicit final QA file contract, not authority.
 
