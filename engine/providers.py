@@ -547,6 +547,8 @@ class OllamaProvider(BaseProvider):
         context = context or {}
         selected_model = str(context.get('model') or self.model).strip() or self.model
         admission = admit_ollama_prompt(prompt, selected_model)
+        from .provider_context import bound_ollama_call_to_remaining_budget
+        bound_ollama_call_to_remaining_budget(admission, context)
         self._verify_model_context(selected_model, admission)
         # ULTRON workers are required to return structured action envelopes. Ollama's
         # native JSON mode materially improves reliability for small local models and

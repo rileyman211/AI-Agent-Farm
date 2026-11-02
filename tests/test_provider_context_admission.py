@@ -100,6 +100,77 @@ class ProviderContextAdmissionTests(unittest.TestCase):
         self.assertEqual(result.metadata['context_admission']['prompt_utf8_bytes'], 640)
         self.assertEqual((result.input_tokens, result.output_tokens), (3, 2))
 
+    def test_finite_stage_and_mission_budget_cap_the_single_ollama_call(self):
+        observed = []
+        def request(req, timeout):
+            if req.full_url.endswith('/api/show'):
+                return Response(MODEL_METADATA)
+            observed.append(json.loads(req.data))
+            return Response({'response': '{"summary":"fixture","writes":[]}', 'done': True,
+                             'done_reason': 'stop', 'prompt_eval_count': 3, 'eval_count': 2})
+        with patch.dict(os.environ, {'OLLAMA_MIN_OUTPUT_RESERVE': '64'}), patch('engine.providers.urlopen', request):
+            result = OllamaProvider().generate('x' * 100, context={
+                'stage_tokens_remaining': 400, 'mission_tokens_remaining': 350})
+        self.assertEqual(observed[0]['options']['num_predict'], 122)
+        self.assertEqual(result.metadata['context_admission']['num_predict'], 122)
+        self.assertTrue(result.metadata['context_admission']['budget_output_cap_reduced'])
+
+    def test_exhausted_or_unknown_finite_budget_refuses_before_http(self):
+        for remaining in (200, 0, None, True, -1):
+            with self.subTest(remaining=remaining), patch('engine.providers.urlopen') as request:
+                with self.assertRaisesRegex(ProviderContextError, 'BUDGET_ADMISSION_BLOCKED'):
+                    OllamaProvider().generate('x' * 100, context={'stage_tokens_remaining': remaining})
+                request.assert_not_called()
+
+    def test_unlimited_engine_budget_does_not_masquerade_as_unknown_usage(self):
+        observed = []
+        def request(req, timeout):
+            if req.full_url.endswith('/api/show'):
+                return Response(MODEL_METADATA)
+            observed.append(json.loads(req.data))
+            return Response({'response': '{}', 'done': True, 'done_reason': 'stop',
+                             'prompt_eval_count': 3, 'eval_count': 2})
+        context = {'stage_token_limit_finite': False, 'stage_tokens_remaining': None,
+                   'mission_token_budget_finite': False, 'mission_tokens_remaining': None}
+        with patch('engine.providers.urlopen', request):
+            OllamaProvider().generate('short', context=context)
+        self.assertEqual(observed[0]['options']['num_predict'], 256)
+
+    def test_eleven_thousand_token_qa_budget_refuses_exhausted_round(self):
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096',
+                                     'OLLAMA_CONTEXT_OVERHEAD': '256', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}):
+            with patch('engine.providers.urlopen') as request:
+                with self.assertRaisesRegex(ProviderContextError, 'BUDGET_ADMISSION_BLOCKED'):
+                    OllamaProvider().generate('x' * 6000, context={
+                        'stage_token_limit_finite': True, 'stage_tokens_remaining': 6200,
+                        'mission_token_budget_finite': True, 'mission_tokens_remaining': 50000})
+                request.assert_not_called()
+
+    def test_eleven_thousand_token_qa_budget_fails_engine_before_host_action(self):
+        fixture = self.fixture()
+        with patch.dict(os.environ, {'OLLAMA_NUM_CTX': '8192', 'OLLAMA_NUM_PREDICT': '4096',
+                                     'OLLAMA_CONTEXT_OVERHEAD': '256', 'OLLAMA_MIN_OUTPUT_RESERVE': '1024'}):
+            mission = fixture.engine.create_mission('QA budget fixture', 'No external actions.',
+                'core_handoff', 'manual', stage_token_limit=11000)
+            # Reproduce a QA stage with prior observed QA proposal usage. The
+            # original failed mission is never loaded or changed by this fixture.
+            mission['next_stage_id'] = 'qa'
+            mission['policy_proposal_usage'] = {'input_tokens': 10500, 'output_tokens': 0}
+            mission['tokens_used'] = 10500
+            fixture.store.save()
+            fixture.engine.provider = OllamaProvider()
+            with patch('engine.providers.urlopen') as request:
+                fixture.engine.step(mission['id'])
+                request.assert_not_called()
+        saved = next(row for row in StateStore(fixture.store.path, test_engine.default_state).state['missions']
+                     if row['id'] == mission['id'])
+        self.assertEqual(saved['status'], 'FAILED')
+        self.assertIn('BUDGET_ADMISSION_BLOCKED', saved['error'])
+        self.assertEqual(saved['steps'][-1]['stage_id'], 'qa')
+        self.assertFalse(saved['steps'][-1].get('provider_calls'))
+        self.assertEqual(saved['approval']['status'], 'NOT_REQUESTED')
+        self.assertEqual(fixture.store.state['metrics']['budget_failures'], 1)
+
     def test_repair_and_commander_calls_cannot_bypass_admission(self):
         for context in ({'compact_json_repair': True}, {'agent': 'COMMANDER'}, {'model': 'other-model'}):
             with self.subTest(context=context), patch('engine.providers.urlopen') as request:
