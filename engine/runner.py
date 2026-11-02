@@ -1070,6 +1070,8 @@ class WorkflowEngine:
                 self.store.save()
             stage_limit = int(mission.get('stage_token_limit', 0) or 0)
             budget = int(mission.get('token_budget', 0) or 0)
+            context['stage_token_limit_finite'] = stage_limit > 0
+            context['mission_token_budget_finite'] = budget > 0
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
             if stage_limit > 0 and stage.get('id') == 'qa':
                 proposals = mission.get('policy_proposal_usage') or {}
@@ -1131,7 +1133,8 @@ class WorkflowEngine:
             if isinstance(number, int) and not isinstance(number, bool) and number >= 0:
                 receipt[key] = number
         for key in ('output_cap_reduced', 'tokenizer_verified', 'provider_input_retention_verified',
-                    'model_metadata_checked', 'completion_capability_advertised'):
+                    'model_metadata_checked', 'completion_capability_advertised',
+                    'budget_output_cap_reduced'):
             if isinstance(value.get(key), bool):
                 receipt[key] = value[key]
         return receipt
