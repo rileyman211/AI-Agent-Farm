@@ -109,6 +109,50 @@ def admit_ollama_prompt(prompt, model, *, env=None):
     return admission
 
 
+def bound_ollama_call_to_remaining_budget(admission, context):
+    """Reserve this request's full conservative input before allowing output.
+
+    The engine supplies observed remaining stage/mission token counts. This is a
+    pre-call bound, not a claim about the model tokenizer or server compliance;
+    actual returned usage is still charged and checked by the engine.
+    """
+    limits = []
+    for key, label, finite_key in (('stage_tokens_remaining', 'stage token limit', 'stage_token_limit_finite'),
+                                   ('mission_tokens_remaining', 'mission token budget', 'mission_token_budget_finite')):
+        if key not in context:
+            if finite_key in context and context[finite_key] is not False:
+                raise ProviderContextError(
+                    f'BUDGET_ADMISSION_BLOCKED: {label} is finite but remaining usage is unknown; '
+                    'no generation request was sent.', admission)
+            continue  # Direct local provider calls have no engine-owned budget.
+        remaining = context[key]
+        if remaining is None and context.get(finite_key) is False:
+            continue  # The engine explicitly configured this limit as unlimited.
+        if type(remaining) is not int or remaining < 0:
+            raise ProviderContextError(
+                f'BUDGET_ADMISSION_BLOCKED: {label} exceeded or remaining usage is unknown; '
+                'no generation request was sent.', admission)
+        limits.append((label, remaining))
+    if not limits:
+        return admission
+    label, remaining = min(limits, key=lambda item: item[1])
+    # Match context admission's conservative unit convention. Keep template
+    # headroom in addition to the complete prompt and a minimum output reserve.
+    available_output = (remaining - admission['prompt_utf8_bytes']
+                        - admission['template_token_reserve'])
+    if available_output < admission['minimum_output_reserve']:
+        raise ProviderContextError(
+            f'BUDGET_ADMISSION_BLOCKED: {label} exceeded before generation; '
+            'insufficient room for complete input and minimum output. '
+            'No generation request was sent.', admission)
+    old_cap = admission['num_predict']
+    admission['num_predict'] = min(old_cap, available_output)
+    admission['effective_num_predict'] = admission['num_predict']
+    admission['output_cap_reduced'] = admission['num_predict'] < admission['requested_num_predict']
+    admission['budget_output_cap_reduced'] = admission['num_predict'] < old_cap
+    return admission
+
+
 def workflow_output_contract(workflow, agent_id):
     """Give planning/production the explicit final QA file contract, not authority.
 
