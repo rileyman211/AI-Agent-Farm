@@ -64,9 +64,26 @@ class ServiceOfferSourceReviewTests(unittest.TestCase):
             with self.subTest(missing=missing):
                 case, mission, claims = self.fixture()
                 (case.workspace.root(mission['id']) / missing).unlink()
-                step, _ = self.review(case, mission, [p for p in claims if p != missing])
-                self.rejected(mission, step)
-                self.assertIn(missing, step['review_context']['required_text_paths'])
+                if missing == PLAN:
+                    mission.update(next_stage_id='qa', status='PAUSED',
+                                   approval={'status': 'NOT_REQUESTED'})
+                    reviewer = LocalReviewer([p for p in claims if p != missing])
+                    case.engine.provider = reviewer
+                    result = case.engine.step(mission['id'])
+                    self.assertTrue(result['artifact_preflight_blocked'])
+                    self.assertEqual(mission['artifact_preflight']['issues'], [
+                        {'path': PLAN, 'problem': 'missing'},
+                    ])
+                    self.assertEqual(mission['next_stage_id'], 'route')
+                    self.assertEqual(mission['steps'], [])
+                    self.assertEqual(mission['tokens_used'], 0)
+                    self.assertEqual(reviewer.prompts, [])
+                    self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+                    self.assertIsNone(mission.get('outbox_file'))
+                else:
+                    step, _ = self.review(case, mission, [p for p in claims if p != missing])
+                    self.rejected(mission, step)
+                    self.assertIn(missing, step['review_context']['required_text_paths'])
 
     def test_current_complete_source_review_survives_state_reload_with_host_proof(self):
         case, mission, claims = self.fixture()

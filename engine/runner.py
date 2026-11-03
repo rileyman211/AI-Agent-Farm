@@ -18,6 +18,7 @@ from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
 from .provider_context import ProviderContextError, admit_ollama_prompt, mission_prompt_context, workflow_context_floors, workflow_output_contract
+from .artifact_contracts import inspect as inspect_artifact_preflight, stage_hint as artifact_stage_hint
 from .power import PowerBroker
 from .hosttools import HostToolBroker
 from .connectors import ExternalActionBroker, ConnectorError
@@ -2990,6 +2991,81 @@ class WorkflowEngine:
             if not stage:
                 raise RuntimeError(f'stage not found: {stage_id}')
             agent_id = stage['agent_id']
+            # Host-only, phase-aware structural review: no WATCHDOG provider call
+            # for absent, empty or malformed required files. A reported PASS is
+            # never synthesized; semantic QA still runs after a clean preflight.
+            if agent_id == 'watchdog':
+                preflight = inspect_artifact_preflight(self.workspace, mission_id, workflow, stage)
+                if preflight['applicable'] and not preflight['ok']:
+                    defects = ', '.join(
+                        f"{row['path']} ({row['problem']})"
+                        for row in preflight['issues']
+                    )
+                    signature = json.dumps(preflight['issues'], sort_keys=True)
+                    previous = (mission.get('artifact_preflight_history') or [])[-1:]
+                    identical = bool(previous and previous[0].get('signature') == signature)
+                    history = mission.setdefault('artifact_preflight_history', [])
+                    history.append({
+                        'ts': utcnow(), 'stage_id': stage_id,
+                        'issues': preflight['issues'],
+                        'signature': signature,
+                        'repair_stage': preflight['repair_stage'],
+                        'previous_same_defects': identical,
+                    })
+                    mission['artifact_preflight_history'] = history[-12:]
+                    counts = mission.setdefault('stage_revision_counts', {})
+                    count_key = f"artifact_preflight:{stage_id}"
+                    counts[count_key] = int(counts.get(count_key, 0) or 0) + 1
+                    revision_scope = str(workflow.get('revision_scope') or 'global').lower()
+                    current_limit = (counts[count_key] if revision_scope == 'per_stage'
+                                     else int(mission.get('revision_count', 0) or 0) + 1)
+                    mission['revision_count'] = int(mission.get('revision_count', 0) or 0) + 1
+                    self.store.state['metrics']['revisions'] += 1
+                    metrics = self.store.state.setdefault('metrics', {})
+                    metrics['artifact_preflight_blocks'] = int(metrics.get('artifact_preflight_blocks', 0)) + 1
+                    mission['qa_feedback'] = (
+                        'HOST ARTIFACT PREFLIGHT (not a WATCHDOG semantic review): '
+                        + defects[:1200]
+                        + '. Repair only the listed physical artifacts; do not invent source evidence.'
+                    )
+                    mission['artifact_preflight'] = {
+                        'status': 'BLOCKED', 'stage_id': stage_id,
+                        'issues': preflight['issues'],
+                        'repair_stage': preflight['repair_stage'],
+                    }
+                    mission['active_agent'] = None
+                    mission['step_in_progress'] = False
+                    cannot_repair = (
+                        not preflight['repair_stage'] or identical
+                        or current_limit > int(mission.get('max_revisions', 2))
+                    )
+                    if cannot_repair:
+                        mission['status'] = 'FAILED'
+                        mission['error'] = (
+                            'ARTIFACT_PREFLIGHT_UNRESOLVED: '
+                            + ('no safe producer route; ' if not preflight['repair_stage'] else '')
+                            + ('same defects after repair; ' if identical else '')
+                            + defects[:900]
+                        )
+                        mission['next_stage_id'] = None
+                        mission['completed_at'] = utcnow()
+                        metrics['failed'] = int(metrics.get('failed', 0)) + 1
+                        terminal = True
+                    else:
+                        mission['next_stage_id'] = preflight['repair_stage']
+                        mission['status'] = 'RUNNING' if mission.get('run_mode') == 'auto' else 'PAUSED'
+                        terminal = False
+                    self.artifacts.write_manifest(mission)
+                    self.store.save()
+                    self.store.event(
+                        'PREFLIGHT',
+                        'Host blocked WATCHDOG before provider inference: ' + defects[:800],
+                        mission_id, stage_id=stage_id,
+                    )
+                    return {
+                        'terminal': terminal, 'artifact_preflight_blocked': True,
+                        'mission': mission,
+                    }
             spec = self.permissions.agent(agent_id)
             agent = self._agent(agent_id)
             pack_id = str(((mission.get('workflow_pack') or {}).get('pack_id')) or '')
@@ -4970,12 +5046,27 @@ class WorkflowEngine:
         output_contract = workflow_output_contract(workflow, agent_id)
         policy_block, _ = self.policy_context.prompt_inputs(
             self.workspace, mission, workflow, stage)
+        # Optional conservative token-saving profile. Never compact WATCHDOG,
+        # pinned policies, current evidence, artifact contracts, or source files.
+        # Keep off until comparison runs establish equal acceptance quality.
+        compact = (
+            os.environ.get('ULTRON_COMPACT_UPSTREAM', '0').lower() in {'1', 'true', 'on'}
+            and agent_id != 'watchdog'
+        )
         upstream = []
-        for step in mission.get('steps', [])[-6:]:
+        recent = mission.get('steps', [])[-3 if compact else -6:]
+        for step in recent:
             if step.get('output'):
-                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{step.get('output')}")
+                prior = str(step.get('output'))
+                if compact and len(prior) > 750:
+                    prior = prior[:750] + '\n[HOST COMPACTED EARLIER STAGE TEXT; use physical files for authoritative content]'
+                upstream.append(f"[{step.get('agent')} / {step.get('label')}]\n{prior}")
         allowed = self.permissions.agent(agent_id)
-        memory_rows = self.memory.query(agent_id, f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}", limit=6)
+        memory_rows = self.memory.query(
+            agent_id,
+            f"{mission.get('title','')} {mission.get('brief','')} {stage.get('label','')} {mission.get('qa_feedback','')}",
+            limit=3 if compact else 6,
+        )
         memory_text = '\n'.join(f"- [{m.get('kind')}; confidence={m.get('confidence',0):.2f}] {m.get('text')}" for m in memory_rows) or '(no durable role memory matched)'
         evidence_text = self.evidence.prompt_summary(mission.get('evidence_ledger'))
         buyer_exclusion_text = ''
@@ -5040,6 +5131,7 @@ class WorkflowEngine:
             + f"\nCURRENT STAGE: {stage['label']}"
             + (f"\nSTAGE-SPECIFIC HOST INSTRUCTIONS: {stage.get('instructions')}" if stage.get('instructions') else '')
             + ('\n' + output_contract if output_contract else '')
+            + ('\n' + artifact_stage_hint(workflow, stage) if artifact_stage_hint(workflow, stage) else '')
             + buyer_exclusion_text
             + f"\nREVISION NUMBER: {mission.get('revision_count', 0)}"
             + (f"\nQA REVISION INSTRUCTIONS: {mission.get('qa_feedback')}" if mission.get('qa_feedback') else '')

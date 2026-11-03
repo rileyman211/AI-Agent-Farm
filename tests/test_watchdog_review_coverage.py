@@ -117,8 +117,8 @@ class WatchdogReviewCoverageTests(unittest.TestCase):
             "buyer_name": "Example fixture", "final_verdict": "verified", "current_open": True,
         }]
         self.write_files(mission, {
-            "intelligence/buyer_discovery.json": json.dumps({"candidates": candidates}),
-            "plans/buyer_qualification.json": json.dumps({"qualified": candidates, "watchlist": []}),
+            "intelligence/buyer_discovery.json": json.dumps({"candidates": candidates, "search_summary": {}}),
+            "plans/buyer_qualification.json": json.dumps({"qualified": candidates, "watchlist": [], "skips": []}),
             "intelligence/buyer_verification.json": json.dumps({"verifications": verifications}),
             "output/buyer_shortlist.json": json.dumps({
                 "qualified": candidates, "watchlist": [], "skips": [],

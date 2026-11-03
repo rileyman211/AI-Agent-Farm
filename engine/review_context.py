@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from .workspace import TEXT_EXTENSIONS
-from .policy_context import POLICY_INPUT_PREFIX, append_policy_block
+from .policy_context import POLICY_INPUT_PREFIX, MAX_POLICY_FILE_BYTES, append_policy_block
 from .service_offer_qa_preflight import inspect_service_offer
 from .service_offer_file_reviews import FILES as SERVICE_OFFER_FILES, validate_records
 
@@ -62,8 +62,10 @@ class ReviewContext:
                          + '\nResolve listed physical/status/source gaps before any QA PASS. '
                            'A clean preflight is not a semantic review or client proof.')
             parts.append('HOST PER-FILE QA: Return file_reviews with one record per current plan/output file: '
-                         '{version:1,path,sha256,findings:[{quote,issue}],unknowns:[]}. '
-                         'Quote exact text from that named file only. Grounded substantive findings '
+                         '{version:1,path,sha256,findings:[],unknowns:[]}. Each finding is '
+                         '{quote,issue} with an exact quote from its named file, or '
+                         '{evidence_path,evidence_quote,issue} for missing output content grounded in '
+                         'an exact current delivered source or mission:brief quote. Grounded findings '
                          'require REVISE; unknown, missing or invalid review evidence ends QA incomplete. '
                          'A complete empty set still needs your own semantic judgment.')
         if self.required_text:
@@ -264,6 +266,35 @@ class ReviewContext:
             sources[name] = (content, row['sha256'])
         return sources
 
+    def _service_offer_evidence_sources(self, inspected_paths):
+        """Only current, fully delivered source text or the bound brief may ground omissions."""
+        current = {row['path']: row for row in self.workspace.list_files(
+            self.mission_id, 'watchdog', False)}
+        delivered = {row['path']: row for row in self.receipt['files']}
+        inspected = {path for path in inspected_paths if isinstance(path, str)}
+        sources = {}
+        for name, shown in delivered.items():
+            if (not name.startswith(('input/', 'intelligence/', 'plans/'))
+                    or name == 'input/_manifest.json' or name not in inspected):
+                continue
+            row = current.get(name)
+            limit = (MAX_POLICY_FILE_BYTES if name.startswith(POLICY_INPUT_PREFIX)
+                     and shown.get('via') == 'host_policy_context' else REVIEW_FILE_CHARS)
+            if (not row or row['kind'] != 'text' or not shown.get('complete')
+                    or shown.get('sha256') != row['sha256']
+                    or not 0 < row['text_chars'] <= limit):
+                continue
+            content = self.workspace.read_text(self.mission_id, 'watchdog', name,
+                                               limit=row['text_chars'] + 1)
+            if (len(content) == row['text_chars']
+                    and hashlib.sha256(content.encode('utf-8')).hexdigest() == row['sha256']):
+                sources[name] = content
+        if (self.mission is not None
+                and self.receipt.get('mission_context_sha256') == self._mission_context_sha()
+                and isinstance(self.mission.get('brief'), str)):
+            sources['mission:brief'] = self.mission['brief']
+        return sources
+
     def validate(self, inspected_paths):
         current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
         delivered = {row['path']: row for row in self.receipt['files']}
@@ -279,7 +310,8 @@ class ReviewContext:
                             for issue in self.offer_preflight['issues'])
             try:
                 _, findings, unknowns = validate_records(
-                    self.receipt.get('service_offer_file_reviews'), self._service_offer_sources())
+                    self.receipt.get('service_offer_file_reviews'), self._service_offer_sources(),
+                    self._service_offer_evidence_sources(inspected_paths))
                 if self.receipt.get('service_offer_file_review_error'):
                     failures.append('service offer per-file QA: '
                                     + str(self.receipt['service_offer_file_review_error'])[:300])
@@ -330,7 +362,9 @@ class ReviewContext:
         if self.offer_preflight is not None:
             incomplete = False
             try:
-                records, findings, unknowns = validate_records(file_reviews, self._service_offer_sources())
+                records, findings, unknowns = validate_records(
+                    file_reviews, self._service_offer_sources(),
+                    self._service_offer_evidence_sources(inspected_paths))
                 self.receipt['service_offer_file_reviews'] = records
                 incomplete = bool(unknowns or (decision.get('semantic_decision') == 'REVISE'
                                                and not findings))
