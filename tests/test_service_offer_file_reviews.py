@@ -77,6 +77,65 @@ class ServiceOfferFileReviewTests(unittest.TestCase):
         self.assertEqual(proposal['unknowns'], ['No observed checkout evidence.'])
         self.assertIs(report['semantic_qa_passed'], False)
 
+    def test_explicit_current_source_can_ground_missing_output_without_approval(self):
+        self.complete()
+        source_name = 'input/buyer_evidence.md'
+        source = self.workspace / source_name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        quote = 'SOURCE REQUIREMENT: include a handoff checklist.'
+        source.write_text(quote + '\n', encoding='utf-8')
+        name = 'output/sample_deliverable.md'
+        path, value = self.response(name)
+        value['findings'] = [{
+            'evidence_path': source_name, 'evidence_quote': quote,
+            'issue': 'The sample omits the sourced checklist.',
+        }]
+        path.write_text(json.dumps(value), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'current delivered source'):
+            validate_reviews(self.workspace, self.responses)
+        report = validate_reviews(self.workspace, self.responses,
+                                  evidence_sources=[source_name])
+        self.assertEqual(report['evidence_source_sha256'][source_name],
+                         hashlib.sha256(source.read_bytes()).hexdigest())
+        self.assertEqual(report['status'], 'REQUIRES_SEMANTIC_REVIEW')
+        for key in ('semantic_qa_passed', 'runtime_qa_eligible', 'owner_approved',
+                    'provider_execution_verified', 'mission_brief_verified'):
+            self.assertIs(report[key], False)
+        result = subprocess.run(
+            [sys.executable, '-m', 'tools.validate_service_offer_file_reviews',
+             '--workspace', str(self.workspace), '--responses', str(self.responses),
+             '--evidence-source', source_name],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['evidence_source_sha256'],
+                         report['evidence_source_sha256'])
+        value['findings'][0]['evidence_quote'] = 'Invented source text.'
+        path.write_text(json.dumps(value), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'evidence quote is absent'):
+            validate_reviews(self.workspace, self.responses,
+                             evidence_sources=[source_name])
+
+    def test_explicit_source_path_must_be_canonical_bounded_and_not_a_symlink(self):
+        self.complete()
+        source = self.workspace / 'input/buyer_evidence.md'
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text('Current source.\n', encoding='utf-8')
+        for names in ([source.relative_to(self.workspace).as_posix()] * 2,
+                      ['input/../input/buyer_evidence.md'], ['input//buyer_evidence.md'],
+                      ['input/_ultron_policy/claimed.txt'], ['output/offer_sheet.md']):
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                validate_reviews(self.workspace, self.responses,
+                                 evidence_sources=names)
+        source.write_text('X' * 12001, encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'bounded review input'):
+            validate_reviews(self.workspace, self.responses,
+                             evidence_sources=['input/buyer_evidence.md'])
+        source.unlink()
+        source.symlink_to(self.workspace / FILES[0])
+        with self.assertRaisesRegex(RuntimeError, 'symlink'):
+            validate_reviews(self.workspace, self.responses,
+                             evidence_sources=['input/buyer_evidence.md'])
+
     def test_missing_required_file_and_stale_hash_refuse(self):
         name = 'output/sample_deliverable.md'
         self.response(name)
