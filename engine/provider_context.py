@@ -120,6 +120,10 @@ def bound_ollama_call_to_remaining_budget(admission, context):
     for key, label, finite_key in (('stage_tokens_remaining', 'stage token limit', 'stage_token_limit_finite'),
                                    ('mission_tokens_remaining', 'mission token budget', 'mission_token_budget_finite')):
         if key not in context:
+            if finite_key in context and context[finite_key] is not False:
+                raise ProviderContextError(
+                    f'BUDGET_ADMISSION_BLOCKED: {label} is finite but remaining usage is unknown; '
+                    'no generation request was sent.', admission)
             continue  # Direct local provider calls have no engine-owned budget.
         remaining = context[key]
         if remaining is None and context.get(finite_key) is False:

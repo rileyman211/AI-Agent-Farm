@@ -122,6 +122,14 @@ class ProviderContextAdmissionTests(unittest.TestCase):
                     OllamaProvider().generate('x' * 100, context={'stage_tokens_remaining': remaining})
                 request.assert_not_called()
 
+    def test_finite_limit_without_remaining_count_refuses_before_http(self):
+        for finite_key in ('stage_token_limit_finite', 'mission_token_budget_finite'):
+            for flag in (True, 1, 'true', None):
+                with self.subTest(finite_key=finite_key, flag=flag), patch('engine.providers.urlopen') as request:
+                    with self.assertRaisesRegex(ProviderContextError, 'BUDGET_ADMISSION_BLOCKED'):
+                        OllamaProvider().generate('short', context={finite_key: flag})
+                    request.assert_not_called()
+
     def test_unlimited_engine_budget_does_not_masquerade_as_unknown_usage(self):
         observed = []
         def request(req, timeout):
