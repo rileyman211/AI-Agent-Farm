@@ -22,7 +22,7 @@ def _text(value, max_chars=MAX_TEXT_CHARS):
             and not any(ord(char) < 32 and char not in '\n\t' for char in value))
 
 
-def validate_record(value, name, content, digest):
+def validate_record(value, name, content, digest, evidence_sources=None):
     if not isinstance(value, dict) or set(value) != FIELDS:
         raise ValueError('per-file response fields differ from the review contract: ' + name)
     if (type(value['version']) is not int or value['version'] != 1
@@ -34,15 +34,27 @@ def validate_record(value, name, content, digest):
             or any(not _text(item) for item in unknowns)):
         raise ValueError('per-file response items are invalid or oversized: ' + name)
     for finding in findings:
-        if (not isinstance(finding, dict) or set(finding) != {'quote', 'issue'}
-                or not _text(finding['quote'], 500) or not _text(finding['issue'])):
-            raise ValueError('per-file finding needs a bounded quote and issue: ' + name)
-        if finding['quote'] not in content:
-            raise ValueError('finding quote is absent from its named current file: ' + name)
+        if not isinstance(finding, dict) or not _text(finding.get('issue')):
+            raise ValueError('per-file finding needs a bounded issue: ' + name)
+        if set(finding) == {'quote', 'issue'}:
+            if not _text(finding['quote'], 500):
+                raise ValueError('per-file finding needs a bounded quote: ' + name)
+            if finding['quote'] not in content:
+                raise ValueError('finding quote is absent from its named current file: ' + name)
+        elif set(finding) == {'evidence_path', 'evidence_quote', 'issue'}:
+            path = finding['evidence_path']
+            if (not name.startswith('output/') or not isinstance(path, str) or path == name
+                    or path not in (evidence_sources or {})
+                    or not _text(finding['evidence_quote'], 500)):
+                raise ValueError('per-file finding needs current delivered source or brief evidence: ' + name)
+            if finding['evidence_quote'] not in evidence_sources[path]:
+                raise ValueError('evidence quote is absent from its named current source: ' + path)
+        else:
+            raise ValueError('per-file finding fields differ from the review contract: ' + name)
     return value
 
 
-def validate_records(records, sources):
+def validate_records(records, sources, evidence_sources=None):
     """Require one byte-bound record per current file; return bounded counts.
 
     ``sources`` maps each relative file path to (complete UTF-8 text, SHA-256).
@@ -60,7 +72,7 @@ def validate_records(records, sources):
         if name not in sources or name in found:
             raise ValueError('service-offer QA record is unknown or duplicated: ' + str(name)[:100])
         text, digest = sources[name]
-        found[name] = validate_record(record, name, text, digest)
+        found[name] = validate_record(record, name, text, digest, evidence_sources)
     if set(found) != set(FILES):
         raise ValueError('service-offer QA file review coverage is incomplete')
     ordered = [found[name] for name in FILES]

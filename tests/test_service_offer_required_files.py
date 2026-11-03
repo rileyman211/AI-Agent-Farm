@@ -197,6 +197,106 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertIn('1 findings', str(step['qa']['host_gate']))
         self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
 
+    def test_source_grounded_omission_can_request_revision_without_target_quote(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        source = 'input/buyer_evidence.md'
+        requirement = 'SOURCE REQUIREMENT: include a handoff checklist.'
+        self.write(case, mission, source, requirement + '\n')
+        records = self.file_reviews(case, mission)
+        sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+        sample['findings'] = [{
+            'evidence_path': source, 'evidence_quote': requirement,
+            'issue': 'The sample omits the sourced handoff checklist.',
+        }]
+        step, _ = self.review(case, mission, [*REQUIRED, source], file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assert_revise(mission, step)
+        self.assertFalse(step['qa'].get('incomplete_review', False))
+        self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
+
+    def test_brief_grounded_omission_can_request_revision_without_target_quote(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        requirement = 'Owner requires a warranty paragraph.'
+        mission['brief'] += ' ' + requirement
+        records = self.file_reviews(case, mission)
+        offer = next(row for row in records if row['path'] == 'output/offer_sheet.md')
+        offer['findings'] = [{
+            'evidence_path': 'mission:brief', 'evidence_quote': requirement,
+            'issue': 'The offer sheet omits the requested warranty paragraph.',
+        }]
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assert_revise(mission, step)
+        self.assertFalse(step['qa'].get('incomplete_review', False))
+
+    def test_fabricated_wrong_or_uninspected_source_evidence_is_incomplete(self):
+        for mutation in ('fake_quote', 'missing_path', 'uninspected'):
+            with self.subTest(mutation=mutation):
+                case = self.fixture(); mission = self.mission(case)
+                self.populate(case, mission)
+                source = 'input/buyer_evidence.md'
+                requirement = 'SOURCE REQUIREMENT: include a handoff checklist.'
+                self.write(case, mission, source, requirement + '\n')
+                records = self.file_reviews(case, mission)
+                sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+                sample['findings'] = [{
+                    'evidence_path': 'input/missing.md' if mutation == 'missing_path' else source,
+                    'evidence_quote': 'Invented source text.' if mutation == 'fake_quote' else requirement,
+                    'issue': 'The sample omits the sourced handoff checklist.',
+                }]
+                claims = [*REQUIRED, source] if mutation != 'uninspected' else REQUIRED
+                step, _ = self.review(case, mission, claims, file_reviews=records,
+                                      semantic_decision='REVISE')
+                self.assert_incomplete(mission, step)
+
+    def test_fabricated_brief_quote_is_incomplete(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        offer = next(row for row in records if row['path'] == 'output/offer_sheet.md')
+        offer['findings'] = [{
+            'evidence_path': 'mission:brief', 'evidence_quote': 'No such owner requirement.',
+            'issue': 'The offer sheet omits a requested section.',
+        }]
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assert_incomplete(mission, step)
+
+    def test_source_grounded_plan_edit_cannot_be_routed_to_forge(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        source = 'input/buyer_evidence.md'
+        requirement = 'SOURCE REQUIREMENT: name the intended buyer.'
+        self.write(case, mission, source, requirement + '\n')
+        records = self.file_reviews(case, mission)
+        plan = next(row for row in records if row['path'] == 'plans/service_offer_plan.md')
+        plan['findings'] = [{
+            'evidence_path': source, 'evidence_quote': requirement,
+            'issue': 'The plan omits the intended buyer.',
+        }]
+        step, _ = self.review(case, mission, [*REQUIRED, source], file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assert_incomplete(mission, step)
+
+    def test_complete_host_policy_can_ground_omission_above_snapshot_limit(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        path = 'input/_ultron_policy/service_offer_policy.txt'
+        requirement = 'POLICY REQUIREMENT: disclose the unvalidated test price.'
+        content = 'P' * 13000 + '\n' + requirement + '\n'
+        self.write(case, mission, path, content)
+        stage = next(row for row in case.workflows.get('service_offer_factory')['stages']
+                     if row['id'] == 'qa')
+        review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
+        raw = content.encode('utf-8')
+        review.bind_policy_context(content, {'inputs': [{
+            'path': path, 'sha256': hashlib.sha256(raw).hexdigest(),
+            'size': len(raw), 'text_chars': len(content), 'delivered_chars': len(content),
+        }]})
+        self.assertIn(requirement, review._service_offer_evidence_sources([path])[path])
+
     def test_missing_or_replayed_file_review_cannot_make_qa_pass(self):
         for mutation in ('missing', 'duplicate', 'stale_hash', 'unknown'):
             with self.subTest(mutation=mutation):
