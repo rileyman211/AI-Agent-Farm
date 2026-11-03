@@ -15,6 +15,7 @@ from engine.review_context import ReviewContext
 from tools.build_service_offer_review import (ARCHIVE, EXPECTED, MANIFEST, PACKET,
                                               build_review, validate_review)
 from tests import test_engine
+from tests import test_service_offer_required_files as offer_fixtures
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,8 +61,12 @@ class ServiceOfferReviewBuilderTests(unittest.TestCase):
             review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
             self.assertFalse(review.validate(EXPECTED)['ok'])
             plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
-            plan.write_text('Synthetic VECTOR scope fixture; no demand or sale evidence.\n')
+            plan.write_text('PROVENANCE: synthetic VECTOR scope fixture; no demand or sale evidence.\n'
+                            'EVIDENCE STATUS: DEMO_ONLY\nLocal fixture only.\n')
             review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
+            self.assertFalse(review.validate([*EXPECTED, 'plans/service_offer_plan.md'])['ok'])
+            review.receipt['service_offer_file_reviews'] = (
+                offer_fixtures.ServiceOfferRequiredFilesTests('runTest').file_reviews(case, mission))
             self.assertTrue(review.validate([*EXPECTED, 'plans/service_offer_plan.md'])['ok'])
             self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
             self.assertEqual(mission['tokens_used'], 0)

@@ -12,6 +12,8 @@ from pathlib import Path
 
 from .workspace import TEXT_EXTENSIONS
 from .policy_context import POLICY_INPUT_PREFIX, append_policy_block
+from .service_offer_qa_preflight import inspect_service_offer
+from .service_offer_file_reviews import FILES as SERVICE_OFFER_FILES, validate_records
 
 
 REVIEW_FILE_CHARS = 12000
@@ -46,11 +48,24 @@ class ReviewContext:
         if self.require_source_review:
             self.required_sources = self._source_paths(files)
             self.explicit = sorted(set(self.explicit) | self.required_sources)
+        self.offer_preflight = (inspect_service_offer(workspace, mission_id, stage)
+                                if stage['id'] == 'qa' and isinstance(mission, dict)
+                                and mission.get('workflow_id') == 'service_offer_factory' else None)
         files.sort(key=lambda row: (row['path'] not in self.required_text,
                                     row['path'] not in self.explicit,
                                     not row['path'].startswith(self.prefix), row['path']))
         remaining = REVIEW_TOTAL_CHARS
         parts = []
+        if self.offer_preflight is not None:
+            parts.append('HOST SERVICE OFFER PREFLIGHT: ' + json.dumps({
+                'ok': self.offer_preflight['ok'], 'issues': self.offer_preflight['issues']}, sort_keys=True)
+                         + '\nResolve listed physical/status/source gaps before any QA PASS. '
+                           'A clean preflight is not a semantic review or client proof.')
+            parts.append('HOST PER-FILE QA: Return file_reviews with one record per current plan/output file: '
+                         '{version:1,path,sha256,findings:[{quote,issue}],unknowns:[]}. '
+                         'Quote exact text from that named file only. Grounded substantive findings '
+                         'require REVISE; unknown, missing or invalid review evidence ends QA incomplete. '
+                         'A complete empty set still needs your own semantic judgment.')
         if self.required_text:
             contract = 'HOST REQUIRED TEXT OUTPUTS: ' + json.dumps(sorted(self.required_text))
             if self.require_provenance:
@@ -60,7 +75,8 @@ class ReviewContext:
             parts.append('HOST REQUIRED SOURCE REVIEW: ' + json.dumps(sorted(self.required_sources)) +
                          '\nInspect complete current source text as well as the outputs. Source metadata, '
                          'truncated previews and upstream summaries cannot establish factual review. '
-                         'If a source cannot be fully supplied, return REVISE with the exact missing context.')
+                         'If a source cannot be fully supplied, name that unknown source context; '
+                         'the review remains incomplete until it is supplied.')
         self._initial = {}
         for row in files[:REVIEW_FILES]:
             shown = str(row.get('preview') or '')[:min(REVIEW_FILE_CHARS, remaining)]
@@ -94,6 +110,8 @@ class ReviewContext:
             # Every semantic QA request depends on its customer brief, even
             # workflows that do not require full source-file review.
             self.receipt['mission_context_sha256'] = self._mission_context_sha()
+        if self.offer_preflight is not None:
+            self.receipt['service_offer_preflight'] = self.offer_preflight
         self.last_prompt = None
         self._policy_block = ''
 
@@ -230,6 +248,22 @@ class ReviewContext:
                                   'delivered_chars': len(content), 'complete': complete, 'via': 'host_fs_read'}
         self.receipt['files'] = list(delivered.values())
 
+    def _service_offer_sources(self):
+        current = {row['path']: row for row in self.workspace.list_files(
+            self.mission_id, 'watchdog', False)}
+        sources = {}
+        for name in SERVICE_OFFER_FILES:
+            row = current.get(name)
+            if not row or row['kind'] != 'text' or not 0 < row['text_chars'] <= REVIEW_FILE_CHARS:
+                raise ValueError(name + ': missing or unreadable bounded service-offer review file')
+            content = self.workspace.read_text(self.mission_id, 'watchdog', name,
+                                               limit=row['text_chars'] + 1)
+            if (len(content) != row['text_chars']
+                    or hashlib.sha256(content.encode('utf-8')).hexdigest() != row['sha256']):
+                raise ValueError(name + ': current text changed during file review validation')
+            sources[name] = (content, row['sha256'])
+        return sources
+
     def validate(self, inspected_paths):
         current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
         delivered = {row['path']: row for row in self.receipt['files']}
@@ -237,6 +271,24 @@ class ReviewContext:
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
+        if self.offer_preflight is not None:
+            saved_preflight = self.receipt.get('service_offer_preflight')
+            if saved_preflight != self.offer_preflight:
+                failures.append('service offer preflight changed since context delivery')
+            failures.extend('service offer preflight: ' + issue
+                            for issue in self.offer_preflight['issues'])
+            try:
+                _, findings, unknowns = validate_records(
+                    self.receipt.get('service_offer_file_reviews'), self._service_offer_sources())
+                if self.receipt.get('service_offer_file_review_error'):
+                    failures.append('service offer per-file QA: '
+                                    + str(self.receipt['service_offer_file_review_error'])[:300])
+                if findings or unknowns:
+                    failures.append('service offer per-file QA has %d findings and %d unknowns requiring review'
+                                    % (findings, unknowns))
+            except (ValueError, RuntimeError, TypeError) as error:
+                detail = self.receipt.get('service_offer_file_review_error') or str(error)
+                failures.append('service offer per-file QA: ' + str(detail)[:300])
         if self.receipt.get('stage_contract_sha256') != self._stage_contract_sha():
             failures.append('review stage contract changed since context delivery')
         if self.mission is not None and self.receipt.get('mission_context_sha256') != self._mission_context_sha():
@@ -274,7 +326,25 @@ class ReviewContext:
         return {'id': 'watchdog_context_evidence', 'ok': not failures, 'severity': 'hard',
                 'detail': '; '.join(failures[:12]) if failures else 'claimed/required text matches complete host-delivered context; binary metadata is separate'}
 
-    def enforce(self, decision, host_quality, inspected_paths, attempt):
+    def enforce(self, decision, host_quality, inspected_paths, attempt, *, file_reviews=None):
+        if self.offer_preflight is not None:
+            incomplete = False
+            try:
+                records, findings, unknowns = validate_records(file_reviews, self._service_offer_sources())
+                self.receipt['service_offer_file_reviews'] = records
+                incomplete = bool(unknowns or (decision.get('semantic_decision') == 'REVISE'
+                                               and not findings))
+                if decision.get('semantic_decision') == 'REVISE' and not findings:
+                    self.receipt['service_offer_file_review_error'] = (
+                        'WATCHDOG requested REVISE without a grounded per-file finding')
+            except (ValueError, RuntimeError, TypeError) as error:
+                self.receipt['service_offer_file_reviews'] = None
+                self.receipt['service_offer_file_review_error'] = str(error)[:300]
+                incomplete = True
+            # Missing/invalid reviewer evidence cannot consume an artifact
+            # revision or tell FORGE to edit otherwise valid customer files.
+            if self.offer_preflight['ok'] and incomplete:
+                decision['incomplete_review'] = True
         check = self.validate(inspected_paths)
         self.receipt['attempt'] = attempt
         report = dict(host_quality or {'version': 1, 'mission_id': self.mission_id,
@@ -286,8 +356,13 @@ class ReviewContext:
             report['decision'] = 'REVISE'
             report['hard_failures'] = [*report.get('hard_failures', []), check['id']]
             report['reasons'] = [*report.get('reasons', []), check['detail']]
-            report['instructions'] = ('Supply complete current text through the bounded context or a permitted fs.read; '
-                                      'split/shorten oversized deliverables and rerun QA. ' + check['detail'])
+            if decision.get('incomplete_review'):
+                report['instructions'] = ('WATCHDOG review is incomplete; correct the per-file review '
+                                          'record or unresolved unknown and rerun bounded QA. Do not '
+                                          'revise customer files based on this reviewer error. ' + check['detail'])
+            else:
+                report['instructions'] = ('Supply complete current text through the bounded context or a permitted fs.read; '
+                                          'split/shorten oversized deliverables and rerun QA. ' + check['detail'])
             decision.update(decision='REVISE', reasons=report['reasons'], instructions=report['instructions'])
         decision['host_gate'] = report
         relative = f"meta/review_context_{self.stage['id']}_{attempt}.json"

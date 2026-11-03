@@ -79,16 +79,16 @@ AGENT_PROMPTS = {
         ' Produce customer-usable content when finished files are required; outlines and unresolved placeholders are not completed deliverables.'
     ),
     'watchdog': (
-        'You are WATCHDOG, the semantic QA agent. Inspect the PHYSICAL workspace files shown below, especially output/. '
-        'Return ONLY JSON with decision PASS or REVISE, reasons array, instructions string, inspected_paths array, optional writes array, and optional memory_candidates. '
-        'Any writes must be under qa/. Explicitly name the text/source files you semantically inspected. For binary PDF/PNG/ZIP files, do not pretend to visually inspect bytes; the host deterministic gate validates signatures, rendering/openability, structure and archive consistency. '
-        'PASS only when the readable deliverable content meets the acceptance criteria and the workspace shows the expected physical files. '
-        'Name every current text output and required stage source you fully reviewed. Truncated, omitted, unreadable or changed text cannot support PASS; '
-        'request a permitted fs.read if needed, or REVISE with a precise context/decomposition blocker. Binary metadata is not semantic inspection. '
-        'Your PASS is necessary but not sufficient: a separate host-owned deterministic quality gate runs after you, followed by explicit human approval before SHIPPING.'
-        ' Tie each REVISE finding to the exact file, failed criterion, observed evidence and smallest required correction. '
-        'Check factual support and customer usefulness as well as presence; a previous role\'s summary or PASS is not independent proof.'
-        ' State exactly what prevents approved delivery; test counts and formatting alone do not establish usefulness.'
+        'You are WATCHDOG, semantic QA. Inspect PHYSICAL workspace evidence. '
+        'JSON only: decision PASS or REVISE, reasons[], instructions, inspected_paths[], optional writes[]/memory_candidates. '
+        'Write only under qa/. Name every current text output and required stage source fully inspected. '
+        'Missing, truncated, unreadable, changed or unreviewed required text forbids PASS: '
+        'request permitted fs.read or REVISE with the exact context/decomposition blocker. '
+        'Do not claim visual review of PDF/PNG/ZIP bytes or metadata; the host checks integrity, rendering, openability and archive consistency. '
+        'PASS requires all physical files and readable content meeting acceptance, factual support and customer usefulness. '
+        'Prior role claims, test counts and formatting are not independent proof. '
+        'For REVISE cite file, failed criterion, observed evidence, smallest correction and delivery blocker. '
+        'PASS alone never approves: host deterministic gate and explicit human approval precede SHIPPING.'
     ),
     'shipper': (
         'You are SHIPPING, the post-approval packaging agent. You run ONLY after the host verifies a fresh Commander approval receipt against the current output hashes. '
@@ -174,7 +174,8 @@ class WorkflowEngine:
             qa = step.get('qa')
             if isinstance(qa, dict):
                 compact_qa = {
-                    k: qa.get(k) for k in ('decision', 'semantic_decision', 'wrong_phase_semantic_override') if k in qa
+                    k: qa.get(k) for k in ('decision', 'semantic_decision', 'wrong_phase_semantic_override',
+                                           'incomplete_review') if k in qa
                 }
                 compact_qa['reasons'] = [self._bounded_state_text(x, 500) for x in (qa.get('reasons') or [])[:8]]
                 compact_qa['instructions'] = self._bounded_state_text(qa.get('instructions'), 2000)
@@ -1071,6 +1072,8 @@ class WorkflowEngine:
                 self.store.save()
             stage_limit = int(mission.get('stage_token_limit', 0) or 0)
             budget = int(mission.get('token_budget', 0) or 0)
+            context['stage_token_limit_finite'] = stage_limit > 0
+            context['mission_token_budget_finite'] = budget > 0
             context['stage_tokens_remaining'] = max(0, stage_limit - step['input_tokens'] - step['output_tokens']) if stage_limit > 0 else None
             if stage_limit > 0 and stage.get('id') == 'qa':
                 proposals = mission.get('policy_proposal_usage') or {}
@@ -1132,7 +1135,8 @@ class WorkflowEngine:
             if isinstance(number, int) and not isinstance(number, bool) and number >= 0:
                 receipt[key] = number
         for key in ('output_cap_reduced', 'tokenizer_verified', 'provider_input_retention_verified',
-                    'model_metadata_checked', 'completion_capability_advertised'):
+                    'model_metadata_checked', 'completion_capability_advertised',
+                    'budget_output_cap_reduced'):
             if isinstance(value.get(key), bool):
                 receipt[key] = value[key]
         return receipt
@@ -3749,7 +3753,8 @@ class WorkflowEngine:
                         decision['host_gate'] = None
                 previously_downgraded = semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS'
                 decision, host_quality = review_context.enforce(
-                    decision, host_quality, semantic_decision['inspected_paths'], attempt
+                    decision, host_quality, semantic_decision['inspected_paths'], attempt,
+                    file_reviews=payload.get('file_reviews')
                 )
                 step_rec['review_context'] = review_context.receipt
                 if semantic_decision['decision'] == 'PASS' and decision['decision'] != 'PASS' and not previously_downgraded:
@@ -3784,7 +3789,14 @@ class WorkflowEngine:
 
                 terminal = False
                 if qa_gate:
-                    if decision['decision'] == 'PASS':
+                    if stage_id == 'qa' and decision.get('incomplete_review'):
+                        mission['status'] = 'FAILED'
+                        mission['error'] = ('QA_INCOMPLETE_FILE_REVIEW: '
+                                            + '; '.join(decision.get('reasons', []))[:500])
+                        mission['completed_at'] = utcnow()
+                        self.store.state['metrics']['failed'] += 1
+                        terminal = True
+                    elif decision['decision'] == 'PASS':
                         if stage_id == 'qa':
                             policy = mission.get('policy') or {}
                             if 'approval_required' in policy:

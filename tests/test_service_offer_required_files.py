@@ -6,8 +6,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from engine.review_context import ReviewContext
+from engine.service_offer_file_reviews import FILES as REVIEW_FILES
 from engine.state import StateStore
 from engine.workflows import WorkflowRegistry
 from tests import test_engine
@@ -47,28 +49,246 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         return target
 
     def populate(self, case, mission, paths=REQUIRED):
-        self.write(case, mission, 'plans/service_offer_plan.md', 'VECTOR source fixture: local copy only; no external actions.\n')
+        self.write(case, mission, 'plans/service_offer_plan.md',
+                   'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
+                   'EVIDENCE STATUS: DEMO_ONLY\nVECTOR source fixture: local copy only; no external actions.\n')
         for path in paths:
             self.write(case, mission, path,
                        'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
+                       + ('SAMPLE STATUS: DEMO\n' if path == 'output/sample_deliverable.md' else '') +
                        '# Local packet fixture\n' + path + '\n'
                        'This file exists only to exercise the physical review and approval contract.\n')
 
-    def review(self, case, mission, claims=REQUIRED):
+    def test_unlabeled_sample_cannot_be_accepted_as_demo_or_real_client_proof(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', ''))
+        step, reviewer = self.review(case, mission)
+        self.assert_revise(mission, step)
+        self.assertIn('sample status', str(step['qa']['host_gate']).lower())
+        self.assertIn('sample status', reviewer.prompts[-1].lower())
+        self.assertFalse(step['review_context']['service_offer_preflight']['ok'])
+
+    def test_plan_requires_provenance_and_sourced_status_needs_current_input(self):
+        for replacement in (
+            'EVIDENCE STATUS: DEMO_ONLY\nNo provenance header.\n',
+            'PROVENANCE: synthetic fixture.\nEVIDENCE STATUS: SOURCED\n'
+            'SOURCE EVIDENCE: input/neighboring_file.md\nNo such source exists.\n',
+            'PROVENANCE: synthetic fixture.\nEVIDENCE STATUS: SOURCED\n'
+            'SOURCE EVIDENCE: input/_manifest.json\nHost metadata is not buyer evidence.\n',
+        ):
+            with self.subTest(replacement=replacement):
+                case = self.fixture(); mission = self.mission(case)
+                self.populate(case, mission)
+                self.write(case, mission, 'plans/service_offer_plan.md', replacement)
+                step, _ = self.review(case, mission)
+                self.assert_revise(mission, step)
+
+    def test_real_client_sample_without_named_current_source_cannot_pass(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO', 'SAMPLE STATUS: REAL_CLIENT'))
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+
+    def test_status_buried_after_header_window_does_not_satisfy_preflight(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', '')
+                          + '\n'.join(['Non-status body line.'] * 12)
+                          + '\nSAMPLE STATUS: DEMO\n')
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+
+    def test_real_client_status_cannot_contradict_demo_only_plan(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/buyer_evidence.md', 'Synthetic client-source fixture.\n')
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
+        self.assert_revise(mission, step)
+        self.assertIn('contradicts DEMO_ONLY', str(step['qa']['host_gate']))
+
+    def test_named_source_still_requires_watchdog_to_inspect_current_text(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/buyer_evidence.md',
+                   'Synthetic source fixture; authenticity is not certified.\n')
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
+                             'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+        step, _ = self.review(case, mission)
+        self.assert_revise(mission, step)
+        self.assertTrue(step['review_context']['service_offer_preflight']['ok'])
+
+        mission['next_stage_id'] = 'qa'
+        step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        self.assertEqual(mission['approval']['status'], 'PENDING')
+
+    def file_reviews(self, case, mission):
+        root = case.workspace.root(mission['id'])
+        result = []
+        for name in REVIEW_FILES:
+            path = root / name
+            if path.is_file():
+                result.append({'version': 1, 'path': name,
+                               'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                               'findings': [], 'unknowns': []})
+        return result
+
+    def review(self, case, mission, claims=REQUIRED, *, file_reviews=None,
+               semantic_decision='PASS', expect_preflight=False,
+               preflight_repair_stage='build'):
         mission.update(status='PAUSED', next_stage_id='qa', approval={'status': 'NOT_REQUESTED'})
-        reviewer = LocalReviewer([*claims, 'plans/service_offer_plan.md'])
+        reviewer = LocalReviewer([*claims, 'plans/service_offer_plan.md'],
+                                 decision=semantic_decision,
+                                 extra={'file_reviews': self.file_reviews(case, mission)
+                                        if file_reviews is None else file_reviews})
         case.engine.provider = reviewer
         result = case.engine.step(mission['id'])
         self.assertNotIn('error', result, result)
+        if expect_preflight:
+            self.assertTrue(result['artifact_preflight_blocked'])
+            self.assertFalse(result['terminal'])
+            self.assertEqual(mission['steps'], [])
+            self.assertEqual(reviewer.prompts, [])
+            self.assertEqual(mission['next_stage_id'], preflight_repair_stage)
+            self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+            self.assertIsNone(mission.get('outbox_file'))
+            self.assertEqual(mission['tokens_used'], 0)
+            return mission['artifact_preflight'], reviewer
         step = mission['steps'][-1]
         self.assertEqual(step['agent_id'], 'watchdog')
         return step, reviewer
+
+    def test_wrong_file_quote_cannot_make_service_offer_qa_pass(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+        sample['findings'] = [{'quote': 'VECTOR source fixture: local copy only; no external actions.',
+                               'issue': 'This quotation belongs to the neighboring plan.'}]
+        step, reviewer = self.review(case, mission, file_reviews=records)
+        self.assert_incomplete(mission, step)
+        self.assertIn('quote is absent from its named current file', mission['error'])
+        self.assertIn('Do not revise customer files', step['qa']['instructions'])
+        self.assertIn('HOST PER-FILE QA', reviewer.prompts[-1])
+        self.assertIn('unknown, missing or invalid review evidence ends QA incomplete',
+                      reviewer.prompts[-1])
+
+    def test_grounded_criticism_remains_unapproved_and_requires_revision(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+        sample['findings'] = [{'quote': 'SAMPLE STATUS: DEMO',
+                               'issue': 'Possible concern; semantic soundness is unverified.'}]
+        step, _ = self.review(case, mission, file_reviews=records)
+        self.assert_revise(mission, step)
+        self.assertIn('1 findings', str(step['qa']['host_gate']))
+        self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
+
+    def test_missing_or_replayed_file_review_cannot_make_qa_pass(self):
+        for mutation in ('missing', 'duplicate', 'stale_hash', 'unknown'):
+            with self.subTest(mutation=mutation):
+                case = self.fixture(); mission = self.mission(case)
+                self.populate(case, mission)
+                records = self.file_reviews(case, mission)
+                if mutation == 'missing':
+                    records.pop()
+                elif mutation == 'duplicate':
+                    records[-1] = copy.deepcopy(records[0])
+                elif mutation == 'stale_hash':
+                    records[0]['sha256'] = '0' * 64
+                else:
+                    records[0]['unknowns'] = ['Source truth cannot be verified here.']
+                step, _ = self.review(case, mission, file_reviews=records)
+                self.assert_incomplete(mission, step)
+                self.assertIn('service offer per-file QA', mission['error'])
+
+    def test_grounded_false_positive_price_claim_is_not_auto_accepted(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        note = case.workspace.root(mission['id']) / 'output/pricing_test_note.md'
+        note.write_text(note.read_text() + 'The $49 test price is unvalidated.\n')
+        records = self.file_reviews(case, mission)
+        price = next(row for row in records if row['path'] == 'output/pricing_test_note.md')
+        price['findings'] = [{'quote': 'The $49 test price is unvalidated.',
+                              'issue': 'Claims the test price is already live.'}]
+        step, _ = self.review(case, mission, file_reviews=records)
+        self.assert_revise(mission, step)
+        self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+
+    def test_revise_without_grounded_finding_is_incomplete_not_artifact_revision(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        step, _ = self.review(case, mission, semantic_decision='REVISE')
+        self.assert_incomplete(mission, step)
+        self.assertIn('without a grounded per-file finding', mission['error'])
+
+    def test_same_length_edit_between_inventory_and_read_cannot_bind_old_hash(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        stage = next(row for row in case.workflows.get('service_offer_factory')['stages']
+                     if row['id'] == 'qa')
+        review = ReviewContext(case.workspace, mission['id'], stage, mission=mission)
+        original = case.workspace.read_text
+
+        def changed_read(mid, agent, path, limit=12000):
+            value = original(mid, agent, path, limit)
+            return value.replace('SAMPLE STATUS: DEMO', 'SAMPLE STATUS: FAKE') if path == 'output/sample_deliverable.md' else value
+
+        with patch.object(case.workspace, 'read_text', side_effect=changed_read):
+            with self.assertRaisesRegex(ValueError, 'current text changed'):
+                review._service_offer_sources()
+
+    def test_file_review_receipt_tampering_cannot_survive_approval_restart(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        step, _ = self.review(case, mission)
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        stage = next(row for row in case.workflows.get('service_offer_factory')['stages']
+                     if row['id'] == 'qa')
+        self.assertTrue(ReviewContext.current_proof(case.workspace, mission, stage, step))
+        step['review_context']['service_offer_file_reviews'][0]['sha256'] = '0' * 64
+        receipt = case.workspace.root(mission['id']) / f"meta/review_context_qa_{step['attempt']}.json"
+        receipt.write_text(json.dumps(step['review_context']))
+        self.assertFalse(ReviewContext.current_proof(case.workspace, mission, stage, step))
+
+    def test_oversized_combined_file_reviews_fail_closed(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        for row in records:
+            row['unknowns'] = ['X' * 2000]
+        step, _ = self.review(case, mission, file_reviews=records)
+        self.assert_incomplete(mission, step)
+        self.assertIn('bounded response size', mission['error'])
 
     def assert_revise(self, mission, step):
         self.assertEqual(step['qa']['decision'], 'REVISE')
         self.assertEqual(mission['next_stage_id'], 'build')
         self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
         self.assertNotEqual(mission['status'], 'AWAITING_APPROVAL')
+        self.assertIsNone(mission.get('outbox_file'))
+
+    def assert_incomplete(self, mission, step):
+        self.assertEqual(step['qa']['decision'], 'REVISE')
+        self.assertTrue(step['qa']['incomplete_review'])
+        self.assertEqual(mission['status'], 'FAILED')
+        self.assertIn('QA_INCOMPLETE_FILE_REVIEW', mission['error'])
+        self.assertEqual(mission['revision_count'], 0)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
         self.assertIsNone(mission.get('outbox_file'))
 
     def test_one_file_or_any_missing_required_file_routes_back_to_forge(self):
@@ -79,13 +299,33 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 case = self.fixture()
                 mission = self.mission(case)
                 self.populate(case, mission, paths)
-                step, reviewer = self.review(case, mission, paths)
-                self.assert_revise(mission, step)
-                self.assertIn('HOST REQUIRED TEXT OUTPUTS', reviewer.prompts[-1])
-                for required_path in REQUIRED:
-                    self.assertIn(required_path, reviewer.prompts[-1])
-                for missing in set(REQUIRED) - set(paths):
-                    self.assertIn(missing, step['review_context']['required_text_paths'])
+                preflight, _ = self.review(case, mission, paths, expect_preflight=True)
+                self.assertEqual(preflight['status'], 'BLOCKED')
+                self.assertEqual(preflight['repair_stage'], 'build')
+                self.assertEqual(
+                    {(issue['path'], issue['problem']) for issue in preflight['issues']},
+                    {(missing, 'missing') for missing in set(REQUIRED) - set(paths)},
+                )
+
+    def test_missing_or_empty_plan_routes_to_vector_before_watchdog(self):
+        for problem in ('missing', 'empty'):
+            with self.subTest(problem=problem):
+                case = self.fixture()
+                mission = self.mission(case)
+                self.populate(case, mission)
+                plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+                if problem == 'missing':
+                    plan.unlink()
+                else:
+                    plan.write_bytes(b'')
+                preflight, _ = self.review(
+                    case, mission, expect_preflight=True,
+                    preflight_repair_stage='route',
+                )
+                self.assertEqual(preflight['issues'], [
+                    {'path': 'plans/service_offer_plan.md', 'problem': problem},
+                ])
+                self.assertEqual(preflight['repair_stage'], 'route')
 
     def test_all_files_with_only_one_inspection_claim_still_require_revision(self):
         case = self.fixture()
@@ -121,8 +361,14 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 mission = self.mission(case)
                 self.populate(case, mission)
                 self.write(case, mission, REQUIRED[3], content)
-                step, _ = self.review(case, mission)
-                self.assert_revise(mission, step)
+                if not content:
+                    preflight, _ = self.review(case, mission, expect_preflight=True)
+                    self.assertEqual(preflight['issues'], [
+                        {'path': REQUIRED[3], 'problem': 'empty'},
+                    ])
+                else:
+                    step, _ = self.review(case, mission)
+                    self.assert_revise(mission, step)
 
         # A file with a binary extension can be acknowledged as metadata in
         # ordinary QA, but cannot satisfy a declared text-deliverable contract.

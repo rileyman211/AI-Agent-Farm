@@ -77,6 +77,9 @@ FINAL = {
             "proof_project", "application_checklist",
         )],
     ],
+    "service_offer_factory": [
+        ("route", "plans/service_offer_plan.md"),
+    ],
 }
 
 # Only structural key checks. Truth, quality and provenance remain WATCHDOG/host QA.

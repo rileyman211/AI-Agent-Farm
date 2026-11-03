@@ -33,7 +33,7 @@ class OllamaUsageAvailabilityTests(unittest.TestCase):
         case = self.engine_fixture()
         self.unknown_counts()
         mission = case.engine.create_mission('Unknown usage fixture', 'Local protocol only.',
-                                              run_mode='manual', token_budget=1000)
+                                              run_mode='manual', token_budget=80000)
         case.engine.step(mission['id'])
         saved = self.recovered(case, mission)
         self.assertIs(saved['steps'][0]['provider_calls'][0].get('token_usage_observed'), False)
@@ -88,7 +88,7 @@ class OllamaUsageAvailabilityTests(unittest.TestCase):
         self.assertEqual(len(self.http.requests),1)
         self.assertFalse((case.workspace.root(mission['id']) / 'intelligence/rejected.md').exists())
 
-    def test_json_repair_reports_its_usage_without_erasing_unknown_first_call(self):
+    def test_json_repair_refuses_when_first_call_usage_is_unknown(self):
         case = self.engine_fixture()
         self.unknown_counts()
         self.http.payload['response'] = '{"writes":'
@@ -105,20 +105,25 @@ class OllamaUsageAvailabilityTests(unittest.TestCase):
         case.engine.step(mission['id'])
         saved = self.recovered(case, mission)
         self.assertEqual([c.get('token_usage_observed') for c in saved['steps'][0]['provider_calls']],
-                         [False,True])
-        self.assertEqual(saved['tokens_used'],10)
+                         [False])
+        self.assertEqual(saved['tokens_used'],0)
         self.assertTrue(saved.get('token_usage_unreported'))
         self.assertIsNone(saved['budget_remaining'])
-        self.assertEqual(len(self.http.requests),2)
+        self.assertEqual(saved['status'], 'FAILED')
+        self.assertIn('BUDGET_ADMISSION_BLOCKED', saved['error'])
+        self.assertEqual(len(self.http.requests),1)
 
     def test_reported_usage_still_enforces_existing_mission_budget(self):
         case = self.engine_fixture()
+        # Admit the request conservatively, then simulate a server that reports
+        # more tokens than its requested cap. Observed usage still wins.
+        self.http.payload.update(prompt_eval_count=7000, eval_count=11)
         mission = case.engine.create_mission('Budget usage fixture','No live model.',
-                                              run_mode='manual', token_budget=40)
+                                              run_mode='manual', token_budget=7000)
         case.engine.step(mission['id'])
         saved = self.recovered(case,mission)
         self.assertEqual(saved['status'],'FAILED')
-        self.assertEqual(saved['tokens_used'],48)
+        self.assertEqual(saved['tokens_used'],7011)
         self.assertEqual(saved['budget_remaining'],0)
         self.assertIs(saved['steps'][0]['provider_calls'][0].get('token_usage_observed'),True)
         self.assertFalse(saved.get('token_usage_unreported',False))

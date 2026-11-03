@@ -21,6 +21,16 @@ class ServiceOfferRuleUnitTests(unittest.TestCase):
         self.addCleanup(self.fixture.doCleanups)
         self.root, self.target = self.fixture.root, self.fixture.target
 
+    def test_compact_role_prompt_retains_review_and_approval_guards(self):
+        prompt = AGENT_PROMPTS['watchdog']
+        for required in (
+            'PHYSICAL workspace', 'required stage source', 'unreviewed required text forbids PASS',
+            'PDF/PNG/ZIP bytes or metadata', 'openability and archive consistency',
+            'factual support and customer usefulness', 'observed evidence',
+            'explicit human approval precede SHIPPING',
+        ):
+            self.assertIn(required, prompt)
+
     def test_actual_all_global_fields_and_five_complete_services_fit_with_dependencies(self):
         payloads, manifest = requests.compile_requests(root=self.root, mode=MODE)
         source = (self.root / 'config/service_demand_monitor.json').read_bytes()
