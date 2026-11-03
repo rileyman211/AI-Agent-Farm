@@ -50,6 +50,13 @@ def require_fence(root):
     with managed(root, 'runtime.py').open('rb') as stream: runtime = stream.read(2 * 1024 * 1024 + 1)
     with managed(root, 'engine/runtime_lock.py').open('rb') as stream: lock = stream.read(16385)
     with managed(root, 'engine/__init__.py').open('rb') as stream: init = stream.read(1)
+    # Git's Windows text checkout may convert this reviewed Python source to
+    # CRLF. Accept only a complete line-ending conversion, then hash and
+    # execute the canonical LF bytes. Mixed/bare CR or any code edit still fails.
+    if b'\r' in lock:
+        if lock.count(b'\r\n') != lock.count(b'\r') or lock.count(b'\r\n') != lock.count(b'\n'):
+            raise RuntimeError('Reviewed runtime singleton/maintenance protocol is required')
+        lock = lock.replace(b'\r\n', b'\n')
     if (len(runtime) > 2 * 1024 * 1024 or FENCE.encode() not in runtime
             or init != b''
             or hashlib.sha256(lock).hexdigest() != LOCK_SHA):
