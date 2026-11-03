@@ -17,6 +17,8 @@ import re
 import hashlib
 import json
 
+from .artifact_contracts import stage_hint as artifact_stage_hint
+
 
 MAX_DECLARED_CONTEXT = 1_048_576
 
@@ -153,5 +155,8 @@ def workflow_context_floors(workflow, prepared_policies, agent_prompts):
         contract = workflow_output_contract(workflow, stage['agent_id'])
         if contract:
             parts.append(contract)
+        hint = artifact_stage_hint(workflow, stage)
+        if hint:
+            parts.append(hint)
         parts.extend(prepared_policies.content[path].decode('utf-8') for path in selected)
         yield stage['id'], '\n'.join(parts)

@@ -14,6 +14,7 @@ from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from .provider_context import admit_ollama_prompt
+from .ollama_structured import output_format
 
 
 class _RefuseRedirect(HTTPRedirectHandler):
@@ -555,7 +556,7 @@ class OllamaProvider(BaseProvider):
             'model': selected_model,
             'prompt': prompt,
             'stream': False,
-            'format': 'json',
+            'format': output_format(context, os.environ.get('ULTRON_OLLAMA_OUTPUT_FORMAT', 'json')),
             # Recent Ollama versions can refuse template/context overflow instead
             # of truncating or shifting it. The local byte admission above runs
             # first; these flags alone are not proof that an older server obeys.
