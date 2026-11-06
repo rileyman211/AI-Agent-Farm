@@ -5,6 +5,28 @@ for approved selling. Engineering tests, native operation, offer readiness,
 publication, payment and delivery are separate evidence states. Never invent a
 sale, a completed installation, or continuously running agents.
 
+## November 6 owner expansion: Etsy is IN the plan
+
+The owner explicitly wants an in-depth twelve-income-stream shortlist and **Etsy
+product production** included, alongside the three validation pilots. This
+supersedes earlier wording to *avoid Etsy entirely*; it does NOT authorize a new
+fee, new listing, bot-generated mass listings, or publishing without individual
+human review. Initial priority remains #126 CSV/XLSX, #127 PDF/document and #128
+public B2B prospect samples. Once those physical outputs pass, work on ONE
+original Etsy-friendly niche worksheet or service-business template at a time,
+and review/improve existing Plumbing, Pool Service, HVAC, General Marketing
+12-post/12-story listings before creating more. Compare actual competing price,
+quantity, utility and buyer demand. Require human creative input on every design.
+Etsy forbids entirely bot-generated products and AI prompt bundles; disclose
+AI use where required; preserve third-party IP. Etsy listing fee is $0.20 each,
+transaction and processing fees apply and a setup fee may apply. **No new listings,
+renewals, paid ads, pricing/account changes or publication without approval.**
+Source/research, scoring and full twelve-lane shortlist in GitHub issue #129.
+Keep production jobs sequential; don't label a new local OpenClaw issue while
+an older local run such as #123 remains active/unknown. Report the actual bridge
+state and no-replay fence before starting the next job. Stage approved, verified
+file outputs only; send no customer outreach without approval.
+
 ## Owner's November 2026 revenue-first decision
 
 The owner now expressly authorizes planning and **isolated offline prototypes** for a
