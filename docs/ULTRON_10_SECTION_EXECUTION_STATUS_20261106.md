@@ -61,3 +61,14 @@
 3. Design/ship a repeatable fixed `excel_qa` route only after reviewed tests, guarded native installation and independent positive/negative acceptance; then native PDF/DOCX, original asset review, full fulfillment.
 
 **Explicitly NOT done:** Excel independent native verification; PDF native production; Etsy signoff/publication; repeatable fulfillment; first sale; merge of PR #133. No unverified completion percentage.
+
+## Follow-up engineering checkpoint — completed in this session
+
+- **Native independent Excel QA code added and committed**: [`tools/native_excel_qa.py`](../tools/native_excel_qa.py), with [`tests/test_native_excel_qa.py`](../tests/test_native_excel_qa.py). Its verification function is read-only: it compares 168 source records with the 142/16/10 partition, checks 8 conflict IDs, 3 workbook sheets, text IDs, buyer ZIP contents, manifest hashes and QA metrics.
+- **5/5 independent-verifier tests passed in an isolated local Python environment**, using a new disposable synthetic fixture, including tamper, missing/corrupt ZIP and no-change checks. **Not run against actual Windows issue #135 output.**
+- Prepared a **fixed bridge v2.3 Excel-QA candidate**, saved to persistent Library `/Ai agent farm/ultron_recovery_20261106/ULTRON_Bridge_v23_Excel_QA_Reviewed_Candidate.zip`. It leaves existing `bridge.py` unchanged (SHA-256 `a3be4b9030d40f942853f2ede7eb2ab7fdb5fcda54532e398f84fee0fe5d01db`), adds an exact `excel_qa` allowlisted kind that reads ONLY the existing #135 output, creates a unique receipt for a new task ID, and rejects issue-body shell commands or custom paths. Candidate `trusted_jobs.py` SHA-256 `2b88360713d33e48f926a3d19db611105376a6cd142a25d3c51af778fa1fffde`; independent verifier SHA-256 `62d1aab110745b1c4e4cd7ca329c6138ba1dd099c3e173b52a480c1354ee38c8`.
+- **15/15 isolated bridge candidate tests PASS** (12 existing + 3 fixed Excel QA allowlist/no-replay/failure tests). The package includes a hash-guarded install/rollback script but **has not been installed or run on Windows**. No Github issue for the new fixed QA kind has been dispatched or labeled.
+- Tracking issue [#135](https://github.com/rileyman211/AI-Agent-Farm/issues/135#issuecomment-6697426898) now explicitly records pending physical independent QA and references the code. Issue #136 remains an already-dispatched, uncertain OpenClaw route; never replay it.
+- **Next operational step:** reacquire safe authorized Windows file access or verify installed bridge candidate via guarded upgrade; only thereafter create one fresh fixed `excel_qa` issue with the exact envelope `ULTRON_JOB_V1\n{"kind":"excel_qa"}` and separately approve it, read back the receipt and native files, and independently accept #135 if every check passes. Never dispatch this candidate before native installation checks.
+
+**This checkpoint advances source reliability but does not change Gates 2–5, verified revenue, live PR merge status or actual Windows acceptance.**
