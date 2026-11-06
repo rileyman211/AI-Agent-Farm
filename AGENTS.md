@@ -1,5 +1,22 @@
 # ULTRON completion work
 
+## Current owner-selected top 3 money-making product tests (November 6)
+
+1. #126 — CSV/XLSX cleanup: real finished file + independent QA.
+2. #127 — PDF/DOCX formatting: real finished document + independent QA.
+3. #130 — **Etsy**: inspect and improve ONE of the four existing 12-post/
+   12-story business-template kits with truthful previews and individual
+   human creative review; never automatically edit or publish the store.
+
+#128 — ten publicly grounded potential business buyers plus UNSENT drafts —
+is now the **supporting demand/distribution pilot after the three products**, not
+a substitute for the explicitly requested Etsy product work. This most recent
+owner choice supersedes older text describing the three pilots as Excel, PDF,
+lead scouting. Work on #126 → #127 → #130 sequentially, only when the preceding
+native OpenClaw session has returned or been safely reconciled. No bulk expansion
+or user-facing claims of success until physical outputs have independent tests.
+
+
 The current goal is a verified usable ULTRON vertical and one existing offer ready
 for approved selling. Engineering tests, native operation, offer readiness,
 publication, payment and delivery are separate evidence states. Never invent a
