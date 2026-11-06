@@ -1,5 +1,40 @@
 # ULTRON completion work
 
+## Mandatory tool-and-model routing for EVERY new ULTRON prompt (owner instruction, 2026-11-06)
+
+Before proposing, dispatching, or executing a task, write a compact **ROUTE CARD**. This is a required execution contract, not another audit or generic planning document. Every prompt must say **what tool/model does each step, why it is the least complicated capable choice, what it actually produces, how an independent check proves success, and the safe failure path.** Do not just say "ask ULTRON" or "let Qwen handle it." Don't create pointless chains of agents.
+
+**Preferred roles and decision rules (not unverified claims of current installation):**
+
+| Need | Chosen component | Why / boundary |
+| --- | --- | --- |
+| Difficult design, incident diagnosis, task requirements, review | ChatGPT; GitHub connector for available repo facts | Higher-quality interactive reasoning; no claim of shell access through GitHub itself |
+| Durable tasks, review, approval, results transport | GitHub issue + Windows bridge | Auditable indirect channel, NOT inherently SSH or proof of local execution; preserve no-replay |
+| Agent tools and controlled local process invocation | Existing OpenClaw gateway/native tool policy | Use when a model genuinely needs tools; check ACTUAL effective tool profile, provider path, permission, sandbox, call receipts |
+| Hard local interpretation, writing, structured content | Ollama `qwen3:14b` if a real language model is needed | Already installed/observed; no inference-only response accepted as physical execution |
+| Short simple local extraction/classification | Ollama `qwen3:8b` **only after task-level comparison/QA** | May save resources; do not assert it is faster or accurate without measurement; 1.7b not trusted for unsupervised business QA |
+| Repeatable computations, XLSX, PDF, ZIP, rendering, hashing, tests | Deterministic Python/PowerShell, host-owned executor | Correctness, reproducibility and real bytes; do not hand arithmetic/formulas to language-model prose |
+| Multi-stage business flow, restart/resume, file contracts | Existing ULTRON runner/workflow with ORACLE/VECTOR/FORGE/WATCHDOG/SHIPPING as needed | Use the engine only when multiple stages materially add value; a one-file task need not involve all five roles |
+| Research about current public facts | Approved web research/search with original source URLs + review | Qwen's uncited memory is not real-time research; source verification is separate from copywriting |
+| Design assets | Original rights-safe editable design/render workflow with human creative review | Text-only Qwen output is not a PNG, PDF, editable visual or Etsy-ready ZIP |
+| Independent acceptance | Code assertions, reopen files, hash, rendered-page preview, manual review as needed | Agent self-evaluation or a Gateway status `ok` is insufficient |
+| Publication, purchases, payments, contacting customers | **Owner-approved** channel/action | No auto send/publish/spend/price or payment changes |
+
+**Required ROUTE CARD fields:**
+- **Task & user-facing result:** exact finished file/service outcome, not a verb such as "improve."
+- **Evidence/input:** current paths, GitHub issue, ground truth, missing sources. Never paste secrets.
+- **Route sequence:** each step in `component → tool/model → specific action → why this tool (and why NOT an LLM if deterministic)`.
+- **Model choice:** `none`, `qwen3:8b` (benchmarked), `qwen3:14b`, or ChatGPT; reasoning for model and context. No model by default for mechanical transformations.
+- **Permissions / cost / safety:** local dev vs production, explicit allowed files and command types, free-only, no overlapping active GPU job, approvals, no focus-stealing Windows terminal.
+- **Acceptance / independent QA:** exact outputs, valid schemas, reread checks, hashes, execution receipts, genuine rendered-file inspection, repeatability.
+- **Failure policy:** max 1 bounded test then diagnose; never replay a dispatched issue; if tool missing or a task is text-only, mark FAILED/UNVERIFIED instead of silently rerouting, hallucinating files or widening command rights.
+- **Report:** `Made / Verified / Failed / Actual next step / Owner approval needed` with GitHub links and factual native paths only.
+
+**Specific current incident — do not speculate about the root cause.** GitHub #121/#122 previously observed native `exec`, while #126 returned from `ollama/qwen3:14b` after ~353 seconds and 56 assistant turns with zero reported bridge calls and no observed file creation. The local #126 receipt says the agent workspace was `C:\Users\S6-P5\.openclaw\workspace`; confirm service identity and effective local workdir before diagnosing. Troubleshoot the native Ollama adapter (must be native `api: "ollama"` on the local host without `/v1`), effective tool policy/tool search, and measured context pressure only **by read-only inspection first**. These are hypotheses, not confirmed root cause; do not onboard/reset/restart/change native OpenClaw config merely to test them. A response from an agent is not a tool action. Limit the next acceptance mission to one known-safe file-producing operation in a disposable development workspace, then separately test the ULTRON runner with an independently QA'd output. Avoid spinning 56 turns for a trivial CSV/PDF task.
+
+**Current product sequence:** #126 Excel/CSV physical file + deterministic QA → #127 formatted DOCX/PDF + render QA → #130 one human-reviewed original Etsy kit + buyer ZIP QA; then #128 verified public B2B buyers, drafts only. #123 prior audit not dispatched; do not re-enable or collide with existing labels. Drafting and building offline do not authorize marketplace changes. The twelve-lane market research is #129.
+
+
 ## Current owner-selected top 3 money-making product tests (November 6)
 
 1. #126 — CSV/XLSX cleanup: real finished file + independent QA.
@@ -28,9 +63,9 @@ The owner explicitly wants an in-depth twelve-income-stream shortlist and **Etsy
 product production** included, alongside the three validation pilots. This
 supersedes earlier wording to *avoid Etsy entirely*; it does NOT authorize a new
 fee, new listing, bot-generated mass listings, or publishing without individual
-human review. Initial priority remains #126 CSV/XLSX, #127 PDF/document and #128
-public B2B prospect samples. Once those physical outputs pass, work on ONE
-original Etsy-friendly niche worksheet or service-business template at a time,
+human review. Priority is #126 CSV/XLSX, #127 PDF/document and #130 ONE existing Etsy
+kit; use #128 buyer research after those product tests. Once physical outputs
+pass, work on ONE original Etsy-friendly niche worksheet or service-business template at a time,
 and review/improve existing Plumbing, Pool Service, HVAC, General Marketing
 12-post/12-story listings before creating more. Compare actual competing price,
 quantity, utility and buyer demand. Require human creative input on every design.
@@ -49,10 +84,9 @@ file outputs only; send no customer outreach without approval.
 The owner now expressly authorizes planning and **isolated offline prototypes** for a
 cash-first productized CSV/Excel cleanup service and one original, useful niche
 spreadsheet download. Details, market evidence and spending gates: [revenue plan
-Issue #125](https://github.com/rileyman211/AI-Agent-Farm/issues/125). Preserve the
-original three-pilot order in [Issue #124](https://github.com/rileyman211/AI-Agent-Farm/issues/124):
+Issue #125](https://github.com/rileyman211/AI-Agent-Farm/issues/125). Follow the latest owner-selected three-product order in [Issue #124](https://github.com/rileyman211/AI-Agent-Farm/issues/124):
 (1) usable, independently checked CSV/XLSX sample, (2) usable, inspected PDF/document
-sample, (3) ten real, sourced public business prospects plus UNSENT outreach drafts.
+sample, (3) improved Etsy kit with owner review; #128 ten sourced buyer prospects with UNSENT drafts follows.
 After these pass, repurpose the verified spreadsheet logic into ONE saleable
 owner-operator job-cost/quote/profit template, not a volume content farm.
 
