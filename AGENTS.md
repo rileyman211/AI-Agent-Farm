@@ -5,6 +5,33 @@ for approved selling. Engineering tests, native operation, offer readiness,
 publication, payment and delivery are separate evidence states. Never invent a
 sale, a completed installation, or continuously running agents.
 
+## Owner's November 2026 revenue-first decision
+
+The owner now expressly authorizes planning and **isolated offline prototypes** for a
+cash-first productized CSV/Excel cleanup service and one original, useful niche
+spreadsheet download. Details, market evidence and spending gates: [revenue plan
+Issue #125](https://github.com/rileyman211/AI-Agent-Farm/issues/125). Preserve the
+original three-pilot order in [Issue #124](https://github.com/rileyman211/AI-Agent-Farm/issues/124):
+(1) usable, independently checked CSV/XLSX sample, (2) usable, inspected PDF/document
+sample, (3) ten real, sourced public business prospects plus UNSENT outreach drafts.
+After these pass, repurpose the verified spreadsheet logic into ONE saleable
+owner-operator job-cost/quote/profit template, not a volume content farm.
+
+This is an explicit narrow exception to the prior instruction against creating
+new products merely for activity: one reviewed sample is allowed; no new storefront,
+account creation, platform terms acceptance, publication, payments, client intake,
+automated sending, paid services, ad spending, or production deployment is approved.
+Fiverr is the cash-first channel to evaluate; Payhip's $0/month plan is the
+candidate digital-download channel. Verify actual eligibility/fees before launch.
+Separate product QA from listing, independent customer payment and realized profit.
+Do not expand to additional niches until a real external buyer has paid and the
+first fulfillment is independently checked. Require >=3 non-self purchases or
+>= $100 documented positive net receipts before broadening beyond one adjacent
+experiment. These are expansion *rules*, not revenue projections. Human sign-off
+remains required for all external-facing actions. Use local Ollama/Qwen, $0 upfront
+and one local job at a time. If installed-state audit #123 has an uncertain or
+running local execution, don't concurrently dispatch a second local GPU mission.
+
 ## Work cadence and scope
 
 - The user selected one hourly ULTRON completion task. Keep other hourly tasks
