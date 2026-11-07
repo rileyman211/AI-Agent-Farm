@@ -1,34 +1,46 @@
 import io
-import zipfile
 import unittest
-from tools.seller_artifact_preflight import inspect_zip
+import zipfile
+from unittest.mock import patch
+from tools import seller_artifact_preflight as f
 
 
-def zipped(files):
-    b=io.BytesIO()
-    with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
-        for name,content in files.items():z.writestr(name,content)
-    return b.getvalue()
+def zipped(items):
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as archive:
+        for name,data in items:
+            archive.writestr(name,data)
+    return buf.getvalue()
 
 
 class PreflightTests(unittest.TestCase):
-    def test_good_archive(self):
-        self.assertTrue(inspect_zip(zipped({'buyer/info.txt':'Fine','buyer/design.svg':'<svg/>','buyer/photo.png':b'fake'}))['passed'])
-
+    def test_good(self):
+        self.assertEqual(f.inspect_zip(zipped([('buyer/info.txt','ok'),('buyer/design.svg','<svg/>')]))['files'],2)
+    def test_nested_counts(self):
+        self.assertEqual(f.inspect_zip(zipped([('inner.zip',zipped([('readme.txt','okay')]))]))['files'],2)
     def test_path_traversal(self):
-        with self.assertRaises(ValueError):inspect_zip(zipped({'../outside.txt':'x'}))
-
-    def test_absolute(self):
-        with self.assertRaises(ValueError):inspect_zip(zipped({'/etc/passwd.txt':'x'}))
-
+        for bad in ('../outside.txt','a/../b.txt','/abs/file.txt','C:\\temp\\f.txt','a//b.txt'):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):f.inspect_zip(zipped([(bad,'x')]))
     def test_executable(self):
-        with self.assertRaises(ValueError):inspect_zip(zipped({'payload.exe':'oops'}))
-
+        with self.assertRaises(ValueError):f.inspect_zip(zipped([('malware.exe','oops')]))
     def test_credentials(self):
-        with self.assertRaises(ValueError):inspect_zip(zipped({'my_private.txt':b'-----BEGIN OPENSSH PRIVATE KEY-----'}))
-
-    def test_nested_archive(self):
-        self.assertEqual(inspect_zip(zipped({'inner.zip':zipped({'readme.txt':'okay'})}))['files'],2)
-
+        with self.assertRaises(ValueError):f.inspect_zip(zipped([('secrets.txt',b'-----BEGIN OPENSSH PRIVATE KEY-----')]))
+    def test_duplicate_name(self):
+        with self.assertRaises(ValueError):f.inspect_zip(zipped([('a.txt','first'),('a.txt','second')]))
+    def test_case_alias_duplicate(self):
+        with self.assertRaises(ValueError):f.inspect_zip(zipped([('A.txt','first'),('a.txt','second')]))
+    def test_aggregate_nested_file_limit(self):
+        one=zipped([(f'one{i:03d}.txt','1') for i in range(151)])
+        two=zipped([(f'two{i:03d}.txt','2') for i in range(151)])
+        with self.assertRaises(ValueError):f.inspect_zip(zipped([('one.zip',one),('two.zip',two)]))
+    def test_aggregate_nested_size_limit(self):
+        one=zipped([('a.txt','a'*500)])
+        two=zipped([('b.txt','b'*500)])
+        with patch.object(f,'MAX_BYTES',1100):
+            with self.assertRaises(ValueError):f.inspect_zip(zipped([('one.zip',one),('two.zip',two)]))
+    def test_archive_depth_limit(self):
+        d=zipped([('a.txt','a')])
+        for i in range(3):d=zipped([('wrapped.zip',d)])
+        with self.assertRaises(ValueError):f.inspect_zip(d)
 
 if __name__=='__main__':unittest.main()
