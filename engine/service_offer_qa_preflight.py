@@ -1,7 +1,10 @@
 """Bounded host facts for service-offer QA; never a semantic or client-proof verdict."""
 from __future__ import annotations
 
+import hashlib
 import re
+
+from .workspace import WorkspaceError
 
 
 PLAN = 'plans/service_offer_plan.md'
@@ -13,6 +16,12 @@ OUTPUTS = frozenset({
 })
 MAX_TEXT_CHARS = 12000
 SOURCE_PATH = re.compile(r'input/[A-Za-z0-9_./-]+\Z')
+
+
+def _matches_snapshot(text, row):
+    """Bind a second workspace read to the bytes listed for this preflight."""
+    return (len(text) == row['text_chars']
+            and hashlib.sha256(text.encode('utf-8')).hexdigest() == row['sha256'])
 
 
 def inspect_service_offer(workspace, mission_id, stage):
@@ -32,7 +41,14 @@ def inspect_service_offer(workspace, mission_id, stage):
         if row['kind'] != 'text' or not row['text_chars'] or row['text_chars'] > MAX_TEXT_CHARS:
             issues.append(path + ': requires complete readable bounded text')
             continue
-        text = workspace.read_text(mission_id, 'watchdog', path, limit=MAX_TEXT_CHARS + 1)
+        try:
+            text = workspace.read_text(mission_id, 'watchdog', path, limit=MAX_TEXT_CHARS + 1)
+        except (WorkspaceError, OSError):
+            issues.append(path + ': missing or unreadable since preflight file snapshot')
+            continue
+        if not _matches_snapshot(text, row):
+            issues.append(path + ': changed since preflight file snapshot')
+            continue
         first, _, body = text.partition('\n')
         if not first.startswith('PROVENANCE:') or not first[11:].strip() or not body.strip():
             issues.append(path + ': requires first-line source provenance and a nonempty body')
@@ -57,7 +73,14 @@ def inspect_service_offer(workspace, mission_id, stage):
         if len(quotes) != 1 or not 16 <= len(quotes[0]) <= 512:
             issues.append(owner + ': requires one nontrivial SOURCE QUOTE from the named current input')
             return
-        source_text = workspace.read_text(mission_id, 'watchdog', path, limit=MAX_TEXT_CHARS + 1)
+        try:
+            source_text = workspace.read_text(mission_id, 'watchdog', path, limit=MAX_TEXT_CHARS + 1)
+        except (WorkspaceError, OSError):
+            issues.append(owner + ': named source evidence missing or unreadable since preflight file snapshot: ' + path)
+            return
+        if not _matches_snapshot(source_text, row):
+            issues.append(owner + ': named source evidence changed since preflight file snapshot: ' + path)
+            return
         if quotes[0] not in source_text:
             issues.append(owner + ': source quote does not occur exactly in the named current input: ' + path)
 
