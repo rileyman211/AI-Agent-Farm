@@ -195,6 +195,79 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         result = inspect_service_offer(case.workspace, mission['id'], qa)
         self.assertTrue(result['ok'], result['issues'])
 
+    def test_source_quote_refuses_bytes_changed_after_file_snapshot(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        old_source = 'Old input contains no matching quote.\n'
+        new_source = 'New input says this source is a synthetic fixture only.\n'
+        source = self.write(case, mission, 'input/buyer_evidence.md', old_source)
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
+                        'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
+                        'SOURCE QUOTE: New input says this source is a synthetic fixture only.'))
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        original_read = case.workspace.read_text
+
+        def change_before_read(mission_id, agent_id, path, *, limit):
+            if path == 'input/buyer_evidence.md':
+                source.write_text(new_source)
+            return original_read(mission_id, agent_id, path, limit=limit)
+
+        with patch.object(case.workspace, 'read_text', side_effect=change_before_read):
+            result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertFalse(result['ok'])
+        self.assertIn('changed', ' '.join(result['issues']).lower())
+        self.assertEqual(result['file_sha256']['input/buyer_evidence.md'],
+                         hashlib.sha256(old_source.encode()).hexdigest())
+        self.assertNotEqual(result['file_sha256']['input/buyer_evidence.md'],
+                            hashlib.sha256(source.read_bytes()).hexdigest())
+
+    def test_plan_refuses_bytes_changed_after_file_snapshot(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        old_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        original_read = case.workspace.read_text
+
+        def change_before_read(mission_id, agent_id, path, *, limit):
+            if path == 'plans/service_offer_plan.md':
+                plan.write_text(plan.read_text().replace('VECTOR source fixture:',
+                                                        'Changed VECTOR source fixture:'))
+            return original_read(mission_id, agent_id, path, limit=limit)
+
+        with patch.object(case.workspace, 'read_text', side_effect=change_before_read):
+            result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertFalse(result['ok'])
+        self.assertIn('changed since preflight file snapshot', ' '.join(result['issues']))
+        self.assertEqual(result['file_sha256']['plans/service_offer_plan.md'], old_sha)
+        self.assertNotEqual(old_sha, hashlib.sha256(plan.read_bytes()).hexdigest())
+
+    def test_named_source_disappearing_after_snapshot_fails_closed(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        source = self.write(case, mission, 'input/buyer_evidence.md',
+                            'Synthetic source fixture; authenticity is not certified.\n')
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
+                        'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
+                        'SOURCE QUOTE: Synthetic source fixture; authenticity is not certified.'))
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        original_read = case.workspace.read_text
+
+        def remove_before_read(mission_id, agent_id, path, *, limit):
+            if path == 'input/buyer_evidence.md':
+                source.unlink()
+            return original_read(mission_id, agent_id, path, limit=limit)
+
+        with patch.object(case.workspace, 'read_text', side_effect=remove_before_read):
+            result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertFalse(result['ok'])
+        self.assertIn('named source evidence missing or unreadable', ' '.join(result['issues']))
+
     def file_reviews(self, case, mission):
         root = case.workspace.root(mission['id'])
         result = []
