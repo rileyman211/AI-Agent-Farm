@@ -52,6 +52,14 @@ def inspect_service_offer(workspace, mission_id, stage):
             issues.append(owner + ': named source evidence is missing or unreadable: ' + path)
             return
         hashes[path] = row['sha256']
+        quotes = [line.partition(':')[2].strip() for line in lines
+                  if line.startswith('SOURCE QUOTE:')]
+        if len(quotes) != 1 or not 16 <= len(quotes[0]) <= 512:
+            issues.append(owner + ': requires one nontrivial SOURCE QUOTE from the named current input')
+            return
+        source_text = workspace.read_text(mission_id, 'watchdog', path, limit=MAX_TEXT_CHARS + 1)
+        if quotes[0] not in source_text:
+            issues.append(owner + ': source quote does not occur exactly in the named current input: ' + path)
 
     plan_status = None
     if PLAN in texts:
@@ -78,5 +86,5 @@ def inspect_service_offer(workspace, mission_id, stage):
                 issues.append(SAMPLE + ': REAL_CLIENT contradicts DEMO_ONLY plan evidence status')
     return {'version': 1, 'ok': not issues, 'required_paths': required,
             'file_sha256': dict(sorted(hashes.items())), 'issues': issues[:16],
-            'assurance': 'Host checks current file presence, declarations and named source files only; '
+            'assurance': 'Host checks current file presence, declarations and exact quotes in named source files; '
                          'claims, real-client rights and semantic quality still require independent review.'}
