@@ -3,6 +3,8 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
+from digital_product_launch import build_buyer_download
 from engine.digital_product import validate
 from engine.packs import WorkflowPackRegistry
 from engine.workflows import WorkflowRegistry
@@ -21,12 +23,20 @@ class Workspace:
     def runtime_write_json(self, *args): pass
 
 class DigitalProductTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source_tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.source_tmp.cleanup)
+        launch = Path(cls.source_tmp.name) / 'launch'
+        with patch.object(build_buyer_download, 'LAUNCH', launch):
+            cls.source_archive = build_buyer_download.build()
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         out = self.root/'output'; out.mkdir()
-        raw = ROOT/'digital_product_launch/BUYER_DOWNLOAD.zip'
+        raw = self.source_archive
         (out/'BUYER_DOWNLOAD.zip').write_bytes(raw.read_bytes())
         with zipfile.ZipFile(raw) as z:
             for name in z.namelist():
