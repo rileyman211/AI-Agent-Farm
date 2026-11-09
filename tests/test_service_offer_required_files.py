@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engine.review_context import ReviewContext
+from engine.service_offer_qa_preflight import inspect_service_offer
 from engine.service_offer_file_reviews import FILES as REVIEW_FILES
 from engine.state import StateStore
 from engine.workflows import WorkflowRegistry
@@ -121,10 +122,12 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                    'Synthetic source fixture; authenticity is not certified.\n')
         plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
         plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
-                             'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+                             'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
+                             'SOURCE QUOTE: Synthetic source fixture; authenticity is not certified.'))
         sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
         sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
-                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
+                             'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
+                             'SOURCE QUOTE: Synthetic source fixture; authenticity is not certified.'))
         step, _ = self.review(case, mission)
         self.assert_revise(mission, step)
         self.assertTrue(step['review_context']['service_offer_preflight']['ok'])
@@ -133,6 +136,64 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
         self.assertEqual(step['qa']['decision'], 'PASS')
         self.assertEqual(mission['approval']['status'], 'PENDING')
+
+    def test_sourced_status_requires_exact_quote_from_its_named_current_input(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/buyer_evidence.md',
+                   'Current source says the example is synthetic only.\n')
+        self.write(case, mission, 'input/neighbor.md',
+                   'Neighbor claims confirmed real-client demand.\n')
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        original = plan.read_text()
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+
+        for quote in ('', 'SOURCE QUOTE: Neighbor claims confirmed real-client demand.\n'):
+            with self.subTest(quote=quote):
+                plan.write_text(original.replace('EVIDENCE STATUS: DEMO_ONLY',
+                                'EVIDENCE STATUS: SOURCED\n'
+                                'SOURCE EVIDENCE: input/buyer_evidence.md\n' + quote))
+                result = inspect_service_offer(case.workspace, mission['id'], qa)
+                self.assertFalse(result['ok'])
+                self.assertIn('source quote', ' '.join(result['issues']).lower())
+
+        plan.write_text(original.replace('EVIDENCE STATUS: DEMO_ONLY',
+                        'EVIDENCE STATUS: SOURCED\n'
+                        'SOURCE EVIDENCE: input/buyer_evidence.md\n'
+                        'SOURCE QUOTE: Current source says the example is synthetic only.'))
+        result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertTrue(result['ok'], result['issues'])
+
+    def test_real_client_status_rejects_neighboring_file_quote(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'input/client_record.md',
+                   'The current record describes a fictional client example.\n')
+        self.write(case, mission, 'input/neighbor.md',
+                   'A neighboring source claims a paid client delivery.\n')
+        plan = case.workspace.root(mission['id']) / 'plans/service_offer_plan.md'
+        plan.write_text(plan.read_text().replace('EVIDENCE STATUS: DEMO_ONLY',
+                        'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/client_record.md\n'
+                        'SOURCE QUOTE: The current record describes a fictional client example.'))
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        original = sample.read_text()
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        for quote in ('', 'SOURCE QUOTE: A neighboring source claims a paid client delivery.\n'):
+            with self.subTest(quote=quote):
+                sample.write_text(original.replace('SAMPLE STATUS: DEMO',
+                                  'SAMPLE STATUS: REAL_CLIENT\n'
+                                  'SOURCE EVIDENCE: input/client_record.md\n' + quote))
+                result = inspect_service_offer(case.workspace, mission['id'], qa)
+                self.assertFalse(result['ok'])
+                self.assertIn('source quote', ' '.join(result['issues']).lower())
+
+        sample.write_text(original.replace('SAMPLE STATUS: DEMO',
+                          'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/client_record.md\n'
+                          'SOURCE QUOTE: The current record describes a fictional client example.'))
+        result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertTrue(result['ok'], result['issues'])
 
     def file_reviews(self, case, mission):
         root = case.workspace.root(mission['id'])
