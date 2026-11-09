@@ -75,6 +75,28 @@ server.serve_forever()
         scope['RuntimeGuard'].__init__.__globals__['listener_present'] = present
         return scope
 
+    def test_reviewed_lock_accepts_windows_crlf_only_without_weakening_fence(self):
+        lock_path = self.root / 'engine/runtime_lock.py'
+        runtime_path = self.root / 'runtime.py'
+        canonical = lock_path.read_bytes().replace(b'\r\n', b'\n')
+        self.assertNotIn(b'\r', canonical)
+        windows = canonical.replace(b'\n', b'\r\n')
+        lock_path.write_bytes(windows)
+        runtime = runtime_path.read_bytes().replace(b'\r\n', b'\n')
+        self.assertNotIn(b'\r', runtime)
+        runtime_path.write_bytes(runtime.replace(b'\n', b'\r\n'))
+        self.assertEqual(auto.require_fence(self.root).__name__, 'RuntimeSingletonLock')
+
+        changed = windows.replace(b'ULTRON has an unfinished update', b'ULTRON has a finished update')
+        self.assertNotEqual(changed, windows)
+        lock_path.write_bytes(changed)
+        with self.assertRaisesRegex(RuntimeError, 'Reviewed runtime singleton/maintenance protocol'):
+            auto.require_fence(self.root)
+
+        lock_path.write_bytes(windows.replace(b'\r\n', b'\n', 1))
+        with self.assertRaisesRegex(RuntimeError, 'Reviewed runtime singleton/maintenance protocol'):
+            auto.require_fence(self.root)
+
     def test_actual_owned_http_child_is_detached_and_healthy_without_legacy_launchers(self):
         real_popen = subprocess.Popen
         real_sleep = time.sleep
