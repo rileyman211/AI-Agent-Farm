@@ -295,6 +295,25 @@ class ReviewContext:
             sources['mission:brief'] = self.mission['brief']
         return sources
 
+    def _finite_service_offer_usage_gap(self):
+        """A reported lower bound cannot certify a finite QA/mission budget."""
+        if self.offer_preflight is None or self.mission is None:
+            return None
+        stage_limit = int(self.mission.get('stage_token_limit', 0) or 0)
+        mission_limit = int(self.mission.get('token_budget', 0) or 0)
+        if mission_limit > 0 and self.mission.get('token_usage_unreported'):
+            return 'finite mission token usage is unreported; QA budget cannot be certified'
+        if stage_limit <= 0:
+            return None
+        attempt = self.receipt.get('attempt')
+        steps = [step for step in self.mission.get('steps', [])
+                 if step.get('stage_id') == self.stage['id']
+                 and (attempt is None or step.get('attempt') == attempt)]
+        if steps and (steps[-1].get('token_usage_unreported')
+                      or (self.mission.get('policy_proposal_usage') or {}).get('token_usage_unreported')):
+            return 'finite QA stage token usage is unreported; QA budget cannot be certified'
+        return None
+
     def validate(self, inspected_paths):
         current = {row['path']: row for row in self.workspace.list_files(self.mission_id, 'watchdog', False)}
         delivered = {row['path']: row for row in self.receipt['files']}
@@ -303,6 +322,9 @@ class ReviewContext:
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
         failures = []
         if self.offer_preflight is not None:
+            usage_gap = self._finite_service_offer_usage_gap()
+            if usage_gap:
+                failures.append('service offer QA: ' + usage_gap)
             saved_preflight = self.receipt.get('service_offer_preflight')
             if saved_preflight != self.offer_preflight:
                 failures.append('service offer preflight changed since context delivery')
@@ -374,6 +396,10 @@ class ReviewContext:
             except (ValueError, RuntimeError, TypeError) as error:
                 self.receipt['service_offer_file_reviews'] = None
                 self.receipt['service_offer_file_review_error'] = str(error)[:300]
+                incomplete = True
+            usage_gap = self._finite_service_offer_usage_gap()
+            if usage_gap:
+                self.receipt['service_offer_usage_error'] = usage_gap
                 incomplete = True
             # Missing/invalid reviewer evidence cannot consume an artifact
             # revision or tell FORGE to edit otherwise valid customer files.
