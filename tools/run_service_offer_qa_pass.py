@@ -23,11 +23,18 @@ from engine.providers import OllamaProvider
 from engine.mission_review_binding import MissionReviewBinding, MissionReviewCancelled
 from tools.build_service_offer_qa_requests import compile_requests, report, verify_requests
 from tools.build_service_offer_review import ROOT, encoded, sha
-from tools.collect_service_offer_qa_findings import collect_findings, parse_response, unique_pairs, MAX_RESPONSE_BYTES
+from tools.collect_service_offer_qa_findings import (collect_findings, mission_evidence,
+    parse_response, unique_pairs, MAX_RESPONSE_BYTES)
 
 
 SUFFIX = '\nJSON only: {"outcome":"NO_FINDINGS","findings":[],"unknowns":[]}.\n'
+MISSION_SUFFIX = ('\nJSON: outcome,findings,unknowns; finding='
+                  '{evidence_path,evidence_quote,text}; exact quote.\n')
 MAX_SESSION_BYTES = 1048576
+
+
+def _suffix(request_mode):
+    return MISSION_SUFFIX if request_mode == 'mission_complete_units' else SUFFIX
 
 
 def _sync_directory(path):
@@ -48,7 +55,8 @@ def _current(packet_dir, root, *, request_mode='complete_units', mission_binding
                                           mission_binding=mission_binding)
     if report(payloads, manifest) != verified:
         raise ValueError('source changed during execution preparation')
-    prompts = [payloads[row['path']].decode('utf-8') + SUFFIX for row in manifest['requests']]
+    prompts = [payloads[row['path']].decode('utf-8') + _suffix(request_mode)
+               for row in manifest['requests']]
     for prompt in prompts:
         admit_ollama_prompt(prompt, 'UNEXECUTED_LOCAL_PROVIDER_PASS', env={})
     return verified, manifest, prompts
@@ -83,7 +91,7 @@ def _save(directory, session):
             temporary.unlink()  # Only this invocation's exclusive temporary file.
 
 
-def _proposal(text):
+def _proposal(text, *, evidence=None):
     raw = text.encode('utf-8')
     if not raw or len(raw) > MAX_RESPONSE_BYTES:
         raise ValueError('proposal exceeds bounded response size')
@@ -94,7 +102,8 @@ def _proposal(text):
     # supplied by the host, never asserted by the model itself.
     row = {'path': 'host', 'prompt_sha256': 'host'}
     parse_response(encoded({**value, 'version': 1, 'request_path': 'host',
-                            'binding_sha256': 'host', 'prompt_sha256': 'host'}), row, 'host')
+                            'binding_sha256': 'host', 'prompt_sha256': 'host'}), row, 'host',
+                   evidence=evidence)
     return value
 
 
@@ -162,7 +171,8 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
         rows = manifest['requests']
         snapshot = {'binding_sha256': manifest['binding_sha256'],
                     'packet_sha256': verified['packet_sha256'], 'model': provider.model,
-                    'endpoint_sha256': sha(provider.url.encode()), 'suffix_sha256': sha(SUFFIX.encode()),
+                    'endpoint_sha256': sha(provider.url.encode()),
+                    'suffix_sha256': sha(_suffix(request_mode).encode()),
                     'runner_sha256': sha(Path(__file__).read_bytes()),
                     'provider_source_sha256': sha(Path(inspect.getfile(OllamaProvider)).read_bytes())}
         bound_mission = current_mission_binding(manifest)
@@ -193,7 +203,9 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
                     for key in ('input_tokens', 'output_tokens', 'host_elapsed_ns'))
                     or type(call.get('token_usage_observed')) is not bool):
                 raise ValueError('stored usage/timing receipt is malformed')
-            proposal = _proposal(json.dumps(call.get('proposal')))
+            proposal = _proposal(json.dumps(call.get('proposal')),
+                evidence=mission_evidence(packet_dir, rows[index])
+                if request_mode == 'mission_complete_units' else None)
             if call.get('proposal_sha256') != sha(encoded(proposal)):
                 raise ValueError('stored proposal changed')
         if len(session['calls']) == len(rows):
@@ -262,7 +274,9 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             call['status'] = 'STALE_SOURCE'
         else:
             try:
-                proposal = _proposal(result.text)
+                proposal = _proposal(result.text,
+                    evidence=mission_evidence(packet_dir, row)
+                    if request_mode == 'mission_complete_units' else None)
                 call.update(status='RECORDED', proposal=proposal, proposal_sha256=sha(encoded(proposal)))
             except (ValueError, UnicodeError, TypeError):
                 call['status'] = 'INVALID_PROPOSAL'
@@ -311,7 +325,8 @@ def collect_recorded_mission_findings(packet_dir, state_dir, *, root=ROOT, provi
     session = _decode(raw)
     snapshot = {'binding_sha256': manifest['binding_sha256'],
                 'packet_sha256': verified['packet_sha256'], 'model': provider.model,
-                'endpoint_sha256': sha(provider.url.encode()), 'suffix_sha256': sha(SUFFIX.encode()),
+                'endpoint_sha256': sha(provider.url.encode()),
+                'suffix_sha256': sha(_suffix('mission_complete_units').encode()),
                 'runner_sha256': sha(Path(__file__).read_bytes()),
                 'provider_source_sha256': sha(Path(inspect.getfile(OllamaProvider)).read_bytes()),
                 'mission_binding': mission_binding.snapshot(manifest)}
@@ -362,7 +377,8 @@ def collect_recorded_mission_findings(packet_dir, state_dir, *, root=ROOT, provi
                 or usage.get('token_usage_observed') is not call['token_usage_observed']
                 or (usage.get('host_timing') or {}).get('elapsed_ns') != call['host_elapsed_ns']):
             raise ValueError('journal call differs from engine-accounted provider usage')
-        proposal = _proposal(json.dumps(call.get('proposal'), allow_nan=False))
+        proposal = _proposal(json.dumps(call.get('proposal'), allow_nan=False),
+                             evidence=mission_evidence(packet_dir, row))
         if call.get('proposal_sha256') != sha(encoded(proposal)):
             raise ValueError('recorded proposal differs from its journal digest')
         recorded.append((row, call, proposal))
