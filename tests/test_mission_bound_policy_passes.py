@@ -125,7 +125,10 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
                    'outcome':'FINDINGS' if findings else 'UNKNOWN' if unknowns else 'NO_FINDINGS',
                    'findings':list(findings),'unknowns':list(unknowns)}
             (responses/(row['path'].split('/')[-1].replace('.txt','.json'))).write_text(json.dumps(value))
-        respond(rows[0],findings=['Correct the first output against the current buyer evidence.'])
+        quote=(packet/'mission_files'/rows[0]['output_path']).read_text()[:40]
+        respond(rows[0],findings=[{'evidence_path':rows[0]['output_path'],
+                                  'evidence_quote':quote,
+                                  'text':'Correct the first output against the current buyer evidence.'}])
         respond(rows[7],unknowns=['The policy exception needs a cross-pass check.'])
         report=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                 mission_binding=self.guard)
@@ -139,6 +142,7 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertEqual(first['source_request_path'],rows[0]['path'])
         self.assertEqual(len(first['missing_policy_request_paths']),5)
         self.assertEqual(first['findings'][0]['text'],'Correct the first output against the current buyer evidence.')
+        self.assertEqual(first['findings'][0]['evidence_quote'],quote)
         self.assertEqual(first['unknowns'][0]['text'],'The policy exception needs a cross-pass check.')
         self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
@@ -167,9 +171,66 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
             collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                              mission_binding=self.guard)
 
+    def test_mission_finding_must_quote_its_named_current_file(self):
+        packet=self.case.base/'quote-packet';responses=self.case.base/'quote-responses'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        responses.mkdir()
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        row=manifest['requests'][0]
+        neighbor=manifest['requests'][1]['output_path']
+        quote=(packet/'mission_files'/neighbor).read_text()[:40]
+        value={'version':1,'request_path':row['path'],
+               'binding_sha256':manifest['binding_sha256'],
+               'prompt_sha256':row['prompt_sha256'],'outcome':'FINDINGS',
+               'findings':['Revise this claim; fabricated quote: '+quote],
+               'unknowns':[]}
+        response=responses/'0001.json'
+        response.write_text(json.dumps(value))
+        with self.assertRaises(ValueError):
+            collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                             mission_binding=self.guard)
+        for evidence_path,evidence_quote in ((row['output_path'],quote),
+                                             (neighbor,quote),
+                                             (row['output_path'],'Entirely fabricated quote')):
+            value['findings']=[{'evidence_path':evidence_path,
+                                'evidence_quote':evidence_quote,
+                                'text':'Revise this claim.'}]
+            response.write_text(json.dumps(value))
+            with self.assertRaises(ValueError):
+                collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                 mission_binding=self.guard)
+        source='input/buyer_evidence.txt'
+        source_quote=(packet/'mission_files'/source).read_text()[:20]
+        value['findings']=[{'evidence_path':source,'evidence_quote':source_quote,
+                            'text':'Check the buyer evidence claim.'}]
+        response.write_text(json.dumps(value))
+        grounded=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                  mission_binding=self.guard)
+        self.assertEqual(grounded['mission_corrections'][0]['findings'][0]['evidence_path'],source)
+        self.assertEqual(grounded['status'],'REVISION_PROPOSED')
+        self.assertFalse(grounded['semantic_qa_passed'])
+        policy_row=manifest['requests'][7]
+        policy_body=(packet/policy_row['path']).read_text().split(
+            'BEGIN COMPLETE POLICY UNIT\n',1)[1].split('\nEND COMPLETE POLICY UNIT\n',1)[0]
+        policy_quote=policy_body[:40]
+        policy_value={**value,'request_path':policy_row['path'],
+                      'prompt_sha256':policy_row['prompt_sha256'],
+                      'findings':[{'evidence_path':policy_row['source_path'],
+                                   'evidence_quote':policy_quote,
+                                   'text':'Check this complete policy unit.'}]}
+        (responses/'0008.json').write_text(json.dumps(policy_value))
+        grounded=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                  mission_binding=self.guard)
+        self.assertEqual(grounded['mission_corrections'][0]['findings'][1]['evidence_quote'],policy_quote)
+
     def test_recorded_mission_proposal_joins_current_corrections_and_engine_usage(self):
         packet=self.case.base/'recorded-packet';state=self.case.base/'recorded-state'
         build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        quote=(packet/'mission_files'/EXPECTED[0]).read_text()[:40]
+        self.http.payload['response']=json.dumps({'outcome':'FINDINGS',
+            'findings':[{'evidence_path':EXPECTED[0],'evidence_quote':quote,
+                         'text':'Check the sample statement against buyer evidence.'}],
+            'unknowns':[]})
         run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
                  mission_binding=self.guard,request_mode='mission_complete_units')
         report=proposal_runner.collect_recorded_mission_findings(
@@ -183,7 +244,8 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertTrue(report['all_usage_reported'])
         self.assertEqual(report['mission_corrections'][0]['missing_source_request_path'],None)
         self.assertEqual(len(report['mission_corrections'][0]['missing_policy_request_paths']),6)
-        self.assertEqual(report['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(report['status'],'REVISION_PROPOSED')
+        self.assertEqual(report['mission_corrections'][0]['findings'][0]['evidence_quote'],quote)
         self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
         self.assertEqual(len(self.http.requests),1)
@@ -201,6 +263,22 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
             proposal_runner.collect_recorded_mission_findings(
                 packet,state,root=ROOT,provider=self.case.engine.provider,mission_binding=self.guard)
         self.assertEqual(len(self.http.requests),1)
+
+    def test_recorded_mission_rejects_ungrounded_finding_without_correction(self):
+        packet=self.case.base/'bad-quote-packet';state=self.case.base/'bad-quote-state'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        self.http.payload['response']=json.dumps({'outcome':'FINDINGS',
+                                                   'findings':['Unquoted correction'],
+                                                   'unknowns':[]})
+        result=run_next(packet,state,root=ROOT,provider=self.case.engine.provider,
+                        mission_binding=self.guard,request_mode='mission_complete_units')
+        self.assertEqual(result['status'],'INVALID_PROPOSAL')
+        with self.assertRaises(ValueError):
+            proposal_runner.collect_recorded_mission_findings(
+                packet,state,root=ROOT,provider=self.case.engine.provider,
+                mission_binding=self.guard)
+        self.assertEqual(len(self.http.requests),1)
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
 
     def test_uncertain_mission_proposal_cannot_be_collected_or_replayed(self):
         packet=self.case.base/'uncertain-packet';state=self.case.base/'uncertain-state'

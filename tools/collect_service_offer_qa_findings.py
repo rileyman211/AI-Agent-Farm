@@ -33,7 +33,22 @@ def unique_pairs(pairs):
     return result
 
 
-def parse_response(raw, row, binding):
+def mission_evidence(packet_dir, row):
+    """Only files actually delivered in this request can ground its findings."""
+    paths = [row['output_path'], *row.get('source_paths', [])]
+    evidence = {path: read(Path(packet_dir), 'mission_files/' + path).decode('utf-8')
+                for path in paths}
+    if 'policy_unit_id' in row:
+        prompt = read(Path(packet_dir), row['path']).decode('utf-8')
+        start = 'BEGIN COMPLETE POLICY UNIT\n'
+        end = '\nEND COMPLETE POLICY UNIT\n'
+        if prompt.count(start) != 1 or prompt.count(end) != 1:
+            raise ValueError('current policy unit evidence boundary is missing')
+        evidence[row['source_path']] = prompt.split(start, 1)[1].split(end, 1)[0]
+    return evidence
+
+
+def parse_response(raw, row, binding, *, evidence=None):
     def invalid_constant(value):
         raise ValueError('nonfinite findings response value')
 
@@ -46,14 +61,28 @@ def parse_response(raw, row, binding):
             or value['binding_sha256'] != binding
             or value['prompt_sha256'] != row['prompt_sha256']):
         raise ValueError('findings response does not bind the exact current request')
+    def valid_text(item):
+        return (isinstance(item, str) and bool(item.strip())
+                and len(item) <= MAX_TEXT_CHARS
+                and not any(ord(c) < 32 and c not in '\n\t' for c in item))
+
     for key in ('findings', 'unknowns'):
         items = value[key]
-        if (not isinstance(items, list) or len(items) > MAX_ITEMS
-                or any(not isinstance(item, str) or not item.strip()
-                       or len(item) > MAX_TEXT_CHARS
-                       or any(ord(c) < 32 and c not in '\n\t' for c in item)
-                       for item in items)):
+        if not isinstance(items, list) or len(items) > MAX_ITEMS:
             raise ValueError('findings response text is empty, invalid or oversized')
+        for item in items:
+            if key == 'findings' and evidence is not None:
+                if (not isinstance(item, dict)
+                        or set(item) != {'evidence_path', 'evidence_quote', 'text'}
+                        or not valid_text(item['text'])
+                        or not valid_text(item['evidence_quote'])
+                        or len(item['evidence_quote']) > 500
+                        or not isinstance(item['evidence_path'], str)
+                        or item['evidence_path'] not in evidence
+                        or item['evidence_quote'] not in evidence[item['evidence_path']]):
+                    raise ValueError('mission finding lacks an exact quote from its named current file')
+            elif not valid_text(item):
+                raise ValueError('findings response text is empty, invalid or oversized')
     expected = ('FINDINGS' if value['findings'] else
                 'UNKNOWN' if value['unknowns'] else 'NO_FINDINGS')
     if value['outcome'] != expected:
@@ -92,7 +121,9 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
         if not raw or len(raw) > MAX_RESPONSE_BYTES or total > MAX_RESPONSE_TOTAL_BYTES:
             raise ValueError('findings response byte limit exceeded')
         row = expected[name]
-        value = parse_response(raw, row, manifest['binding_sha256'])
+        value = parse_response(raw, row, manifest['binding_sha256'],
+                               **({'evidence': mission_evidence(packet_dir, row)}
+                                  if mission_mode else {}))
         digests[name] = sha(raw)
         if mission_mode and row.get('request_kind') == 'source_review':
             materials = manifest['binding']['mission_materials']
@@ -143,7 +174,8 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
             'provider_called_by_collector': False, 'provider_execution_verified': False,
             'owner_approved': False,
             'assurance': ('Current mission source and policy responses are untrusted separate proposals; '
-                          'host compilation supplies missing peers and exact file bindings, not combined '
+                          'host compilation supplies missing peers and verifies each finding quote against '
+                          'its named current output or delivered source, not the criticism or combined '
                           'semantic judgment. ' if mission_mode else
                           'Complete-unit bodies and required peer passes remain offline request context; '
                           'cross-unit dependency application is not verified. '
@@ -179,7 +211,7 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
                                                if row['path'] not in by_path],
                 'findings': [{'request_path': row['path'],
                               'request_kind': 'source_review' if row is source_row else 'policy_unit',
-                              'text': item}
+                              **item}
                              for row in peers if row['path'] in by_path
                              for item in by_path[row['path']]['findings']],
                 'unknowns': [{'request_path': row['path'],
