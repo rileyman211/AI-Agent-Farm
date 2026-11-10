@@ -5,10 +5,11 @@ import hashlib
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from engine.providers import BaseProvider, ProviderResult
+from engine.providers import BaseProvider, ProviderResult, SimulationProvider
 from engine.review_context import ReviewContext
 from engine.service_offer_qa_preflight import inspect_service_offer
 from engine.service_offer_file_reviews import FILES as REVIEW_FILES
@@ -974,6 +975,31 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         case.engine.approve(mission['id'], 'Synthetic metadata-only approval check.')
         self.assertEqual(mission['approval']['status'], 'APPROVED')
         self.assertIsNone(mission.get('outbox_file'))
+
+    def test_shipping_bundle_labels_binary_as_metadata_only(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        binary = 'output/preview.bin'
+        payload = b'Isolated preview bytes; no semantic binary review'
+        self.write(case, mission, binary, payload)
+        qa, _ = self.review(case, mission, [*REQUIRED, binary])
+        self.assertEqual(qa['qa']['decision'], 'PASS')
+        case.engine.approve(mission['id'], 'Synthetic local fixture approval only.')
+        case.engine.provider = SimulationProvider()
+        result = case.engine.step(mission['id'])
+        self.assertNotIn('error', result, result)
+        self.assertEqual(mission['status'], 'COMPLETE')
+        with zipfile.ZipFile(case.base / 'outbox' / mission['outbox_file']) as archive:
+            self.assertEqual(archive.read(binary), payload)
+            manifest = json.loads(archive.read('bundle_manifest.json'))
+            scope = manifest['output_review_scope']
+            self.assertEqual(scope['binary_metadata_only_paths'], [binary])
+            self.assertEqual(scope['qa_verified_text_paths'], sorted(REQUIRED))
+            self.assertEqual(scope['unclassified_output_paths'], [])
+            readme = archive.read('README.md').decode('utf-8')
+            self.assertIn('Binary output metadata only', readme)
+            self.assertIn('text QA did not semantically inspect content', readme)
+            self.assertIn(binary, readme)
 
     def test_clean_service_offer_qa_snapshot_can_be_approved_after_restart(self):
         case = self.fixture(); mission = self.mission(case)

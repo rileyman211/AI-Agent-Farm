@@ -254,10 +254,21 @@ class ArtifactStore:
 
     @staticmethod
     def _write_bundle(mission, qa_steps, host_quality, approval, bundle_dir):
+        review = qa_steps[-1].get('review_context') or {}
+        output_paths = {path.relative_to(bundle_dir).as_posix()
+                        for path in regular_tree(bundle_dir, 'output')}
+        text_paths = output_paths & set(review.get('verified_text_paths') or [])
+        binary_paths = output_paths & set(review.get('binary_metadata_paths') or [])
+        review_scope = {
+            'qa_verified_text_paths': sorted(text_paths),
+            'binary_metadata_only_paths': sorted(binary_paths),
+            'unclassified_output_paths': sorted(output_paths - text_paths - binary_paths),
+        }
         bundle_manifest = {
             'mission_id': mission['id'], 'title': mission['title'], 'workflow_id': mission.get('workflow_id'),
             'revision_count': mission.get('revision_count', 0), 'human_revision_count': mission.get('human_revision_count', 0), 'qa': qa_steps[-1].get('qa'),
             'host_quality': host_quality, 'approval': approval,
+            'output_review_scope': review_scope,
             'token_budget': mission.get('token_budget'), 'tokens_used': mission.get('tokens_used'),
             'workspace_files': mission.get('workspace_files', []), 'tool_audit': mission.get('tool_audit', []),
             'provider_runs': [
@@ -272,9 +283,15 @@ class ArtifactStore:
             ],
         }
         (bundle_dir / 'bundle_manifest.json').write_text(json.dumps(bundle_manifest, indent=2), encoding='utf-8')
+        binary_note = (
+            '\nBinary output metadata only; the text QA did not semantically inspect content: '
+            + ', '.join(review_scope['binary_metadata_only_paths']) + '.\n'
+            if review_scope['binary_metadata_only_paths'] else ''
+        )
         (bundle_dir / 'README.md').write_text(
             f"# {mission['title']}\n\nQA status: PASS\nHost quality gate: PASS\nCommander approval: APPROVED\nSHIPPING stage: COMPLETE\n\n"
-            "This bundle contains only the verified physical output workspace plus QA, provenance, and integrity evidence.\n",
+            "Output bytes are checked against the approved snapshot. QA, provenance, and integrity evidence are included.\n"
+            + binary_note,
             encoding='utf-8',
         )
 
