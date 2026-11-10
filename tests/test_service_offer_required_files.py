@@ -407,10 +407,54 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
         sample['findings'] = [{'quote': 'SAMPLE STATUS: DEMO',
                                'issue': 'Possible concern; semantic soundness is unverified.'}]
-        step, _ = self.review(case, mission, file_reviews=records)
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
         self.assert_revise(mission, step)
         self.assertIn('1 findings', str(step['qa']['host_gate']))
         self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
+        self.assertIn('output/sample_deliverable.md', mission['qa_feedback'])
+        self.assertIn('Possible concern; semantic soundness is unverified.', mission['qa_feedback'])
+        self.assertNotIn('Supply complete current text', mission['qa_feedback'])
+
+    def test_grounded_plan_finding_routes_to_vector_with_exact_feedback(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        plan = next(row for row in records if row['path'] == 'plans/service_offer_plan.md')
+        plan['findings'] = [{'quote': 'VECTOR source fixture: local copy only; no external actions.',
+                             'issue': 'Clarify the plan source boundary.'}]
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assertEqual(step['qa']['decision'], 'REVISE')
+        self.assertEqual(mission['next_stage_id'], 'route')
+        self.assertIn('plans/service_offer_plan.md', mission['qa_feedback'])
+        self.assertIn('Clarify the plan source boundary.', mission['qa_feedback'])
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        self.assertNotEqual(mission['status'], 'AWAITING_APPROVAL')
+
+    def test_pass_with_grounded_finding_is_incomplete_without_forge_revision(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+        sample['findings'] = [{'quote': 'SAMPLE STATUS: DEMO',
+                               'issue': 'The sample status needs independent review.'}]
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='PASS')
+        self.assert_incomplete(mission, step)
+        self.assertIn('claimed PASS with grounded per-file findings', mission['error'])
+        self.assertIn('Do not revise customer files', step['qa']['instructions'])
+
+    def test_oversized_grounded_revision_feedback_fails_incomplete_without_truncation(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        records = self.file_reviews(case, mission)
+        sample = next(row for row in records if row['path'] == 'output/sample_deliverable.md')
+        sample['findings'] = [{'quote': 'SAMPLE STATUS: DEMO', 'issue': 'X' * 2000}]
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
+        self.assert_incomplete(mission, step)
+        self.assertIn('bounded revision feedback', mission['error'])
 
     def test_source_grounded_omission_can_request_revision_without_target_quote(self):
         case = self.fixture(); mission = self.mission(case)
@@ -553,7 +597,8 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         price = next(row for row in records if row['path'] == 'output/pricing_test_note.md')
         price['findings'] = [{'quote': 'The unvalidated $49 test price is already live.',
                               'issue': 'Claims the test price is already live without owner approval.'}]
-        step, _ = self.review(case, mission, file_reviews=records)
+        step, _ = self.review(case, mission, file_reviews=records,
+                              semantic_decision='REVISE')
         self.assert_revise(mission, step)
 
     def test_revise_without_grounded_finding_is_incomplete_not_artifact_revision(self):

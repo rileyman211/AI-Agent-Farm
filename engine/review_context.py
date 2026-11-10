@@ -19,6 +19,22 @@ from .service_offer_file_reviews import FILES as SERVICE_OFFER_FILES, validate_r
 REVIEW_FILE_CHARS = 12000
 REVIEW_TOTAL_CHARS = 120000
 REVIEW_FILES = 24
+MAX_SERVICE_OFFER_REVISION_FEEDBACK_BYTES = 2048
+
+
+def _service_offer_revision_feedback(records):
+    """Carry every validated finding to the owning role without truncation."""
+    items = [{'target_path': record['path'],
+              'evidence_path': finding.get('evidence_path', record['path']),
+              'evidence_quote': finding.get('evidence_quote', finding.get('quote')),
+              'issue': finding['issue']}
+             for record in records for finding in record['findings']]
+    feedback = ('WATCHDOG proposed file corrections; check each issue against current evidence. '
+                'Edit only target paths allowed for your role; preserve other current files: '
+                + json.dumps(items, ensure_ascii=False, separators=(',', ':')))
+    if len(feedback.encode('utf-8')) > MAX_SERVICE_OFFER_REVISION_FEEDBACK_BYTES:
+        raise ValueError('grounded per-file findings exceed bounded revision feedback')
+    return feedback, sorted({item['target_path'] for item in items})
 
 
 class ReviewContext:
@@ -388,6 +404,9 @@ class ReviewContext:
                 'detail': '; '.join(failures[:12]) if failures else 'claimed/required text matches complete host-delivered context; binary metadata is separate'}
 
     def enforce(self, decision, host_quality, inspected_paths, attempt, *, file_reviews=None):
+        revision_feedback = None
+        revision_paths = []
+        findings = 0
         if self.offer_preflight is not None:
             incomplete = False
             try:
@@ -396,10 +415,17 @@ class ReviewContext:
                     self._service_offer_evidence_sources(inspected_paths))
                 self.receipt['service_offer_file_reviews'] = records
                 incomplete = bool(unknowns or (decision.get('semantic_decision') == 'REVISE'
-                                               and not findings))
+                                               and not findings)
+                                  or (decision.get('semantic_decision') == 'PASS' and findings))
                 if decision.get('semantic_decision') == 'REVISE' and not findings:
                     self.receipt['service_offer_file_review_error'] = (
                         'WATCHDOG requested REVISE without a grounded per-file finding')
+                if decision.get('semantic_decision') == 'PASS' and findings:
+                    self.receipt['service_offer_file_review_error'] = (
+                        'WATCHDOG claimed PASS with grounded per-file findings; '
+                        'independent semantic reconciliation required')
+                if findings and decision.get('semantic_decision') == 'REVISE' and not incomplete:
+                    revision_feedback, revision_paths = _service_offer_revision_feedback(records)
             except (ValueError, RuntimeError, TypeError) as error:
                 self.receipt['service_offer_file_reviews'] = None
                 self.receipt['service_offer_file_review_error'] = str(error)[:300]
@@ -427,6 +453,10 @@ class ReviewContext:
                 report['instructions'] = ('WATCHDOG review is incomplete; correct the per-file review '
                                           'record or unresolved unknown and rerun bounded QA. Do not '
                                           'revise customer files based on this reviewer error. ' + check['detail'])
+            elif (revision_feedback and self.receipt.get('failures') == [
+                    'service offer per-file QA has %d findings and 0 unknowns requiring review' % findings]):
+                report['instructions'] = revision_feedback
+                decision['revision_paths'] = revision_paths
             else:
                 report['instructions'] = ('Supply complete current text through the bounded context or a permitted fs.read; '
                                           'split/shorten oversized deliverables and rerun QA. ' + check['detail'])
