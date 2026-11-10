@@ -953,6 +953,23 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertEqual(saved['next_stage_id'], 'ship')
         self.assertIsNone(saved.get('outbox_file'))
 
+        approved_store = StateStore(case.store.path, test_engine.default_state)
+        provider = LocalReviewer([])
+        shipping_engine = test_engine.WorkflowEngine(
+            approved_store, case.workflows, case.permissions, case.artifacts,
+            case.workspace, provider, 'simulation', memory=case.memory,
+            evidence=case.evidence,
+        )
+        approved = shipping_engine._mission(saved['id'])
+        sample = case.workspace.root(approved['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text() + '\nUnreviewed replacement bytes.\n')
+        result = shipping_engine.step(approved['id'])
+        self.assertTrue(result.get('review_required'), result)
+        self.assertEqual(provider.prompts, [])
+        self.assertEqual(approved['approval']['status'], 'STALE')
+        self.assertEqual(approved['next_stage_id'], 'qa')
+        self.assertIsNone(approved.get('outbox_file'))
+
     def test_declared_files_are_prioritized_over_many_unrelated_input_previews(self):
         case = self.fixture()
         mission = self.mission(case)
