@@ -221,6 +221,12 @@ class WorkflowEngine:
     def _revision_route(mission: Dict[str, Any], workflow: Dict[str, Any], stage: Dict[str, Any], decision: Dict[str, Any]) -> str | None:
         """Route QA revisions to the stage that can actually repair the defect."""
         default_route = stage.get('on_revise') or WorkflowEngine._next_stage_id(workflow, str(stage.get('id') or ''))
+        if str(mission.get('workflow_id') or '') == 'service_offer_factory' and str(stage.get('id') or '') == 'qa':
+            # VECTOR owns plans/; FORGE can only repair output/. A mixed set
+            # visits VECTOR first, then the ordinary build handoff reaches FORGE.
+            if 'plans/service_offer_plan.md' in (decision.get('revision_paths') or []):
+                return 'route'
+            return default_route
         if str(mission.get('workflow_id') or '') != 'content_affiliate_pilot' or str(stage.get('id') or '') != 'qa':
             return default_route
         reasons = ' '.join(str(x) for x in (decision.get('reasons') or []))
