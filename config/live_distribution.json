@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "enabled": true,
+  "enabled": false,
   "destination_type": "owned_site_plus_hosted_checkout",
   "site": {
     "name": "Passive Income Hub",
@@ -34,5 +34,6 @@
     "Treat this Wix + Stripe route as an already-observed live direct-sales destination.",
     "New products/listings still require exact external publish authorization unless separately pre-authorized.",
     "Never infer a sale, settlement, payout, or bank arrival from a live checkout link."
-  ]
+  ],
+  "disabled_reason": "Sales page and site returned HTTP 404 on 2026-11-10; do not route buyers until a working page and fulfillment path are verified."
 }

@@ -2,6 +2,14 @@
 
 Updated 2026-11-10 (America/New_York). This is the canonical current status; the November 6 recovery checkpoint remains historical evidence.
 
+## Commercial correction, 2026-11-10
+
+The owner confirms **zero paid sales across ULTRON products**. Native QA and packaged files are operational progress, not market validation. The primary objective is the first verified sale of the existing Price Marketing Restaurant Direct-Order Starter Kit at $29. Do not generate or promote another niche product as a substitute for fixing this funnel. The previously selected Excel service is a technical capability, not the current commercial priority.
+
+The old $19 Corporate Lunch distribution route was still enabled although both its Wix site and sales page returned HTTP 404. Its production config is now disabled with the original byte-identical backup at `C:\Users\riley\Documents\Codex\2026-11-09\fi\work\live_distribution_before_20261110.json`; the source config is also disabled. The Price Marketing site returned HTTP 200, but its visible Starter button links to `https://buy.stripe.com/4gM28sf0M9EJ7hhdWF4F209` while the local live-product and entry-ladder records name `https://buy.stripe.com/cNi6oIbOA2ch7hh4m54F20c`. Its page also promotes $49 Growth and $149 Custom, while the entry-ladder config marks both disabled. These are unresolved live storefront contradictions; checkout identities and paid-fulfillment settings require account-side confirmation before editing links.
+
+The configured $29 success redirect points to a public GitHub folder with five SVGs, instructions and license. A separate public Wix ZIP was independently reopened and matches the local 23-file buyer package (seven SVGs, seven PDFs, seven PNGs, two guides; SHA-256 `fb7d2e2661532ec7897f467834ab14b8ed85ccfad6db38f01628daff43ba20a4`). The redirect and product promise should be reconciled. No paid checkout or buyer delivery has been observed; local sales ledgers contain zero receipts.
+
 ## Evidence and acceptance
 
 The native Windows bridge scheduled task is running. A guarded fixed Excel fulfillment release was installed from a separate PowerShell session after 15/15 candidate tests; 15/15 installed tests also passed. The prior v2.2.1 files are backed up at `F:\Documents\Ultron\_tools\GitHubBridge\backup-bridge-fulfillment-20261109_234643`. Installed `bridge.py` SHA-256 is `9627fabfcb05fb487e44c378cc692c77842fee145dc7919ac9666442db3f073d`, and `trusted_jobs.py` SHA-256 is `47964fca94aa2decbe3515a05404a6d7447deb6a971ed874691816f80f749b68`. Draft PR #133 remains open and unmerged. Generic OpenClaw `exec` metadata alone is not a QA receipt.
@@ -26,12 +34,12 @@ Current local port checks: Ollama `127.0.0.1:11434` responds; ULTRON `:8765` and
 | 2. Route-card contract | PARTIAL | The fixed Excel issue envelope has issue ID, trusted local intake path, bounded runtime, no-replay and QA receipt. The broader route-card planner is not yet the production permission boundary for other job types. |
 | 3. Execution recovery | PARTIAL | #132/#134 native proof PASS; #136/#137 OpenClaw invocations lacked QA receipts. #135 physical artifact passed direct QA. The fixed bridge release was installed with backup and rollback checks, and #146 proved deterministic GitHub-to-Windows execution. Other job types remain unverified. |
 | 4. Mission routing | PARTIAL | Source selector and five-role design exist. Live integrated mission and real-model proof are not verified; Gateway currently disabled. |
-| 5. Three products | PARTIAL | Excel pilot and fixed native fulfillment sample passed independent QA. Native PDF/DOCX synthetic quote passed content, calculations, package and visual QA. The original plumbing kit was repaired as a review candidate; owner creative and rights acceptance is pending. |
-| 6. Revenue strategy | PARTIAL | Excel cleanup is the primary candidate and document formatting the backup. Pricing, listing and buyer interest are not validated by a paid order. |
+| 5. Three products | PARTIAL | Excel and document synthetic samples passed QA. The owner approved plumbing artwork and rights, but commercial attention is now on the existing restaurant offer; plumbing is not a sales priority. |
+| 6. Revenue strategy | REFOCUSED | Zero paid sales. The existing $29 Price Marketing Starter is the sole immediate promotion candidate. Its live storefront links, disabled-tier claims and delivery path need reconciliation. |
 | 7. Acceptance gates | PARTIAL | Gates 1 and 2 PASS. Gate 4 has synthetic repeatability evidence but no buyer delivery. Gates 3 and 5 remain open. See below. |
 | 8. Safety and costs | PARTIAL | Existing fixed allowlist and no-replay preserved; no paid model, broad remote shell, Actions run, or producer replay in this session. ZIP/source safety tests do not establish production security end to end. |
 | 9. Reporting | UPDATED | This report replaces older pending-Excel statements. GitHub #135 and the local receipt contain exact QA evidence. |
-| 10. Next directive | IN PROGRESS | The first Excel QA gap closed and a fixed GitHub-to-Windows synthetic fulfillment passed. Next is customer intake/delivery acceptance, then native PDF/DOCX and a reviewed digital product. |
+| 10. Next directive | IN PROGRESS | Resolve the live restaurant checkout and fulfillment mismatch, then launch a measured first-sale campaign using only approved channels and record actual buyer/payment evidence. |
 
 ## Five gates
 
@@ -45,8 +53,8 @@ Current local port checks: Ollama `127.0.0.1:11434` responds; ULTRON `:8765` and
 
 ## Ranked next actions
 
-1. Run a reviewed non-sensitive customer-like intake through the fixed bridge route and complete an operator handoff/delivery rehearsal. Keep private customer data off GitHub.
-2. Review the corrected plumbing kit's designs, rights, listing draft and six gallery images with the owner; no publication before explicit approval.
-3. Review PR #133 integration and test the intended document route through the fixed bridge if it is needed for customer fulfillment. PR #133 remains draft; do not merge automatically.
+1. Reconcile the live $29 Starter button and Stripe Payment Link identity, and remove or disable $49/$149 calls to action until the offer config and actual fulfillment agree.
+2. Align the $29 paid success destination with the verified buyer package and verify a real buyer's delivery after the first paid order.
+3. Run a small, measured restaurant-focused promotion through approved channels. Track visits, checkout starts, paid orders, refunds and support cases; do not count page views or synthetic jobs as revenue.
 
 No real customer revenue is established. Do not treat the synthetic pilot acceptance as a paid service launch.
