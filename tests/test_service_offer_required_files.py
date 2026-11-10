@@ -914,12 +914,12 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertEqual(saved['approval']['snapshot'], pending)
         self.assertTrue(restarted._review_is_current(saved))
 
-        # An added binary is outside the required text set, so old QA proof
-        # alone still appears current. It must never enter the approved bundle.
+        # Every current service-offer output, including binary metadata, is now
+        # a QA dependency even if it is outside the required text set.
         self.write(case, saved, 'output/unreviewed.bin', b'unreviewed fixture bytes')
-        self.assertTrue(restarted._review_is_current(saved))
+        self.assertFalse(restarted._review_is_current(saved))
         self.assertNotEqual(pending, restarted._approval_snapshot(saved))
-        with self.assertRaisesRegex(RuntimeError, 'output snapshot changed since QA'):
+        with self.assertRaisesRegex(RuntimeError, 'current QA context evidence required'):
             restarted.approve(saved['id'], 'Synthetic local approval check only.')
         self.assertEqual(saved['approval']['status'], 'STALE')
         self.assertEqual(saved['next_stage_id'], 'qa')
@@ -930,6 +930,50 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         persisted = next(row for row in again.state['missions'] if row['id'] == saved['id'])
         self.assertEqual(persisted['approval']['status'], 'STALE')
         self.assertEqual(persisted['next_stage_id'], 'qa')
+
+    def test_quality_report_changed_after_qa_still_trips_approval_snapshot(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        step, _ = self.review(case, mission)
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        pending = copy.deepcopy(mission['approval']['snapshot'])
+        report = case.workspace.root(mission['id']) / 'meta/quality_report.json'
+        report.write_text(report.read_text() + '\n')
+        self.assertTrue(case.engine._review_is_current(mission))
+        self.assertNotEqual(pending, case.engine._approval_snapshot(mission))
+        with self.assertRaisesRegex(RuntimeError, 'output snapshot changed since QA'):
+            case.engine.approve(mission['id'], 'Synthetic stale-report check.')
+        self.assertEqual(mission['approval']['status'], 'STALE')
+        self.assertEqual(mission['next_stage_id'], 'qa')
+        self.assertFalse((case.workspace.root(mission['id']) / 'meta/approval_receipt.json').exists())
+
+    def test_preexisting_binary_output_requires_explicit_metadata_acknowledgment(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        binary = 'output/preview.bin'
+        target = self.write(case, mission, binary, b'Isolated binary fixture bytes')
+
+        unacknowledged, _ = self.review(case, mission)
+        self.assertEqual(unacknowledged['qa']['decision'], 'REVISE')
+        self.assertNotEqual(mission['status'], 'AWAITING_APPROVAL')
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        self.assertIsNone(mission.get('outbox_file'))
+        self.assertIn('binary output metadata requires explicit acknowledgment',
+                      str(unacknowledged['qa']['host_gate']))
+
+        acknowledged, _ = self.review(case, mission, [*REQUIRED, binary])
+        self.assertEqual(acknowledged['qa']['decision'], 'PASS')
+        self.assertEqual(mission['status'], 'AWAITING_APPROVAL')
+        receipt = acknowledged['review_context']
+        self.assertIn(binary, receipt['binary_metadata_paths'])
+        self.assertNotIn(binary, receipt['verified_text_paths'])
+        shown = next(row for row in receipt['files'] if row['path'] == binary)
+        self.assertEqual(shown['sha256'], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(shown['kind'], 'binary_metadata')
+        self.assertTrue(case.engine._review_is_current(mission))
+        case.engine.approve(mission['id'], 'Synthetic metadata-only approval check.')
+        self.assertEqual(mission['approval']['status'], 'APPROVED')
+        self.assertIsNone(mission.get('outbox_file'))
 
     def test_clean_service_offer_qa_snapshot_can_be_approved_after_restart(self):
         case = self.fixture(); mission = self.mission(case)

@@ -343,6 +343,12 @@ class ReviewContext:
         claims = set(inspected_paths)
         required = set(self.explicit) | {path for path, row in current.items()
                                         if row['kind'] != 'binary_metadata' and path.startswith(self.prefix)}
+        if self.offer_preflight is not None:
+            # Service-offer approval packages every output. Binary bytes cannot
+            # receive semantic text review, but their hash-bound metadata must
+            # at least be explicitly acknowledged before QA can PASS.
+            required.update(path for path, row in current.items()
+                            if path.startswith(self.prefix) and row['kind'] == 'binary_metadata')
         failures = []
         if self.offer_preflight is not None:
             usage_gap = self._finite_service_offer_usage_gap()
@@ -395,7 +401,10 @@ class ReviewContext:
                         continue
                 verified.append(path)
             else:
-                binaries.append(path)
+                if self.offer_preflight is not None and path.startswith(self.prefix) and path not in claims:
+                    failures.append(path + ': binary output metadata requires explicit acknowledgment; content is not semantically reviewed')
+                else:
+                    binaries.append(path)
         if not verified:
             failures.append('no current complete text file has verified review coverage')
         self.receipt.update(verified_text_paths=verified, binary_metadata_paths=binaries,
