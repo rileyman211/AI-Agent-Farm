@@ -785,6 +785,14 @@ class WorkflowEngine:
                 self._require_new_review_locked(mission)
                 raise RuntimeError('current QA context evidence required; mission routed to QA')
             snapshot = self._approval_snapshot(mission)
+            if (mission.get('workflow_id') == 'service_offer_factory'
+                    and not self._approval_snapshot_equal(
+                        (mission.get('approval') or {}).get('snapshot'), snapshot)):
+                # A new output can evade the required-text review (for example,
+                # binary metadata added after QA) yet enter the approved bundle.
+                # Bind the approval to the exact output inventory QA passed.
+                self._require_new_review_locked(mission)
+                raise RuntimeError('output snapshot changed since QA; mission routed to QA')
             if not snapshot.get('outputs'):
                 raise RuntimeError('cannot approve a mission with no physical output files')
             receipt = {
