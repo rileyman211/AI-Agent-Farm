@@ -56,7 +56,8 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         for path in paths:
             self.write(case, mission, path,
                        'PROVENANCE: isolated synthetic acceptance fixture; no client or sales claim.\n'
-                       + ('SAMPLE STATUS: DEMO\n' if path == 'output/sample_deliverable.md' else '') +
+                       + ('SAMPLE STATUS: DEMO\nSAMPLE BASIS: FICTIONAL\n'
+                          if path == 'output/sample_deliverable.md' else '') +
                        '# Local packet fixture\n' + path + '\n'
                        'This file exists only to exercise the physical review and approval contract.\n')
 
@@ -70,6 +71,30 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertIn('sample status', str(step['qa']['host_gate']).lower())
         self.assertIn('sample status', reviewer.prompts[-1].lower())
         self.assertFalse(step['review_context']['service_offer_preflight']['ok'])
+
+    def test_demo_status_alone_does_not_explicitly_label_a_fictional_sample(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE BASIS: FICTIONAL\n', ''))
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        # This is the V2 failure shape: a demo tag without a clear fictional
+        # basis can be mistaken for real prior client work.
+        result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertFalse(result['ok'])
+        self.assertIn('fictional', ' '.join(result['issues']).lower())
+
+    def test_real_client_status_cannot_carry_fictional_basis(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO', 'SAMPLE STATUS: REAL_CLIENT'))
+        qa = next(stage for stage in case.workflows.get('service_offer_factory')['stages']
+                  if stage['id'] == 'qa')
+        result = inspect_service_offer(case.workspace, mission['id'], qa)
+        self.assertFalse(result['ok'])
+        self.assertIn('fictional sample basis', ' '.join(result['issues']))
 
     def test_plan_requires_provenance_and_sourced_status_needs_current_input(self):
         for replacement in (
@@ -125,7 +150,7 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                              'EVIDENCE STATUS: SOURCED\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
                              'SOURCE QUOTE: Synthetic source fixture; authenticity is not certified.'))
         sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
-        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+        sample.write_text(sample.read_text().replace('SAMPLE BASIS: FICTIONAL\n', '').replace('SAMPLE STATUS: DEMO',
                              'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md\n'
                              'SOURCE QUOTE: Synthetic source fixture; authenticity is not certified.'))
         step, _ = self.review(case, mission)
@@ -189,7 +214,7 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 self.assertFalse(result['ok'])
                 self.assertIn('source quote', ' '.join(result['issues']).lower())
 
-        sample.write_text(original.replace('SAMPLE STATUS: DEMO',
+        sample.write_text(original.replace('SAMPLE BASIS: FICTIONAL\n', '').replace('SAMPLE STATUS: DEMO',
                           'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/client_record.md\n'
                           'SOURCE QUOTE: The current record describes a fictional client example.'))
         result = inspect_service_offer(case.workspace, mission['id'], qa)
