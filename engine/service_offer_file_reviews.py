@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 
 FILES = (
@@ -15,6 +16,23 @@ FIELDS = {'version', 'path', 'sha256', 'findings', 'unknowns'}
 MAX_FINDINGS = 8
 MAX_TEXT_CHARS = 2000
 MAX_TOTAL_BYTES = 16384
+
+
+def _unsupported_live_price_allegation(quote, issue):
+    """Catch a known unsupported criticism, without judging the whole offer.
+
+    A quotation saying only that a test price is unvalidated cannot support a
+    finding that the file presents it as already live. The reviewer can supply
+    a different exact quotation if the file really makes that claim.
+    """
+    alleges_live = re.search(
+        r'\b(?:claims?|states?|presents?|labels?)\b[^.!?]{0,160}'
+        r'\b(?:price|pricing|rate|fee)\b[^.!?]{0,120}'
+        r'\b(?:already|currently)\s+live\b', issue, re.I)
+    quote_is_cautionary = re.search(r'\bunvalidated\b|\bnot\s+(?:yet\s+)?live\b', quote, re.I)
+    quote_says_live = re.search(r'\b(?:is|already|currently)\s+(?:already\s+|currently\s+)?live\b'
+                                r'|\b(?:charges?|charging)\b', quote, re.I)
+    return bool(alleges_live and quote_is_cautionary and not quote_says_live)
 
 
 def _text(value, max_chars=MAX_TEXT_CHARS):
@@ -41,6 +59,8 @@ def validate_record(value, name, content, digest, evidence_sources=None):
                 raise ValueError('per-file finding needs a bounded quote: ' + name)
             if finding['quote'] not in content:
                 raise ValueError('finding quote is absent from its named current file: ' + name)
+            if _unsupported_live_price_allegation(finding['quote'], finding['issue']):
+                raise ValueError('live-price allegation lacks supporting quotation: ' + name)
         elif set(finding) == {'evidence_path', 'evidence_quote', 'issue'}:
             path = finding['evidence_path']
             if (not name.startswith('output/') or not isinstance(path, str) or path == name

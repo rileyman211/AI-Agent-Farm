@@ -61,21 +61,17 @@ class ServiceOfferFileReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'quote is absent'):
             validate_reviews(self.workspace, self.responses)
 
-    def test_valid_quote_retains_false_positive_for_semantic_review(self):
+    def test_unvalidated_price_quote_cannot_support_live_price_allegation(self):
         name = 'output/pricing_test_note.md'
-        quote = 'The $49 test price is unvalidated.'
-        (self.workspace / name).write_text(quote + '\n', encoding='utf-8')
-        # A model may criticize the price as if it had been presented as live.
-        # Quote grounding cannot decide that criticism's truth.
-        self.complete()
-        self.response(name, quote=quote, issue='Claims the $49 test price is already live.',
-                      unknowns=['No observed checkout evidence.'])
-        report = validate_reviews(self.workspace, self.responses)
-        self.assertEqual(report['status'], 'REQUIRES_SEMANTIC_REVIEW')
-        proposal = next(row for row in report['proposals'] if row['path'] == name)
-        self.assertEqual(proposal['findings'][0]['quote'], quote)
-        self.assertEqual(proposal['unknowns'], ['No observed checkout evidence.'])
-        self.assertIs(report['semantic_qa_passed'], False)
+        for quote in ('The $49 test price is unvalidated.',
+                      'The $49 test price is not yet live.'):
+            with self.subTest(quote=quote):
+                (self.workspace / name).write_text(quote + '\n', encoding='utf-8')
+                self.complete()
+                self.response(name, quote=quote, issue='Claims the $49 test price is already live.',
+                              unknowns=['No observed checkout evidence.'])
+                with self.assertRaisesRegex(ValueError, 'live-price allegation lacks supporting quotation'):
+                    validate_reviews(self.workspace, self.responses)
 
     def test_explicit_current_source_can_ground_missing_output_without_approval(self):
         self.complete()

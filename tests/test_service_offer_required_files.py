@@ -474,7 +474,7 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 self.assert_incomplete(mission, step)
                 self.assertIn('service offer per-file QA', mission['error'])
 
-    def test_grounded_false_positive_price_claim_is_not_auto_accepted(self):
+    def test_unvalidated_price_quote_cannot_support_already_live_allegation(self):
         case = self.fixture(); mission = self.mission(case)
         self.populate(case, mission)
         note = case.workspace.root(mission['id']) / 'output/pricing_test_note.md'
@@ -484,9 +484,21 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         price['findings'] = [{'quote': 'The $49 test price is unvalidated.',
                               'issue': 'Claims the test price is already live.'}]
         step, _ = self.review(case, mission, file_reviews=records)
-        self.assert_revise(mission, step)
-        self.assertEqual(step['review_context']['service_offer_file_reviews'], records)
+        self.assert_incomplete(mission, step)
+        self.assertIn('live-price allegation lacks supporting quotation', mission['error'])
         self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+
+    def test_actual_live_price_quote_still_routes_to_revision(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        note = case.workspace.root(mission['id']) / 'output/pricing_test_note.md'
+        note.write_text(note.read_text() + 'The unvalidated $49 test price is already live.\n')
+        records = self.file_reviews(case, mission)
+        price = next(row for row in records if row['path'] == 'output/pricing_test_note.md')
+        price['findings'] = [{'quote': 'The unvalidated $49 test price is already live.',
+                              'issue': 'Claims the test price is already live without owner approval.'}]
+        step, _ = self.review(case, mission, file_reviews=records)
+        self.assert_revise(mission, step)
 
     def test_revise_without_grounded_finding_is_incomplete_not_artifact_revision(self):
         case = self.fixture(); mission = self.mission(case)
