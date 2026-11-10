@@ -8,11 +8,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from engine.providers import BaseProvider, ProviderResult
 from engine.review_context import ReviewContext
 from engine.service_offer_qa_preflight import inspect_service_offer
 from engine.service_offer_file_reviews import FILES as REVIEW_FILES
 from engine.state import StateStore
 from engine.workflows import WorkflowRegistry
+from engine.workspace import WorkspaceError
 from tests import test_engine
 from tests.test_watchdog_context_evidence import LocalReviewer
 
@@ -431,6 +433,96 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertIn('Clarify the plan source boundary.', mission['qa_feedback'])
         self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
         self.assertNotEqual(mission['status'], 'AWAITING_APPROVAL')
+
+    def test_mixed_plan_and_output_findings_survive_vector_forge_handoff(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        plan_path = 'plans/service_offer_plan.md'
+        sample_path = 'output/sample_deliverable.md'
+        plan = case.workspace.root(mission['id']) / plan_path
+        sample = case.workspace.root(mission['id']) / sample_path
+        records = self.file_reviews(case, mission)
+        next(row for row in records if row['path'] == plan_path)['findings'] = [
+            {'quote': 'VECTOR source fixture: local copy only; no external actions.',
+             'issue': 'Clarify plan source boundary.'}]
+        next(row for row in records if row['path'] == sample_path)['findings'] = [
+            {'quote': 'SAMPLE STATUS: DEMO', 'issue': 'Clarify fictional sample scope.'}]
+        qa_step, _ = self.review(case, mission, file_reviews=records,
+                                 semantic_decision='REVISE')
+        self.assertEqual(mission['next_stage_id'], 'route')
+        feedback = mission['qa_feedback']
+        for expected in (plan_path, sample_path, 'Clarify plan source boundary.',
+                         'Clarify fictional sample scope.'):
+            self.assertIn(expected, feedback)
+
+        class RevisionFixture(BaseProvider):
+            name = 'isolated-revision-fixture'
+            model = 'SIMULATION'
+
+            def __init__(self):
+                self.calls = []
+
+            def generate(self, prompt, *, context=None):
+                context = context or {}
+                stage = context['stage_id']
+                self.calls.append((stage, prompt, context['qa_feedback']))
+                if stage == 'route':
+                    target, content = plan_path, plan.read_text() + 'PLAN CORRECTED\n'
+                elif stage == 'build':
+                    target, content = sample_path, sample.read_text() + 'SAMPLE CORRECTED\n'
+                else:
+                    raise AssertionError('unexpected stage without fresh QA')
+                return ProviderResult(text=json.dumps({'summary': 'Isolated revision fixture.',
+                    'writes': [{'path': target, 'content': content}]}),
+                    metadata={'provider': self.name, 'model': self.model})
+
+        provider = RevisionFixture()
+        case.engine.provider = provider
+        original_plan = plan.read_bytes()
+        original_sample = sample.read_bytes()
+        with self.assertRaises(WorkspaceError):
+            case.workspace.write_text(mission['id'], 'vector', sample_path, 'unauthorized')
+        with self.assertRaises(WorkspaceError):
+            case.workspace.write_text(mission['id'], 'forge', plan_path, 'unauthorized')
+        self.assertEqual(plan.read_bytes(), original_plan)
+        self.assertEqual(sample.read_bytes(), original_sample)
+
+        route_result = case.engine.step(mission['id'])
+        self.assertNotIn('error', route_result, route_result)
+        self.assertEqual(mission['steps'][-1]['agent_id'], 'vector')
+        self.assertEqual(mission['next_stage_id'], 'build')
+        self.assertIn(b'PLAN CORRECTED', plan.read_bytes())
+        self.assertEqual(sample.read_bytes(), original_sample)
+        revised_plan = plan.read_bytes()
+        build_result = case.engine.step(mission['id'])
+        self.assertNotIn('error', build_result, build_result)
+        self.assertEqual(mission['steps'][-1]['agent_id'], 'forge')
+        self.assertEqual(mission['next_stage_id'], 'qa')
+        self.assertEqual(plan.read_bytes(), revised_plan)
+        self.assertIn(b'SAMPLE CORRECTED', sample.read_bytes())
+        self.assertEqual([call[0] for call in provider.calls], ['route', 'build'])
+        self.assertTrue(all(call[2] == feedback and feedback in call[1]
+                            for call in provider.calls))
+        self.assertEqual(mission['qa_feedback'], feedback)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        self.assertIsNone(mission.get('outbox_file'))
+        prior = {row['path']: row['sha256'] for row in qa_step['review_context']['service_offer_file_reviews']}
+        self.assertNotEqual(prior[plan_path], hashlib.sha256(plan.read_bytes()).hexdigest())
+        self.assertNotEqual(prior[sample_path], hashlib.sha256(sample.read_bytes()).hexdigest())
+        fresh_records = self.file_reviews(case, mission)
+        case.engine.provider = LocalReviewer([*REQUIRED, plan_path],
+                                             extra={'file_reviews': fresh_records})
+        fresh_result = case.engine.step(mission['id'])
+        self.assertNotIn('error', fresh_result, fresh_result)
+        fresh_qa = mission['steps'][-1]
+        self.assertEqual(fresh_qa['agent_id'], 'watchdog')
+        self.assertEqual(fresh_qa['review_context']['service_offer_file_reviews'], fresh_records)
+        self.assertEqual(mission['status'], 'AWAITING_APPROVAL')
+        self.assertEqual(mission['next_stage_id'], 'ship')
+        self.assertEqual(mission['qa_feedback'], '')
+        self.assertEqual(qa_step['qa']['instructions'], feedback)
+        self.assertEqual(mission['approval']['status'], 'PENDING')
+        self.assertIsNone(mission.get('outbox_file'))
 
     def test_pass_with_grounded_finding_is_incomplete_without_forge_revision(self):
         case = self.fixture(); mission = self.mission(case)

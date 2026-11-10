@@ -3827,6 +3827,11 @@ class WorkflowEngine:
                         terminal = True
                     elif decision['decision'] == 'PASS':
                         if stage_id == 'qa':
+                            if mission.get('workflow_id') == 'service_offer_factory':
+                                # Fresh QA has reviewed the revised current bytes.
+                                # Keep the prior QA step as history, but do not
+                                # carry obsolete correction instructions to SHIPPING.
+                                mission['qa_feedback'] = ''
                             policy = mission.get('policy') or {}
                             if 'approval_required' in policy:
                                 approval_required = bool(policy.get('approval_required'))
