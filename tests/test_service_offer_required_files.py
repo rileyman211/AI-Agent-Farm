@@ -895,6 +895,64 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 self.assertEqual(mission['next_stage_id'], 'qa')
                 self.assertIsNone(mission.get('outbox_file'))
 
+    def test_restart_cannot_approve_output_added_after_service_offer_qa(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        step, _ = self.review(case, mission)
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        self.assertEqual(mission['qa_feedback'], '')
+        pending = copy.deepcopy(mission['approval']['snapshot'])
+
+        loaded = StateStore(case.store.path, test_engine.default_state)
+        restarted = test_engine.WorkflowEngine(
+            loaded, case.workflows, case.permissions, case.artifacts, case.workspace,
+            test_engine.SimulationProvider(), 'simulation', memory=case.memory,
+            evidence=case.evidence,
+        )
+        saved = restarted._mission(mission['id'])
+        self.assertEqual(saved['qa_feedback'], '')
+        self.assertEqual(saved['approval']['snapshot'], pending)
+        self.assertTrue(restarted._review_is_current(saved))
+
+        # An added binary is outside the required text set, so old QA proof
+        # alone still appears current. It must never enter the approved bundle.
+        self.write(case, saved, 'output/unreviewed.bin', b'unreviewed fixture bytes')
+        self.assertTrue(restarted._review_is_current(saved))
+        self.assertNotEqual(pending, restarted._approval_snapshot(saved))
+        with self.assertRaisesRegex(RuntimeError, 'output snapshot changed since QA'):
+            restarted.approve(saved['id'], 'Synthetic local approval check only.')
+        self.assertEqual(saved['approval']['status'], 'STALE')
+        self.assertEqual(saved['next_stage_id'], 'qa')
+        self.assertEqual(saved['status'], 'PAUSED')
+        self.assertIsNone(saved.get('outbox_file'))
+        self.assertFalse((case.workspace.root(saved['id']) / 'meta/approval_receipt.json').exists())
+        again = StateStore(case.store.path, test_engine.default_state)
+        persisted = next(row for row in again.state['missions'] if row['id'] == saved['id'])
+        self.assertEqual(persisted['approval']['status'], 'STALE')
+        self.assertEqual(persisted['next_stage_id'], 'qa')
+
+    def test_clean_service_offer_qa_snapshot_can_be_approved_after_restart(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        step, _ = self.review(case, mission)
+        self.assertEqual(step['qa']['decision'], 'PASS')
+        pending = copy.deepcopy(mission['approval']['snapshot'])
+        loaded = StateStore(case.store.path, test_engine.default_state)
+        restarted = test_engine.WorkflowEngine(
+            loaded, case.workflows, case.permissions, case.artifacts, case.workspace,
+            test_engine.SimulationProvider(), 'simulation', memory=case.memory,
+            evidence=case.evidence,
+        )
+        saved = restarted._mission(mission['id'])
+        self.assertEqual(saved['qa_feedback'], '')
+        self.assertEqual(saved['approval']['snapshot'], pending)
+        self.assertTrue(restarted._review_is_current(saved))
+        restarted.approve(saved['id'], 'Synthetic local approval check only.')
+        self.assertEqual(saved['approval']['status'], 'APPROVED')
+        self.assertEqual(saved['approval']['snapshot'], pending)
+        self.assertEqual(saved['next_stage_id'], 'ship')
+        self.assertIsNone(saved.get('outbox_file'))
+
     def test_declared_files_are_prioritized_over_many_unrelated_input_previews(self):
         case = self.fixture()
         mission = self.mission(case)
