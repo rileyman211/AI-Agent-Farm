@@ -10,7 +10,7 @@ from tests import test_engine
 from tests import test_ollama_completion_acceptance as http_fixtures
 from tools.build_service_offer_qa_requests import build_requests, compile_requests, verify_requests
 from tools.build_service_offer_review import EXPECTED, PACKET, ROOT
-from tools.collect_service_offer_qa_findings import collect_findings
+from tools.collect_service_offer_qa_findings import collect_findings, mission_evidence
 from tools.run_service_offer_qa_pass import run_next
 from tools import run_service_offer_qa_pass as proposal_runner
 
@@ -222,6 +222,68 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         grounded=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                   mission_binding=self.guard)
         self.assertEqual(grounded['mission_corrections'][0]['findings'][1]['evidence_quote'],policy_quote)
+
+    def test_mission_unvalidated_price_quote_cannot_support_live_price_allegation(self):
+        note='output/pricing_test_note.md'
+        current=self.case.workspace.root(self.mission['id'])/note
+        current.write_text('The $49 test price is unvalidated.\n')
+        packet=self.case.base/'price-packet';responses=self.case.base/'price-responses'
+        build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        responses.mkdir()
+        manifest=json.loads((packet/'QA_REQUEST_MANIFEST.json').read_text())
+        row=next(row for row in manifest['requests']
+                 if row['output_path']==note and row.get('request_kind')=='source_review')
+        response=responses/(row['path'].split('/')[-1].replace('.txt','.json'))
+        value={'version':1,'request_path':row['path'],
+               'binding_sha256':manifest['binding_sha256'],
+               'prompt_sha256':row['prompt_sha256'],'outcome':'FINDINGS',
+               'findings':[{'evidence_path':note,
+                            'evidence_quote':'The $49 test price is unvalidated.',
+                            'text':'Claims the $49 test price is already live.'}],
+               'unknowns':['No observed checkout evidence.']}
+        response.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError,'live-price allegation lacks supporting quotation'):
+            collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                             mission_binding=self.guard)
+        value.update(outcome='UNKNOWN',findings=[])
+        response.write_text(json.dumps(value))
+        unresolved=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                    mission_binding=self.guard)
+        self.assertEqual(unresolved['status'],'INCOMPLETE_PROPOSALS')
+        price_correction=next(item for item in unresolved['mission_corrections']
+                              if item['output_path']==note)
+        self.assertEqual(price_correction['findings'],[])
+        self.assertEqual(price_correction['unknowns'][0]['text'],'No observed checkout evidence.')
+        self.assertFalse(unresolved['semantic_qa_passed'])
+        proposal=json.dumps({'outcome':'FINDINGS',
+            'findings':[{'evidence_path':note,
+                         'evidence_quote':'The $49 test price is unvalidated.',
+                         'text':'Claims the $49 test price is already live.'}],
+            'unknowns':[]})
+        # The runner's first request is for a different output, so validate the
+        # same response against its exact row without making a provider call.
+        with self.assertRaisesRegex(ValueError,'live-price allegation lacks supporting quotation'):
+            proposal_runner._proposal(proposal,
+                                      evidence=mission_evidence(packet,row))
+        current.write_text('The unvalidated $49 test price is already live.\n')
+        live_packet=self.case.base/'explicit-live-packet'
+        live_responses=self.case.base/'explicit-live-responses'
+        build_requests(live_packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
+        live_responses.mkdir()
+        live_manifest=json.loads((live_packet/'QA_REQUEST_MANIFEST.json').read_text())
+        live_row=next(row for row in live_manifest['requests']
+                      if row['output_path']==note and row.get('request_kind')=='source_review')
+        value.update(binding_sha256=live_manifest['binding_sha256'],
+                     request_path=live_row['path'],prompt_sha256=live_row['prompt_sha256'],
+                     outcome='FINDINGS',unknowns=[],findings=[{
+                         'evidence_path':note,
+                         'evidence_quote':'The unvalidated $49 test price is already live.',
+                         'text':'Claims the $49 test price is already live.'}])
+        (live_responses/(live_row['path'].split('/')[-1].replace('.txt','.json'))).write_text(json.dumps(value))
+        live=collect_findings(live_packet,live_responses,root=ROOT,
+                              mode='mission_complete_units',mission_binding=self.guard)
+        self.assertEqual(live['status'],'REVISION_PROPOSED')
+        self.assertFalse(live['semantic_qa_passed'])
 
     def test_recorded_mission_proposal_joins_current_corrections_and_engine_usage(self):
         packet=self.case.base/'recorded-packet';state=self.case.base/'recorded-state'

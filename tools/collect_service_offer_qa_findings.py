@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 
 from engine.fs_safety import checked_path
+from engine.service_offer_file_reviews import _unsupported_live_price_allegation
 from tools.build_service_offer_qa_requests import compile_requests, verify_requests, MANIFEST
 from tools.build_service_offer_review import ROOT, encoded, read, sha
 
@@ -81,6 +82,8 @@ def parse_response(raw, row, binding, *, evidence=None):
                         or item['evidence_path'] not in evidence
                         or item['evidence_quote'] not in evidence[item['evidence_path']]):
                     raise ValueError('mission finding lacks an exact quote from its named current file')
+                if _unsupported_live_price_allegation(item['evidence_quote'], item['text']):
+                    raise ValueError('live-price allegation lacks supporting quotation')
             elif not valid_text(item):
                 raise ValueError('findings response text is empty, invalid or oversized')
     expected = ('FINDINGS' if value['findings'] else
