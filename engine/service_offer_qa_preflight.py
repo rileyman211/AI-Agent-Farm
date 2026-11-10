@@ -98,12 +98,25 @@ def inspect_service_offer(workspace, mission_id, stage):
         lines = texts[SAMPLE].splitlines()[:12]
         status = [line.partition(':')[2].strip() for line in lines
                   if line.startswith('SAMPLE STATUS:')]
+        basis = [line.partition(':')[2].strip() for line in lines
+                 if line.startswith('SAMPLE BASIS:')]
+        # The existing physical review packet uses this explicit legacy label.
+        # A bare occurrence of "fictional" could be a negated real-client claim.
+        first_line = lines[0].lower() if lines else ''
+        fictional_provenance = (first_line.startswith('provenance:')
+                                and 'fictional brief' in first_line
+                                and 'not a real client' in first_line)
         legacy_demo = bool(lines and 'SAMPLE / DEMO' in lines[0])
         if not status and legacy_demo:
             status = ['DEMO']
         if len(status) != 1 or status[0] not in ('DEMO', 'REAL_CLIENT'):
             issues.append(SAMPLE + ': sample status must be explicit DEMO or REAL_CLIENT')
+        elif status[0] == 'DEMO':
+            if basis != ['FICTIONAL'] and not (not basis and fictional_provenance):
+                issues.append(SAMPLE + ': DEMO requires an explicit fictional sample label')
         elif status[0] == 'REAL_CLIENT':
+            if basis or fictional_provenance:
+                issues.append(SAMPLE + ': REAL_CLIENT cannot declare a fictional sample basis')
             evidence_path(texts[SAMPLE], SAMPLE)
             if plan_status == 'DEMO_ONLY':
                 issues.append(SAMPLE + ': REAL_CLIENT contradicts DEMO_ONLY plan evidence status')
