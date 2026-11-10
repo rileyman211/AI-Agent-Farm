@@ -85,6 +85,40 @@ class MissionContextPreflightTests(unittest.TestCase):
         self.assertIn('qa', str(caught.exception).lower())
         self.assert_no_mission_effects(case, before, roots)
 
+    def test_later_qa_floor_exceeding_finite_stage_budget_refuses_before_creation(self):
+        case = self.fixture()
+        directory = case.base / 'config/workflows'
+        directory.mkdir(parents=True)
+        workflow = {
+            'id': 'qa_stage_budget_floor', 'name': 'Finite QA budget fixture',
+            'stages': [
+                {'id': 'route', 'agent_id': 'vector', 'label': 'ROUTE'},
+                {'id': 'qa', 'agent_id': 'watchdog', 'label': 'QA'},
+            ],
+        }
+        (directory / 'qa_stage_budget_floor.json').write_text(json.dumps(workflow))
+        case.engine.workflows = WorkflowRegistry(directory)
+        before = case.store.path.read_bytes()
+        roots = sorted(case.workspace.runs_dir.glob('*'))
+        with patch('engine.providers.urlopen') as http, patch.object(case.engine.provider, 'generate') as generate:
+            with self.assertRaisesRegex(ProviderContextError, 'BUDGET_ADMISSION_BLOCKED') as caught:
+                case.engine.create_mission('Budget fixture', 'No external actions.',
+                                           'qa_stage_budget_floor', 'manual', stage_token_limit=2200)
+        self.assertEqual(caught.exception.admission['stage_id'], 'qa')
+        self.assertGreater(caught.exception.admission['minimum_stage_budget_units'], 2200)
+        http.assert_not_called(); generate.assert_not_called()
+        self.assert_no_mission_effects(case, before, roots)
+
+        # A viable finite allocation still admits the same mission. This does
+        # not alter the real model configuration or call a provider.
+        admitted = case.engine.create_mission('Budget fixture', 'No external actions.',
+                                               'qa_stage_budget_floor', 'manual', stage_token_limit=3000)
+        self.assertEqual(admitted['stage_token_limit'], 3000)
+        unlimited = case.engine.create_mission('Budget fixture', 'No external actions.',
+                                                'qa_stage_budget_floor', 'manual', stage_token_limit=0)
+        self.assertEqual(unlimited['stage_token_limit'], 0)
+        generate.assert_not_called()
+
     def test_invalid_allocations_and_missing_policy_fail_without_acquiring_work(self):
         for key, value in [('OLLAMA_NUM_CTX', '0'), ('OLLAMA_NUM_CTX', 'nan'),
                            ('OLLAMA_NUM_PREDICT', '-1'), ('OLLAMA_MIN_OUTPUT_RESERVE', '0')]:

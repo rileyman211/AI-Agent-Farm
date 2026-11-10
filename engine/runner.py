@@ -17,7 +17,10 @@ from urllib.parse import urlparse
 from .artifacts import ArtifactStore
 from .permissions import CapabilityRegistry
 from .providers import BaseProvider, ProviderResult
-from .provider_context import ProviderContextError, admit_ollama_prompt, mission_prompt_context, workflow_context_floors, workflow_output_contract
+from .provider_context import (
+    ProviderContextError, admit_ollama_prompt, bound_ollama_call_to_remaining_budget,
+    mission_prompt_context, workflow_context_floors, workflow_output_contract,
+)
 from .artifact_contracts import inspect as inspect_artifact_preflight, stage_hint as artifact_stage_hint
 from .power import PowerBroker
 from .hosttools import HostToolBroker
@@ -390,6 +393,7 @@ class WorkflowEngine:
         prepared_policies = self.policy_context.prepare(workflow)
         mission_title = title.strip()[:120] or 'Untitled mission'
         mission_brief = brief.strip()
+        stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)
         if str(getattr(self.provider, 'name', '')).lower() == 'ollama':
             # Refuse an already-impossible workflow before allocating any mission
             # state or workspace. This lower bound makes no network/model call;
@@ -402,7 +406,7 @@ class WorkflowEngine:
                     # These facts are already known and occur unchanged in every
                     # stage request. Do not acquire work whose necessary combined
                     # input already exceeds the declared local allowance.
-                    admit_ollama_prompt(minimum + customer_context, model)
+                    admission = admit_ollama_prompt(minimum + customer_context, model)
                 except ProviderContextError as exc:
                     raise ProviderContextError(
                         f'CONTEXT_ADMISSION_BLOCKED: required context floor for {workflow_id}/{stage_id} '
@@ -411,9 +415,28 @@ class WorkflowEngine:
                          'stage_id': stage_id, 'minimum_context_only': True,
                          'mission_context_included': True},
                     ) from exc
+                if stage_token_limit > 0:
+                    try:
+                        # Use the same complete-input/template/minimum-output
+                        # convention as the provider's pre-call finite budget.
+                        bound_ollama_call_to_remaining_budget(admission, {
+                            'stage_token_limit_finite': True,
+                            'stage_tokens_remaining': stage_token_limit,
+                        })
+                    except ProviderContextError as exc:
+                        raise ProviderContextError(
+                            f'BUDGET_ADMISSION_BLOCKED: required stage budget floor for '
+                            f'{workflow_id}/{stage_id} refused before mission creation. ' + str(exc),
+                            {**exc.admission, 'phase': 'mission_preflight',
+                             'workflow_id': workflow_id, 'stage_id': stage_id,
+                             'minimum_context_only': True, 'mission_context_included': True,
+                             'stage_token_limit': stage_token_limit,
+                             'minimum_stage_budget_units': (
+                                 admission['prompt_utf8_bytes'] + admission['template_token_reserve']
+                                 + admission['minimum_output_reserve'])},
+                        ) from exc
         run_mode = run_mode if run_mode in {'auto', 'manual'} else 'auto'
         token_budget = self._coerce_budget(token_budget, DEFAULT_TOKEN_BUDGET)
-        stage_token_limit = self._coerce_budget(stage_token_limit, DEFAULT_STAGE_TOKEN_LIMIT)
         delivery_recipe_id = str(delivery_recipe_id or '').strip() or None
         if delivery_recipe_id:
             if not self.action_recipes:
