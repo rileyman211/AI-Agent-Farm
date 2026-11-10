@@ -306,12 +306,14 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
 
     def review(self, case, mission, claims=REQUIRED, *, file_reviews=None,
                semantic_decision='PASS', expect_preflight=False,
-               preflight_repair_stage='build', usage_observed=None):
+               preflight_repair_stage='build', usage_observed=None, provider_name=None):
         mission.update(status='PAUSED', next_stage_id='qa', approval={'status': 'NOT_REQUESTED'})
         reviewer = LocalReviewer([*claims, 'plans/service_offer_plan.md'],
                                  decision=semantic_decision,
                                  extra={'file_reviews': self.file_reviews(case, mission)
                                         if file_reviews is None else file_reviews})
+        if provider_name is not None:
+            reviewer.name = provider_name
         if usage_observed is not None:
             generate = reviewer.generate
             def with_usage_observation(prompt, *, context=None):
@@ -364,6 +366,24 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.assertEqual(mission['status'], 'FAILED')
         self.assertIs(step['qa'].get('incomplete_review'), True)
         self.assertIn('mission token usage', str(step['qa']['reasons']).lower())
+
+    def test_finite_qa_cannot_approve_when_usage_observation_is_missing(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        mission['stage_token_limit'] = 30000
+        step, _ = self.review(case, mission, usage_observed=None, provider_name='ollama')
+        self.assertNotIn('token_usage_observed', step['provider_calls'][0])
+        self.assertEqual(mission['status'], 'FAILED')
+        self.assertIn('QA_INCOMPLETE_FILE_REVIEW', mission['error'])
+        self.assertIs(step['qa'].get('incomplete_review'), True)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        mission['stage_token_limit'] = 30000
+        step, _ = self.review(case, mission, usage_observed=True, provider_name='ollama')
+        self.assertIs(step['provider_calls'][0]['token_usage_observed'], True)
+        self.assertEqual(mission['status'], 'AWAITING_APPROVAL')
 
     def test_wrong_file_quote_cannot_make_service_offer_qa_pass(self):
         case = self.fixture(); mission = self.mission(case)
