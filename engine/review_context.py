@@ -301,15 +301,22 @@ class ReviewContext:
             return None
         stage_limit = int(self.mission.get('stage_token_limit', 0) or 0)
         mission_limit = int(self.mission.get('token_budget', 0) or 0)
+        def missing_observation(step):
+            return any(call.get('provider') == 'ollama'
+                       and call.get('token_usage_observed') is not True
+                       for call in step.get('provider_calls', []))
         if mission_limit > 0 and self.mission.get('token_usage_unreported'):
             return 'finite mission token usage is unreported; QA budget cannot be certified'
+        if mission_limit > 0 and any(missing_observation(step)
+                                     for step in self.mission.get('steps', [])):
+            return 'finite mission token usage lacks observed call receipts; QA budget cannot be certified'
         if stage_limit <= 0:
             return None
         attempt = self.receipt.get('attempt')
         steps = [step for step in self.mission.get('steps', [])
                  if step.get('stage_id') == self.stage['id']
                  and (attempt is None or step.get('attempt') == attempt)]
-        if steps and (steps[-1].get('token_usage_unreported')
+        if steps and (steps[-1].get('token_usage_unreported') or missing_observation(steps[-1])
                       or (self.mission.get('policy_proposal_usage') or {}).get('token_usage_unreported')):
             return 'finite QA stage token usage is unreported; QA budget cannot be certified'
         return None
