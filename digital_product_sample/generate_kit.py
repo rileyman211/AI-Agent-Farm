@@ -15,7 +15,7 @@ class Design:
   font='Helvetica-Bold' if bold else 'Helvetica';self.c.setFont(font,size);self.c.setFillColor(HexColor(color));self.c.drawString(x,self.h-y,text)
   self.svg.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" fill="{color}">{escape(text)}</text>')
  def finish(self):
-  self.c.showPage();self.c.save();(ROOT/(self.name+'.svg')).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}">'+''.join(self.svg)+'</svg>')
+  self.c.showPage();self.c.save();(ROOT/(self.name+'.svg')).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}pt" height="{self.h}pt" viewBox="0 0 {self.w} {self.h}">'+''.join(self.svg)+'</svg>')
   doc=fitz.open(ROOT/(self.name+'.pdf'));assert len(doc)==1;doc[0].get_pixmap(matrix=fitz.Matrix(1.1,1.1)).save(ROOT/(self.name+'.png'))
 def header(d,eyebrow,title,sub):
  d.rect(0,0,d.w,225,NAVY);d.rect(36,40,36,5,TEAL);d.text(36,75,'YOUR RESTAURANT',13,WHITE,True);d.text(36,111,eyebrow,11,'#7DD3FC',True);d.text(36,159,title,36,WHITE,True);d.text(36,195,sub,13,LIGHT)

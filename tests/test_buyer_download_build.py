@@ -2,8 +2,11 @@ import shutil
 import tempfile
 import unittest
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
+
+import fitz
 
 from digital_product_launch import build_buyer_download
 from engine.digital_product import validate
@@ -55,6 +58,20 @@ class BuyerDownloadBuildTests(unittest.TestCase):
         with zipfile.ZipFile(target) as archive:
             self.assertEqual(archive.read("buyer_instructions.txt"), b"Buyer instructions\n")
             self.assertEqual(archive.read("license.txt"), b"Buyer license\n")
+            dimensions = {"catering_menu": (612, 792), "office_lunch_flyer": (612, 792),
+                          "order_sign": (612, 792), "social_post": (600, 600),
+                          "social_story": (450, 800)}
+            for name, (width, height) in dimensions.items():
+                with self.subTest(name=name):
+                    svg = archive.read(f"editable_sources/{name}.svg")
+                    root = ET.fromstring(svg)
+                    self.assertEqual(root.attrib["width"], f"{width}pt")
+                    self.assertEqual(root.attrib["height"], f"{height}pt")
+                    self.assertEqual(svg, (ROOT / "digital_product_sample" / f"{name}.svg").read_bytes())
+                    with fitz.open(stream=archive.read(f"pdf_samples/{name}.pdf"), filetype="pdf") as doc:
+                        self.assertEqual(len(doc), 1)
+                        self.assertAlmostEqual(doc[0].rect.width, width)
+                        self.assertAlmostEqual(doc[0].rect.height, height)
 
     def test_failed_generation_preserves_source_and_previous_download(self):
         (self.sample / "generate_kit.py").write_text(
