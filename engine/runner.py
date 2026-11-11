@@ -1082,6 +1082,24 @@ class WorkflowEngine:
             return f'mission token budget exceeded before further execution ({used}/{budget})'
         return None
 
+    @staticmethod
+    def _service_offer_qa_budget_unknown(mission, step):
+        """An unobserved Ollama call makes a finite remaining allowance unknown."""
+        def unobserved(calls):
+            return any(isinstance(call, dict) and call.get('provider') == 'ollama'
+                       and call.get('token_usage_observed') is not True
+                       for call in calls or [])
+
+        proposals = mission.get('policy_proposal_usage') or {}
+        qa_unknown = (step.get('token_usage_unreported') or proposals.get('token_usage_unreported')
+                      or unobserved(step.get('provider_calls'))
+                      or unobserved(proposals.get('provider_calls')))
+        mission_unknown = (mission.get('token_usage_unreported') or qa_unknown
+                           or any(unobserved(row.get('provider_calls'))
+                                  for row in mission.get('steps', [])))
+        return bool((int(mission.get('stage_token_limit', 0) or 0) > 0 and qa_unknown)
+                    or (int(mission.get('token_budget', 0) or 0) > 0 and mission_unknown))
+
     def _generate_stage_result(self, prompt, context, mission, stage, *, purpose='stage'):
         """Persist each observed result once, before parsing, effects or stop/budget rejection.
 
@@ -1098,6 +1116,13 @@ class WorkflowEngine:
             error = self._stage_budget_error(mission, step, before_call=True)
             if error:
                 raise RuntimeError(error)
+            if (mission.get('workflow_id') == 'service_offer_factory' and stage.get('id') == 'qa'
+                    and self._service_offer_qa_budget_unknown(mission, step)):
+                # Lower-bound counters cannot authorize another QA model call
+                # against a finite allowance. Preserve the unknown usage for
+                # reconciliation instead of spending on a doomed review.
+                raise RuntimeError('unreported token usage prevents finite service-offer QA budget '
+                                   'certification before provider call')
             context = dict(context)
             context['provider_call_id'] = uuid.uuid4().hex
             if policy_receipt:
