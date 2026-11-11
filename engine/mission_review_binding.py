@@ -200,6 +200,14 @@ class MissionReviewBinding:
                     or manifest['binding']['stage_id'] != 'qa'):
                 raise ValueError('proposal packet differs from current pinned mission policies')
             review = ReviewContext(self.engine.workspace,self.mission_id,stage,mission=mission)
+            # Proposal calls cannot repair a missing or contradictory physical
+            # package. Refuse before preparing a packet or reserving provider
+            # intent; semantic QA still remains a separate later gate.
+            preflight = review.offer_preflight
+            if preflight is None or not preflight['ok']:
+                issues = (preflight or {}).get('issues') or ['service offer preflight unavailable']
+                raise ValueError('service offer preflight blocks proposal execution: '
+                                 + '; '.join(issues[:3]))
             current_files = self.engine.workspace.list_files(
                 self.mission_id, agent_id='watchdog', include_preview=False)
             require_declared_review_outputs(current_files, review.required_text, review.prefix)
