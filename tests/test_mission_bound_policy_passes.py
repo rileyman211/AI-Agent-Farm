@@ -63,6 +63,44 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertEqual(result['status'],'PARTIAL_OBSERVED_PROPOSALS')
         for key in ['runtime_qa_eligible','semantic_qa_passed','owner_approved']:self.assertFalse(result[key])
 
+    def test_near_exhausted_qa_stage_refuses_next_proposal_before_http(self):
+        self.mission['stage_token_limit'] = 11000
+        self.case.store.save()
+        self.http.payload['prompt_eval_count'] = 8000
+        self.http.payload['eval_count'] = 1000
+        first = self.execute()
+        self.assertEqual(first['status'], 'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertEqual(len(self.http.requests), 1)
+        self.assertEqual(self.mission['policy_proposal_usage']['input_tokens'], 8000)
+        self.assertEqual(self.mission['policy_proposal_usage']['output_tokens'], 1000)
+
+        second = self.execute()
+        self.assertEqual(second['status'], 'ADMISSION_BLOCKED')
+        self.assertEqual(second['admission_refusal'], 'BUDGET_ADMISSION_BLOCKED')
+        self.assertEqual(len(self.http.requests), 1)
+        self.assertEqual(self.mission['tokens_used'], 9000)
+        calls = json.loads((self.state/'SESSION.json').read_text())['calls']
+        self.assertEqual([call['status'] for call in calls], ['RECORDED', 'ADMISSION_BLOCKED'])
+        self.assertEqual(calls[1]['admission_refusal'], 'BUDGET_ADMISSION_BLOCKED')
+        self.assertNotIn('input_tokens', calls[1])
+        self.assertEqual(self.mission['approval']['status'], 'NOT_REQUESTED')
+        with self.assertRaises(RuntimeError):
+            self.execute()  # No retry of the recorded budget refusal.
+        self.assertEqual(len(self.http.requests), 1)
+
+    def test_near_exhausted_mission_budget_refuses_next_proposal_before_http(self):
+        self.mission['token_budget'] = 11000
+        self.case.store.save()
+        self.http.payload['prompt_eval_count'] = 8000
+        self.http.payload['eval_count'] = 1000
+        self.assertEqual(self.execute()['status'], 'PARTIAL_OBSERVED_PROPOSALS')
+        second = self.execute()
+        self.assertEqual(second['status'], 'ADMISSION_BLOCKED')
+        self.assertEqual(second['admission_refusal'], 'BUDGET_ADMISSION_BLOCKED')
+        self.assertEqual(len(self.http.requests), 1)
+        self.assertEqual(self.mission['tokens_used'], 9000)
+        self.assertEqual(self.mission['approval']['status'], 'NOT_REQUESTED')
+
     def test_mission_packet_uses_changed_output_and_complete_current_dependencies(self):
         root=self.case.workspace.root(self.mission['id'])
         path=root/EXPECTED[0];path.write_bytes(path.read_bytes()+b'\nCurrent mission revision only.\n')
