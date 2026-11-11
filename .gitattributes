@@ -6,3 +6,6 @@
 *.bundle -diff
 *.woff -diff
 *.woff2 -diff
+
+# The runtime singleton guard verifies this module's exact reviewed bytes.
+engine/runtime_lock.py text eol=lf
