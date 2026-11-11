@@ -99,6 +99,19 @@ class MissionReviewBinding:
                     os.fsync(stream.fileno())
                 _sync_directory(marker.parent)
                 self._call_id = call_id
+                stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+                mission_limit = int(mission.get('token_budget', 0) or 0)
+                stage_used = int(usage.get('input_tokens', 0)) + int(usage.get('output_tokens', 0))
+                # Ollama's admission check uses these host-owned remaining
+                # counts to reserve the complete prompt and minimum output
+                # before HTTP. Returned usage is still charged by account().
+                return {
+                    'stage_token_limit_finite': stage_limit > 0,
+                    'stage_tokens_remaining': stage_limit - stage_used if stage_limit > 0 else None,
+                    'mission_token_budget_finite': mission_limit > 0,
+                    'mission_tokens_remaining': (mission_limit - int(mission.get('tokens_used', 0) or 0)
+                                                 if mission_limit > 0 else None),
+                }
 
     def account(self, result, elapsed_ns, *, returned_normally):
         """Charge an observed result once before proposal validation or stop checks."""

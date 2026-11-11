@@ -114,6 +114,7 @@ def _summary(session, total):
               'REQUIRES_FINAL_SEMANTIC_REVIEW' if recorded == total else 'PARTIAL_OBSERVED_PROPOSALS')
     return {'status': status, 'request_count': total, 'recorded_proposals': recorded,
             'pending_requests': total - recorded,
+            'admission_refusal': calls[-1].get('admission_refusal') if calls else None,
             'reported_input_tokens': sum(c.get('input_tokens', 0) for c in calls),
             'reported_output_tokens': sum(c.get('output_tokens', 0) for c in calls),
             'all_usage_reported': bool(calls) and all(c.get('token_usage_observed') is True for c in calls),
@@ -216,9 +217,10 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
             raise ValueError('mission dependencies changed before provider intent')
         call = {'request_path': row['path'], 'source_prompt_sha256': row['prompt_sha256'],
                 'execution_prompt_sha256': sha(prompt.encode()), 'status': 'IN_FLIGHT'}
+        budget_context = None
         if mission_binding is not None:
             call['engine_call_id'] = uuid.uuid4().hex
-            mission_binding.begin(manifest, call['engine_call_id'])
+            budget_context = mission_binding.begin(manifest, call['engine_call_id'])
             lease_started = True
         session['calls'].append(call)
         _save(directory, session)  # Durable intent precedes any provider HTTP.
@@ -240,11 +242,15 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
         result = None
         try:
             provider_started = True
-            result = provider.generate(prompt)
+            result = (provider.generate(prompt, context=budget_context)
+                      if mission_binding is not None else provider.generate(prompt))
         except Exception as exc:
             result = getattr(exc, 'observed_result', None)
             call['status'] = ('ADMISSION_BLOCKED' if isinstance(exc, ProviderContextError) else
                               'PROVIDER_REJECTED' if result is not None else 'UNCERTAIN')
+            if isinstance(exc, ProviderContextError):
+                call['admission_refusal'] = ('BUDGET_ADMISSION_BLOCKED'
+                    if str(exc).startswith('BUDGET_ADMISSION_BLOCKED:') else 'CONTEXT_ADMISSION_BLOCKED')
             call['error_kind'] = type(exc).__name__  # Never persist private exception bodies.
         call['host_elapsed_ns'] = max(0, time.monotonic_ns() - started)
         call['host_timing_scope'] = 'provider.generate including metadata/transport, not inference-only'
