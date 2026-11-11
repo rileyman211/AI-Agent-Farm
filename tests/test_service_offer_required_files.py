@@ -368,10 +368,59 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         mission['stage_token_limit'] = 0
         mission['token_budget'] = 30000
         mission['token_usage_unreported'] = True  # an earlier stage lacked counters
-        step, _ = self.review(case, mission, usage_observed=True)
+        mission.update(status='PAUSED', next_stage_id='qa', approval={'status': 'NOT_REQUESTED'})
+        reviewer = LocalReviewer([*REQUIRED, 'plans/service_offer_plan.md'],
+                                 extra={'file_reviews': self.file_reviews(case, mission)})
+        case.engine.provider = reviewer
+        case.engine.step(mission['id'])
         self.assertEqual(mission['status'], 'FAILED')
-        self.assertIs(step['qa'].get('incomplete_review'), True)
-        self.assertIn('mission token usage', str(step['qa']['reasons']).lower())
+        self.assertIn('unreported token usage prevents finite service-offer QA budget', mission['error'])
+        self.assertEqual(reviewer.prompts, [])
+
+    def test_11k_qa_refuses_unknown_prior_usage_before_reviewer_call(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        mission.update(status='PAUSED', next_stage_id='qa', stage_token_limit=11000,
+                       token_budget=80000, token_usage_unreported=True,
+                       policy_proposal_usage={'input_tokens': 240, 'output_tokens': 80,
+                                              'token_usage_unreported': True},
+                       approval={'status': 'NOT_REQUESTED'})
+        reviewer = LocalReviewer([*REQUIRED, 'plans/service_offer_plan.md'],
+                                 extra={'file_reviews': self.file_reviews(case, mission)})
+        case.engine.provider = reviewer
+        result = case.engine.step(mission['id'])
+        self.assertTrue(result['terminal'])
+        self.assertIn('unreported token usage prevents finite service-offer QA budget', mission['error'])
+        self.assertEqual(reviewer.prompts, [])
+        self.assertEqual(mission['steps'][-1].get('provider_calls'), None)
+        self.assertEqual(mission['tokens_used'], 0)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        self.assertEqual(mission['status'], 'FAILED')
+
+    def test_11k_qa_observed_overrun_fails_after_accounting_before_approval(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        mission.update(status='PAUSED', next_stage_id='qa', stage_token_limit=11000,
+                       approval={'status': 'NOT_REQUESTED'})
+        reviewer = LocalReviewer([*REQUIRED, 'plans/service_offer_plan.md'],
+                                 extra={'file_reviews': self.file_reviews(case, mission)})
+        generated = reviewer.generate
+        def counted(prompt, *, context=None):
+            result = generated(prompt, context=context)
+            result.input_tokens = 10000
+            result.output_tokens = 1001
+            result.metadata['token_usage_observed'] = True
+            return result
+        reviewer.generate = counted
+        case.engine.provider = reviewer
+        result = case.engine.step(mission['id'])
+        self.assertTrue(result['terminal'])
+        self.assertIn('stage token limit exceeded', mission['error'])
+        self.assertEqual(len(reviewer.prompts), 1)
+        self.assertEqual(mission['tokens_used'], 11001)
+        self.assertEqual(mission['steps'][-1]['provider_calls'][0]['token_usage_observed'], True)
+        self.assertEqual(mission['approval']['status'], 'NOT_REQUESTED')
+        self.assertEqual(mission['status'], 'FAILED')
 
     def test_finite_qa_cannot_approve_when_usage_observation_is_missing(self):
         case = self.fixture(); mission = self.mission(case)

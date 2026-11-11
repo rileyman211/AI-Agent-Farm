@@ -221,7 +221,7 @@ class ProposalEngineAdmissionTests(unittest.TestCase):
         self.assertEqual(captured[0]['mission_tokens_remaining'], 152)
         self.assertEqual(self.mission['tokens_used'], 48)
 
-    def test_full_qa_context_preserves_unknown_proposal_usage(self):
+    def test_finite_qa_refuses_unknown_proposal_usage_before_provider(self):
         from engine.providers import ProviderResult
         self.http.payload.pop('prompt_eval_count')
         self.execute()
@@ -231,11 +231,30 @@ class ProposalEngineAdmissionTests(unittest.TestCase):
             return ProviderResult(text='{}', metadata={'token_usage_observed':True})
         self.case.engine.provider.generate = result
         stage = next(s for s in self.case.workflows.get('service_offer_factory')['stages'] if s['id']=='qa')
+        self.mission['stage_token_limit'] = 11000
         self.mission['steps'].append({'stage_id':'qa', 'status':'RUNNING', 'input_tokens':0, 'output_tokens':0})
-        self.case.engine._generate_stage_result('Isolated unknown context capture', {}, self.mission, stage)
-        self.assertIsNone(captured[0]['stage_tokens_remaining'])
-        self.assertIsNone(captured[0]['mission_tokens_remaining'])
-        self.assertTrue(captured[0]['token_usage_unreported'])
+        with self.assertRaisesRegex(RuntimeError, 'unreported.*finite.*budget'):
+            self.case.engine._generate_stage_result('Isolated unknown context capture', {}, self.mission, stage)
+        self.assertEqual(captured, [])
+        self.assertEqual(self.mission['steps'][-1].get('provider_calls'), None)
+        self.assertEqual(self.mission['tokens_used'], 11)
+
+    def test_finite_qa_refuses_second_call_if_first_ollama_usage_was_not_observed(self):
+        from engine.providers import ProviderResult
+        captured = []
+        def result(prompt, *, context=None):
+            captured.append(context)
+            return ProviderResult(text='{}', metadata={'token_usage_observed': True})
+        self.case.engine.provider.generate = result
+        stage = next(s for s in self.case.workflows.get('service_offer_factory')['stages'] if s['id']=='qa')
+        self.mission['stage_token_limit'] = 11000
+        self.mission['steps'].append({'stage_id':'qa', 'status':'RUNNING', 'input_tokens':60,
+                                      'output_tokens':10, 'provider_calls':[
+                                          {'provider':'ollama', 'input_tokens':60, 'output_tokens':10}]})
+        with self.assertRaisesRegex(RuntimeError, 'unreported.*finite.*budget'):
+            self.case.engine._generate_stage_result('Isolated second-call guard', {}, self.mission, stage)
+        self.assertEqual(captured, [])
+        self.assertEqual(len(self.mission['steps'][-1]['provider_calls']), 1)
 
     def test_synced_intents_precede_http_and_usage_precedes_fence_release(self):
         provider = self.case.engine.provider; original = provider.generate
