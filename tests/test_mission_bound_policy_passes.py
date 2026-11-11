@@ -37,7 +37,10 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
                 'service_offer_factory','manual',inputs=[{'name':'buyer_evidence.txt','content':'Current price49; demand unverified.'}])
         finally:self.case.engine.provider=original
         root=self.case.workspace.root(mission['id'])
-        (root/'plans/service_offer_plan.md').write_text('Fixture plan; preserve source facts.')
+        (root/'plans/service_offer_plan.md').write_text(
+            'PROVENANCE: Fictional test brief; no real client or buyer proof.\n'
+            'EVIDENCE STATUS: DEMO_ONLY\n'
+            'Fixture plan; preserve source facts.\n')
         for p in EXPECTED:(root/p).write_bytes((ROOT/PACKET/p).read_bytes())
         mission.update(status='PAUSED',next_stage_id='qa',approval={'status':'NOT_REQUESTED'})
         self.case.store.save()
@@ -46,6 +49,48 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
     def execute(self,provider=None,guard=None):
         return run_next(self.packet,self.state,root=ROOT,provider=provider or self.case.engine.provider,
                         mission_binding=guard or self.guard)
+
+    def test_invalid_plan_provenance_refuses_proposal_before_http(self):
+        root=self.case.workspace.root(self.mission['id'])
+        (root/'plans/service_offer_plan.md').write_text(
+            'EVIDENCE STATUS: DEMO_ONLY\nNo first-line provenance.\n')
+        with self.assertRaisesRegex(ValueError, 'service offer preflight.*provenance'):
+            self.execute()
+        self.assertEqual(self.http.requests,[])
+        self.assertFalse(self.state.exists())
+        self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_unverified_sourced_plan_refuses_proposal_before_http(self):
+        root=self.case.workspace.root(self.mission['id'])
+        (root/'plans/service_offer_plan.md').write_text(
+            'PROVENANCE: Claims to cite current buyer input.\n'
+            'EVIDENCE STATUS: SOURCED\n'
+            'SOURCE EVIDENCE: input/buyer_evidence.txt\n'
+            'SOURCE QUOTE: An exact quote that does not occur in the current input.\n'
+            'Fixture plan; preserve source facts.\n')
+        with self.assertRaisesRegex(ValueError, 'service offer preflight.*source quote'):
+            self.execute()
+        self.assertEqual(self.http.requests,[])
+        self.assertFalse(self.state.exists())
+
+    def test_demo_plan_cannot_bind_real_client_sample_proposals(self):
+        root=self.case.workspace.root(self.mission['id'])
+        sample=root/'output/sample_deliverable.md'
+        sample.write_text('PROVENANCE: Fictional brief; not a real client.\n'
+                          'SAMPLE STATUS: REAL_CLIENT\n# Claimed real delivery\n')
+        packet=self.case.base/'real-client-packet'
+        with self.assertRaisesRegex(ValueError, 'service offer preflight.*REAL_CLIENT'):
+            build_requests(packet,root=ROOT,mode='mission_complete_units',
+                           mission_binding=self.guard)
+        self.assertEqual(self.http.requests,[])
+        self.assertFalse(packet.exists())
+
+    def test_missing_required_output_refuses_proposal_before_http(self):
+        (self.case.workspace.root(self.mission['id'])/EXPECTED[0]).unlink()
+        with self.assertRaisesRegex(ValueError, 'service offer preflight.*missing required file'):
+            self.execute()
+        self.assertEqual(self.http.requests,[])
+        self.assertFalse(self.state.exists())
 
     def test_exact_current_mission_is_bound_without_advancing_or_claiming_source_delivery(self):
         before=copy.deepcopy(self.mission)
@@ -275,7 +320,8 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
     def test_mission_unvalidated_price_quote_cannot_support_live_price_allegation(self):
         note='output/pricing_test_note.md'
         current=self.case.workspace.root(self.mission['id'])/note
-        current.write_text('The $49 test price is unvalidated.\n')
+        current.write_text('PROVENANCE: Internal fictional price test; no live listing.\n'
+                           'The $49 test price is unvalidated.\n')
         packet=self.case.base/'price-packet';responses=self.case.base/'price-responses'
         build_requests(packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
         responses.mkdir()
@@ -315,7 +361,8 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'live-price allegation lacks supporting quotation'):
             proposal_runner._proposal(proposal,
                                       evidence=mission_evidence(packet,row))
-        current.write_text('The unvalidated $49 test price is already live.\n')
+        current.write_text('PROVENANCE: Internal fictional price test; no checkout evidence.\n'
+                           'The unvalidated $49 test price is already live.\n')
         live_packet=self.case.base/'explicit-live-packet'
         live_responses=self.case.base/'explicit-live-responses'
         build_requests(live_packet,root=ROOT,mode='mission_complete_units',mission_binding=self.guard)
