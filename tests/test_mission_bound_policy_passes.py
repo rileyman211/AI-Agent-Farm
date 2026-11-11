@@ -170,10 +170,11 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         respond(rows[7],unknowns=['The policy exception needs a cross-pass check.'])
         report=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                 mission_binding=self.guard)
-        first=report['mission_corrections'][0]
-        self.assertEqual(report['status'],'REVISION_PROPOSED')
-        self.assertEqual(len(report['mission_corrections']),7)
-        self.assertEqual([row['output_path'] for row in report['mission_corrections']],list(EXPECTED))
+        first=report['mission_review_coverage'][0]
+        self.assertEqual(report['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(report['mission_corrections'],[])
+        self.assertEqual(len(report['mission_review_coverage']),7)
+        self.assertEqual([row['output_path'] for row in report['mission_review_coverage']],list(EXPECTED))
         self.assertEqual(len(report['mission_files']),9)
         self.assertEqual(first['output_path'],EXPECTED[0])
         self.assertEqual(first['output_sha256'],manifest['binding']['mission_materials']['files'][EXPECTED[0]]['sha256'])
@@ -190,20 +191,29 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
                 respond(row)
         complete=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                   mission_binding=self.guard)
-        self.assertEqual(complete['status'],'REVISION_PROPOSED')
+        self.assertEqual(complete['status'],'INCOMPLETE_PROPOSALS')
         self.assertEqual(complete['missing_response_files'],[])
-        self.assertTrue(all(not r['missing_peer_request_paths'] for r in complete['mission_corrections']))
-        respond(rows[0]);respond(rows[7])
+        self.assertEqual(complete['mission_corrections'],[])
+        self.assertTrue(all(not r['missing_peer_request_paths'] for r in complete['mission_review_coverage']))
+        respond(rows[7])
+        actionable=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
+                                    mission_binding=self.guard)
+        self.assertEqual(actionable['status'],'REVISION_PROPOSED')
+        self.assertTrue(actionable['corrections_ready'])
+        self.assertEqual(actionable['mission_corrections'][0]['findings'][0]['evidence_quote'],quote)
+        respond(rows[0])
         clear=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                mission_binding=self.guard)
         self.assertEqual(clear['status'],'REQUIRES_FINAL_SEMANTIC_REVIEW')
+        self.assertEqual(clear['mission_corrections'],[])
         self.assertFalse(clear['runtime_qa_eligible'])
         (responses/'0001.json').unlink()
         missing_source=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                         mission_binding=self.guard)
         self.assertEqual(missing_source['status'],'INCOMPLETE_PROPOSALS')
-        self.assertEqual(missing_source['mission_corrections'][0]['missing_source_request_path'],rows[0]['path'])
-        self.assertEqual(missing_source['mission_corrections'][0]['missing_peer_request_paths'],[rows[0]['path']])
+        self.assertEqual(missing_source['mission_corrections'],[])
+        self.assertEqual(missing_source['mission_review_coverage'][0]['missing_source_request_path'],rows[0]['path'])
+        self.assertEqual(missing_source['mission_review_coverage'][0]['missing_peer_request_paths'],[rows[0]['path']])
         (self.case.workspace.root(self.mission['id'])/'input/buyer_evidence.txt').write_text('Changed source')
         with self.assertRaises(ValueError):
             collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
@@ -244,8 +254,9 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         response.write_text(json.dumps(value))
         grounded=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                   mission_binding=self.guard)
-        self.assertEqual(grounded['mission_corrections'][0]['findings'][0]['evidence_path'],source)
-        self.assertEqual(grounded['status'],'REVISION_PROPOSED')
+        self.assertEqual(grounded['mission_review_coverage'][0]['findings'][0]['evidence_path'],source)
+        self.assertEqual(grounded['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(grounded['mission_corrections'],[])
         self.assertFalse(grounded['semantic_qa_passed'])
         policy_row=manifest['requests'][7]
         policy_body=(packet/policy_row['path']).read_text().split(
@@ -259,7 +270,7 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         (responses/'0008.json').write_text(json.dumps(policy_value))
         grounded=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                   mission_binding=self.guard)
-        self.assertEqual(grounded['mission_corrections'][0]['findings'][1]['evidence_quote'],policy_quote)
+        self.assertEqual(grounded['mission_review_coverage'][0]['findings'][1]['evidence_quote'],policy_quote)
 
     def test_mission_unvalidated_price_quote_cannot_support_live_price_allegation(self):
         note='output/pricing_test_note.md'
@@ -288,7 +299,8 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         unresolved=collect_findings(packet,responses,root=ROOT,mode='mission_complete_units',
                                     mission_binding=self.guard)
         self.assertEqual(unresolved['status'],'INCOMPLETE_PROPOSALS')
-        price_correction=next(item for item in unresolved['mission_corrections']
+        self.assertEqual(unresolved['mission_corrections'],[])
+        price_correction=next(item for item in unresolved['mission_review_coverage']
                               if item['output_path']==note)
         self.assertEqual(price_correction['findings'],[])
         self.assertEqual(price_correction['unknowns'][0]['text'],'No observed checkout evidence.')
@@ -320,7 +332,12 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         (live_responses/(live_row['path'].split('/')[-1].replace('.txt','.json'))).write_text(json.dumps(value))
         live=collect_findings(live_packet,live_responses,root=ROOT,
                               mode='mission_complete_units',mission_binding=self.guard)
-        self.assertEqual(live['status'],'REVISION_PROPOSED')
+        self.assertEqual(live['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(live['mission_corrections'],[])
+        live_price=next(item for item in live['mission_review_coverage']
+                        if item['output_path']==note)
+        self.assertEqual(live_price['findings'][0]['evidence_quote'],
+                         'The unvalidated $49 test price is already live.')
         self.assertFalse(live['semantic_qa_passed'])
 
     def test_recorded_mission_proposal_joins_current_corrections_and_engine_usage(self):
@@ -342,10 +359,11 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertEqual(report['reported_output_tokens'],11)
         self.assertTrue(report['engine_usage_ledger_matched'])
         self.assertTrue(report['all_usage_reported'])
-        self.assertEqual(report['mission_corrections'][0]['missing_source_request_path'],None)
-        self.assertEqual(len(report['mission_corrections'][0]['missing_policy_request_paths']),6)
-        self.assertEqual(report['status'],'REVISION_PROPOSED')
-        self.assertEqual(report['mission_corrections'][0]['findings'][0]['evidence_quote'],quote)
+        self.assertEqual(report['mission_corrections'],[])
+        self.assertEqual(report['mission_review_coverage'][0]['missing_source_request_path'],None)
+        self.assertEqual(len(report['mission_review_coverage'][0]['missing_policy_request_paths']),6)
+        self.assertEqual(report['status'],'INCOMPLETE_PROPOSALS')
+        self.assertEqual(report['mission_review_coverage'][0]['findings'][0]['evidence_quote'],quote)
         self.assertFalse(report['semantic_qa_passed']);self.assertFalse(report['owner_approved'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
         self.assertEqual(len(self.http.requests),1)

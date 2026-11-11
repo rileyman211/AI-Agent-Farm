@@ -161,8 +161,17 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
     missing = sorted(set(expected) - set(actual))
     findings = sum(len(row['findings']) for row in accepted)
     unknowns = sum(len(row['unknowns']) for row in accepted)
-    status = ('REVISION_PROPOSED' if findings else 'INCOMPLETE_PROPOSALS'
-              if missing or unknowns else 'REQUIRES_FINAL_SEMANTIC_REVIEW')
+    # A grounded finding is still provisional until every current source and
+    # policy peer has responded and all unknowns are resolved. In particular,
+    # one early finding must not look like a correction ready for FORGE.
+    if mission_mode and (missing or unknowns):
+        status = 'INCOMPLETE_PROPOSALS'
+    elif findings:
+        status = 'REVISION_PROPOSED'
+    elif missing or unknowns:
+        status = 'INCOMPLETE_PROPOSALS'
+    else:
+        status = 'REQUIRES_FINAL_SEMANTIC_REVIEW'
     report = {'version': 1, 'status': status, 'binding_sha256': manifest['binding_sha256'],
             'scope_binding_version': 4 if mission_mode else 2 if mode == 'complete_units' else 1,
             'policy_scope_index': scope_index,
@@ -223,7 +232,9 @@ def collect_findings(packet_dir, responses_dir, *, root=ROOT, mode='line_fragmen
                              for row in peers if row['path'] in by_path
                              for item in by_path[row['path']]['unknowns']],
             })
-        report['mission_corrections'] = corrections
+        report['mission_review_coverage'] = corrections
+        report['mission_corrections'] = corrections if status == 'REVISION_PROPOSED' else []
+        report['corrections_ready'] = status == 'REVISION_PROPOSED'
         report['mission_id'] = materials['mission_id']
         report['mission_files'] = materials['files']
         report['mission_brief_sha256'] = materials['brief_sha256']
