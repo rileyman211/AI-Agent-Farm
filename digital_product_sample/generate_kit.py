@@ -2,9 +2,15 @@ from pathlib import Path
 from html import escape
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import reportlab
 import fitz
 from PIL import Image, ImageOps, ImageDraw
 ROOT=Path(__file__).parent
+FONT_ROOT=Path(reportlab.__file__).parent/'fonts'
+pdfmetrics.registerFont(TTFont('BuyerVera',str(FONT_ROOT/'Vera.ttf')))
+pdfmetrics.registerFont(TTFont('BuyerVeraBold',str(FONT_ROOT/'VeraBd.ttf')))
 NAVY='#0F172A'; TEAL='#0284C7'; WHITE='#FFFFFF'; GRAY='#475569'; LIGHT='#E2E8F0'
 class Design:
  def __init__(self,name,w,h):
@@ -12,7 +18,7 @@ class Design:
  def rect(self,x,y,w,h,color):
   self.c.setFillColor(HexColor(color));self.c.rect(x,self.h-y-h,w,h,fill=1,stroke=0);self.svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}"/>')
  def text(self,x,y,text,size=14,color=NAVY,bold=False):
-  font='Helvetica-Bold' if bold else 'Helvetica';self.c.setFont(font,size);self.c.setFillColor(HexColor(color));self.c.drawString(x,self.h-y,text)
+  font='BuyerVeraBold' if bold else 'BuyerVera';self.c.setFont(font,size);self.c.setFillColor(HexColor(color));self.c.drawString(x,self.h-y,text)
   self.svg.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" fill="{color}">{escape(text)}</text>')
  def finish(self):
   self.c.showPage();self.c.save();(ROOT/(self.name+'.svg')).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}pt" height="{self.h}pt" viewBox="0 0 {self.w} {self.h}">'+''.join(self.svg)+'</svg>')
