@@ -72,6 +72,13 @@ class BuyerDownloadBuildTests(unittest.TestCase):
                         self.assertEqual(len(doc), 1)
                         self.assertAlmostEqual(doc[0].rect.width, width)
                         self.assertAlmostEqual(doc[0].rect.height, height)
+                        fonts = {row[3].split("+", 1)[-1]: doc.extract_font(row[0])[3]
+                                 for row in doc.get_page_fonts(0, full=True)}
+                        used = {span["font"] for block in doc[0].get_text("dict")["blocks"]
+                                for line in block.get("lines", []) for span in line["spans"]}
+                        self.assertTrue(used)
+                        self.assertTrue(all(fonts.get(font) for font in used),
+                                        "PDF sample text must use embedded fonts")
 
     def test_failed_generation_preserves_source_and_previous_download(self):
         (self.sample / "generate_kit.py").write_text(
