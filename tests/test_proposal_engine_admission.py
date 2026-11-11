@@ -54,9 +54,13 @@ class ProposalEngineAdmissionTests(unittest.TestCase):
         self.assertEqual(len(self.http.requests), 2)
 
     def test_budget_overrun_keeps_usage_rejects_proposal_and_blocks_next_call(self):
-        self.mission['stage_token_limit'] = 40
+        # Admit the current complete policy prompt; the isolated HTTP response
+        # then reports an observed overrun of the finite stage allowance.
+        self.mission['stage_token_limit'] = 11000
+        self.http.payload['prompt_eval_count'] = 10000
+        self.http.payload['eval_count'] = 1001
         self.assertEqual(self.execute()['status'], 'BUDGET_EXCEEDED')
-        self.assertEqual(self.mission['tokens_used'], 48)
+        self.assertEqual(self.mission['tokens_used'], 11001)
         saved = json.loads((self.state/'SESSION.json').read_text())
         self.assertNotIn('proposal', saved['calls'][0])
         self.state = self.case.base/'fresh-state'
@@ -197,17 +201,22 @@ class ProposalEngineAdmissionTests(unittest.TestCase):
         self.assertEqual(len(self.http.requests), 1)
 
     def test_full_qa_stage_cannot_spend_proposal_budget_again(self):
-        self.mission['stage_token_limit'] = 48
-        self.execute()
+        self.mission['stage_token_limit'] = 11000
+        self.http.payload['prompt_eval_count'] = 10000
+        self.http.payload['eval_count'] = 1000
+        self.assertEqual(self.execute()['status'], 'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertEqual(len(self.http.requests), 1)
+        self.assertEqual(self.mission['tokens_used'], 11000)
         error = self.case.engine._stage_budget_error(self.mission,
             {'stage_id':'qa', 'input_tokens':0, 'output_tokens':0}, before_call=True)
         self.assertIn('stage token', error)
 
     def test_full_qa_provider_receives_actual_remaining_budget(self):
         from engine.providers import ProviderResult
-        self.mission['stage_token_limit'] = 100
-        self.mission['token_budget'] = 200
-        self.execute()
+        self.mission['stage_token_limit'] = 11000
+        self.mission['token_budget'] = 20000
+        self.assertEqual(self.execute()['status'], 'PARTIAL_OBSERVED_PROPOSALS')
+        self.assertEqual(len(self.http.requests), 1)
         captured = []
         def result(prompt, *, context=None):
             captured.append(context)
@@ -217,8 +226,8 @@ class ProposalEngineAdmissionTests(unittest.TestCase):
         step = {'stage_id':'qa', 'status':'RUNNING', 'input_tokens':0, 'output_tokens':0}
         self.mission['steps'].append(step)
         self.case.engine._generate_stage_result('Isolated context capture only', {}, self.mission, stage)
-        self.assertEqual(captured[0]['stage_tokens_remaining'], 52)
-        self.assertEqual(captured[0]['mission_tokens_remaining'], 152)
+        self.assertEqual(captured[0]['stage_tokens_remaining'], 10952)
+        self.assertEqual(captured[0]['mission_tokens_remaining'], 19952)
         self.assertEqual(self.mission['tokens_used'], 48)
 
     def test_finite_qa_refuses_unknown_proposal_usage_before_provider(self):
