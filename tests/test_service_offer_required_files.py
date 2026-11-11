@@ -69,11 +69,9 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         self.populate(case, mission)
         sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
         sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', ''))
-        step, reviewer = self.review(case, mission)
-        self.assert_revise(mission, step)
-        self.assertIn('sample status', str(step['qa']['host_gate']).lower())
-        self.assertIn('sample status', reviewer.prompts[-1].lower())
-        self.assertFalse(step['review_context']['service_offer_preflight']['ok'])
+        preflight, reviewer = self.review(case, mission, expect_preflight=True)
+        self.assertIn('sample status', str(preflight['issues']).lower())
+        self.assertEqual(reviewer.prompts, [])
 
     def test_demo_status_alone_does_not_explicitly_label_a_fictional_sample(self):
         case = self.fixture(); mission = self.mission(case)
@@ -111,16 +109,19 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 case = self.fixture(); mission = self.mission(case)
                 self.populate(case, mission)
                 self.write(case, mission, 'plans/service_offer_plan.md', replacement)
-                step, _ = self.review(case, mission)
-                self.assert_revise(mission, step)
+                preflight, reviewer = self.review(
+                    case, mission, expect_preflight=True, preflight_repair_stage='route')
+                self.assertEqual(reviewer.prompts, [])
+                self.assertTrue(preflight['issues'])
 
     def test_real_client_sample_without_named_current_source_cannot_pass(self):
         case = self.fixture(); mission = self.mission(case)
         self.populate(case, mission)
         sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
         sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO', 'SAMPLE STATUS: REAL_CLIENT'))
-        step, _ = self.review(case, mission)
-        self.assert_revise(mission, step)
+        preflight, reviewer = self.review(case, mission, expect_preflight=True)
+        self.assertIn('REAL_CLIENT', str(preflight['issues']))
+        self.assertEqual(reviewer.prompts, [])
 
     def test_status_buried_after_header_window_does_not_satisfy_preflight(self):
         case = self.fixture(); mission = self.mission(case)
@@ -129,8 +130,9 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO\n', '')
                           + '\n'.join(['Non-status body line.'] * 12)
                           + '\nSAMPLE STATUS: DEMO\n')
-        step, _ = self.review(case, mission)
-        self.assert_revise(mission, step)
+        preflight, reviewer = self.review(case, mission, expect_preflight=True)
+        self.assertIn('sample status', str(preflight['issues']).lower())
+        self.assertEqual(reviewer.prompts, [])
 
     def test_real_client_status_cannot_contradict_demo_only_plan(self):
         case = self.fixture(); mission = self.mission(case)
@@ -139,9 +141,10 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
         sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
         sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
                              'SAMPLE STATUS: REAL_CLIENT\nSOURCE EVIDENCE: input/buyer_evidence.md'))
-        step, _ = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'])
-        self.assert_revise(mission, step)
-        self.assertIn('contradicts DEMO_ONLY', str(step['qa']['host_gate']))
+        preflight, reviewer = self.review(case, mission, [*REQUIRED, 'input/buyer_evidence.md'],
+                                          expect_preflight=True)
+        self.assertIn('contradicts DEMO_ONLY', str(preflight['issues']))
+        self.assertEqual(reviewer.prompts, [])
 
     def test_named_source_still_requires_watchdog_to_inspect_current_text(self):
         case = self.fixture(); mission = self.mission(case)
@@ -792,6 +795,26 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 ])
                 self.assertEqual(preflight['repair_stage'], 'route')
 
+    def test_invalid_plan_provenance_routes_to_vector_before_provider(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        self.write(case, mission, 'plans/service_offer_plan.md',
+                   'EVIDENCE STATUS: DEMO_ONLY\nNo first-line provenance.\n')
+        preflight, reviewer = self.review(
+            case, mission, expect_preflight=True, preflight_repair_stage='route')
+        self.assertEqual(reviewer.prompts, [])
+        self.assertIn('provenance', str(preflight['issues']).lower())
+
+    def test_real_client_sample_with_demo_plan_routes_to_forge_before_provider(self):
+        case = self.fixture(); mission = self.mission(case)
+        self.populate(case, mission)
+        sample = case.workspace.root(mission['id']) / 'output/sample_deliverable.md'
+        sample.write_text(sample.read_text().replace('SAMPLE STATUS: DEMO',
+                                                  'SAMPLE STATUS: REAL_CLIENT'))
+        preflight, reviewer = self.review(case, mission, expect_preflight=True)
+        self.assertEqual(reviewer.prompts, [])
+        self.assertIn('REAL_CLIENT', str(preflight['issues']))
+
     def test_all_files_with_only_one_inspection_claim_still_require_revision(self):
         case = self.fixture()
         mission = self.mission(case)
@@ -814,8 +837,9 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                 mission = self.mission(case)
                 self.populate(case, mission)
                 self.write(case, mission, REQUIRED[0], content)
-                step, _ = self.review(case, mission)
-                self.assert_revise(mission, step)
+                preflight, reviewer = self.review(case, mission, expect_preflight=True)
+                self.assertEqual(reviewer.prompts, [])
+                self.assertIn('provenance', str(preflight['issues']).lower())
 
     def test_empty_unreadable_and_incompletely_delivered_required_text_cannot_pass(self):
         for content in (b'', b'PROVENANCE: fixture\nInvalid UTF-8: \xff',
@@ -832,8 +856,9 @@ class ServiceOfferRequiredFilesTests(unittest.TestCase):
                         {'path': REQUIRED[3], 'problem': 'empty'},
                     ])
                 else:
-                    step, _ = self.review(case, mission)
-                    self.assert_revise(mission, step)
+                    preflight, reviewer = self.review(case, mission, expect_preflight=True)
+                    self.assertEqual(reviewer.prompts, [])
+                    self.assertEqual(preflight['issues'][0]['path'], REQUIRED[3])
 
         # A file with a binary extension can be acknowledged as metadata in
         # ordinary QA, but cannot satisfy a declared text-deliverable contract.

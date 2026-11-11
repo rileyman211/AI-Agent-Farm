@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import PurePosixPath
 
+from .service_offer_qa_preflight import inspect_service_offer
+
 # Each entry is (producer stage, canonical workspace path).
 # Keep this map aligned with the shipped workflow descriptions and quality.py.
 FINAL = {
@@ -160,6 +162,7 @@ def inspect(workspace, mission_id, workflow, stage):
     required = stage_files(workflow, stage)
     if not required:
         return {"applicable": False, "ok": True, "issues": [], "repair_stage": None}
+    workflow_id = str(workflow.get('id') or '')
     inventory = {row["path"]: row for row in workspace.list_files(mission_id, include_preview=False)}
     stage_ids = [row["id"] for row in workflow["stages"]]
     issues = []
@@ -184,8 +187,26 @@ def inspect(workspace, mission_id, workflow, stage):
                 issues.append({"path": path, "problem": "invalid_json_or_schema"})
         if issues and issues[-1]["path"] == path and owner in stage_ids:
             producers.append(owner)
+    # A present file can still be unusable as source evidence. Service-offer
+    # status/provenance checks must run before WATCHDOG inference, with the same
+    # producer routing as missing files. Avoid duplicate diagnostics when the
+    # structural inventory already found a missing or empty contract file.
+    unowned_issue = False
+    if (not issues and workflow_id == 'service_offer_factory'
+            and stage.get('id') == 'qa'):
+        owners = {path: owner for owner, path in required}
+        for detail in inspect_service_offer(workspace, mission_id, stage)['issues']:
+            path, separator, problem = detail.partition(': ')
+            owner = owners.get(path) if separator else None
+            if owner not in stage_ids:
+                unowned_issue = True
+                path, problem = 'service_offer_factory/qa', detail
+            else:
+                producers.append(owner)
+            issues.append({'path': path, 'problem': problem})
     fallback = stage.get("on_revise")
-    repair_stage = min(producers, key=stage_ids.index) if producers else fallback
+    repair_stage = (None if unowned_issue else
+                    min(producers, key=stage_ids.index) if producers else fallback)
     if repair_stage not in stage_ids or (repair_stage and stage_ids.index(repair_stage) >= stage_ids.index(stage["id"])):
         repair_stage = None
     return {

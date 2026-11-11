@@ -174,13 +174,17 @@ class WorkflowExecutionContractTests(unittest.TestCase):
             "Service offer QA", "Improve the original service offer.",
             workflow_id="service_offer_factory", run_mode="manual",
         )
+        plan = self.case.workspace.root(mission["id"]) / "plans/service_offer_plan.md"
+        plan.write_text("PROVENANCE: Synthetic workflow fixture.\n"
+                        "EVIDENCE STATUS: DEMO_ONLY\nPlan awaiting build outputs.\n")
         mission["next_stage_id"] = "qa"
         self.engine.provider = ReviseOnlyProvider()
 
         result = self.engine.step(mission["id"])
 
         self.assertNotIn("error", result)
-        self.assertEqual(mission["steps"][-1]["qa"]["decision"], "REVISE")
+        self.assertTrue(result["artifact_preflight_blocked"])
+        self.assertEqual(mission["steps"], [])
         self.assertEqual(mission["next_stage_id"], "build")
         self.assertEqual(mission["approval"]["status"], "NOT_REQUESTED")
         self.assertIsNone(mission["outbox_file"])
