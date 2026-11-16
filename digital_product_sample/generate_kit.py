@@ -8,7 +8,7 @@ ROOT=Path(__file__).parent
 NAVY='#0F172A'; TEAL='#0284C7'; WHITE='#FFFFFF'; GRAY='#475569'; LIGHT='#E2E8F0'
 class Design:
  def __init__(self,name,w,h):
-  self.name=name;self.w=w;self.h=h;self.svg=[];self.c=canvas.Canvas(str(ROOT/(name+'.pdf')),pagesize=(w,h));self.rect(0,0,w,h,WHITE)
+  self.name=name;self.w=w;self.h=h;self.svg=[];self.c=canvas.Canvas(str(ROOT/(name+'.pdf')),pagesize=(w,h),invariant=1);self.rect(0,0,w,h,WHITE)
  def rect(self,x,y,w,h,color):
   self.c.setFillColor(HexColor(color));self.c.rect(x,self.h-y-h,w,h,fill=1,stroke=0);self.svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}"/>')
  def text(self,x,y,text,size=14,color=NAVY,bold=False):
