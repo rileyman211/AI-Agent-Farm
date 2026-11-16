@@ -56,6 +56,18 @@ class BuyerDownloadBuildTests(unittest.TestCase):
             self.assertEqual(archive.read("buyer_instructions.txt"), b"Buyer instructions\n")
             self.assertEqual(archive.read("license.txt"), b"Buyer license\n")
 
+    def test_repeated_builds_have_identical_buyer_bytes(self):
+        shutil.copy2(ROOT / "digital_product_sample" / "generate_kit.py", self.sample / "generate_kit.py")
+        target = build_buyer_download.build()
+        first = target.read_bytes()
+        with zipfile.ZipFile(target) as archive:
+            self.assertTrue(all(info.date_time == (1980, 1, 1, 0, 0, 0)
+                                for info in archive.infolist()))
+        build_buyer_download.build()
+        self.assertEqual(target.read_bytes(), first)
+        self.assertTrue(validate(target)["structural_check_passed"])
+        self.assert_staging_preserved()
+
     def test_failed_generation_preserves_source_and_previous_download(self):
         (self.sample / "generate_kit.py").write_text(
             "from pathlib import Path\n"

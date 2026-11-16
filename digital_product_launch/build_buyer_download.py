@@ -47,7 +47,14 @@ def build() -> Path:
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for path in sorted(staging.rglob("*")):
                 if path.is_file():
-                    zf.write(path, path.relative_to(staging).as_posix())
+                    # Staging paths are new on every build. ZipFile.write would
+                    # record their wall-clock mtimes and vary the buyer bytes.
+                    member = zipfile.ZipInfo(path.relative_to(staging).as_posix(),
+                                             date_time=(1980, 1, 1, 0, 0, 0))
+                    member.compress_type = zipfile.ZIP_DEFLATED
+                    member.create_system = 3
+                    member.external_attr = 0o100644 << 16
+                    zf.writestr(member, path.read_bytes())
 
         # Staging shares the destination filesystem, so replacement is atomic and
         # a failed generation/package leaves the previous download untouched.
