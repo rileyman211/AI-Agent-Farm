@@ -58,6 +58,30 @@ class MissionReviewBinding:
         self.project_root = engine.policy_context.root
         self._call_id = None
 
+    def remaining_packet_budget(self, manifest):
+        """Read finite allowances without reserving a call or changing the mission."""
+        with self.engine.store.lock:
+            self.snapshot(manifest)
+            if self.engine._proposal_execution_blocked_locked():
+                raise RuntimeError('proposal execution requires reconciliation before another call')
+            mission = self.engine._mission(self.mission_id)
+            usage = mission.get('policy_proposal_usage') or {}
+            self.engine._budget_preflight_locked(mission)
+            error = self.engine._stage_budget_error(mission, usage, before_call=True)
+            if error:
+                raise RuntimeError(error)
+            if (mission.get('token_usage_unreported') or usage.get('token_usage_unreported')
+                    or self.engine._service_offer_qa_budget_unknown(mission, {})):
+                raise RuntimeError('unknown proposal/mission usage requires budget reconciliation')
+            stage_limit = int(mission.get('stage_token_limit', 0) or 0)
+            mission_limit = int(mission.get('token_budget', 0) or 0)
+            stage_used = int(usage.get('input_tokens', 0)) + int(usage.get('output_tokens', 0))
+            return {
+                'stage_tokens_remaining': stage_limit - stage_used if stage_limit > 0 else None,
+                'mission_tokens_remaining': (mission_limit - int(mission.get('tokens_used', 0) or 0)
+                                             if mission_limit > 0 else None),
+            }
+
     def begin(self, manifest, call_id):
         """Reserve the idle host under the same queue/store locks as dispatch.
 

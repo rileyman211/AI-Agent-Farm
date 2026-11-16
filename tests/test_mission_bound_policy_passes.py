@@ -21,6 +21,10 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.http=http_fixtures.OllamaCompletionAcceptanceTests('runTest');self.http.setUp();self.addCleanup(self.http.tearDown)
         self.http.payload['response']=json.dumps({'outcome':'NO_FINDINGS','findings':[],'unknowns':[]})
         self.mission=self.create_mission()
+        # Transport/grounding fixtures isolate one call with unlimited budgets;
+        # finite-budget tests below set their own exact stage/mission limits.
+        self.mission.update(stage_token_limit=0, token_budget=0, budget_remaining=None)
+        self.case.store.save()
         # Stage isolation: SimulationProvider staged the mission. These tests do
         # not certify ordinary Ollama workflow creation/default-context eligibility.
         self.case.engine.provider=OllamaProvider()
@@ -169,6 +173,42 @@ class MissionBoundPolicyPassTests(unittest.TestCase):
         self.assertIn(self.mission['brief'],self.http.requests[0]['prompt'])
         self.assertFalse(json.loads((state/'SESSION.json').read_text())['snapshot']['mission_binding']['source_content_delivered'])
         self.assertEqual(self.mission['approval']['status'],'NOT_REQUESTED')
+
+    def test_11k_mission_packet_refuses_whole_review_before_any_http(self):
+        self.mission['stage_token_limit'] = 11000
+        self.case.store.save()
+        packet = self.case.base / 'finite-packet'
+        state = self.case.base / 'finite-observed'
+        build_requests(packet, root=ROOT, mode='mission_complete_units',
+                       mission_binding=self.guard)
+        result = run_next(packet, state, root=ROOT, provider=self.case.engine.provider,
+                          mission_binding=self.guard, request_mode='mission_complete_units')
+        self.assertEqual(result['status'], 'INCOMPLETE_BUDGET')
+        self.assertGreater(result['conservative_pending_floor_units'], 11000)
+        self.assertEqual(result['stage_tokens_remaining'], 11000)
+        self.assertEqual(self.http.requests, [])
+        self.assertFalse((state / 'SESSION.json').exists())
+        self.assertFalse((state / 'LOCK').exists())
+        self.assertFalse((self.case.store.path.parent / 'proposal_execution.lock').exists())
+        self.assertNotIn('policy_proposal_execution', self.mission)
+        self.assertEqual(self.mission['tokens_used'], 0)
+        self.assertEqual(self.mission['approval']['status'], 'NOT_REQUESTED')
+
+    def test_11k_mission_budget_refuses_whole_review_before_any_http(self):
+        self.mission['token_budget'] = 11000
+        self.case.store.save()
+        packet = self.case.base / 'mission-budget-packet'
+        state = self.case.base / 'mission-budget-observed'
+        build_requests(packet, root=ROOT, mode='mission_complete_units',
+                       mission_binding=self.guard)
+        result = run_next(packet, state, root=ROOT, provider=self.case.engine.provider,
+                          mission_binding=self.guard, request_mode='mission_complete_units')
+        self.assertEqual(result['status'], 'INCOMPLETE_BUDGET')
+        self.assertGreater(result['conservative_pending_floor_units'], 11000)
+        self.assertEqual(result['mission_tokens_remaining'], 11000)
+        self.assertEqual(self.http.requests, [])
+        self.assertFalse((state / 'SESSION.json').exists())
+        self.assertEqual(self.mission['tokens_used'], 0)
 
     def test_mission_source_pass_contains_complete_current_brief_and_sources(self):
         root=self.case.workspace.root(self.mission['id'])

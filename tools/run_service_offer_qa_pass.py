@@ -211,6 +211,23 @@ def run_next(packet_dir, state_dir, *, root=ROOT, provider=None, mission_binding
                 raise ValueError('stored proposal changed')
         if len(session['calls']) == len(rows):
             return _summary(session, len(rows))
+        if mission_binding is not None and request_mode == 'mission_complete_units':
+            # A full mission review cannot be completed if even the conservative
+            # minimum for every pending request exceeds a finite host budget.
+            # Inspect the exact journal prefix first so an interrupted/uncertain
+            # call is never hidden by this read-only admission result.
+            remaining = mission_binding.remaining_packet_budget(manifest)
+            admissions = [admit_ollama_prompt(prompt, provider.model)
+                          for prompt in prompts[len(session['calls']):]]
+            floor = sum(row['prompt_utf8_bytes'] + row['template_token_reserve']
+                        + row['minimum_output_reserve'] for row in admissions)
+            if any(value is not None and floor > value for value in remaining.values()):
+                return {**_summary(session, len(rows)), **remaining,
+                        'status': 'INCOMPLETE_BUDGET',
+                        'conservative_pending_floor_units': floor,
+                        'provider_called_this_invocation': False,
+                        'assurance': 'Complete pending review exceeds the conservative finite host budget. '
+                                     'No provider call, semantic QA pass or approval occurred in this invocation.'}
         index = len(session['calls'])
         row, prompt = rows[index], prompts[index]
         if current_mission_binding(manifest) != bound_mission:
