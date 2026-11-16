@@ -1,5 +1,7 @@
 import threading
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from engine.runner import WorkflowEngine
@@ -29,6 +31,10 @@ class WorkerThreadStartGuardTests(unittest.TestCase):
             'step_in_progress': False,
         }
         engine.store = _Store()
+        state_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(state_dir.cleanup)
+        engine.store.path = Path(state_dir.name) / 'state.json'
+        engine.store.state['missions'] = [mission]
         engine._workers = {}
         engine._mission = lambda mission_id: mission if mission_id == 'm1' else None
 
