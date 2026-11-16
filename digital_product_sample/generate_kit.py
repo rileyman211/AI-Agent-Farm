@@ -2,20 +2,26 @@ from pathlib import Path
 from html import escape
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import reportlab
 import fitz
 from PIL import Image, ImageOps, ImageDraw
 ROOT=Path(__file__).parent
+FONT_ROOT=Path(reportlab.__file__).parent/'fonts'
+pdfmetrics.registerFont(TTFont('BuyerVera',str(FONT_ROOT/'Vera.ttf')))
+pdfmetrics.registerFont(TTFont('BuyerVeraBold',str(FONT_ROOT/'VeraBd.ttf')))
 NAVY='#0F172A'; TEAL='#0284C7'; WHITE='#FFFFFF'; GRAY='#475569'; LIGHT='#E2E8F0'
 class Design:
  def __init__(self,name,w,h):
-  self.name=name;self.w=w;self.h=h;self.svg=[];self.c=canvas.Canvas(str(ROOT/(name+'.pdf')),pagesize=(w,h));self.rect(0,0,w,h,WHITE)
+  self.name=name;self.w=w;self.h=h;self.svg=[];self.c=canvas.Canvas(str(ROOT/(name+'.pdf')),pagesize=(w,h),invariant=1);self.rect(0,0,w,h,WHITE)
  def rect(self,x,y,w,h,color):
   self.c.setFillColor(HexColor(color));self.c.rect(x,self.h-y-h,w,h,fill=1,stroke=0);self.svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}"/>')
  def text(self,x,y,text,size=14,color=NAVY,bold=False):
-  font='Helvetica-Bold' if bold else 'Helvetica';self.c.setFont(font,size);self.c.setFillColor(HexColor(color));self.c.drawString(x,self.h-y,text)
+  font='BuyerVeraBold' if bold else 'BuyerVera';self.c.setFont(font,size);self.c.setFillColor(HexColor(color));self.c.drawString(x,self.h-y,text)
   self.svg.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" fill="{color}">{escape(text)}</text>')
  def finish(self):
-  self.c.showPage();self.c.save();(ROOT/(self.name+'.svg')).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}">'+''.join(self.svg)+'</svg>')
+  self.c.showPage();self.c.save();(ROOT/(self.name+'.svg')).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}pt" height="{self.h}pt" viewBox="0 0 {self.w} {self.h}">'+''.join(self.svg)+'</svg>')
   doc=fitz.open(ROOT/(self.name+'.pdf'));assert len(doc)==1;doc[0].get_pixmap(matrix=fitz.Matrix(1.1,1.1)).save(ROOT/(self.name+'.png'))
 def header(d,eyebrow,title,sub):
  d.rect(0,0,d.w,225,NAVY);d.rect(36,40,36,5,TEAL);d.text(36,75,'YOUR RESTAURANT',13,WHITE,True);d.text(36,111,eyebrow,11,'#7DD3FC',True);d.text(36,159,title,36,WHITE,True);d.text(36,195,sub,13,LIGHT)

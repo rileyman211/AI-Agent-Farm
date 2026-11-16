@@ -44,10 +44,17 @@ def build() -> Path:
         (staging / "license.txt").write_text(license_text, encoding="utf-8")
 
         archive = temporary / target.name
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        with zipfile.ZipFile(archive, "w") as zf:
             for path in sorted(staging.rglob("*")):
                 if path.is_file():
-                    zf.write(path, path.relative_to(staging).as_posix())
+                    # Source mtimes and platform permissions must not change the
+                    # buyer-facing archive when its actual content is unchanged.
+                    info = zipfile.ZipInfo(path.relative_to(staging).as_posix())
+                    info.date_time = (1980, 1, 1, 0, 0, 0)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    info.create_system = 3
+                    info.external_attr = 0o100644 << 16
+                    zf.writestr(info, path.read_bytes())
 
         # Staging shares the destination filesystem, so replacement is atomic and
         # a failed generation/package leaves the previous download untouched.
