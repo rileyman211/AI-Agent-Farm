@@ -17,9 +17,6 @@ import re
 import hashlib
 import json
 
-from .artifact_contracts import stage_hint as artifact_stage_hint
-
-
 MAX_DECLARED_CONTEXT = 1_048_576
 
 
@@ -188,6 +185,9 @@ def workflow_context_floors(workflow, prepared_policies, agent_prompts):
     workspace, tool results, headers and per-role model eligibility still need
     the ordinary per-request checks. Final QA must receive every pinned policy.
     """
+    # The model metadata inspector executes this pinned module outside an
+    # importable package. Artifact contracts are needed only for stage floors.
+    from .artifact_contracts import stage_hint as artifact_stage_hint
     if len(workflow['stages']) > 128:
         raise ProviderContextError('CONTEXT_ADMISSION_BLOCKED: workflow exceeds bounded context assessment')
     for stage in workflow['stages']:
